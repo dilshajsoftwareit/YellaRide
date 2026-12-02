@@ -1,0 +1,2 @@
+-- user-profile-service database baseline.
+-- Add service-owned tables in subsequent versioned Flyway migrations.
