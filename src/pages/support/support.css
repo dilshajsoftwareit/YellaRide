@@ -1,0 +1,54 @@
+.support-hub { padding: 0; }
+.support-tabs { display: flex; gap: 8px; padding: 16px 24px 0; align-items: center; }
+.support-tabs button { border: 1px solid #e2e8f0; background: #fff; padding: 9px 16px; border-radius: 10px; font-weight: 700; cursor: pointer; color: #475569; }
+.support-tabs button.active { background: #0f766e; border-color: #0f766e; color: #fff; }
+.support-tabs .support-reset { margin-left: auto; font-weight: 600; font-size: 12px; }
+.call-center { padding: 24px; color: #1e293b; }
+.call-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.call-head h2 { margin: 0; font-size: 24px; }
+.call-head p { color: #64748b; font-size: 14px; margin: 4px 0 0; }
+.call-btn { border: 1px solid #cbd5e1; background: #fff; padding: 9px 14px; border-radius: 10px; font-weight: 700; cursor: pointer; }
+.call-btn.primary { background: #0f766e; border-color: #0f766e; color: #fff; }
+.call-btn.danger { background: #dc2626; border-color: #dc2626; color: #fff; }
+.call-btn.small { padding: 5px 10px; font-size: 12px; }
+.call-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 20px 0 16px; }
+.call-stats div { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; }
+.call-stats span { display: block; font-size: 12px; color: #64748b; font-weight: 600; }
+.call-stats b { font-size: 24px; }
+.call-stats b.bad { color: #dc2626; }
+.call-toolbar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.call-toolbar input, .call-toolbar select { padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; background: #fff; }
+.call-toolbar input { flex: 1; min-width: 220px; }
+.call-table-wrap { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow-x: auto; }
+.call-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.call-table th { text-align: left; padding: 12px; background: #f8fafc; color: #475569; font-size: 12px; white-space: nowrap; }
+.call-table td { padding: 12px; border-top: 1px solid #eef2f7; vertical-align: top; }
+.call-table small { color: #64748b; }
+.call-table small.in { color: #0f766e; font-weight: 700; }
+.call-table small.out { color: #7c3aed; font-weight: 700; }
+.call-pill { padding: 4px 9px; border-radius: 20px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.call-pill.good { background: #dcfce7; color: #166534; }
+.call-pill.warn { background: #fef3c7; color: #92400e; }
+.call-pill.bad { background: #fee2e2; color: #991b1b; }
+.call-link { background: none; border: 0; color: #1d4ed8; font-weight: 700; cursor: pointer; padding: 0; }
+.call-empty { text-align: center; color: #64748b; padding: 28px !important; }
+.call-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, .55); display: flex; align-items: center; justify-content: center; z-index: 2000; padding: 16px; }
+.call-window { background: #fff; border-radius: 16px; width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; box-shadow: 0 24px 60px rgba(0,0,0,.3); }
+.call-top { display: flex; gap: 14px; align-items: center; padding: 20px; background: #0f766e; color: #fff; border-radius: 16px 16px 0 0; }
+.call-top.ringing { background: #1d4ed8; }
+.call-top.wrap { background: #475569; }
+.call-top h3 { margin: 0; font-size: 20px; }
+.call-top p { margin: 2px 0 0; font-size: 13px; opacity: .9; }
+.call-state { font-weight: 700; }
+.call-avatar { width: 52px; height: 52px; border-radius: 50%; background: rgba(255,255,255,.2); display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; }
+.call-profile { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 16px 20px 6px; }
+.call-profile span { display: block; font-size: 11px; color: #64748b; font-weight: 600; }
+.call-profile b { font-size: 13px; }
+.call-rides { margin: 6px 20px 0; padding: 10px 14px 10px 28px; background: #f8fafc; border-radius: 10px; font-size: 12px; color: #475569; }
+.call-buttons { display: flex; gap: 10px; justify-content: flex-end; align-items: center; padding: 16px 20px 20px; flex-wrap: wrap; }
+.call-note { margin-right: auto; font-size: 12px; color: #64748b; }
+.call-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 16px 20px 0; }
+.call-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: #475569; }
+.call-form label.wide, .call-form label.check, .call-form .call-buttons { grid-column: 1 / -1; }
+.call-form label.check { flex-direction: row; align-items: center; gap: 8px; font-size: 13px; }
+.call-form select, .call-form textarea { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; font-family: inherit; }

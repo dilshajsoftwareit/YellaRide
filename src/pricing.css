@@ -1,0 +1,9 @@
+.pricing { padding: 24px; max-width: 900px; margin: auto; color: #1e293b; }
+.tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.pricing button { padding: 8px 14px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; cursor: pointer; }
+.pricing button.active { background: #0f4c5c; color: #fff; }
+.card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; }
+.card label { display: flex; justify-content: space-between; margin-bottom: 10px; }
+.pricing input, .pricing select { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
+.pricing table { width: 100%; border-collapse: collapse; }
+.pricing th, .pricing td { text-align: left; padding: 10px; border-bottom: 1px solid #e2e8f0; }
