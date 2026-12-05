@@ -1,0 +1,171 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Location from 'expo-location';
+import { distanceKm, type Coord } from '../utils/distance';
+import type { Driver, RideRequest } from '../types/ride';
+import type { Parcel } from './parcels';
+
+export type HistoryStatus = 'scheduled' | 'finding' | 'picked-up' | 'in-transit' | 'delivered' | 'completed' | 'cancelled';
+
+export type HistoryItem = {
+  id: string;
+  kind: 'ride' | 'parcel';
+  status: HistoryStatus;
+  title: string;
+  icon: string;
+  date: number;
+  fare: number; // amount charged
+  estFare: number; // fare the ride was quoted
+  base: number;
+  paymentMethod: string;
+  pickupName: string;
+  pickupAddress: string;
+  dropName: string;
+  dropAddress: string;
+  km: number;
+  mins: number;
+  driver?: { name: string; plate: string; model: string; rating: number };
+  parcel?: { type: string; weight: string; receiver: string };
+  createdAt?: number;
+  pickupType?: 'now' | 'scheduled';
+  scheduledPickup?: Parcel['scheduledPickup'];
+  waitingCharge?: number; // waiting charge included in fare
+};
+
+export const HISTORY_DAYS = 90;
+const MAX_ITEMS = 200;
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// Example: 15 Nov 2026 • 09:09 PM
+export function formatWhen(ts: number) {
+  const d = new Date(ts);
+  const ap = d.getHours() >= 12 ? 'PM' : 'AM';
+  const h = d.getHours() % 12 || 12;
+  const m = String(d.getMinutes()).padStart(2, '0');
+  return (
+    d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() +
+    ' \u2022 ' + String(h).padStart(2, '0') + ':' + m + ' ' + ap
+  );
+}
+
+// History is kept per phone number. Later: GET /rides?status=&page= (Java API).
+async function storageKey() {
+  const phone = (await AsyncStorage.getItem('userPhone')) ?? 'guest';
+  return 'history:' + phone;
+}
+
+async function readAll(): Promise<HistoryItem[]> {
+  try {
+    const raw = await AsyncStorage.getItem(await storageKey());
+    return raw ? (JSON.parse(raw) as HistoryItem[]) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+async function upsert(item: HistoryItem) {
+  const rest = (await readAll()).filter((x) => x.id !== item.id);
+  const next = [item, ...rest].slice(0, MAX_ITEMS);
+  await AsyncStorage.setItem(await storageKey(), JSON.stringify(next));
+}
+
+export async function getHistory(): Promise<HistoryItem[]> {
+  const list = await readAll();
+  return list.sort((a, b) => b.date - a.date);
+}
+
+export async function getHistoryItem(id: string): Promise<HistoryItem | null> {
+  const list = await readAll();
+  return list.find((x) => x.id === id) ?? null;
+}
+
+// Address from coordinates. Gives up after 4 seconds so saving never hangs.
+async function describePlace(c: Coord): Promise<{ name: string; address: string }> {
+  try {
+    const res = await Promise.race([
+      Location.reverseGeocodeAsync(c),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000)),
+    ]);
+    const a = res && res[0];
+    if (a) {
+      const name = a.name || a.street || a.district || 'Pickup location';
+      const rest = [a.street !== name ? a.street : '', a.district, a.city, a.region, a.postalCode].filter(
+        Boolean
+      ) as string[];
+      return { name, address: Array.from(new Set(rest)).join(', ') };
+    }
+  } catch (e) {
+    // fall through
+  }
+  return { name: 'Pickup location', address: '' };
+}
+
+function tripEstimate(a: Coord, b: Coord) {
+  const km = Math.round(Math.max(1, distanceKm(a, b) * 1.3) * 10) / 10;
+  const mins = Math.max(1, Math.round(km * 2.5));
+  return { km, mins };
+}
+
+export async function recordRide(
+  ride: RideRequest,
+  rideId: string,
+  status: HistoryStatus,
+  opts?: { driver?: Driver; fee?: number }
+): Promise<void> {
+  const v = ride.vehicle;
+  const from = await describePlace(ride.pickup);
+  const { km, mins } = tripEstimate(ride.pickup, ride.destination);
+  const d = opts?.driver;
+  const wait = ride.waiting?.charge ?? 0;
+  await upsert({
+    id: rideId,
+    kind: 'ride',
+    status,
+    title: v.name + ' Ride',
+    icon: v.icon as string,
+    date: Date.now(),
+    fare: status === 'completed' ? v.fare + wait : opts?.fee ?? 0,
+    estFare: v.fare,
+    base: v.base,
+    paymentMethod: ride.paymentMethod,
+    pickupName: from.name,
+    pickupAddress: from.address,
+    dropName: ride.destination.name,
+    dropAddress: ride.destination.address,
+    km,
+    mins,
+    waitingCharge: wait > 0 ? wait : undefined,
+    driver: d
+      ? { name: d.name, plate: d.plate, model: d.vehicleModel, rating: d.rating }
+      : undefined,
+  });
+}
+
+export async function recordParcel(parcel: Parcel, waitingCharge = 0): Promise<void> {
+  const from = parcel.pickupAddress
+    ? { name: parcel.pickupName || 'Pickup location', address: [parcel.pickupBuilding, parcel.pickupAddress].filter(Boolean).join(', ') }
+    : await describePlace(parcel.pickup);
+  const { km, mins } = tripEstimate(parcel.pickup, parcel.drop);
+  await upsert({
+    id: parcel.id,
+    kind: 'parcel',
+    status: parcel.status,
+    title: 'Parcel Delivery',
+    icon: 'package-variant-closed',
+    date: parcel.createdAt,
+    fare: parcel.fare + waitingCharge,
+    estFare: parcel.fare,
+    base: 25,
+    paymentMethod: '',
+    pickupName: from.name,
+    pickupAddress: from.address,
+    dropName: parcel.drop.name,
+    dropAddress: parcel.drop.address,
+    km,
+    mins,
+    waitingCharge: waitingCharge > 0 ? waitingCharge : undefined,
+    parcel: { type: parcel.type, weight: parcel.weightLabel, receiver: parcel.receiverName },
+    createdAt: parcel.createdAt,
+    pickupType: parcel.pickupType,
+    scheduledPickup: parcel.scheduledPickup,
+  });
+}

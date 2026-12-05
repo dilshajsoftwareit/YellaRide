@@ -1,0 +1,33 @@
+import type { Place } from '../data/places';
+import type { Coord } from '../utils/distance';
+import type { FareOption } from '../services/fares';
+
+export type RideRequest = {
+  pickup: Coord;
+  pickupName?: string;  destination: Place;
+  vehicle: FareOption;
+  paymentMethod: string;
+  womenPriority: boolean;
+  extraLuggage: boolean;
+  rider?: { id: string; name: string; phone: string } | null;
+  intercity?: {
+    tripType: 'one-way' | 'round-trip';
+    departureDate: number;
+    returnDate?: number;
+  };
+  waiting?: { seconds: number; charge: number }; // time the driver waited at pickup, and the charge for it
+};
+
+export type Driver = {
+  id: string;
+  name: string;
+  rating: number;
+  trips: number;
+  vehicleModel: string;
+  plate: string;
+  otp: string;
+  etaMin: number;
+  start: Coord; // where the driver begins, away from the pickup
+  phoneMasked: string;
+  phone?: string; // Authorized backend number; masked in UI and never shared with address book.
+};
