@@ -1,0 +1,65 @@
+{
+  "expo": {
+    "name": "YellaRide Driver",
+    "slug": "yellaride-driver",
+    "scheme": "yellaride",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Allow YellaRide Driver to take a photo for identity and document verification.",
+          "photosPermission": "Allow YellaRide Driver to choose a photo of your identity document.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow YellaRide Driver to scan rider QR codes and capture documents."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow YellaRide Driver to track your location for ride dispatch and live trip sharing.",
+          "locationWhenInUsePermission": "Allow YellaRide Driver to access your location while driving.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#2F7BFF"
+        }
+      ],
+      "expo-asset",
+      "expo-secure-store",
+      "expo-localization"
+    ],
+    "android": {
+      "package": "com.yellaride.driver",
+      "supportsRTL": true,
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "CAMERA"
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "com.yellaride.driver",
+      "supportsTablet": true,
+      "infoPlist": {
+        "CFBundleLocalizations": ["en", "hi", "te"],
+        "NSLocationWhenInUseUsageDescription": "YellaRide Driver uses your location to match nearby rides and navigate to riders.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "YellaRide Driver tracks your route in the background during active trips.",
+        "NSCameraUsageDescription": "YellaRide Driver uses your camera to scan rider QR codes and capture KYC documents."
+      }
+    }
+  }
+}

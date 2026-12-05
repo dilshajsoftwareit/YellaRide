@@ -1,0 +1,31 @@
+name: DriversApp CI (Linux)
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  verify:
+    name: Typecheck, Lint, Test & Release Bundle Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      # Note: Original archive included Windows-native node_modules binaries.
+      # Always perform a clean install on Linux rather than copying node_modules.
+      - name: Install clean Linux dependencies
+        run: npm ci
+
+      - name: Run full CI pipeline (typecheck, lint, test, Android bundle & release scan)
+        env:
+          EXPO_PUBLIC_DEMO_MODE: 'false'
+        run: npm run ci
