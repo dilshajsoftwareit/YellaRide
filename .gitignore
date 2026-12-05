@@ -47,3 +47,4 @@ GoogleService-Info.plist
 
 # typescript
 *.tsbuildinfo
+.tsupgrader/
