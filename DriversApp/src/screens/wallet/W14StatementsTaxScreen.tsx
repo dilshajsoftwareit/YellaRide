@@ -21,6 +21,7 @@ import {
 } from '../../components/wallet/WalletLoadingAndError';
 import { useTheme } from '../../hooks/useTheme';
 import { TaxDocument, WalletStatement } from '../../mock/wallet/types';
+import { safeGoBack } from '../../navigation/safeGoBack';
 import { EarningsStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import { useWalletPrototypeStore } from '../../store/walletPrototypeStore';
@@ -205,7 +206,7 @@ export function W14StatementsTaxScreen() {
       header={
         <WalletHeader
           title={t('wallet.statements.title')}
-          onBack={() => navigation.goBack()}
+          onBack={() => safeGoBack(navigation, 'WalletHome')}
           onHelpPress={() => navigation.navigate('WalletDisputes')}
           onNotificationsPress={() => navigation.navigate('WalletNotifications')}
         />

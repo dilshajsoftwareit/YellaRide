@@ -17,6 +17,7 @@ import { WalletHeader } from '../../components/wallet/WalletHeader';
 import { WalletResultCard } from '../../components/wallet/WalletResultCard';
 import { isDemoMode } from '../../config/policy';
 import { useTheme } from '../../hooks/useTheme';
+import { safeGoBack } from '../../navigation/safeGoBack';
 import { EarningsStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import { useWalletPrototypeStore } from '../../store/walletPrototypeStore';
@@ -56,7 +57,7 @@ export function W10WithdrawalTrackerScreen() {
         header={
           <WalletHeader
             title={t('wallet.result.withdrawalTitle')}
-            onBack={() => navigation.goBack()}
+            onBack={() => safeGoBack(navigation, 'WalletHome')}
             onHelpPress={() => navigation.navigate('WalletDisputes')}
           />
         }

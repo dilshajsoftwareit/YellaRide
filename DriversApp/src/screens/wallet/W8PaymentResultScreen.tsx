@@ -9,10 +9,12 @@ import { WalletHeader } from '../../components/wallet/WalletHeader';
 import { WalletResultCard } from '../../components/wallet/WalletResultCard';
 import { isDemoMode } from '../../config/policy';
 import { useTheme } from '../../hooks/useTheme';
+import { safeGoBack } from '../../navigation/safeGoBack';
 import { EarningsStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import { useWalletPrototypeStore } from '../../store/walletPrototypeStore';
 import { formatPaise } from '../../utils/format';
+import { formatStoredPaymentMethodLabel } from '../../utils/walletCalculator';
 
 type Nav = NativeStackNavigationProp<EarningsStackParamList, 'WalletPaymentResult'>;
 
@@ -34,7 +36,7 @@ export function W8PaymentResultScreen() {
         header={
           <WalletHeader
             title={t('wallet.result.paymentTitle')}
-            onBack={() => navigation.goBack()}
+            onBack={() => safeGoBack(navigation, 'WalletHome')}
             onHelpPress={() => navigation.navigate('WalletDisputes')}
           />
         }
@@ -152,7 +154,9 @@ export function W8PaymentResultScreen() {
           amountPaise={result.amountPaise}
           explanation={
             isSuccess
-              ? t('wallet.result.confirmedVia', { method: result.methodLabel })
+              ? t('wallet.result.confirmedVia', {
+                  method: formatStoredPaymentMethodLabel(undefined, result.methodLabel),
+                })
               : isPending
                 ? t('wallet.result.confirmingBank')
                 : result.failureReason ?? t('wallet.result.didNotComplete')

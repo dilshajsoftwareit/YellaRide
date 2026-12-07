@@ -17,15 +17,22 @@ export interface RideRequestDisplaySummary {
 
 export function computeRideRequestSummary(ride: Ride): RideRequestDisplaySummary {
   const pickupDistanceKm = Number(Math.max(0.3, ride.etaMinutes * 0.45).toFixed(1));
-  const grossFareRupees = Math.round(ride.fareBreakdown.grossTotal ?? ride.fare);
-  const commissionRupees = Math.round(
-    ride.fareBreakdown.platformCommission ??
-      grossFareRupees * COMMISSION_POLICY.commissionRate,
-  );
-  const estimatedNetRupees = Math.max(
-    0,
-    Math.round(ride.fareBreakdown.netEarnings ?? grossFareRupees - commissionRupees),
-  );
+  const isShared = ride.rideMode === 'shared' && Boolean(ride.sharedRide);
+  const grossFareRupees = isShared && ride.sharedRide
+    ? Math.round(ride.sharedRide.totalFarePaise / 100)
+    : Math.round(ride.fareBreakdown.grossTotal ?? ride.fare);
+  const commissionRupees = isShared && ride.sharedRide
+    ? Math.round(ride.sharedRide.commissionPaise / 100)
+    : Math.round(
+        ride.fareBreakdown.platformCommission ??
+          grossFareRupees * COMMISSION_POLICY.commissionRate,
+      );
+  const estimatedNetRupees = isShared && ride.sharedRide
+    ? Math.max(0, Math.round(ride.sharedRide.driverNetPaise / 100))
+    : Math.max(
+        0,
+        Math.round(ride.fareBreakdown.netEarnings ?? grossFareRupees - commissionRupees),
+      );
 
   return {
     pickupDistanceKm,

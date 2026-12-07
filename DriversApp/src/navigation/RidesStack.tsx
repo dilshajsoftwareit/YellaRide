@@ -9,7 +9,7 @@ const Stack = createNativeStackNavigator<RidesStackParamList>();
 
 export function RidesStack() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator initialRouteName="Rides" screenOptions={{ headerShown: false }}>
       <Stack.Screen name="Rides" component={RidesScreen} />
       <Stack.Screen name="TripDetail" component={TripDetailScreen} />
     </Stack.Navigator>

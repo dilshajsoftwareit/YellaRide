@@ -18,6 +18,7 @@ import { OtpPinSheet } from '../../components/wallet/OtpPinSheet';
 import { WalletHeader } from '../../components/wallet/WalletHeader';
 import { isDemoMode } from '../../config/policy';
 import { useTheme } from '../../hooks/useTheme';
+import { safeGoBack } from '../../navigation/safeGoBack';
 import { EarningsStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import { useWalletPrototypeStore } from '../../store/walletPrototypeStore';
@@ -134,7 +135,7 @@ export function W12AddPayoutMethodScreen() {
       header={
         <WalletHeader
           title={t('wallet.payout.addTitle')}
-          onBack={() => navigation.goBack()}
+          onBack={() => safeGoBack(navigation, 'WalletPayoutMethods')}
           onHelpPress={() => navigation.navigate('WalletDisputes')}
           onNotificationsPress={() => navigation.navigate('WalletNotifications')}
         />

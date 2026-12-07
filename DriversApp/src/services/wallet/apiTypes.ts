@@ -80,7 +80,7 @@ export interface CreatePaymentOrderInput {
   purpose: 'WALLET_TOPUP' | 'RIDE_PAYMENT';
   referenceId: string;
   amountPaise: number;
-  method: 'UPI' | 'CARD' | 'NETBANKING';
+  method: 'UPI' | 'CARD';
   methodLabel: string;
   payeeName?: string;
   nowMs?: number;

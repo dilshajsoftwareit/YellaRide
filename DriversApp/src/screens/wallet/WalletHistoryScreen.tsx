@@ -24,6 +24,7 @@ import {
 import { WalletStatusChip } from '../../components/wallet/WalletStatusChip';
 import { useTheme } from '../../hooks/useTheme';
 import { LedgerEntry } from '../../mock/wallet/types';
+import { safeGoBack } from '../../navigation/safeGoBack';
 import { EarningsStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import { useWalletPrototypeStore } from '../../store/walletPrototypeStore';
@@ -207,7 +208,7 @@ export function WalletHistoryScreen() {
         <WalletHeader
           title={t('wallet.history.title')}
           subtitle={t('wallet.history.subtitle', { count: filtered.length })}
-          onBack={() => navigation.goBack()}
+          onBack={() => safeGoBack(navigation, 'WalletHome')}
           onHelpPress={() => navigation.navigate('WalletDisputes')}
           onNotificationsPress={() => navigation.navigate('WalletNotifications')}
         />

@@ -294,6 +294,7 @@ export interface WalletPrototypeStoreState {
   notifications: WalletNotificationItem[];
   paymentOrders: PaymentOrder[];
   lastUpdatedAt: string;
+  activeSubscriptionDiscountPct: number;
   demoControls: DemoControlsState;
   lastPaymentResult: {
     orderId: string;
@@ -320,8 +321,10 @@ export interface WalletPrototypeStoreState {
     routeShort: string;
     paymentMode: 'ONLINE' | 'CASH';
     farePaise: number;
+    commissionDiscountPct?: number;
     nowMs?: number;
   }) => { alreadySettled: boolean; ride: WalletRideRecord };
+  setActiveSubscriptionDiscountPct: (discountPct: number) => void;
   creditStreakBonus: (input: {
     eventId: string;
     milestone: number;
@@ -334,11 +337,21 @@ export interface WalletPrototypeStoreState {
     bonusPaise: number;
     routeShort: string;
   }) => { alreadyCredited: boolean };
+  paySubscriptionFromWallet: (input: {
+    amountPaise: number;
+    planLabel: string;
+    referenceId: string;
+  }) => { ok: boolean; alreadyDebited?: boolean; remainingWithdrawablePaise: number; reason?: string };
+  refundSubscriptionFromWallet: (input: {
+    amountPaise: number;
+    planLabel: string;
+    referenceId: string;
+  }) => { refunded: boolean; remainingWithdrawablePaise: number };
   releaseHoldsIfMatured: (nowMs?: number) => { releasedCount: number; releasedPaise: number };
   simulateRide: (paymentMode: 'ONLINE' | 'CASH', farePaise: number) => WalletRideRecord;
   createTopupOrder: (input: {
     amountPaise: number;
-    method: 'UPI' | 'CARD' | 'NETBANKING';
+    method: 'UPI' | 'CARD';
     methodLabel: string;
   }) => Promise<{ order: PaymentOrder; reused: boolean }>;
   checkTopupOrderStatus: (
@@ -412,6 +425,7 @@ function createEmptyStateSnapshot() {
     notifications: [] as WalletNotificationItem[],
     paymentOrders: [] as PaymentOrder[],
     lastUpdatedAt: new Date().toISOString(),
+    activeSubscriptionDiscountPct: 0,
     demoControls: {
       walletStateOverride: null as WalletStateMode | null,
       kycApproved: false,
@@ -446,6 +460,7 @@ function createInitialStateSnapshot() {
     notifications: STATIC_WALLET_SEEDS.notifications.map((n) => ({ ...n })),
     paymentOrders: [] as PaymentOrder[],
     lastUpdatedAt: new Date().toISOString(),
+    activeSubscriptionDiscountPct: 0,
     demoControls: {
       walletStateOverride: null as WalletStateMode | null,
       kycApproved: STATIC_WALLET_SEEDS.driver.kycApproved,
@@ -632,7 +647,11 @@ export const useWalletPrototypeStore = create<WalletPrototypeStoreState>((set, g
       };
     },
 
-    settleCompletedRide({ rideId, routeShort, paymentMode, farePaise, nowMs }) {
+    setActiveSubscriptionDiscountPct(discountPct) {
+      set({ activeSubscriptionDiscountPct: Math.max(0, discountPct) });
+    },
+
+    settleCompletedRide({ rideId, routeShort, paymentMode, farePaise, commissionDiscountPct, nowMs }) {
       const s = get();
       const settled = walletApi.settleRide(s.ledger, s.rides, {
         rideId,
@@ -641,6 +660,7 @@ export const useWalletPrototypeStore = create<WalletPrototypeStoreState>((set, g
         farePaise,
         hasPan: s.demoControls.panPresent,
         config: s.config,
+        commissionDiscountPct: commissionDiscountPct ?? s.activeSubscriptionDiscountPct,
         nowMs,
       });
       if (settled.alreadySettled) {
@@ -714,6 +734,110 @@ export const useWalletPrototypeStore = create<WalletPrototypeStoreState>((set, g
       );
       persistCurrentState();
       return { alreadyCredited: false };
+    },
+
+    paySubscriptionFromWallet({ amountPaise, planLabel, referenceId }) {
+      const s = get();
+      const available = s.balances.withdrawablePaise;
+      if (!Number.isFinite(amountPaise) || amountPaise <= 0) {
+        return { ok: false, remainingWithdrawablePaise: available, reason: 'invalid_amount' };
+      }
+      if (s.ledger.some((e) => e.referenceId === referenceId)) {
+        return {
+          ok: true,
+          alreadyDebited: true,
+          remainingWithdrawablePaise: available,
+        };
+      }
+      if (available < amountPaise) {
+        return {
+          ok: false,
+          remainingWithdrawablePaise: available,
+          reason: 'insufficient_balance',
+        };
+      }
+      const nowIso = new Date().toISOString();
+      const title = `Subscription – ${planLabel}`;
+      const postedEntry = appendNewLedgerEntry({
+        type: 'ADJUSTMENT',
+        title,
+        subtitle: `Partner subscription (${referenceId})`,
+        bucket: 'WITHDRAWABLE',
+        bucketDeltaPaise: -amountPaise,
+        overallDeltaPaise: -amountPaise,
+        status: 'SUCCESS',
+        referenceId,
+        createdAt: nowIso,
+      });
+      set((curr) => ({
+        transactions: [
+          {
+            id: createUniqueId('tx'),
+            kind: 'SUBSCRIPTION',
+            title,
+            signedAmountPaise: -amountPaise,
+            status: 'SUCCESS',
+            createdAt: nowIso,
+            reference: referenceId,
+            linkedLedgerEntryId: postedEntry.id,
+          },
+          ...curr.transactions,
+        ],
+      }));
+      persistCurrentState();
+      return {
+        ok: true,
+        alreadyDebited: false,
+        remainingWithdrawablePaise: get().balances.withdrawablePaise,
+      };
+    },
+
+    refundSubscriptionFromWallet({ amountPaise, planLabel, referenceId }) {
+      const s = get();
+      const revRef = `REV-${referenceId}`;
+      if (
+        amountPaise <= 0 ||
+        !s.ledger.some((e) => e.referenceId === referenceId) ||
+        s.ledger.some((e) => e.referenceId === revRef)
+      ) {
+        return {
+          refunded: false,
+          remainingWithdrawablePaise: s.balances.withdrawablePaise,
+        };
+      }
+      const nowIso = new Date().toISOString();
+      const title = `Subscription refund – ${planLabel}`;
+      const postedEntry = appendNewLedgerEntry({
+        type: 'REVERSAL',
+        title,
+        subtitle: `Rolled back failed activation (${referenceId})`,
+        bucket: 'WITHDRAWABLE',
+        bucketDeltaPaise: amountPaise,
+        overallDeltaPaise: amountPaise,
+        status: 'REVERSED',
+        referenceId: revRef,
+        createdAt: nowIso,
+      });
+      set((curr) => ({
+        transactions: [
+          {
+            id: createUniqueId('tx'),
+            kind: 'REFUND',
+            title,
+            signedAmountPaise: amountPaise,
+            status: 'REVERSED',
+            createdAt: nowIso,
+            reference: referenceId,
+            linkedLedgerEntryId: postedEntry.id,
+          },
+          ...curr.transactions,
+        ],
+      }));
+      persistCurrentState();
+      return {
+        refunded: true,
+        remainingWithdrawablePaise: get().balances.withdrawablePaise,
+      };
     },
 
     releaseHoldsIfMatured(nowMs = Date.now()) {
@@ -844,11 +968,9 @@ export const useWalletPrototypeStore = create<WalletPrototypeStoreState>((set, g
         try {
           await simulateDelay(700);
           const s = get();
-          const method: PaymentOrder['method'] = methodLabel.toLowerCase().includes('card')
+          const method: 'UPI' | 'CARD' = methodLabel.toLowerCase().includes('card')
             ? 'CARD'
-            : methodLabel.toLowerCase().includes('net')
-              ? 'NETBANKING'
-              : 'UPI';
+            : 'UPI';
           const { order } = await paymentProviderApi.createOrder({
             purpose: 'WALLET_TOPUP',
             referenceId: `TOPUP_DIRECT_${s.driver.id || 'drv'}_${createUniqueId('ord')}`,

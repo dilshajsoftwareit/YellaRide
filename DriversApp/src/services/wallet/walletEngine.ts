@@ -136,6 +136,7 @@ export interface SettleRideInput {
   farePaise: number;
   hasPan: boolean;
   config: WalletConfig;
+  commissionDiscountPct?: number;
   nowMs?: number;
 }
 
@@ -193,6 +194,7 @@ export function settleRide(
     paymentMode: input.paymentMode,
     config: input.config,
     hasPan: input.hasPan,
+    commissionDiscountPct: input.commissionDiscountPct,
   });
 
   let ledger = currentLedgerNewestFirst;

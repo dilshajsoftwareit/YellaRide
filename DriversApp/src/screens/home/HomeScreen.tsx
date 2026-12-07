@@ -8,6 +8,8 @@ import { ActivityIndicator, Animated, StyleSheet, Text, View } from 'react-nativ
 import {
   AnimatedNumber,
   AppButton,
+  Avatar,
+  AvatarFrame,
   BarChart,
   BottomSheet,
   Card,
@@ -22,7 +24,9 @@ import {
   SectionTitle,
   SideProfileCarSvg,
   StatTile,
+  StatusChip,
   StatusLight,
+  Toggle,
 } from '../../components';
 import { useReducedEffects } from '../../components/glass/GlassBackground';
 import { BentoRow } from '../../components/glass/GlassControls';
@@ -39,9 +43,12 @@ import { useAppStore } from '../../store/useAppStore';
 import { deriveWalletState, useWalletPrototypeStore } from '../../store/walletPrototypeStore';
 import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
 import { demoGoal, earningsPeriod } from '../../utils/earningsPeriod';
+import { isVehicleEligibleForShared } from '../../utils/fare';
 import { formatINR } from '../../utils/format';
 import { evaluateDriverOnlineAvailability } from '../../utils/goOnlineAvailability';
 import { formatIstTime12h } from '../../utils/istDate';
+import { resolveApprovedProfilePhotoUri } from '../../utils/profilePhoto';
+import { evaluateSubscriptionStatus } from '../../utils/subscriptionHelpers';
 import {
   findImminentOnlineBlockingScheduledRide,
   getMinutesUntilPickup,
@@ -84,6 +91,10 @@ export function HomeScreen() {
   const runOngoingComplianceCheck = useAppStore((s) => s.runOngoingComplianceCheck);
   const setOnline = useAppStore((s) => s.setOnline);
   const triggerSimulatedRequest = useAppStore((s) => s.triggerSimulatedRequest);
+  const triggerSimulatedSharedRequest = useAppStore((s) => s.triggerSimulatedSharedRequest);
+  const acceptSharedRides = useAppStore((s) => s.acceptSharedRides);
+  const setAcceptSharedRides = useAppStore((s) => s.setAcceptSharedRides);
+  const subscription = useAppStore((s) => s.subscription);
   const showToast = useAppStore((s) => s.showToast);
   const walletBalances = useWalletPrototypeStore((s) => s.balances);
   const walletConfig = useWalletPrototypeStore((s) => s.config);
@@ -119,6 +130,10 @@ export function HomeScreen() {
     [todayEarnings, todayTripsCount, driver?.onlineHoursToday],
   );
   const isOnline = Boolean(driver?.isOnline);
+  const sharedEligible = isVehicleEligibleForShared(driver?.vehicle?.type);
+  const sharedActive = isOnline && sharedEligible && acceptSharedRides;
+  const approvedAvatarUri = resolveApprovedProfilePhotoUri(driver);
+  const subEval = evaluateSubscriptionStatus(subscription);
   const reduced = useReducedEffects();
   const [onlineBlend] = useState(() => new Animated.Value(isOnline ? 1 : 0));
 
@@ -180,19 +195,20 @@ export function HomeScreen() {
         setOffline(false);
         break;
       case 'kyc':
-        navigation.navigate('AccountTab', { screen: 'MyDocuments' });
+        navigation.navigate('AccountTab', { screen: 'MyDocuments', initial: false });
         break;
       case 'pay_dues':
-        navigation.navigate('EarningsTab', { screen: 'WalletDuesLimits' });
+        navigation.navigate('EarningsTab', { screen: 'WalletDuesLimits', initial: false });
         break;
       case 'scheduled_ride':
         if (onlineAvailability.scheduledRideId) {
           navigation.navigate('ScheduledTab', {
             screen: 'ScheduledRideDetail',
             params: { rideId: onlineAvailability.scheduledRideId },
+            initial: false,
           });
         } else {
-          navigation.navigate('ScheduledTab', { screen: 'ScheduledRides' });
+          navigation.navigate('ScheduledTab', { screen: 'ScheduledRides', initial: false });
         }
         break;
       case 'training':
@@ -257,35 +273,56 @@ export function HomeScreen() {
     <ScreenContainer
       sceneVariant="home"
       edges={['top']}
-      contentStyle={{ paddingBottom: 108 }}
+      contentStyle={{ paddingTop: spacing.xs, paddingBottom: 108 }}
       header={
         <View
           style={[
             styles.headerBar,
             {
-              paddingHorizontal: spacing.lg,
-              paddingTop: spacing.xs,
-              paddingBottom: spacing.xs,
+              paddingHorizontal: spacing.md,
+              paddingTop: 4,
+              paddingBottom: 6,
+              minHeight: 54,
             },
           ]}
         >
           <View style={styles.headerLeft}>
-            <Text
-              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-              numberOfLines={1}
-              ellipsizeMode="tail"
-              style={[typography.sectionTitle, { color: colors.textPrimary }]}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('subscription.menuTitle')}
+              onPress={() =>
+                navigation.navigate('AccountTab', { screen: 'Subscription', initial: false })
+              }
             >
-              {t('home.greeting', { name: driver?.name.split(' ')[0] ?? t('common.appName') })}
-            </Text>
-            <StatusLight online={isOnline} />
+              <AvatarFrame tier={subEval.effectiveTier} size={36} showBadge={false}>
+                <Avatar name={driver?.name ?? 'Driver'} uri={approvedAvatarUri} size={36} />
+              </AvatarFrame>
+            </Pressable>
+            <View style={styles.headerMeta}>
+              <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                numberOfLines={1}
+                ellipsizeMode="tail"
+                style={[typography.sectionTitle, { color: colors.textPrimary, flexShrink: 1 }]}
+              >
+                {t('home.greeting', { name: driver?.name.split(' ')[0] ?? t('common.appName') })}
+              </Text>
+              <View style={styles.headerStatusRow}>
+                <StatusLight online={isOnline} />
+                {sharedActive ? (
+                  <StatusChip label={t('shared.onChip')} tone="shared" icon="Users" />
+                ) : null}
+              </View>
+            </View>
           </View>
-          <View style={[styles.headerActions, { gap: 10 }]}>
+          <View style={[styles.headerActions, { gap: 8 }]}>
             <IconButton
               icon="Wallet"
               variant="tinted"
               accessibilityLabel={t('home.wallet')}
-              onPress={() => navigation.navigate('EarningsTab', { screen: 'WalletHome' })}
+              onPress={() =>
+                navigation.navigate('EarningsTab', { screen: 'WalletHome', initial: false })
+              }
             />
             <IconButton
               icon="ShieldAlert"
@@ -413,6 +450,7 @@ export function HomeScreen() {
             navigation.navigate('ScheduledTab', {
               screen: 'ScheduledRideDetail',
               params: { rideId },
+              initial: false,
             })
           }
           onStartedHeading={() =>
@@ -436,6 +474,7 @@ export function HomeScreen() {
                   navigation.navigate('ScheduledTab', {
                     screen: 'ScheduledRideDetail',
                     params: { rideId: nextScheduledRide.id },
+                    initial: false,
                   })
                 }
                 style={{ minHeight: 48 }}
@@ -561,6 +600,43 @@ export function HomeScreen() {
           />
         ) : null}
 
+        {sharedEligible ? (
+          <InnerTile
+            padding={12}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: spacing.sm,
+              borderColor: acceptSharedRides ? colors.sharedBorder : colors.glassBorder,
+              borderWidth: 1,
+            }}
+          >
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Icon name="Users" size={16} color={colors.sharedAccent} />
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                  style={[typography.bodyStrong, { color: colors.textPrimary }]}
+                >
+                  {t('shared.acceptToggleTitle')}
+                </Text>
+              </View>
+              <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                style={[typography.caption, { color: colors.textSecondary }]}
+              >
+                {t('shared.acceptToggleSubtitle')}
+              </Text>
+            </View>
+            <Toggle
+              value={acceptSharedRides}
+              onValueChange={setAcceptSharedRides}
+              accessibilityLabel={t('shared.acceptToggleTitle')}
+            />
+          </InnerTile>
+        ) : null}
+
         {!kycAlert.blocked && kycAlert.reminderText ? (
           <InnerTile
             style={{
@@ -579,7 +655,9 @@ export function HomeScreen() {
             <AppButton
               label="Renew Document"
               variant="secondary"
-              onPress={() => navigation.navigate('AccountTab', { screen: 'MyDocuments' })}
+              onPress={() =>
+                navigation.navigate('AccountTab', { screen: 'MyDocuments', initial: false })
+              }
             />
           </InnerTile>
         ) : null}
@@ -588,12 +666,22 @@ export function HomeScreen() {
         isDemoMode() &&
         isOnline &&
         onlineAvailability.canReceiveRides ? (
-          <AppButton
-            label="Simulate Ride Request"
-            variant="ghost"
-            icon="Sparkles"
-            onPress={() => void triggerSimulatedRequest()}
-          />
+          <View style={{ gap: spacing.xs }}>
+            <AppButton
+              label="Simulate Ride Request"
+              variant="ghost"
+              icon="Sparkles"
+              onPress={() => void triggerSimulatedRequest({ manualDemo: true })}
+            />
+            {sharedEligible && acceptSharedRides ? (
+              <AppButton
+                label="Simulate Shared Request"
+                variant="secondary"
+                icon="Users"
+                onPress={() => void triggerSimulatedSharedRequest({ manualDemo: true })}
+              />
+            ) : null}
+          </View>
         ) : null}
       </View>
 
@@ -749,22 +837,22 @@ export function HomeScreen() {
         />
       </GlassCard>
 
-      {/* TASK 4: Two equal full-width Quick Action tiles (Streaks & Safety) */}
+      {/* Quick Action tiles (Safety & Rewards) */}
       <BentoRow style={{ gap: 12, marginBottom: spacing.sm }}>
         {[
-          {
-            label: t('home.streaks'),
-            caption: t('home.streakChip', { count: streakDays }),
-            icon: 'Flame' as const,
-            tone: 'accent' as const,
-            onPress: () => navigation.navigate('Streaks'),
-          },
           {
             label: t('home.safety'),
             caption: 'SOS & contacts',
             icon: 'ShieldCheck' as const,
             tone: 'primary' as const,
             onPress: () => navigation.navigate('SafetyCentre'),
+          },
+          {
+            label: t('home.rewards'),
+            caption: 'Points & offers',
+            icon: 'Gift' as const,
+            tone: 'accent' as const,
+            onPress: () => navigation.navigate('Rewards'),
           },
         ].map((item) => (
           <InnerTile
@@ -791,52 +879,6 @@ export function HomeScreen() {
           </InnerTile>
         ))}
       </BentoRow>
-
-      <GlassCard
-        animateIn
-        delayMs={110}
-        onPress={() => navigation.navigate('Rewards')}
-        accessibilityLabel={t('home.rewards')}
-        padding={14}
-        style={{ marginBottom: spacing.sm }}
-      >
-        <View style={styles.rewardsRow}>
-          <IconBadge icon="Gift" tone="primary" size={42} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text
-              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-              style={[typography.bodyStrong, { color: colors.textPrimary }]}
-            >
-              {t('home.rewards')}
-            </Text>
-            <Text
-              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-              style={[typography.caption, { color: colors.textSecondary, marginTop: 1 }]}
-            >
-              Points &amp; offers
-            </Text>
-          </View>
-          <Icon name="ChevronRight" size={20} color={colors.textSecondary} />
-        </View>
-      </GlassCard>
-
-      {/* Non-overlapping Settings gear pinned cleanly to right above bottom nav */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Shift Preferences"
-        onPress={() => navigation.navigate('AccountTab', { screen: 'Settings' })}
-        style={styles.settingsPinRow}
-      >
-        <Text style={[typography.caption, { color: colors.textMuted }]}>
-          Shift Preferences
-        </Text>
-        <IconButton
-          icon="Settings"
-          variant="surface"
-          accessibilityLabel={t('account.settings')}
-          onPress={() => navigation.navigate('AccountTab', { screen: 'Settings' })}
-        />
-      </Pressable>
 
       <GoOnlineChecklistSheet
         visible={checklistVisible}
@@ -893,8 +935,20 @@ const styles = StyleSheet.create({
   headerLeft: {
     flex: 1,
     minWidth: 0,
-    alignItems: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  headerMeta: {
+    flex: 1,
+    minWidth: 0,
     gap: 2,
+  },
+  headerStatusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexWrap: 'wrap',
   },
   headerActions: {
     flexDirection: 'row',
@@ -1013,17 +1067,5 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     fontWeight: '500',
     textAlign: 'center',
-  },
-  rewardsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  settingsPinRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: 10,
-    paddingTop: 4,
   },
 });

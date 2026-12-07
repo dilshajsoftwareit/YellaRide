@@ -156,7 +156,7 @@ describe('Wallet pure calculator & static walletStore', () => {
     const zeroDuesBal = useWalletPrototypeStore.getState().balances.withdrawablePaise;
     const topup2 = await useWalletPrototypeStore.getState().createTopup({
       amountPaise: 25000,
-      methodLabel: 'NetBanking (HDFC / SBI)',
+      methodLabel: 'Debit / Credit Card',
       outcome: 'SUCCESS',
     });
     expect(topup2.duesClearedPaise).toBe(0);

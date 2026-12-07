@@ -1,7 +1,8 @@
-import { ChatMessage, Ride } from '../../types';
+import { ChatMessage, Ride, SharedJoinOffer } from '../../types';
 
 export type SocketEventMap = {
   'ride.request': Ride;
+  'ride.shared_join': SharedJoinOffer;
   'ride.cancelled': { rideId: string; reason: string };
   'ride.updated': Partial<Ride> & { id: string };
   'chat.message': ChatMessage;

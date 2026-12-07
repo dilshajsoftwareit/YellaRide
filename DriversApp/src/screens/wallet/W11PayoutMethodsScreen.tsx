@@ -10,6 +10,7 @@ import { WalletHeader } from '../../components/wallet/WalletHeader';
 import { WalletStatusChip } from '../../components/wallet/WalletStatusChip';
 import { useTheme } from '../../hooks/useTheme';
 import { PayoutMethod } from '../../mock/wallet/types';
+import { safeGoBack } from '../../navigation/safeGoBack';
 import { EarningsStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import {
@@ -47,7 +48,7 @@ export function W11PayoutMethodsScreen() {
         <WalletHeader
           title={t('wallet.payout.methodsTitle')}
           subtitle={t('wallet.payout.methodsSub')}
-          onBack={() => navigation.goBack()}
+          onBack={() => safeGoBack(navigation, 'WalletHome')}
           onHelpPress={() => navigation.navigate('WalletDisputes')}
           onNotificationsPress={() => navigation.navigate('WalletNotifications')}
         />
@@ -72,7 +73,10 @@ export function W11PayoutMethodsScreen() {
               label={t('wallet.home.goToKyc')}
               variant="danger"
               onPress={() =>
-                navigation.getParent()?.navigate('AccountTab', { screen: 'MyDocuments' })
+                navigation.getParent()?.navigate('AccountTab', {
+                  screen: 'MyDocuments',
+                  initial: false,
+                })
               }
             />
           </Card>

@@ -46,6 +46,7 @@ export const navigationLinking: LinkingOptions<RootStackParamList> = {
       Main: {
         screens: {
           HomeTab: {
+            initialRouteName: 'Home',
             screens: {
               Home: 'home',
               OnlineRides: 'online-rides',
@@ -59,18 +60,21 @@ export const navigationLinking: LinkingOptions<RootStackParamList> = {
             },
           },
           RidesTab: {
+            initialRouteName: 'Rides',
             screens: {
               Rides: 'rides',
               TripDetail: 'rides/:rideId',
             },
           },
           ScheduledTab: {
+            initialRouteName: 'ScheduledRides',
             screens: {
               ScheduledRides: 'scheduled',
               ScheduledRideDetail: 'scheduled/:rideId',
             },
           },
           EarningsTab: {
+            initialRouteName: 'Earnings',
             screens: {
               Earnings: 'earnings',
               PayoutHistory: 'wallet/payouts',
@@ -88,14 +92,21 @@ export const navigationLinking: LinkingOptions<RootStackParamList> = {
               WalletStatements: 'wallet/statements',
               WalletDisputes: 'wallet/disputes',
               WalletNotifications: 'wallet/notifications',
+              ExpensesHome: 'expenses',
+              AddExpense: 'expenses/add',
+              ExpenseDetail: 'expenses/:expenseId',
+              ExpenseHistory: 'expenses/history',
             },
           },
           AccountTab: {
+            initialRouteName: 'Account',
             screens: {
               Account: 'account',
               EditProfile: 'account/edit-profile',
+              Subscription: 'account/subscription',
               DigitalId: 'account/digital-id',
               MyDocuments: 'account/documents',
+              ChangeVehicle: 'account/change-vehicle',
               Ratings: 'account/ratings',
               Support: 'account/support',
               TicketDetail: 'account/support/:ticketId',

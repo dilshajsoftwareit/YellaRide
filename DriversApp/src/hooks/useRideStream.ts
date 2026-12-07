@@ -1,26 +1,36 @@
 import { useEffect } from 'react';
 
-import { isDemoMode } from '../config/policy';
+import { DISPATCH_THROTTLE_POLICY, isDemoMode } from '../config/policy';
 import { isMockBackend } from '../services/api';
 import { socketClient } from '../services/socket/socketClient';
 import { useAppStore } from '../store/useAppStore';
 import { deriveWalletState, useWalletPrototypeStore } from '../store/walletPrototypeStore';
+import { RideStatus } from '../types';
 import { evaluateDriverOnlineAvailability } from '../utils/goOnlineAvailability';
+import { canAddSharedPassenger, evaluateOfferThrottle } from '../utils/rideStateMachine';
 
 export function useRideStream() {
   const isAuthenticated = useAppStore((s) => s.isAuthenticated);
   const tokens = useAppStore((s) => s.tokens);
   const driver = useAppStore((s) => s.driver);
   const isOnline = Boolean(driver?.isOnline);
-  const hasActiveRide = useAppStore((s) => Boolean(s.activeRide));
-  const hasNextRide = useAppStore((s) => Boolean(s.nextRide));
-  const hasIncomingRide = useAppStore((s) => Boolean(s.incomingRide));
+  const activeRide = useAppStore((s) => s.activeRide);
+  const nextRide = useAppStore((s) => s.nextRide);
+  const incomingRide = useAppStore((s) => s.incomingRide);
+  const lastOfferAtMs = useAppStore((s) => s.lastOfferAtMs);
+  const lastAcceptedAtMs = useAppStore((s) => s.lastAcceptedAtMs);
+  const lastDeclinedAtMs = useAppStore((s) => s.lastDeclinedAtMs);
+  const hasActiveRide = Boolean(activeRide);
+  const hasNextRide = Boolean(nextRide);
+  const hasIncomingRide = Boolean(incomingRide);
   const isOffline = useAppStore((s) => s.isOffline);
   const setIncomingRide = useAppStore((s) => s.setIncomingRide);
   const markNextRideCancelled = useAppStore((s) => s.markNextRideCancelled);
   const receiveNextRideChatMessage = useAppStore((s) => s.receiveNextRideChatMessage);
   const setOnline = useAppStore((s) => s.setOnline);
   const triggerSimulatedRequest = useAppStore((s) => s.triggerSimulatedRequest);
+  const triggerSharedJoinOffer = useAppStore((s) => s.triggerSharedJoinOffer);
+  const receiveSharedJoinOffer = useAppStore((s) => s.receiveSharedJoinOffer);
   const showToast = useAppStore((s) => s.showToast);
   const walletBalances = useWalletPrototypeStore((s) => s.balances);
   const walletConfig = useWalletPrototypeStore((s) => s.config);
@@ -65,6 +75,10 @@ export function useRideStream() {
       setIncomingRide(ride);
     });
 
+    const unsubSharedJoin = socketClient.on('ride.shared_join', (offer) => {
+      receiveSharedJoinOffer(offer);
+    });
+
     const unsubCancel = socketClient.on('ride.cancelled', (payload) => {
       const queued = useAppStore.getState().nextRide;
       if (queued && (!payload.rideId || payload.rideId === queued.id)) {
@@ -82,6 +96,7 @@ export function useRideStream() {
 
     return () => {
       unsubReq();
+      unsubSharedJoin();
       unsubCancel();
       unsubChat();
       socketClient.disconnect();
@@ -90,6 +105,7 @@ export function useRideStream() {
     isAuthenticated,
     tokens?.accessToken,
     setIncomingRide,
+    receiveSharedJoinOffer,
     markNextRideCancelled,
     receiveNextRideChatMessage,
     showToast,
@@ -101,21 +117,84 @@ export function useRideStream() {
       !isMockBackend() ||
       !isOnline ||
       !availability.canReceiveRides ||
-      (hasActiveRide && hasNextRide) ||
       hasIncomingRide
     ) {
       return;
     }
+
+    // Shared ride in progress: automatically receive mid-way passenger join requests when seats & cooldown allow
+    if (
+      activeRide?.rideMode === 'shared' &&
+      activeRide.status === RideStatus.STARTED &&
+      activeRide.sharedRide &&
+      canAddSharedPassenger(activeRide.sharedRide, 1) &&
+      !activeRide.sharedRide.pendingJoinOffer
+    ) {
+      const nowMs = Date.now();
+      const waitAccept =
+        lastAcceptedAtMs !== null
+          ? Math.max(0, DISPATCH_THROTTLE_POLICY.OFFER_COOLDOWN_AFTER_ACCEPT_MS - (nowMs - lastAcceptedAtMs))
+          : 0;
+      const lastAct = Math.max(lastOfferAtMs ?? -Infinity, lastDeclinedAtMs ?? -Infinity);
+      const waitGap = Number.isFinite(lastAct)
+        ? Math.max(0, DISPATCH_THROTTLE_POLICY.MIN_GAP_BETWEEN_OFFERS_MS - (nowMs - lastAct))
+        : 0;
+      const minMs = DISPATCH_THROTTLE_POLICY.DEMO_OFFER_MIN_INTERVAL_MS;
+      const maxMs = DISPATCH_THROTTLE_POLICY.DEMO_OFFER_MAX_INTERVAL_MS;
+      const jitterMs = minMs + Math.floor(Math.random() * (maxMs - minMs + 1));
+      const delayMs = Math.max(jitterMs, waitAccept, waitGap);
+
+      const joinTimer = setTimeout(() => {
+        triggerSharedJoinOffer();
+      }, delayMs);
+      return () => clearTimeout(joinTimer);
+    }
+
+    if (hasActiveRide && hasNextRide) {
+      return;
+    }
+
+    const throttle = evaluateOfferThrottle({
+      activeRide,
+      nextRide,
+      incomingRide,
+      lastOfferAtMs,
+      lastAcceptedAtMs,
+      lastDeclinedAtMs,
+    });
+    // Never schedule random solo/new offers during a shared trip or before solo trip starts
+    if (
+      !throttle.allowed &&
+      (throttle.reason === 'shared_in_progress' ||
+        throttle.reason === 'solo_not_near_end' ||
+        throttle.reason === 'queue_full' ||
+        throttle.reason === 'incoming_active')
+    ) {
+      return;
+    }
+
+    const minMs = DISPATCH_THROTTLE_POLICY.DEMO_OFFER_MIN_INTERVAL_MS;
+    const maxMs = DISPATCH_THROTTLE_POLICY.DEMO_OFFER_MAX_INTERVAL_MS;
+    const jitterMs = minMs + Math.floor(Math.random() * (maxMs - minMs + 1));
+    const delayMs = Math.max(jitterMs, throttle.retryAfterMs);
+
     const timer = setTimeout(() => {
       void triggerSimulatedRequest();
-    }, 9000);
+    }, delayMs);
     return () => clearTimeout(timer);
   }, [
     availability.canReceiveRides,
     isOnline,
+    activeRide,
+    nextRide,
+    incomingRide,
     hasActiveRide,
     hasNextRide,
     hasIncomingRide,
+    lastOfferAtMs,
+    lastAcceptedAtMs,
+    lastDeclinedAtMs,
     triggerSimulatedRequest,
+    triggerSharedJoinOffer,
   ]);
 }

@@ -166,14 +166,6 @@ export function AppButton({
   );
 }
 
-export function PrimaryButton(props: Omit<AppButtonProps, 'variant'>) {
-  return <AppButton variant="primary" {...props} />;
-}
-
-export function SecondaryButton(props: Omit<AppButtonProps, 'variant'>) {
-  return <AppButton variant="secondary" {...props} />;
-}
-
 const styles = StyleSheet.create({
   button: {
     borderWidth: 1,

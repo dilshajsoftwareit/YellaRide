@@ -2,6 +2,7 @@ import {
   DEMO_MOBILE,
   DEMO_OTP,
   DEMO_RIDE_OTP,
+  buildDemoSharedIncomingRide,
   demoDriverBase,
   demoPastRides,
   initialDocuments,
@@ -15,9 +16,11 @@ import {
   Driver,
   Ride,
   RideStatus,
+  SharedRide,
   Vehicle,
 } from '../../types';
-import { calculateFareBreakdown } from '../../utils/fare';
+import { calculateFareBreakdown, isVehicleEligibleForShared } from '../../utils/fare';
+import { syncRideFromSharedRide } from '../../utils/rideStateMachine';
 import { validateNoShowEligibility } from '../../utils/arrivedTimer';
 import { createUniqueId } from '../../utils/id';
 import { createOtpAttemptState, evaluateOtpAttempt, OtpAttemptState } from '../../utils/otpAuth';
@@ -219,8 +222,17 @@ export function createMockAdapter(): BackendAdapter {
         await latency(100);
         return [...ridesState];
       },
-      async simulateIncomingRequest(vehicleType = driverState.vehicle?.type ?? 'cab') {
+      async simulateIncomingRequest(vehicleType = driverState.vehicle?.type ?? 'cab', options) {
         await latency(80);
+        if (options?.forceMode === 'shared' && isVehicleEligibleForShared(vehicleType)) {
+          const sharedRide = buildDemoSharedIncomingRide(
+            vehicleType,
+            createUniqueId('shreq'),
+            options.commissionDiscountPct ?? 0,
+          );
+          pendingRequestsById.set(sharedRide.id, sharedRide);
+          return { ...sharedRide };
+        }
         const template = sampleIncomingRides[sampleIdx % sampleIncomingRides.length];
         sampleIdx += 1;
         const breakdown = calculateFareBreakdown({
@@ -229,9 +241,11 @@ export function createMockAdapter(): BackendAdapter {
           durationMinutes: Math.round(template.distanceKm * 2.8),
           surgeMultiplier: 1.15,
           tipAmount: template.fareBreakdown.tipAmount,
+          commissionDiscountPct: options?.commissionDiscountPct,
         });
         const ride: Ride = {
           ...template,
+          rideMode: 'solo',
           id: createUniqueId('ride'),
           fare: breakdown.grossTotal,
           fareBreakdown: breakdown,
@@ -415,6 +429,14 @@ export function createMockAdapter(): BackendAdapter {
         await latency(60);
         activeRide = { ...ride };
         return { ...activeRide };
+      },
+      async syncSharedRideState(rideId: string, sharedRide: SharedRide) {
+        await latency(30);
+        if (activeRide && activeRide.id === rideId) {
+          activeRide = syncRideFromSharedRide(activeRide, sharedRide);
+          return { ...activeRide };
+        }
+        throw new Error('RIDE_NOT_FOUND');
       },
       async rateRider(rideId, rating, tags, comment) {
         await latency(100);

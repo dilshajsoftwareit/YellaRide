@@ -10,13 +10,16 @@ import {
   InnerTile,
   ProgressBar,
   RouteTimeline,
+  SeatDotsIndicator,
+  SharedRideChip,
+  SharedStopsPreview,
   SideProfileCarSvg,
   StatusChip,
 } from '../../components';
 import { useTheme } from '../../hooks/useTheme';
 import { MAX_FONT_SCALE_DENSE } from '../../theme';
 import { Ride } from '../../types';
-import { formatDistance, formatINR, formatMinutes } from '../../utils/format';
+import { formatDistance, formatINR, formatMinutes, formatPaise } from '../../utils/format';
 import { computeRideRequestSummary } from '../../utils/rideRequestHelpers';
 
 interface OnlineRequestCardProps {
@@ -62,6 +65,85 @@ export function OnlineRequestCard({
   const summary = computeRideRequestSummary(ride);
   const pickupKm = summary.pickupDistanceKm;
   const fuelLiters = `${Math.max(0.2, ride.distanceKm * 0.08).toFixed(1)} L`;
+  const isShared = ride.rideMode === 'shared' && Boolean(ride.sharedRide);
+  const shared = ride.sharedRide;
+
+  if (isShared && shared) {
+    return (
+      <Animated.View style={{ opacity: fade }}>
+        <Card
+          style={{
+            gap: spacing.sm,
+            borderColor: colors.sharedBorder,
+            borderWidth: 1.5,
+          }}
+        >
+          <View style={styles.reqTopRow}>
+            <View style={styles.chipRow}>
+              <SharedRideChip />
+              <SeatDotsIndicator filled={shared.seatsFilled} capacity={shared.seatCapacity} />
+              <StatusChip
+                label={t('onlineRides.pickupDistance', { dist: formatDistance(pickupKm) })}
+                tone="info"
+                icon="Navigation"
+              />
+            </View>
+            <View style={[styles.timerPill, { backgroundColor: colors.sharedSoft, borderRadius: radii.pill }]}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.sharedAccent, fontWeight: '700' }]}>
+                {secondsLeft}s
+              </Text>
+            </View>
+          </View>
+
+          <InnerTile padding={12} style={styles.riderTile}>
+            <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+              <View style={styles.nameRow}>
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                  numberOfLines={1}
+                  style={[typography.bodyStrong, { color: colors.textPrimary, flexShrink: 1 }]}
+                >
+                  {t('shared.ridersTitle', { count: shared.passengers.length })}
+                </Text>
+                <StatusChip
+                  label={t('shared.totalPayoutChip', { amount: formatPaise(shared.driverNetPaise) })}
+                  tone="online"
+                />
+              </View>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textSecondary }]}>
+                {t('shared.totalFareMeta', {
+                  total: formatPaise(shared.totalFarePaise),
+                  dist: formatDistance(ride.distanceKm),
+                })}
+              </Text>
+            </View>
+          </InnerTile>
+
+          <SharedStopsPreview shared={shared} />
+
+          <ProgressBar progress={secondsLeft / 15} tone="accent" height={4} />
+
+          <View style={styles.btnRow}>
+            <AppButton
+              label={t('ride.decline')}
+              variant="danger"
+              icon="X"
+              onPress={() => onDecline(ride.id, false)}
+              style={{ flex: 1, minHeight: 52 }}
+            />
+            <AppButton
+              label={t('shared.acceptSharedCta')}
+              variant="primary"
+              icon="Users"
+              disabled={hasActiveTrip}
+              onPress={() => onAccept(ride.id)}
+              style={{ flex: 1.4, minHeight: 52 }}
+            />
+          </View>
+        </Card>
+      </Animated.View>
+    );
+  }
 
   return (
     <Animated.View style={{ opacity: fade }}>

@@ -122,6 +122,7 @@ jest.mock('expo-notifications', () => ({
   getAllScheduledNotificationsAsync: jest.fn(async () => []),
   addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
   getLastNotificationResponseAsync: jest.fn(async () => null),
+  SchedulableTriggerInputTypes: { DATE: 'date' },
 }));
 
 jest.mock('expo-haptics', () => ({
@@ -378,7 +379,7 @@ describe('Feature Pack 2 — Scheduled Rides', () => {
     const res3 = detectScheduledAcceptConflict({
       candidate: candNearNext,
       existingScheduled: [],
-      activeRide,
+      activeRide: { ...activeRide, etaMinutes: 2, distanceKm: 1 },
       nextRide,
       nowMs: t0,
     });
@@ -597,6 +598,7 @@ describe('Feature Pack 2 — Scheduled Rides', () => {
 
     const wallet = useWalletPrototypeStore.getState();
     const beforeWithdrawable = wallet.balances.withdrawablePaise;
+    const beforeDues = wallet.balances.duesPaise;
 
     // Online scheduled ride + bonus
     const onlineRide = makeScheduledRide({ id: 'sched_settle_on', paymentMethod: 'upi', bonusPaise: 5_000 });
@@ -630,7 +632,7 @@ describe('Feature Pack 2 — Scheduled Rides', () => {
     expect(bonus1.alreadyCredited).toBe(false);
     expect(bonusDup.alreadyCredited).toBe(true);
     expect(useWalletPrototypeStore.getState().balances.withdrawablePaise).toBe(
-      beforeWithdrawable + estimate.netPaise + 5_000,
+      beforeWithdrawable + Math.max(0, estimate.netPaise - beforeDues) + 5_000,
     );
 
     // Cash scheduled ride deducts deductions from wallet/dues once

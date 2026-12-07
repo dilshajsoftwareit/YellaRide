@@ -1,6 +1,7 @@
 import { Share } from 'react-native';
 
 import { LedgerEntry, TaxDocument, WalletStatement } from '../mock/wallet/types';
+import { DriverExpense } from '../types';
 import { formatPaise } from './format';
 import { formatIstDateTime, getIndiaDateParts, getIndiaDayKey } from './istDate';
 
@@ -107,6 +108,57 @@ export function buildStatementCsv(input: {
   ];
 
   return [...summary, header, ...rows].join('\n');
+}
+
+export function buildExpensesCsv(input: {
+  expenses: DriverExpense[];
+  periodLabel: string;
+  driverName: string;
+}): string {
+  const totalPaise = input.expenses.reduce((s, e) => s + e.amountPaise, 0);
+  const summary = [
+    `Expense Report,${escapeCsvCell(input.periodLabel)}`,
+    `Driver,${escapeCsvCell(input.driverName || 'Partner')}`,
+    `Total Entries,${input.expenses.length}`,
+    `Total Spent (INR),${(totalPaise / 100).toFixed(2)}`,
+    '',
+  ];
+  const header = 'IST Date,Category,Payment Mode,Amount (INR),Recurring,Note';
+  const rows = input.expenses.map((exp) =>
+    [
+      exp.dateKey,
+      exp.category,
+      exp.paymentMode.toUpperCase(),
+      (exp.amountPaise / 100).toFixed(2),
+      exp.recurring,
+      exp.note ?? '',
+    ]
+      .map(escapeCsvCell)
+      .join(','),
+  );
+  return [...summary, header, ...rows].join('\n');
+}
+
+export function buildExpensesSummaryText(input: {
+  expenses: DriverExpense[];
+  periodLabel: string;
+  driverName: string;
+}): string {
+  const totalPaise = input.expenses.reduce((s, e) => s + e.amountPaise, 0);
+  const lines = [
+    `YellaRide Driver Expense Summary (${input.periodLabel})`,
+    `Partner: ${input.driverName || 'Partner'}`,
+    `Entries: ${input.expenses.length} | Total Spent: ${formatPaise(totalPaise)}`,
+    '----------------------------------------',
+    ...input.expenses.slice(0, 25).map(
+      (exp) =>
+        `${exp.dateKey} | ${exp.category} | ${formatPaise(exp.amountPaise)} | ${exp.paymentMode.toUpperCase()}${exp.note ? ` (${exp.note})` : ''}`,
+    ),
+  ];
+  if (input.expenses.length > 25) {
+    lines.push(`...and ${input.expenses.length - 25} more entries.`);
+  }
+  return lines.join('\n');
 }
 
 function renderLinesAsPdf14(lines: string[]): string {

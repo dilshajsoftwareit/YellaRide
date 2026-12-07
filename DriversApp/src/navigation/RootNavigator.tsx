@@ -111,6 +111,7 @@ export function RootNavigator() {
         params: {
           screen: 'ScheduledRideDetail',
           params: { rideId, fromNotification: true },
+          initial: false,
         },
       });
     },

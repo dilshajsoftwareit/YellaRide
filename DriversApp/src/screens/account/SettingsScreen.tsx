@@ -13,10 +13,12 @@ import {
 } from '../../components';
 import { GlassPressable as Pressable } from '../../components/glass/GlassPressable';
 import { useTheme } from '../../hooks/useTheme';
+import { safeGoBack, useHardwareBackFallback } from '../../navigation/safeGoBack';
 import { AccountStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import { MAX_FONT_SCALE_DENSE } from '../../theme';
 import { AppLanguage, NavigationAppOption } from '../../types';
+import { isVehicleEligibleForShared } from '../../utils/fare';
 
 type Props = NativeStackScreenProps<AccountStackParamList, 'Settings'>;
 
@@ -34,21 +36,26 @@ const NAV_APPS: { key: NavigationAppOption; label: string }[] = [
 
 export function SettingsScreen({ navigation }: Props) {
   const { colors, layout, radii, spacing, typography } = useTheme();
+  useHardwareBackFallback(navigation, 'Account');
   const { t } = useTranslation();
 
   const language = useAppStore((s) => s.language);
   const themeMode = useAppStore((s) => s.themeMode);
   const navigationApp = useAppStore((s) => s.navigationApp);
   const notificationsEnabled = useAppStore((s) => s.notificationsEnabled);
+  const acceptSharedRides = useAppStore((s) => s.acceptSharedRides);
+  const driver = useAppStore((s) => s.driver);
 
   const setLanguage = useAppStore((s) => s.setLanguage);
   const setThemeMode = useAppStore((s) => s.setThemeMode);
   const setNavigationApp = useAppStore((s) => s.setNavigationApp);
   const setNotificationsEnabled = useAppStore((s) => s.setNotificationsEnabled);
+  const setAcceptSharedRides = useAppStore((s) => s.setAcceptSharedRides);
+  const sharedEligible = isVehicleEligibleForShared(driver?.vehicle?.type);
 
   return (
     <ScreenContainer
-      header={<ScreenHeader title={t('account.settings')} onBack={() => navigation.goBack()} />}
+      header={<ScreenHeader title={t('account.settings')} onBack={() => safeGoBack(navigation, 'Account')} />}
     >
       <Card style={{ marginBottom: spacing.md }}>
         <SectionHeader title={t('account.languageSetting')} />
@@ -137,7 +144,7 @@ export function SettingsScreen({ navigation }: Props) {
         <ListRow
           title={t('account.darkModeSetting')}
           icon="Moon"
-          hideDivider
+          hideDivider={!sharedEligible}
           right={
             <Toggle
               value={themeMode === 'dark'}
@@ -146,6 +153,22 @@ export function SettingsScreen({ navigation }: Props) {
             />
           }
         />
+        {sharedEligible ? (
+          <ListRow
+            title={t('shared.acceptToggleTitle')}
+            subtitle={t('shared.acceptToggleSubtitle')}
+            icon="Users"
+            iconTone="accent"
+            hideDivider
+            right={
+              <Toggle
+                value={acceptSharedRides}
+                onValueChange={setAcceptSharedRides}
+                accessibilityLabel={t('shared.acceptToggleTitle')}
+              />
+            }
+          />
+        ) : null}
       </Card>
     </ScreenContainer>
   );

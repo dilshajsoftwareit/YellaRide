@@ -13,10 +13,11 @@ import {
 } from '../../components';
 import { GlassPressable as Pressable } from '../../components/glass/GlassPressable';
 import { GlassSegmented } from '../../components/glass/GlassSegmented';
-import { FakeCheckoutMethod, FakeCheckoutSheet } from '../../components/wallet/FakeCheckoutSheet';
+import { FakeCheckoutSheet } from '../../components/wallet/FakeCheckoutSheet';
 import { WalletHeader } from '../../components/wallet/WalletHeader';
 import { WALLET_POLICY, isDemoMode } from '../../config/policy';
 import { useTheme } from '../../hooks/useTheme';
+import { safeGoBack, useHardwareBackFallback } from '../../navigation/safeGoBack';
 import { EarningsStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import { useWalletPrototypeStore } from '../../store/walletPrototypeStore';
@@ -35,6 +36,7 @@ type Route = RouteProp<EarningsStackParamList, 'WalletAddMoney'>;
 
 export function W7AddMoneyPayDuesScreen() {
   const navigation = useNavigation<Nav>();
+  useHardwareBackFallback(navigation, 'WalletHome');
   const route = useRoute<Route>();
   const { colors, radii, spacing, typography } = useTheme();
   const { t } = useTranslation();
@@ -56,7 +58,7 @@ export function W7AddMoneyPayDuesScreen() {
       : '200';
 
   const [amountStr, setAmountStr] = useState(initialRupees);
-  const [selectedMethod, setSelectedMethod] = useState<FakeCheckoutMethod>('UPI');
+  const [selectedMethod, setSelectedMethod] = useState<'UPI' | 'CARD'>('UPI');
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
@@ -105,9 +107,7 @@ export function W7AddMoneyPayDuesScreen() {
       const label =
         selectedMethod === 'UPI'
           ? t('wallet.addMoney.upiApp')
-          : selectedMethod === 'CARD'
-            ? t('wallet.addMoney.card')
-            : t('wallet.addMoney.netBanking');
+          : t('wallet.addMoney.card');
       await createTopupOrder({
         amountPaise,
         method: selectedMethod,
@@ -163,7 +163,7 @@ export function W7AddMoneyPayDuesScreen() {
       header={
         <WalletHeader
           title={t('wallet.addMoney.title')}
-          onBack={() => navigation.goBack()}
+          onBack={() => safeGoBack(navigation, 'WalletHome')}
           onHelpPress={() => navigation.navigate('WalletDisputes')}
           onNotificationsPress={() => navigation.navigate('WalletNotifications')}
         />
@@ -319,7 +319,6 @@ export function W7AddMoneyPayDuesScreen() {
             options={[
               { value: 'UPI', label: t('wallet.addMoney.upiApp') },
               { value: 'CARD', label: t('wallet.addMoney.card') },
-              { value: 'NETBANKING', label: t('wallet.addMoney.netBanking') },
             ]}
           />
         </Card>
@@ -365,7 +364,11 @@ export function W7AddMoneyPayDuesScreen() {
           amountPaise={amountPaise}
           loading={loading}
           method={selectedMethod}
-          onChangeMethod={setSelectedMethod}
+          onChangeMethod={(next) => {
+            if (next === 'UPI' || next === 'CARD') {
+              setSelectedMethod(next);
+            }
+          }}
           onClose={() => setCheckoutOpen(false)}
           onSimulateOutcome={(methodLabel, outcome) =>
             void handleSimulateOutcome(methodLabel, outcome)

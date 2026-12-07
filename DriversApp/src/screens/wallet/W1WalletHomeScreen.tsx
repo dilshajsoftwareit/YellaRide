@@ -26,7 +26,9 @@ import { WalletStatusChip } from '../../components/wallet/WalletStatusChip';
 import { isDemoMode } from '../../config/policy';
 import { useTheme } from '../../hooks/useTheme';
 import { LedgerEntry } from '../../mock/wallet/types';
+import { pushScreen, safeGoBack, useHardwareBackFallback } from '../../navigation/safeGoBack';
 import { EarningsStackParamList } from '../../navigation/types';
+import { useAppStore } from '../../store/useAppStore';
 import {
   computeNetWithdrawablePaise,
   computePeriodMetrics,
@@ -36,6 +38,7 @@ import {
 import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
 import { formatPaise } from '../../utils/format';
 import { formatIstTime } from '../../utils/istDate';
+import { getEffectiveCommissionPct } from '../../utils/subscriptionHelpers';
 import { getDateGroupLabel } from '../../utils/walletCalculator';
 import {
   buildPeriodChartData,
@@ -76,6 +79,7 @@ function getFriendlyEntryLabel(entry: LedgerEntry, t: (k: string) => string): st
 
 export function W1WalletHomeScreen() {
   const navigation = useNavigation<Nav>();
+  useHardwareBackFallback(navigation, 'Earnings');
   const { colors, spacing, typography } = useTheme();
   const { t } = useTranslation();
   const { loading, errorMode, retry } = useFirstOpenSkeleton(420);
@@ -88,6 +92,8 @@ export function W1WalletHomeScreen() {
   const ledger = useWalletPrototypeStore((s) => s.ledger);
   const lastUpdatedAt = useWalletPrototypeStore((s) => s.lastUpdatedAt);
   const demoControls = useWalletPrototypeStore((s) => s.demoControls);
+  const subscription = useAppStore((s) => s.subscription);
+  const subComm = getEffectiveCommissionPct(config.commissionPct, subscription);
 
   const [period, setPeriod] = useState<WalletChartPeriod>('WEEK');
   const [anchorNow] = useState(() => Date.now());
@@ -168,6 +174,13 @@ export function W1WalletHomeScreen() {
       onPress: () => navigation.navigate('WalletPinManage'),
     },
     {
+      key: 'expenses',
+      title: t('expenses.menuTitle'),
+      subtitle: t('expenses.menuSubtitle'),
+      icon: 'Receipt' as const,
+      onPress: () => pushScreen(navigation, 'ExpensesHome'),
+    },
+    {
       key: 'help',
       title: t('wallet.home.helpDisputes'),
       subtitle: t('wallet.home.helpDisputesSub'),
@@ -181,7 +194,7 @@ export function W1WalletHomeScreen() {
       header={
         <WalletHeader
           title={t('wallet.header.title')}
-          onBack={() => navigation.goBack()}
+          onBack={() => safeGoBack(navigation, 'Earnings')}
           onHelpPress={() => navigation.navigate('WalletDisputes')}
           onNotificationsPress={() => navigation.navigate('WalletNotifications')}
         />
@@ -208,6 +221,12 @@ export function W1WalletHomeScreen() {
                 icon={stateTone === 'online' ? 'CheckCircle2' : 'AlertTriangle'}
               />
             </View>
+            {subComm.tierBadgeLabel ? (
+              <StatusChip
+                label={`${t('ride.commission')} ${subComm.effectivePct}% (${subComm.tierBadgeLabel})`}
+                tone={subComm.tier === 'silver' ? 'silver' : subComm.tier === 'gold' ? 'gold' : 'diamond'}
+              />
+            ) : null}
 
             <Text
               maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
@@ -268,7 +287,10 @@ export function W1WalletHomeScreen() {
                 label={t('wallet.home.goToKyc')}
                 variant="danger"
                 onPress={() =>
-                  navigation.getParent()?.navigate('AccountTab', { screen: 'MyDocuments' })
+                  navigation.getParent()?.navigate('AccountTab', {
+                    screen: 'MyDocuments',
+                    initial: false,
+                  })
                 }
               />
             </Card>
@@ -389,11 +411,7 @@ export function W1WalletHomeScreen() {
               <EmptyState
                 icon="Wallet"
                 title={t('wallet.home.noActivityTitle')}
-                body={
-                  isDemoMode()
-                    ? t('wallet.home.noActivityBody')
-                    : t('wallet.home.noActivityBody')
-                }
+                body={t('wallet.home.noActivityBody')}
               />
             ) : (
               recentEntries.map((entry, idx) => (

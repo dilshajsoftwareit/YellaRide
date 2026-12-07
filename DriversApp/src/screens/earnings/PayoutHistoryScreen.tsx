@@ -11,6 +11,7 @@ import {
   ScreenHeader,
 } from '../../components';
 import { WalletStatusChip } from '../../components/wallet/WalletStatusChip';
+import { safeGoBack } from '../../navigation/safeGoBack';
 import { EarningsStackParamList } from '../../navigation/types';
 import { useWalletPrototypeStore } from '../../store/walletPrototypeStore';
 import { formatPaise, formatShortDate } from '../../utils/format';
@@ -24,7 +25,7 @@ export function PayoutHistoryScreen({ navigation }: Props) {
   return (
     <ScreenContainer
       header={
-        <ScreenHeader title={t('earnings.payoutHistory')} onBack={() => navigation.goBack()} />
+        <ScreenHeader title={t('earnings.payoutHistory')} onBack={() => safeGoBack(navigation, 'Earnings')} />
       }
     >
       {withdrawals.length === 0 ? (

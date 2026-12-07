@@ -16,7 +16,9 @@ export interface ReminderPlanItem {
  */
 export function getSafePickupAreaLabel(address: string): string {
   const firstPart = address.split(',')[0]?.trim();
-  return firstPart || 'Pickup area';
+  if (!firstPart) return 'Pickup area';
+  const words = firstPart.split(/\s+/);
+  return words.length > 2 ? words.slice(0, 2).join(' ') : firstPart;
 }
 
 export function buildReminderSchedulePlan(

@@ -15,6 +15,7 @@ import {
 import { WalletHeader } from '../../components/wallet/WalletHeader';
 import { WalletStatusChip } from '../../components/wallet/WalletStatusChip';
 import { useTheme } from '../../hooks/useTheme';
+import { safeGoBack } from '../../navigation/safeGoBack';
 import { EarningsStackParamList } from '../../navigation/types';
 import { useWalletPrototypeStore } from '../../store/walletPrototypeStore';
 import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
@@ -41,7 +42,7 @@ export function W13VerificationResultScreen() {
         header={
           <WalletHeader
             title={t('wallet.payout.resultTitle')}
-            onBack={() => navigation.goBack()}
+            onBack={() => safeGoBack(navigation, 'WalletPayoutMethods')}
             onHelpPress={() => navigation.navigate('WalletDisputes')}
           />
         }

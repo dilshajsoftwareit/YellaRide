@@ -5,6 +5,7 @@ import { Text, View } from 'react-native';
 
 import { Card, IconBadge, ScreenContainer, ScreenHeader, StatusChip } from '../../components';
 import { useTheme } from '../../hooks/useTheme';
+import { safeGoBack, useHardwareBackFallback } from '../../navigation/safeGoBack';
 import { AccountStackParamList } from '../../navigation/types';
 import { isMockBackend } from '../../services/api';
 import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
@@ -13,11 +14,12 @@ type Props = NativeStackScreenProps<AccountStackParamList, 'About'>;
 
 export function AboutScreen({ navigation }: Props) {
   const { colors, spacing, typography } = useTheme();
+  useHardwareBackFallback(navigation, 'Account');
   const { t } = useTranslation();
 
   return (
     <ScreenContainer
-      header={<ScreenHeader title={t('account.about')} onBack={() => navigation.goBack()} />}
+      header={<ScreenHeader title={t('account.about')} onBack={() => safeGoBack(navigation, 'Account')} />}
     >
       <View style={{ gap: spacing.md }}>
         <Card hero style={{ alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.lg }}>

@@ -5,7 +5,17 @@ import { useTheme } from '../hooks/useTheme';
 import { MAX_FONT_SCALE_DENSE } from '../theme';
 import { Icon, IconName } from './Icon';
 
-export type StatusTone = 'online' | 'offline' | 'warning' | 'danger' | 'info' | 'accent';
+export type StatusTone =
+  | 'online'
+  | 'offline'
+  | 'warning'
+  | 'danger'
+  | 'info'
+  | 'accent'
+  | 'shared'
+  | 'silver'
+  | 'gold'
+  | 'diamond';
 
 interface StatusChipProps {
   label: string;
@@ -20,6 +30,10 @@ const DEFAULT_ICONS: Record<StatusTone, IconName> = {
   danger: 'XCircle',
   info: 'Info',
   accent: 'Sparkles',
+  shared: 'Users',
+  silver: 'Award',
+  gold: 'Crown',
+  diamond: 'Gem',
 };
 
 /** Soft tinted status pill matching Drivio semantic status tokens. */
@@ -33,6 +47,10 @@ export function StatusChip({ label, tone, icon }: StatusChipProps) {
     danger: { bg: colors.dangerSoft, fg: colors.danger },
     info: { bg: colors.infoSoft, fg: colors.info },
     accent: { bg: colors.accentSoft, fg: colors.accentText },
+    shared: { bg: colors.sharedSoft, fg: colors.sharedAccent },
+    silver: { bg: colors.tierSilverSoft, fg: colors.tierSilverText },
+    gold: { bg: colors.tierGoldSoft, fg: colors.tierGoldText },
+    diamond: { bg: colors.tierDiamondSoft, fg: colors.tierDiamondText },
   }[tone];
 
   return (

@@ -12,6 +12,9 @@ import {
   InnerTile,
   MockMap,
   ProgressBar,
+  SeatDotsIndicator,
+  SharedRideChip,
+  SharedStopsPreview,
   SideProfileCarSvg,
   StatusChip,
 } from '../../components';
@@ -20,7 +23,7 @@ import { useDebouncePress } from '../../hooks/useDebouncePress';
 import { useTheme } from '../../hooks/useTheme';
 import { useAppStore } from '../../store/useAppStore';
 import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
-import { formatDistance, formatINR, formatMinutes } from '../../utils/format';
+import { formatDistance, formatINR, formatMinutes, formatPaise } from '../../utils/format';
 import { computeRideRequestSummary, triggerRideAlertCue } from '../../utils/rideRequestHelpers';
 
 /** Incoming Ride Request modal sheet matching REF-5 structure with countdown bar & 48dp+ Accept/Decline actions. */
@@ -68,6 +71,76 @@ export function RideRequestSheet() {
 
   const summary = computeRideRequestSummary(incomingRide);
   const fuelLiters = `${Math.max(0.2, incomingRide.distanceKm * 0.08).toFixed(1)} L`;
+  const isShared = incomingRide.rideMode === 'shared' && Boolean(incomingRide.sharedRide);
+  const shared = incomingRide.sharedRide;
+
+  if (isShared && shared) {
+    return (
+      <BottomSheet visible={Boolean(incomingRide)} dismissible={false}>
+        <View style={{ gap: spacing.sm }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', flex: 1 }}>
+              <SharedRideChip />
+              <SeatDotsIndicator filled={shared.seatsFilled} capacity={shared.seatCapacity} />
+            </View>
+            <View style={[styles.ringChip, { backgroundColor: colors.sharedSoft, borderRadius: radii.pill }]}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.sharedAccent, fontWeight: '700' }]}>
+                {secondsLeft}s
+              </Text>
+            </View>
+          </View>
+
+          <MockMap
+            driverCoords={coords}
+            pickup={incomingRide.pickup}
+            isOnline
+            height={120}
+            mapLabel={incomingRide.pickup.address.split(',')[0]}
+          />
+
+          <InnerTile padding={12} style={[styles.riderTile, { borderWidth: 1, borderColor: colors.sharedBorder }]}>
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.bodyStrong, { color: colors.textPrimary }]}>
+                  {t('shared.ridersTitle', { count: shared.passengers.length })}
+                </Text>
+                <StatusChip
+                  label={t('shared.totalPayoutChip', { amount: formatPaise(shared.driverNetPaise) })}
+                  tone="online"
+                />
+              </View>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textSecondary }]}>
+                {t('shared.totalFareMeta', {
+                  total: formatPaise(shared.totalFarePaise),
+                  dist: formatDistance(summary.tripDistanceKm),
+                })}
+              </Text>
+            </View>
+          </InnerTile>
+
+          <SharedStopsPreview shared={shared} />
+
+          <ProgressBar progress={secondsLeft / 15} tone="accent" height={4} />
+          <View style={[styles.btnRow, { gap: spacing.sm }]}>
+            <AppButton
+              label={t('ride.decline')}
+              variant="danger"
+              icon="X"
+              onPress={() => void handleDecline()}
+              style={{ flex: 1, minHeight: 52 }}
+            />
+            <AppButton
+              label={t('shared.acceptSharedCta')}
+              variant="primary"
+              icon="Users"
+              onPress={() => void handleAccept()}
+              style={{ flex: 1.4, minHeight: 52 }}
+            />
+          </View>
+        </View>
+      </BottomSheet>
+    );
+  }
 
   return (
     <BottomSheet visible={Boolean(incomingRide)} dismissible={false}>

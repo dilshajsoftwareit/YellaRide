@@ -18,6 +18,7 @@ import {
 import { GlassPressable as Pressable } from '../../components/glass/GlassPressable';
 import { FAQ_CATEGORIES, FAQ_ITEMS, FaqCategoryId, filterFaqItems } from '../../data/faqs';
 import { useTheme } from '../../hooks/useTheme';
+import { safeGoBack, useHardwareBackFallback } from '../../navigation/safeGoBack';
 import { AccountStackParamList } from '../../navigation/types';
 import { apiService } from '../../services/api';
 import { useAppStore } from '../../store/useAppStore';
@@ -29,6 +30,7 @@ type Props = NativeStackScreenProps<AccountStackParamList, 'Support'>;
 
 export function SupportScreen({ navigation }: Props) {
   const { colors, layout, radii, spacing, typography } = useTheme();
+  useHardwareBackFallback(navigation, 'Account');
   const { t } = useTranslation();
 
   const showToast = useAppStore((s) => s.showToast);
@@ -100,7 +102,7 @@ export function SupportScreen({ navigation }: Props) {
 
   return (
     <ScreenContainer
-      header={<ScreenHeader title={t('account.support')} onBack={() => navigation.goBack()} />}
+      header={<ScreenHeader title={t('account.support')} onBack={() => safeGoBack(navigation, 'Account')} />}
     >
       <SectionHeader title={t('account.faqTitle')} />
 

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Card, ListRow, ScreenContainer, ScreenHeader, Toggle } from '../../components';
+import { safeGoBack, useHardwareBackFallback } from '../../navigation/safeGoBack';
 import { AccountStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 
@@ -11,6 +12,7 @@ type Props = NativeStackScreenProps<AccountStackParamList, 'SystemStatesPreview'
 
 export function SystemStatesPreviewScreen({ navigation }: Props) {
   const { t } = useTranslation();
+  useHardwareBackFallback(navigation, 'Account');
   const isOffline = useAppStore((s) => s.isOffline);
   const setOffline = useAppStore((s) => s.setOffline);
   const setGpsEnabled = useAppStore((s) => s.setGpsEnabled);
@@ -20,11 +22,16 @@ export function SystemStatesPreviewScreen({ navigation }: Props) {
   const simulateVahanBlacklist = useAppStore((s) => s.simulateVahanBlacklist);
   const coDriverOnlineMock = useAppStore((s) => s.coDriverOnlineMock);
   const setCoDriverOnlineMock = useAppStore((s) => s.setCoDriverOnlineMock);
+  const simulateSubscriptionExpiringSoon = useAppStore((s) => s.simulateSubscriptionExpiringSoon);
+  const simulateSubscriptionExpired = useAppStore((s) => s.simulateSubscriptionExpired);
+  const expenseDemoForceEmpty = useAppStore((s) => s.expenseDemoForceEmpty);
+  const expenseDemoForceError = useAppStore((s) => s.expenseDemoForceError);
+  const setExpenseDemoFlags = useAppStore((s) => s.setExpenseDemoFlags);
   const showToast = useAppStore((s) => s.showToast);
 
   return (
     <ScreenContainer
-      header={<ScreenHeader title={t('account.systemDemos')} onBack={() => navigation.goBack()} />}
+      header={<ScreenHeader title={t('account.systemDemos')} onBack={() => safeGoBack(navigation, 'Account')} />}
     >
       <View style={{ gap: 12 }}>
         <Card>
@@ -113,12 +120,58 @@ export function SystemStatesPreviewScreen({ navigation }: Props) {
             subtitle="Blocks going online while another driver uses this vehicle"
             icon="Users"
             iconTone="primary"
-            hideDivider
             right={
               <Toggle
                 value={coDriverOnlineMock}
                 onValueChange={(val) => setCoDriverOnlineMock(val)}
                 accessibilityLabel="Simulate co-driver online on same RC"
+              />
+            }
+          />
+          <ListRow
+            title="Subscription expiring in 2 days"
+            subtitle="Shows 3-day renewal banner in Subscription screen"
+            icon="Crown"
+            iconTone="warning"
+            onPress={() => {
+              simulateSubscriptionExpiringSoon();
+              showToast('Subscription set to expire in 2 days', 'warning');
+            }}
+          />
+          <ListRow
+            title="Subscription expired"
+            subtitle="Reverts frame & commission benefits back to none"
+            icon="AlertTriangle"
+            iconTone="danger"
+            onPress={() => {
+              simulateSubscriptionExpired();
+              showToast('Subscription marked expired', 'danger');
+            }}
+          />
+          <ListRow
+            title="Expense tracker empty state"
+            subtitle="Previews empty state in ExpensesHome"
+            icon="Receipt"
+            iconTone="primary"
+            right={
+              <Toggle
+                value={expenseDemoForceEmpty}
+                onValueChange={(val) => setExpenseDemoFlags({ empty: val })}
+                accessibilityLabel="Toggle expense tracker empty state"
+              />
+            }
+          />
+          <ListRow
+            title="Expense tracker error state"
+            subtitle="Previews error & retry state in ExpensesHome"
+            icon="AlertCircle"
+            iconTone="danger"
+            hideDivider
+            right={
+              <Toggle
+                value={expenseDemoForceError}
+                onValueChange={(val) => setExpenseDemoFlags({ error: val })}
+                accessibilityLabel="Toggle expense tracker error state"
               />
             }
           />

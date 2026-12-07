@@ -12,6 +12,7 @@ import {
 } from '../../components';
 import { ArcDial } from '../../components/glass/ArcDial';
 import { useTheme } from '../../hooks/useTheme';
+import { safeGoBack, useHardwareBackFallback } from '../../navigation/safeGoBack';
 import { AccountStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import { MAX_FONT_SCALE_DENSE } from '../../theme';
@@ -28,13 +29,14 @@ const DISTRIBUTION = [
 
 export function RatingsScreen({ navigation }: Props) {
   const { colors, spacing, typography } = useTheme();
+  useHardwareBackFallback(navigation, 'Account');
   const { t } = useTranslation();
   const driver = useAppStore((s) => s.driver);
 
   return (
     <ScreenContainer
       header={
-        <ScreenHeader title={t('account.ratings')} onBack={() => navigation.goBack()} />
+        <ScreenHeader title={t('account.ratings')} onBack={() => safeGoBack(navigation, 'Account')} />
       }
     >
       <Card

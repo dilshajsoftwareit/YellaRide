@@ -17,6 +17,9 @@ import {
   ListRow,
   MapView,
   QueuedNextRideBanner,
+  SeatDotsIndicator,
+  SharedRideChip,
+  SharedStopsPreview,
   SideProfileCarSvg,
   StatusChip,
 } from '../../components';
@@ -31,7 +34,8 @@ import { RideOverlayStackParamList, RootStackParamList } from '../../navigation/
 import { locationService } from '../../services/location/locationService';
 import { useAppStore } from '../../store/useAppStore';
 import { MAX_FONT_SCALE_DENSE } from '../../theme';
-import { formatDistance, formatINR, formatMinutes } from '../../utils/format';
+import { formatDistance, formatINR, formatMinutes, formatPaise } from '../../utils/format';
+import { getNextPendingSharedStop } from '../../utils/rideStateMachine';
 import {
   calculateDistanceMeters,
   canMarkScheduledArrived,
@@ -235,7 +239,50 @@ export function NavigateToPickupScreen() {
             }
           />
 
-          {/* a) Pickup Location Row */}
+          {/* a) Pickup Location Row (with shared next-stop badge when shared) */}
+          {activeRide.rideMode === 'shared' && activeRide.sharedRide ? (
+            <View style={{ gap: spacing.xs }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <SharedRideChip />
+                <SeatDotsIndicator
+                  filled={activeRide.sharedRide.seatsFilled}
+                  capacity={activeRide.sharedRide.seatCapacity}
+                />
+                <StatusChip
+                  label={t('shared.totalPayoutChip', {
+                    amount: formatPaise(activeRide.sharedRide.driverNetPaise),
+                  })}
+                  tone="online"
+                />
+              </View>
+              {(() => {
+                const nextStop = getNextPendingSharedStop(activeRide.sharedRide);
+                if (!nextStop) return null;
+                return (
+                  <InnerTile
+                    padding={10}
+                    style={{ borderWidth: 1, borderColor: colors.sharedBorder, gap: 3 }}
+                  >
+                    <Text
+                      maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                      style={[typography.caption, { color: colors.sharedAccent, fontWeight: '700' }]}
+                    >
+                      {t('shared.nextStopTitle')}: {nextStop.passengerName} ({t('ride.pickup')})
+                    </Text>
+                    <Text
+                      maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                      numberOfLines={1}
+                      style={[typography.bodyStrong, { color: colors.textPrimary }]}
+                    >
+                      {nextStop.address}
+                    </Text>
+                  </InnerTile>
+                );
+              })()}
+              <SharedStopsPreview shared={activeRide.sharedRide} />
+            </View>
+          ) : null}
+
           <View style={styles.pickupRow}>
             <IconBadge icon="LocateFixed" tone="neutral" size={38} />
             <View style={{ flex: 1, minWidth: 0 }}>

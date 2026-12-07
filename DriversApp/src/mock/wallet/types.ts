@@ -135,7 +135,8 @@ export type WalletTxKind =
   | 'WITHDRAWAL'
   | 'FAILED_WITHDRAWAL'
   | 'REVERSAL'
-  | 'REFUND';
+  | 'REFUND'
+  | 'SUBSCRIPTION';
 
 export interface WalletTransaction {
   id: string;

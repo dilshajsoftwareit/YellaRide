@@ -14,6 +14,8 @@ import {
   QueuedNextRideBanner,
   ScreenContainer,
   ScreenHeader,
+  SeatDotsIndicator,
+  SharedRideChip,
 } from '../../components';
 import { isDemoMode, SECURITY_POLICY } from '../../config/policy';
 import { useDebouncePress } from '../../hooks/useDebouncePress';
@@ -21,6 +23,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { RideOverlayStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
+import { getNextPendingSharedStop } from '../../utils/rideStateMachine';
 import {
   isPinLockedOut,
   PinLockoutState,
@@ -132,6 +135,43 @@ export function VerifyRideScreen({ navigation }: Props) {
       }
     >
       <QueuedNextRideBanner />
+
+      {activeRide?.rideMode === 'shared' && activeRide.sharedRide ? (
+        (() => {
+          const shared = activeRide.sharedRide;
+          const nextStop = getNextPendingSharedStop(shared);
+          const firstWaiting =
+            (nextStop?.type === 'pickup'
+              ? shared.passengers.find((p) => p.id === nextStop.passengerId)
+              : undefined) ?? shared.passengers.find((p) => p.status === 'WAITING');
+          return (
+            <Card
+              style={{
+                gap: spacing.xs,
+                marginBottom: spacing.md,
+                borderColor: colors.sharedBorder,
+                borderWidth: 1,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <SharedRideChip />
+                <SeatDotsIndicator filled={shared.seatsFilled} capacity={shared.seatCapacity} />
+              </View>
+              {firstWaiting ? (
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
+                  style={[typography.bodyStrong, { color: colors.textPrimary }]}
+                >
+                  {t('shared.verifyPassengerPrompt', {
+                    name: firstWaiting.name,
+                    seats: firstWaiting.seats,
+                  })}
+                </Text>
+              ) : null}
+            </Card>
+          );
+        })()
+      ) : null}
 
       {activeRide ? (
         <Card style={{ padding: 6, marginBottom: spacing.md }}>

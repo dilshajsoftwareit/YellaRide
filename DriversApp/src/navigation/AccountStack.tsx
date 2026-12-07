@@ -3,11 +3,13 @@ import React from 'react';
 
 import { AboutScreen } from '../screens/account/AboutScreen';
 import { AccountScreen } from '../screens/account/AccountScreen';
+import { ChangeVehicleScreen } from '../screens/account/ChangeVehicleScreen';
 import { DigitalIdScreen } from '../screens/account/DigitalIdScreen';
 import { EditProfileScreen } from '../screens/account/EditProfileScreen';
 import { MyDocumentsScreen } from '../screens/account/MyDocumentsScreen';
 import { RatingsScreen } from '../screens/account/RatingsScreen';
 import { SettingsScreen } from '../screens/account/SettingsScreen';
+import { SubscriptionScreen } from '../screens/account/SubscriptionScreen';
 import { SupportScreen } from '../screens/account/SupportScreen';
 import { SystemStatesPreviewScreen } from '../screens/account/SystemStatesPreviewScreen';
 import { TicketDetailScreen } from '../screens/account/TicketDetailScreen';
@@ -22,11 +24,13 @@ const Stack = createNativeStackNavigator<AccountStackParamList>();
 
 export function AccountStack() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator initialRouteName="Account" screenOptions={{ headerShown: false }}>
       <Stack.Screen name="Account" component={AccountScreen} />
       <Stack.Screen name="EditProfile" component={EditProfileScreen} />
+      <Stack.Screen name="Subscription" component={SubscriptionScreen} />
       <Stack.Screen name="DigitalId" component={DigitalIdScreen} />
       <Stack.Screen name="MyDocuments" component={MyDocumentsScreen} />
+      <Stack.Screen name="ChangeVehicle" component={ChangeVehicleScreen} />
       <Stack.Screen name="Ratings" component={RatingsScreen} />
       <Stack.Screen name="Support" component={SupportScreen} />
       <Stack.Screen name="TicketDetail" component={TicketDetailScreen} />

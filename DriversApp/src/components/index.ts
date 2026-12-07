@@ -1,8 +1,15 @@
-export { AppButton, PrimaryButton, SecondaryButton } from './AppButton';
+export { AppButton } from './AppButton';
 export { Avatar, AvatarStack } from './Avatar';
+export { AvatarFrame } from './AvatarFrame';
+export {
+  SeatDotsIndicator,
+  SharedRideChip,
+  SharedStopsPreview,
+} from './ride/SharedRideBadge';
+export { SharedJoinOfferSheet } from './ride/SharedJoinOfferSheet';
 export { BarChart } from './BarChart';
 export { BottomSheet } from './BottomSheet';
-export { AnimatedNumber, Checkbox, GlassModal, ProgressRing, Radio } from './DrivioControls';
+export { AnimatedNumber, Checkbox, ProgressRing, Radio } from './DrivioControls';
 export { getInitialSeatsForVehicle, SideProfileCarSvg, TopDownCarSvg } from './DrivioCarArt';
 export type { SeatId, SeatStatus, VehicleSeatSlot } from './DrivioCarArt';
 export { GlassCard } from './GlassCard';
@@ -22,7 +29,6 @@ export { MockMap } from './MockMap';
 export { OfflineBanner } from './OfflineBanner';
 export { OTPInput } from './OTPInput';
 export type { OTPInputHandle } from './OTPInput';
-export { PaymentMethodRow } from './PaymentMethodRow';
 export { QueuedNextRideBanner } from './ride/QueuedNextRideBanner';
 export { ProgressBar } from './ProgressBar';
 export { RouteTimeline } from './RouteTimeline';
@@ -35,6 +41,7 @@ export { Skeleton } from './Skeleton';
 export { StatTile } from './StatTile';
 export { StatusLight } from './StatusLight';
 export { StepTimeline } from './StepTimeline';
+export type { TimelineStep } from './StepTimeline';
 export { TextField } from './TextField';
 export { ToastHost } from './Toast';
 export { Toggle } from './Toggle';

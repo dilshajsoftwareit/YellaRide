@@ -606,7 +606,9 @@ export function StreaksScreen() {
         onClose={() => setHowVisible(false)}
         exclusionReason={streakState.lastExclusionReason}
         resetReason={streakState.lastResetReason}
-        onContactSupport={() => navigation.navigate('AccountTab', { screen: 'Support' })}
+        onContactSupport={() =>
+          navigation.navigate('AccountTab', { screen: 'Support', initial: false })
+        }
       />
     </ScreenContainer>
   );

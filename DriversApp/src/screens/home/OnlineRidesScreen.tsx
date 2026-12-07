@@ -18,6 +18,7 @@ import {
   StatusLight,
 } from '../../components';
 import { GlassPressable as Pressable } from '../../components/glass/GlassPressable';
+import { GlassSegmented } from '../../components/glass/GlassSegmented';
 import { isDemoMode } from '../../config/policy';
 import { useDebouncePress } from '../../hooks/useDebouncePress';
 import { useTheme } from '../../hooks/useTheme';
@@ -26,6 +27,7 @@ import { HomeStackParamList, MainTabsParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import { deriveWalletState, useWalletPrototypeStore } from '../../store/walletPrototypeStore';
 import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
+import { isVehicleEligibleForShared } from '../../utils/fare';
 import { evaluateDriverOnlineAvailability } from '../../utils/goOnlineAvailability';
 import { findImminentOnlineBlockingScheduledRide } from '../../utils/scheduledRideStateMachine';
 import { GoOnlineChecklistSheet } from './GoOnlineChecklistSheet';
@@ -37,6 +39,7 @@ type OnlineRidesNav = CompositeNavigationProp<
   NativeStackNavigationProp<MainTabsParamList>
 >;
 type FilterKey = 'all' | 'nearby' | 'high_fare' | 'surge';
+type ModeFilter = 'all' | 'solo' | 'shared';
 type SortKey = 'nearest' | 'highest_fare';
 
 export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav } & Pick<Props, 'route'>) {
@@ -53,6 +56,8 @@ export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav }
   const setOffline = useAppStore((s) => s.setOffline);
   const setOnline = useAppStore((s) => s.setOnline);
   const triggerSimulatedRequest = useAppStore((s) => s.triggerSimulatedRequest);
+  const triggerSimulatedSharedRequest = useAppStore((s) => s.triggerSimulatedSharedRequest);
+  const acceptSharedRides = useAppStore((s) => s.acceptSharedRides);
   const acceptIncomingRide = useAppStore((s) => s.acceptIncomingRide);
   const declineIncomingRide = useAppStore((s) => s.declineIncomingRide);
   const showToast = useAppStore((s) => s.showToast);
@@ -74,6 +79,7 @@ export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav }
   });
 
   const [filter, setFilter] = useState<FilterKey>('all');
+  const [modeFilter, setModeFilter] = useState<ModeFilter>('all');
   const [sortBy, setSortBy] = useState<SortKey>('nearest');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -105,10 +111,14 @@ export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav }
   }, [radarAnim, reduceMotion]);
 
   const isOnline = Boolean(driver?.isOnline);
+  const sharedEligible = isVehicleEligibleForShared(driver?.vehicle?.type);
   const nearestHotspot = defaultHotspots[0];
 
   const filteredRequests = useMemo(() => {
     const list = incomingRequests.filter(({ ride }) => {
+      const mode = ride.rideMode === 'shared' ? 'shared' : 'solo';
+      if (modeFilter === 'solo' && mode !== 'solo') return false;
+      if (modeFilter === 'shared' && mode !== 'shared') return false;
       const pickupKm = ride.etaMinutes * 0.45;
       if (filter === 'nearby') return pickupKm < 2;
       if (filter === 'high_fare') return ride.fare >= 220;
@@ -118,7 +128,7 @@ export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav }
     return [...list].sort((a, b) =>
       sortBy === 'highest_fare' ? b.ride.fare - a.ride.fare : a.ride.etaMinutes - b.ride.etaMinutes,
     );
-  }, [incomingRequests, filter, sortBy]);
+  }, [incomingRequests, filter, modeFilter, sortBy]);
 
   const handleAccept = useDebouncePress(async (id: string) => {
     await acceptIncomingRide(id);
@@ -173,13 +183,14 @@ export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav }
           actionLabel={onlineAvailability.fixActionLabel}
           onAction={() => {
             if (onlineAvailability.fixTarget === 'pay_dues') {
-              navigation.navigate('EarningsTab', { screen: 'WalletDuesLimits' });
+              navigation.navigate('EarningsTab', { screen: 'WalletDuesLimits', initial: false });
             } else if (onlineAvailability.fixTarget === 'kyc') {
-              navigation.navigate('AccountTab', { screen: 'MyDocuments' });
+              navigation.navigate('AccountTab', { screen: 'MyDocuments', initial: false });
             } else if (onlineAvailability.fixTarget === 'scheduled_ride') {
               navigation.navigate('ScheduledTab', {
                 screen: 'ScheduledRideDetail',
                 params: { rideId: onlineAvailability.scheduledRideId ?? '' },
+                initial: false,
               });
             } else if (onlineAvailability.fixTarget === 'reconnect') {
               setOffline(false);
@@ -242,6 +253,16 @@ export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav }
               </Text>
             </Card>
           ) : null}
+
+          <GlassSegmented
+            value={modeFilter}
+            onChange={setModeFilter}
+            options={[
+              { value: 'all', label: t('common.all') },
+              { value: 'solo', label: t('shared.filterSolo') },
+              { value: 'shared', label: t('shared.filterShared') },
+            ]}
+          />
 
           <ScrollView
             horizontal
@@ -365,12 +386,22 @@ export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav }
               {process.env.EXPO_PUBLIC_DEMO_MODE !== 'false' &&
               isDemoMode() &&
               onlineAvailability.canReceiveRides ? (
-                <AppButton
-                  label="Simulate Ride Request"
-                  variant="secondary"
-                  icon="Sparkles"
-                  onPress={() => void triggerSimulatedRequest()}
-                />
+                <View style={{ width: '100%', gap: spacing.xs }}>
+                  <AppButton
+                    label="Simulate Ride Request"
+                    variant="secondary"
+                    icon="Sparkles"
+                    onPress={() => void triggerSimulatedRequest({ manualDemo: true })}
+                  />
+                  {sharedEligible && acceptSharedRides ? (
+                    <AppButton
+                      label="Simulate Shared Request"
+                      variant="primary"
+                      icon="Users"
+                      onPress={() => void triggerSimulatedSharedRequest({ manualDemo: true })}
+                    />
+                  ) : null}
+                </View>
               ) : null}
             </Card>
           ) : (

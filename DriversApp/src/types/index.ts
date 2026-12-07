@@ -119,8 +119,79 @@ export interface FareBreakdown {
   netPaise?: number;
 }
 
+export type RideMode = 'solo' | 'shared';
+
+export type SharedVehicleType = 'auto' | 'cab';
+
+export type SharedPassengerStatus = 'WAITING' | 'PICKED' | 'DROPPED' | 'CANCELLED' | 'NO_SHOW';
+
+export interface SharedPassenger {
+  id: string;
+  name: string;
+  rating: number;
+  phone?: string;
+  seats: number;
+  pickup: GeoPoint;
+  drop: GeoPoint;
+  fareSplitPaise: number;
+  commissionPaise: number;
+  netPaise: number;
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  paidAt?: string;
+  otp: string;
+  status: SharedPassengerStatus;
+  pickedAt?: string;
+  droppedAt?: string;
+  cancelledAt?: string;
+  cancellationReason?: string;
+}
+
+export type SharedStopType = 'pickup' | 'drop';
+
+export interface SharedStop {
+  id: string;
+  type: SharedStopType;
+  passengerId: string;
+  passengerName: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  etaMinutes: number;
+  completed: boolean;
+  cancelled?: boolean;
+}
+
+export interface SharedJoinOffer {
+  id: string;
+  passenger: Omit<SharedPassenger, 'status' | 'paymentStatus'>;
+  detourKm: number;
+  detourMinutes: number;
+  extraFarePaise: number;
+  extraDriverNetPaise: number;
+  expiresAt: number;
+}
+
+export interface SharedRide {
+  id: string;
+  vehicleType: SharedVehicleType;
+  seatCapacity: 3 | 4;
+  seatsFilled: number;
+  passengers: SharedPassenger[];
+  stops: SharedStop[];
+  totalFarePaise: number;
+  perPassengerFarePaise: number[];
+  driverNetPaise: number;
+  commissionPaise: number;
+  sharedBonusPaise: number;
+  sharedDiscountPercent: number;
+  pendingJoinOffer?: SharedJoinOffer | null;
+}
+
 export interface Ride {
   id: string;
+  rideMode?: RideMode;
+  sharedRide?: SharedRide;
   rider: RiderInfo;
   pickup: GeoPoint;
   drop: GeoPoint;
@@ -131,6 +202,8 @@ export interface Ride {
   status: RideStatus;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
+  paidAt?: string;
+  receiptFinalized?: boolean;
   verificationOtp: string;
   qrPayload: string;
   requestedAt: string;
@@ -404,6 +477,52 @@ export interface HotspotZone {
   yPercent: number;
   latitude: number;
   longitude: number;
+}
+
+export type SubscriptionTierId = 'none' | 'silver' | 'gold' | 'diamond';
+export type PaidSubscriptionTierId = Exclude<SubscriptionTierId, 'none'>;
+export type BillingCycle = 'monthly' | 'yearly';
+export type SubscriptionStatus = 'none' | 'active' | 'expired' | 'cancelled';
+
+export interface SubscriptionRecord {
+  tier: SubscriptionTierId;
+  billingCycle: BillingCycle;
+  startedAt: string | null;
+  renewsAt: string | null;
+  status: SubscriptionStatus;
+}
+
+export type ExpenseCategory =
+  | 'fuel'
+  | 'toll'
+  | 'parking'
+  | 'maintenance'
+  | 'insurance'
+  | 'challan'
+  | 'emi_rent'
+  | 'cleaning'
+  | 'phone_data'
+  | 'food_tea'
+  | 'other';
+
+export type ExpensePaymentMode = 'cash' | 'upi' | 'card' | 'wallet';
+
+export type ExpenseRecurrence = 'none' | 'weekly' | 'monthly';
+
+export type ExpensePeriodKey = 'today' | 'week' | 'month' | 'year' | 'custom';
+
+export interface DriverExpense {
+  id: string;
+  amountPaise: number;
+  category: ExpenseCategory;
+  dateKey: string;
+  paymentMode: ExpensePaymentMode;
+  note?: string;
+  receiptUri?: string;
+  vehicleType: VehicleType;
+  recurring: ExpenseRecurrence;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export * from './kyc';

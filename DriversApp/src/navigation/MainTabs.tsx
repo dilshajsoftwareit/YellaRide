@@ -88,6 +88,7 @@ export function MainTabs() {
   return (
     <View style={{ flex: 1 }}>
       <Tab.Navigator
+        backBehavior="history"
         tabBar={(props) => <GlassTabBar {...props} blur={!incomingCount} />}
         screenOptions={{
           headerShown: false,

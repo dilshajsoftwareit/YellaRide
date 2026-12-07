@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '../hooks/useTheme';
-import { CONTENT_MAX_WIDTH, MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../theme';
-import { GlassBackdrop, useReducedEffects } from './glass/GlassBackground';
+import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../theme';
+import { useReducedEffects } from './glass/GlassBackground';
 import { GlassPressable as Pressable } from './glass/GlassPressable';
 import { Icon } from './Icon';
 
@@ -86,47 +86,6 @@ export function Radio({
   );
 }
 
-export function GlassModal({
-  visible,
-  onClose,
-  title,
-  children,
-}: {
-  visible: boolean;
-  onClose: () => void;
-  title?: string;
-  children: React.ReactNode;
-}) {
-  const { colors, radii, spacing, typography } = useTheme();
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close dialog" />
-        <View
-          style={[
-            styles.dialogCard,
-            {
-              backgroundColor: colors.glassFrosted,
-              borderColor: colors.glassBorder,
-              borderRadius: radii.xl,
-              padding: spacing.lg,
-              shadowColor: colors.glassShadow,
-            },
-          ]}
-        >
-          <GlassBackdrop intensity={24} />
-          {title ? (
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.sectionTitle, { color: colors.textPrimary, marginBottom: spacing.xs }]}>
-              {title}
-            </Text>
-          ) : null}
-          {children}
-        </View>
-      </View>
-    </Modal>
-  );
-}
-
 /** Smooth count-up formatter for hero currency figures (240ms). */
 export function AnimatedNumber({
   value,
@@ -191,21 +150,5 @@ const styles = StyleSheet.create({
     width: 11,
     height: 11,
     borderRadius: 5.5,
-  },
-  modalOverlay: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
-  },
-  dialogCard: {
-    width: '100%',
-    maxWidth: CONTENT_MAX_WIDTH,
-    borderWidth: 1,
-    overflow: 'hidden',
-    shadowOpacity: 0.14,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 12 },
-    elevation: 6,
   },
 });

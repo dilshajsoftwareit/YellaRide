@@ -85,6 +85,38 @@ export interface ColorPalette {
   heroGradientEnd: string;
   qrForeground: string;
   qrBackground: string;
+  // Shared rides (violet -> teal accent)
+  sharedGradientStart: string;
+  sharedGradientEnd: string;
+  sharedAccent: string;
+  sharedSoft: string;
+  sharedBorder: string;
+  onShared: string;
+  // Subscription tiers (Silver, Gold, Diamond)
+  tierSilverStart: string;
+  tierSilverEnd: string;
+  tierSilverBorder: string;
+  tierSilverText: string;
+  tierSilverSoft: string;
+  tierGoldStart: string;
+  tierGoldEnd: string;
+  tierGoldBorder: string;
+  tierGoldText: string;
+  tierGoldSoft: string;
+  tierGoldGlow: string;
+  tierDiamondStart: string;
+  tierDiamondEnd: string;
+  tierDiamondBorder: string;
+  tierDiamondText: string;
+  tierDiamondSoft: string;
+  tierDiamondShimmer: string;
+  // Expense chart category accents
+  chartTeal: string;
+  chartPink: string;
+  chartIndigo: string;
+  chartOrange: string;
+  chartEmerald: string;
+  chartSlate: string;
 }
 
 /** Drivio light frosted-glass theme tokens. */
@@ -173,6 +205,35 @@ export const lightColors: ColorPalette = {
   heroGradientEnd: 'rgba(255,255,255,0.58)',
   qrForeground: '#000000',
   qrBackground: '#FFFFFF',
+  sharedGradientStart: '#6D28D9',
+  sharedGradientEnd: '#0D9488',
+  sharedAccent: '#0D9488',
+  sharedSoft: 'rgba(13,148,136,0.14)',
+  sharedBorder: 'rgba(13,148,136,0.38)',
+  onShared: '#FFFFFF',
+  tierSilverStart: '#E2E8F0',
+  tierSilverEnd: '#94A3B8',
+  tierSilverBorder: '#64748B',
+  tierSilverText: '#334155',
+  tierSilverSoft: 'rgba(148,163,184,0.22)',
+  tierGoldStart: '#FDE68A',
+  tierGoldEnd: '#D97706',
+  tierGoldBorder: '#B45309',
+  tierGoldText: '#78350F',
+  tierGoldSoft: 'rgba(245,158,11,0.20)',
+  tierGoldGlow: '#F59E0B',
+  tierDiamondStart: '#67E8F9',
+  tierDiamondEnd: '#6366F1',
+  tierDiamondBorder: '#4F46E5',
+  tierDiamondText: '#1E1B4B',
+  tierDiamondSoft: 'rgba(99,102,241,0.18)',
+  tierDiamondShimmer: 'rgba(255,255,255,0.85)',
+  chartTeal: '#0D9488',
+  chartPink: '#EC4899',
+  chartIndigo: '#6366F1',
+  chartOrange: '#F97316',
+  chartEmerald: '#10B981',
+  chartSlate: '#64748B',
 };
 
 /** Aligned blue-glass dark palette when user opts into dark mode in Settings. */
@@ -261,6 +322,35 @@ export const darkColors: ColorPalette = {
   heroGradientEnd: 'rgba(20,38,68,0.68)',
   qrForeground: '#000000',
   qrBackground: '#FFFFFF',
+  sharedGradientStart: '#8B5CF6',
+  sharedGradientEnd: '#14B8A6',
+  sharedAccent: '#2DD4BF',
+  sharedSoft: 'rgba(45,212,191,0.18)',
+  sharedBorder: 'rgba(45,212,191,0.42)',
+  onShared: '#042F2E',
+  tierSilverStart: '#CBD5E1',
+  tierSilverEnd: '#475569',
+  tierSilverBorder: '#94A3B8',
+  tierSilverText: '#F1F5F9',
+  tierSilverSoft: 'rgba(148,163,184,0.22)',
+  tierGoldStart: '#FCD34D',
+  tierGoldEnd: '#B45309',
+  tierGoldBorder: '#F59E0B',
+  tierGoldText: '#FEF3C7',
+  tierGoldSoft: 'rgba(245,158,11,0.24)',
+  tierGoldGlow: '#FBBF24',
+  tierDiamondStart: '#22D3EE',
+  tierDiamondEnd: '#818CF8',
+  tierDiamondBorder: '#A5B4FC',
+  tierDiamondText: '#ECFEFF',
+  tierDiamondSoft: 'rgba(129,140,248,0.24)',
+  tierDiamondShimmer: 'rgba(255,255,255,0.65)',
+  chartTeal: '#2DD4BF',
+  chartPink: '#F472B6',
+  chartIndigo: '#818CF8',
+  chartOrange: '#FB923C',
+  chartEmerald: '#34D399',
+  chartSlate: '#94A3B8',
 };
 
 export function getColors(mode: ThemeMode): ColorPalette {

@@ -3,13 +3,14 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, AppState, StyleSheet, View, Text } from 'react-native';
 
-import { AppButton, BottomSheet, ListRow, StatusChip } from '../../components';
+import { AppButton, BottomSheet, ListRow, StatusChip, Toggle } from '../../components';
 import { useTheme } from '../../hooks/useTheme';
 import { locationService } from '../../services/location/locationService';
 import { evaluateOngoingKycCompliance } from '../../services/kyc/ongoingKycMonitor';
 import { useAppStore } from '../../store/useAppStore';
 import { deriveWalletState, useWalletPrototypeStore } from '../../store/walletPrototypeStore';
 import { MAX_FONT_SCALE_DENSE } from '../../theme';
+import { isVehicleEligibleForShared } from '../../utils/fare';
 import { evaluateDriverOnlineAvailability } from '../../utils/goOnlineAvailability';
 import { evaluateGoOnlineReadiness, ReadinessEvaluation } from '../../utils/readiness';
 import { findImminentOnlineBlockingScheduledRide } from '../../utils/scheduledRideStateMachine';
@@ -38,6 +39,9 @@ export function GoOnlineChecklistSheet({
   const coDriverOnlineMock = useAppStore((s) => s.coDriverOnlineMock);
   const setOffline = useAppStore((s) => s.setOffline);
   const setGpsEnabled = useAppStore((s) => s.setGpsEnabled);
+  const acceptSharedRides = useAppStore((s) => s.acceptSharedRides);
+  const setAcceptSharedRides = useAppStore((s) => s.setAcceptSharedRides);
+  const sharedEligible = isVehicleEligibleForShared(driver?.vehicle?.type);
   const walletBalances = useWalletPrototypeStore((s) => s.balances);
   const walletConfig = useWalletPrototypeStore((s) => s.config);
   const demoControls = useWalletPrototypeStore((s) => s.demoControls);
@@ -199,6 +203,22 @@ export function GoOnlineChecklistSheet({
             )
           }
         />
+
+        {sharedEligible ? (
+          <ListRow
+            title={t('shared.acceptToggleTitle')}
+            subtitle={t('shared.acceptToggleSubtitle')}
+            icon="Users"
+            iconTone="accent"
+            right={
+              <Toggle
+                value={acceptSharedRides}
+                onValueChange={setAcceptSharedRides}
+                accessibilityLabel={t('shared.acceptToggleTitle')}
+              />
+            }
+          />
+        ) : null}
 
         {!availability.canGoOnline || coDriverOnlineMock ? (
           <ListRow

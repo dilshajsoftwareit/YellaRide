@@ -12,6 +12,7 @@ import {
   StatusChip,
 } from '../../components';
 import { WalletHeader } from '../../components/wallet/WalletHeader';
+import { safeGoBack } from '../../navigation/safeGoBack';
 import { useWalletPrototypeStore } from '../../store/walletPrototypeStore';
 import { formatIstDateTime } from '../../utils/istDate';
 
@@ -32,7 +33,7 @@ export function WalletNotificationsScreen() {
         <WalletHeader
           title={t('wallet.notifications.title')}
           subtitle={t('wallet.header.unreadCount', { count: unreadCount })}
-          onBack={() => navigation.goBack()}
+          onBack={() => safeGoBack(navigation, 'WalletHome')}
           rightExtra={
             unreadCount > 0 ? (
               <AppButton

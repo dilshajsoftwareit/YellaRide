@@ -5,18 +5,24 @@ import { Text, View } from 'react-native';
 
 import {
   AppButton,
+  BottomSheet,
   Card,
   IconBadge,
+  InnerTile,
   ListRow,
   QueuedNextRideBanner,
   RouteTimeline,
   ScreenContainer,
   ScreenHeader,
+  SeatDotsIndicator,
+  SharedRideChip,
   StatusChip,
+  Toggle,
   UpiQrCard,
 } from '../../components';
 import { GlassSegmented } from '../../components/glass/GlassSegmented';
 import { isDemoMode, QUEUE_POLICY } from '../../config/policy';
+import { useAndroidBackGuard } from '../../hooks/useAndroidBackGuard';
 import { useDebouncePress } from '../../hooks/useDebouncePress';
 import { useTheme } from '../../hooks/useTheme';
 import { PaymentOrder } from '../../mock/wallet/types';
@@ -25,8 +31,12 @@ import { RideOverlayStackParamList } from '../../navigation/types';
 import { paymentProviderApi } from '../../services/wallet';
 import { useAppStore } from '../../store/useAppStore';
 import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
-import { formatINR } from '../../utils/format';
-import { formatIstDateTime } from '../../utils/istDate';
+import { formatINR, formatPaise } from '../../utils/format';
+import { formatIstDateTime, formatIstTime } from '../../utils/istDate';
+import {
+  areAllSharedPaymentsCompleted,
+  getSharedPaymentProgress,
+} from '../../utils/rideStateMachine';
 
 type Props = NativeStackScreenProps<RideOverlayStackParamList, 'Payment'>;
 type CollectTab = 'cash' | 'upi';
@@ -39,6 +49,8 @@ export function PaymentScreen({ navigation: _navigation }: Props) {
   const nextRide = useAppStore((s) => s.nextRide);
   const nextRideNotice = useAppStore((s) => s.nextRideNotice);
   const confirmPayment = useAppStore((s) => s.confirmPayment);
+  const confirmSharedPassengerPayment = useAppStore((s) => s.confirmSharedPassengerPayment);
+  const setSoloPassengerPayment = useAppStore((s) => s.setSoloPassengerPayment);
   const advanceAfterPayment = useAppStore((s) => s.advanceAfterPayment);
   const clearNextRideNotice = useAppStore((s) => s.clearNextRideNotice);
   const showToast = useAppStore((s) => s.showToast);
@@ -53,8 +65,14 @@ export function PaymentScreen({ navigation: _navigation }: Props) {
   const [finishing, setFinishing] = useState(false);
   const [failed, setFailed] = useState(false);
   const [receiptShown, setReceiptShown] = useState(
-    () => activeRide?.paymentStatus === 'completed',
+    () =>
+      activeRide?.paymentStatus === 'completed' && activeRide?.receiptFinalized !== false,
   );
+  const [cashConfirmTarget, setCashConfirmTarget] = useState<
+    | { kind: 'solo'; amountRupees: number }
+    | { kind: 'shared'; passengerId: string; name: string; amountPaise: number }
+    | null
+  >(null);
   const autoAdvanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const advanceInFlightRef = useRef(false);
 
@@ -75,12 +93,17 @@ export function PaymentScreen({ navigation: _navigation }: Props) {
       .then(({ order }) => {
         if (!active) return;
         setRideOrder(order);
-        if (order.state === 'SUCCESS') setUpiPaid(true);
+        if (order.state === 'SUCCESS') {
+          setUpiPaid(true);
+          if (activeRide.rideMode !== 'shared') {
+            void setSoloPassengerPayment(true, 'upi');
+          }
+        }
       });
     return () => {
       active = false;
     };
-  }, [activeRide, amountDue, driver?.name, receiptShown, tab]);
+  }, [activeRide, amountDue, driver?.name, receiptShown, setSoloPassengerPayment, tab]);
 
   const handleCheckUpiStatus = async () => {
     if (!rideOrder) return;
@@ -91,6 +114,9 @@ export function PaymentScreen({ navigation: _navigation }: Props) {
       if (checked.state === 'SUCCESS') {
         setFailed(false);
         setUpiPaid(true);
+        if (activeRide && activeRide.rideMode !== 'shared') {
+          void setSoloPassengerPayment(true, 'upi');
+        }
       } else if (checked.state === 'FAILED' || checked.state === 'EXPIRED') {
         setFailed(true);
       }
@@ -165,7 +191,12 @@ export function PaymentScreen({ navigation: _navigation }: Props) {
 
   const isPaidReceipt =
     (receiptShown || activeRide?.paymentStatus === 'completed') &&
-    activeRide?.paymentStatus === 'completed';
+    activeRide?.paymentStatus === 'completed' &&
+    activeRide?.receiptFinalized !== false;
+
+  useAndroidBackGuard(Boolean(activeRide) && !isPaidReceipt, () => {
+    showToast(t('ride.paymentPendingBlockToast'), 'warning');
+  });
 
   useEffect(() => {
     if (!isPaidReceipt || !activeRide || !nextRide) {
@@ -278,13 +309,39 @@ export function PaymentScreen({ navigation: _navigation }: Props) {
         </Card>
 
         <Card style={{ gap: spacing.xs, marginBottom: spacing.md }}>
-          <RouteTimeline
-            pickupLabel={t('ride.pickup')}
-            pickupAddress={activeRide.pickup.address}
-            dropLabel={t('ride.drop')}
-            dropAddress={activeRide.drop.address}
-            singleLineAddresses
-          />
+          {activeRide.rideMode === 'shared' && activeRide.sharedRide ? (
+            <View style={{ gap: spacing.xs }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <SharedRideChip />
+                <SeatDotsIndicator
+                  filled={activeRide.sharedRide.seatsFilled}
+                  capacity={activeRide.sharedRide.seatCapacity}
+                />
+              </View>
+              {activeRide.sharedRide.passengers.map((pax) => (
+                <InnerTile
+                  key={pax.id}
+                  padding={10}
+                  style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}
+                >
+                  <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>
+                    {pax.name} ({pax.status})
+                  </Text>
+                  <Text style={[typography.caption, { color: colors.textSecondary }]}>
+                    {pax.paymentMethod.toUpperCase()} • {formatPaise(pax.fareSplitPaise)}
+                  </Text>
+                </InnerTile>
+              ))}
+            </View>
+          ) : (
+            <RouteTimeline
+              pickupLabel={t('ride.pickup')}
+              pickupAddress={activeRide.pickup.address}
+              dropLabel={t('ride.drop')}
+              dropAddress={activeRide.drop.address}
+              singleLineAddresses
+            />
+          )}
         </Card>
 
         <Card style={{ paddingVertical: spacing.xs }}>
@@ -314,13 +371,222 @@ export function PaymentScreen({ navigation: _navigation }: Props) {
     );
   }
 
+  const cashConfirmSheet = (
+    <BottomSheet
+      visible={cashConfirmTarget !== null}
+      onClose={() => setCashConfirmTarget(null)}
+    >
+      <View style={{ gap: spacing.sm }}>
+        <Text
+          maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+          style={[typography.title, { color: colors.textPrimary, textAlign: 'center' }]}
+        >
+          {t('ride.cashConfirmTitle')}
+        </Text>
+        <Text
+          maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
+          style={[typography.body, { color: colors.textSecondary, textAlign: 'center' }]}
+        >
+          {cashConfirmTarget?.kind === 'shared'
+            ? t('ride.cashConfirmQuestion', {
+                amount: formatPaise(cashConfirmTarget.amountPaise),
+              })
+            : t('ride.cashConfirmQuestion', {
+                amount: formatINR(cashConfirmTarget?.amountRupees ?? amountDue),
+              })}
+        </Text>
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <AppButton
+            label={t('common.cancel')}
+            variant="secondary"
+            style={{ flex: 1 }}
+            onPress={() => setCashConfirmTarget(null)}
+          />
+          <AppButton
+            label={t('common.confirm')}
+            variant="primary"
+            style={{ flex: 1 }}
+            onPress={() => {
+              const target = cashConfirmTarget;
+              setCashConfirmTarget(null);
+              if (!target) return;
+              if (target.kind === 'shared') {
+                void confirmSharedPassengerPayment(target.passengerId, 'cash', 'completed');
+              } else {
+                void setSoloPassengerPayment(true, 'cash');
+              }
+            }}
+          />
+        </View>
+      </View>
+    </BottomSheet>
+  );
+
   const isCashTab = tab === 'cash';
+  const shared = activeRide.rideMode === 'shared' ? activeRide.sharedRide : undefined;
+
+  if (shared) {
+    const payablePassengers = shared.passengers.filter(
+      (p) => p.status !== 'CANCELLED' && p.status !== 'NO_SHOW',
+    );
+    const allPaxPaid = areAllSharedPaymentsCompleted(shared);
+    const progress = getSharedPaymentProgress(shared);
+    return (
+      <ScreenContainer
+        header={<ScreenHeader title={t('ride.paymentTitle')} />}
+        footer={
+          <View style={{ gap: spacing.xs }}>
+            <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+              style={[
+                typography.caption,
+                {
+                  color: allPaxPaid ? colors.online : colors.textSecondary,
+                  fontWeight: '700',
+                  textAlign: 'center',
+                },
+              ]}
+            >
+              {t('ride.paidProgressCount', {
+                paid: progress.paidCount,
+                total: progress.totalCount,
+              })}
+            </Text>
+            <AppButton
+              label={t('shared.settleSharedPaymentCta')}
+              variant="primary"
+              icon="CheckCircle2"
+              loading={loading}
+              disabled={!allPaxPaid}
+              onPress={() => void handleConfirm(false)}
+            />
+          </View>
+        }
+      >
+        <QueuedNextRideBanner />
+        <Card
+          hero
+          style={{ gap: spacing.xs, marginBottom: spacing.md, borderColor: colors.sharedBorder, borderWidth: 1.5 }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <SharedRideChip />
+            <SeatDotsIndicator filled={shared.seatsFilled} capacity={shared.seatCapacity} />
+          </View>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.largeNumber, { color: colors.textPrimary }]}>
+            {formatPaise(shared.totalFarePaise)}
+          </Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textSecondary }]}>
+            {t('shared.driverNetSummary', { net: formatPaise(shared.driverNetPaise) })}
+          </Text>
+        </Card>
+
+        <View style={{ gap: spacing.sm }}>
+          {payablePassengers.map((pax) => {
+            const paid = pax.paymentStatus === 'completed';
+            const usesWallet = pax.paymentMethod === 'wallet';
+            return (
+              <Card key={pax.id} style={{ gap: spacing.xs }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.bodyStrong, { color: colors.textPrimary }]}>
+                      {pax.name}
+                    </Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textSecondary }]}>
+                      {formatPaise(pax.fareSplitPaise)} • {pax.paymentMethod.toUpperCase()}
+                      {paid && pax.paidAt ? ` • ${formatIstTime(pax.paidAt)}` : ''}
+                    </Text>
+                  </View>
+                  <StatusChip
+                    label={paid ? t('shared.paidChip') : t('shared.collectChip')}
+                    tone={paid ? 'online' : 'warning'}
+                  />
+                </View>
+
+                {!paid ? (
+                  <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+                    {(['cash', 'upi', 'wallet'] as const).map((method) => (
+                      <AppButton
+                        key={method}
+                        label={method.toUpperCase()}
+                        variant={pax.paymentMethod === method ? 'primary' : 'secondary'}
+                        onPress={() => {
+                          if (method === 'wallet') {
+                            void confirmSharedPassengerPayment(pax.id, 'wallet', 'completed');
+                          } else {
+                            void confirmSharedPassengerPayment(pax.id, method, 'pending');
+                          }
+                        }}
+                        style={{ flex: 1, minHeight: 44 }}
+                      />
+                    ))}
+                  </View>
+                ) : null}
+
+                {!usesWallet ? (
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 4 }}>
+                    <Text
+                      maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                      style={[typography.bodyStrong, { color: colors.textPrimary }]}
+                    >
+                      {t('ride.passengerHasPaid')}
+                    </Text>
+                    <Toggle
+                      value={paid}
+                      accessibilityLabel={`${t('ride.passengerHasPaid')} ${pax.name}`}
+                      onValueChange={(next) => {
+                        if (!next) {
+                          void confirmSharedPassengerPayment(pax.id, pax.paymentMethod, 'pending');
+                          return;
+                        }
+                        if (pax.paymentMethod === 'cash') {
+                          setCashConfirmTarget({
+                            kind: 'shared',
+                            passengerId: pax.id,
+                            name: pax.name,
+                            amountPaise: pax.fareSplitPaise,
+                          });
+                        } else {
+                          void confirmSharedPassengerPayment(pax.id, pax.paymentMethod, 'completed');
+                        }
+                      }}
+                    />
+                  </View>
+                ) : null}
+              </Card>
+            );
+          })}
+        </View>
+        {cashConfirmSheet}
+      </ScreenContainer>
+    );
+  }
+
+  const isSoloWallet = activeRide.paymentMethod === 'wallet';
+  const soloPaid =
+    isSoloWallet ||
+    activeRide.paymentStatus === 'completed' ||
+    (!isCashTab && upiPaid);
 
   return (
     <ScreenContainer
       header={<ScreenHeader title={t('ride.paymentTitle')} />}
       footer={
         <View style={{ gap: spacing.xs }}>
+          {!isSoloWallet ? (
+            <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+              style={[
+                typography.caption,
+                {
+                  color: soloPaid ? colors.online : colors.textSecondary,
+                  fontWeight: '700',
+                  textAlign: 'center',
+                },
+              ]}
+            >
+              {t('ride.paidProgressCount', { paid: soloPaid ? 1 : 0, total: 1 })}
+            </Text>
+          ) : null}
           <AppButton
             label={
               failed
@@ -332,7 +598,7 @@ export function PaymentScreen({ navigation: _navigation }: Props) {
             variant="primary"
             icon="CheckCircle2"
             loading={loading}
-            disabled={!isCashTab && !upiPaid}
+            disabled={!soloPaid}
             onPress={() => void handleConfirm(false)}
           />
           {!isCashTab && !upiPaid && rideOrder ? (
@@ -418,12 +684,58 @@ export function PaymentScreen({ navigation: _navigation }: Props) {
                       setRideOrder(settled);
                       setFailed(false);
                       setUpiPaid(true);
+                      void setSoloPassengerPayment(true, 'upi');
                     });
                 }
               : undefined
           }
         />
       )}
+
+      {!isSoloWallet ? (
+        <Card
+          style={{
+            marginTop: spacing.sm,
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+          }}
+        >
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+              style={[typography.bodyStrong, { color: colors.textPrimary }]}
+            >
+              {t('ride.passengerHasPaid')}
+            </Text>
+            {soloPaid && activeRide.paidAt ? (
+              <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                style={[typography.caption, { color: colors.online }]}
+              >
+                {t('ride.paidAtTime', { time: formatIstTime(activeRide.paidAt) })}
+              </Text>
+            ) : null}
+          </View>
+          <Toggle
+            value={soloPaid}
+            accessibilityLabel={t('ride.passengerHasPaid')}
+            onValueChange={(next) => {
+              if (!next) {
+                setUpiPaid(false);
+                void setSoloPassengerPayment(false, tab);
+                return;
+              }
+              if (isCashTab) {
+                setCashConfirmTarget({ kind: 'solo', amountRupees: amountDue });
+              } else {
+                setUpiPaid(true);
+                void setSoloPassengerPayment(true, 'upi');
+              }
+            }}
+          />
+        </Card>
+      ) : null}
 
       {failed && !isCashTab ? (
         <Card tinted style={{ marginTop: spacing.sm }}>
@@ -437,6 +749,7 @@ export function PaymentScreen({ navigation: _navigation }: Props) {
           </Text>
         </Card>
       ) : null}
+      {cashConfirmSheet}
     </ScreenContainer>
   );
 }

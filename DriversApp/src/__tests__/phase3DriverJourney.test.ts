@@ -1,4 +1,4 @@
-import { SECURITY_POLICY, WALLET_POLICY } from '../config/policy';
+import { DISPATCH_THROTTLE_POLICY, SECURITY_POLICY, WALLET_POLICY } from '../config/policy';
 import { DEMO_MOBILE, DEMO_OTP, DEMO_RIDE_OTP } from '../mocks/data';
 import { createMockAdapter } from '../services/api/mockAdapter';
 import { createMockCallApi, createMockChatApi } from '../services/communication/mockCommAdapters';
@@ -379,7 +379,11 @@ describe('Phase 3: Driver Journey, Safety, Onboarding & Communication', () => {
       balances: { ...s.balances, duesPaise: 0 },
     }));
     expect((await useAppStore.getState().setOnline(true)).ok).toBe(true);
+    const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(
+      Date.now() + DISPATCH_THROTTLE_POLICY.MIN_GAP_BETWEEN_OFFERS_MS + 1000,
+    );
     await useAppStore.getState().triggerSimulatedRequest();
+    nowSpy.mockRestore();
     await useAppStore.getState().acceptIncomingRide();
     await useAppStore.getState().markArrived();
     await useAppStore.getState().verifyAndStartRide(DEMO_RIDE_OTP);

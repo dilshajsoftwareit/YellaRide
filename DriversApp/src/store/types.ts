@@ -5,11 +5,13 @@ import {
   AppNotification,
   AuthTokens,
   BankAccount,
+  BillingCycle,
   ChatMessage,
   CoinState,
   Document,
   DocumentType,
   Driver,
+  DriverExpense,
   EmergencyContact,
   KycAttemptRecord,
   KycAuditLogEntry,
@@ -20,6 +22,8 @@ import {
   KycStatus,
   KycVehicleDetails,
   NavigationAppOption,
+  PaidSubscriptionTierId,
+  PaymentMethod,
   PermissionState,
   PreviewRideDetails,
   QueuedAction,
@@ -29,8 +33,10 @@ import {
   Ride,
   ScheduledReleaseReason,
   ScheduledRide,
+  SharedJoinOffer,
   StreakMilestone,
   StreakState,
+  SubscriptionRecord,
   SystemBlockType,
   ThemeMode,
   VahanRecord,
@@ -168,6 +174,9 @@ export interface TripSlice {
   incomingRide: Ride | null;
   incomingRequests: QueuedRideRequest[];
   requestsSeenToday: number;
+  lastOfferAtMs: number | null;
+  lastAcceptedAtMs: number | null;
+  lastDeclinedAtMs: number | null;
   activeRide: Ride | null;
   nextRide: QueuedRide | null;
   nextRideNotice: string | null;
@@ -212,12 +221,28 @@ export interface TripSlice {
     milestone: StreakMilestone,
   ) => { celebratedNow: boolean; bonusCredited: boolean; bonusPaise: number };
   setStreakOptIn: (optedIn: boolean) => Promise<void>;
-  triggerSimulatedRequest: () => Promise<Ride | null>;
+  triggerSimulatedRequest: (options?: {
+    forceMode?: 'solo' | 'shared';
+    manualDemo?: boolean;
+  }) => Promise<Ride | null>;
+  triggerSimulatedSharedRequest: (options?: { manualDemo?: boolean }) => Promise<Ride | null>;
   setIncomingRide: (ride: Ride | null) => void;
   acceptIncomingRide: (rideId?: string) => Promise<Ride | null>;
   declineIncomingRide: (missed?: boolean, rideId?: string) => Promise<void>;
   markArrived: () => Promise<void>;
   verifyAndStartRide: (codeOrOtp: string) => Promise<boolean>;
+  verifySharedPickup: (passengerId: string, otp: string) => Promise<boolean>;
+  dropSharedPassenger: (passengerId: string) => Promise<void>;
+  cancelSharedPassenger: (passengerId: string, isNoShow: boolean, reason?: string) => Promise<void>;
+  triggerSharedJoinOffer: () => void;
+  receiveSharedJoinOffer: (offer: SharedJoinOffer) => void;
+  respondSharedJoinOffer: (accept: boolean) => Promise<void>;
+  confirmSharedPassengerPayment: (
+    passengerId: string,
+    method: PaymentMethod,
+    status?: import('../types').PaymentStatus,
+  ) => Promise<void>;
+  setSoloPassengerPayment: (paid: boolean, method: PaymentMethod) => Promise<void>;
   completeTrip: () => Promise<void>;
   confirmPayment: (
     simulateFailure?: boolean,
@@ -243,6 +268,7 @@ export interface SettingsSlice {
   themeMode: ThemeMode;
   navigationApp: NavigationAppOption;
   notificationsEnabled: boolean;
+  acceptSharedRides: boolean;
   isOffline: boolean;
   gpsEnabled: boolean;
   systemBlock: SystemBlockType;
@@ -254,6 +280,7 @@ export interface SettingsSlice {
   setThemeMode: (mode: ThemeMode) => void;
   setNavigationApp: (app: NavigationAppOption) => void;
   setNotificationsEnabled: (enabled: boolean) => void;
+  setAcceptSharedRides: (enabled: boolean) => void;
   setOffline: (offline: boolean) => void;
   setGpsEnabled: (enabled: boolean) => void;
   setSystemBlock: (block: SystemBlockType) => void;
@@ -426,6 +453,49 @@ export interface ScheduledSlice {
   resetScheduledState: () => Promise<void>;
 }
 
-export type AppStore = AuthSlice & DriverSlice & TripSlice & SettingsSlice & KycSlice & ScheduledSlice;
+export interface SubscriptionSlice {
+  subscription: SubscriptionRecord;
+  subscribeToPlan: (
+    tier: PaidSubscriptionTierId,
+    billingCycle: BillingCycle,
+    nowMs?: number,
+  ) => SubscriptionRecord;
+  changeSubscriptionPlan: (
+    tier: PaidSubscriptionTierId,
+    billingCycle: BillingCycle,
+    nowMs?: number,
+  ) => SubscriptionRecord;
+  renewSubscription: (nowMs?: number) => SubscriptionRecord;
+  cancelSubscription: () => void;
+  syncSubscriptionExpiry: (nowMs?: number) => void;
+  simulateSubscriptionExpiringSoon: (nowMs?: number) => void;
+  simulateSubscriptionExpired: (nowMs?: number) => void;
+}
+
+export interface ExpenseSlice {
+  expenses: DriverExpense[];
+  expensesLoading: boolean;
+  expensesError: string | null;
+  expenseDemoForceEmpty: boolean;
+  expenseDemoForceError: boolean;
+  addExpense: (input: Omit<DriverExpense, 'id' | 'createdAt' | 'updatedAt'>) => DriverExpense;
+  updateExpense: (
+    id: string,
+    patch: Partial<Omit<DriverExpense, 'id' | 'createdAt'>>,
+  ) => DriverExpense | null;
+  deleteExpense: (id: string) => void;
+  resetExpenseHistory: () => void;
+  setExpenseDemoFlags: (flags: { empty?: boolean; error?: boolean }) => void;
+  retryLoadExpenses: () => void;
+}
+
+export type AppStore = AuthSlice &
+  DriverSlice &
+  TripSlice &
+  SettingsSlice &
+  KycSlice &
+  ScheduledSlice &
+  SubscriptionSlice &
+  ExpenseSlice;
 
 export type AppSliceCreator<T> = StateCreator<AppStore, [], [], T>;

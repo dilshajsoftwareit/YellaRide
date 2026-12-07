@@ -17,6 +17,7 @@ import { GlassSegmented } from '../../components/glass/GlassSegmented';
 import { WalletHeader } from '../../components/wallet/WalletHeader';
 import { useCountdown } from '../../hooks/useCountdown';
 import { useTheme } from '../../hooks/useTheme';
+import { safeGoBack } from '../../navigation/safeGoBack';
 import { EarningsStackParamList } from '../../navigation/types';
 import { authorizationApi, isValidWalletPinFormat } from '../../services/wallet';
 import { useAppStore } from '../../store/useAppStore';
@@ -95,7 +96,7 @@ export function WalletPinManageScreen() {
       if (mode === 'create') {
         await authorizationApi.createWalletPin(driverId, newPin.trim());
         showToast(t('wallet.pin.createdToast'), 'success');
-        navigation.goBack();
+        safeGoBack(navigation, 'WalletHome');
         return;
       }
 
@@ -110,7 +111,7 @@ export function WalletPinManageScreen() {
           return;
         }
         showToast(t('wallet.pin.updatedToast'), 'success');
-        navigation.goBack();
+        safeGoBack(navigation, 'WalletHome');
         return;
       }
 
@@ -129,7 +130,7 @@ export function WalletPinManageScreen() {
         return;
       }
       showToast(t('wallet.pin.resetToast'), 'success');
-      navigation.goBack();
+      safeGoBack(navigation, 'WalletHome');
     } catch (err) {
       setError(err instanceof Error ? err.message : t('wallet.pin.errInvalidPin'));
     } finally {
@@ -153,7 +154,7 @@ export function WalletPinManageScreen() {
         <WalletHeader
           title={t('wallet.pin.screenTitle')}
           subtitle={t('wallet.pin.screenSub')}
-          onBack={() => navigation.goBack()}
+          onBack={() => safeGoBack(navigation, 'WalletHome')}
           onHelpPress={() => navigation.navigate('WalletDisputes')}
         />
       }

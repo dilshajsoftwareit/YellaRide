@@ -2,6 +2,10 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React from 'react';
 
 import { EarningsScreen } from '../screens/earnings/EarningsScreen';
+import { AddExpenseScreen } from '../screens/earnings/AddExpenseScreen';
+import { ExpenseDetailScreen } from '../screens/earnings/ExpenseDetailScreen';
+import { ExpenseHistoryScreen } from '../screens/earnings/ExpenseHistoryScreen';
+import { ExpensesHomeScreen } from '../screens/earnings/ExpensesHomeScreen';
 import { PayoutHistoryScreen } from '../screens/earnings/PayoutHistoryScreen';
 import { W10WithdrawalTrackerScreen } from '../screens/wallet/W10WithdrawalTrackerScreen';
 import { W11PayoutMethodsScreen } from '../screens/wallet/W11PayoutMethodsScreen';
@@ -23,7 +27,7 @@ const Stack = createNativeStackNavigator<EarningsStackParamList>();
 
 export function EarningsStack() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator initialRouteName="Earnings" screenOptions={{ headerShown: false }}>
       <Stack.Screen name="Earnings" component={EarningsScreen} />
       <Stack.Screen name="PayoutHistory" component={PayoutHistoryScreen} />
       <Stack.Screen name="WalletHome" component={W1WalletHomeScreen} />
@@ -40,6 +44,10 @@ export function EarningsStack() {
       <Stack.Screen name="WalletStatements" component={W14StatementsTaxScreen} />
       <Stack.Screen name="WalletDisputes" component={W15DisputesScreen} />
       <Stack.Screen name="WalletNotifications" component={WalletNotificationsScreen} />
+      <Stack.Screen name="ExpensesHome" component={ExpensesHomeScreen} />
+      <Stack.Screen name="AddExpense" component={AddExpenseScreen} />
+      <Stack.Screen name="ExpenseDetail" component={ExpenseDetailScreen} />
+      <Stack.Screen name="ExpenseHistory" component={ExpenseHistoryScreen} />
     </Stack.Navigator>
   );
 }

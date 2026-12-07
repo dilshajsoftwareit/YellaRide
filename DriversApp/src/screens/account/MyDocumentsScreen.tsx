@@ -14,6 +14,7 @@ import {
 import { getKycDocStatusMeta } from '../../components/kyc/KycStepperHeader';
 import { isDemoMode } from '../../config/policy';
 import { useTheme } from '../../hooks/useTheme';
+import { safeGoBack, useHardwareBackFallback } from '../../navigation/safeGoBack';
 import { AccountStackParamList } from '../../navigation/types';
 import { isMockKycProvider } from '../../services/kyc';
 import { evaluateOngoingKycCompliance } from '../../services/kyc/ongoingKycMonitor';
@@ -26,13 +27,13 @@ type Props = NativeStackScreenProps<AccountStackParamList, 'MyDocuments'>;
 
 export function MyDocumentsScreen({ navigation }: Props) {
   const { colors, spacing, typography } = useTheme();
+  useHardwareBackFallback(navigation, 'Account');
   const { t } = useTranslation();
 
   const kycDocuments = useAppStore((s) => s.kycDocuments);
   const kycVehicle = useAppStore((s) => s.kycVehicle);
   const kycProfile = useAppStore((s) => s.kycProfile);
   const runVahanResync = useAppStore((s) => s.runVahanResync);
-  const startVehicleChangeFlow = useAppStore((s) => s.startVehicleChangeFlow);
   const demoApproveKyc = useAppStore((s) => s.demoApproveKyc);
   const showToast = useAppStore((s) => s.showToast);
   const isMock = isMockKycProvider();
@@ -90,15 +91,9 @@ export function MyDocumentsScreen({ navigation }: Props) {
     }
   };
 
-  const handleChangeVehicle = () => {
-    startVehicleChangeFlow();
-    showToast('Stage B reopened for your new vehicle', 'info');
-    navigation.navigate('VehicleDetails', { isReupload: true, inAccountFlow: true });
-  };
-
   return (
     <ScreenContainer
-      header={<ScreenHeader title={t('account.myDocuments')} onBack={() => navigation.goBack()} />}
+      header={<ScreenHeader title={t('account.myDocuments')} onBack={() => safeGoBack(navigation, 'Account')} />}
     >
       {compliance.blocked ? (
         <Card
@@ -227,12 +222,6 @@ export function MyDocumentsScreen({ navigation }: Props) {
           icon="RefreshCw"
           loading={syncing}
           onPress={() => void handleVahanResync()}
-        />
-        <AppButton
-          label="Change Vehicle (Re-verify Stage B)"
-          variant="primary"
-          icon="Car"
-          onPress={handleChangeVehicle}
         />
         {isMock &&
         process.env.EXPO_PUBLIC_DEMO_MODE !== 'false' &&

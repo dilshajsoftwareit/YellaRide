@@ -13,6 +13,8 @@ import {
   QueuedNextRideBanner,
   ScreenContainer,
   ScreenHeader,
+  SeatDotsIndicator,
+  SharedRideChip,
   StatusChip,
 } from '../../components';
 import { useAndroidBackGuard } from '../../hooks/useAndroidBackGuard';
@@ -22,6 +24,7 @@ import { useAppStore } from '../../store/useAppStore';
 import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
 import { computeArrivedWaitState } from '../../utils/arrivedTimer';
 import { formatDurationSeconds } from '../../utils/format';
+import { getNextPendingSharedStop } from '../../utils/rideStateMachine';
 
 type Nav = CompositeNavigationProp<
   NativeStackNavigationProp<RideOverlayStackParamList, 'Arrived'>,
@@ -38,6 +41,7 @@ export function ArrivedScreen() {
   const unreadChatCount = useAppStore((s) => s.unreadChatCount);
   const markArrived = useAppStore((s) => s.markArrived);
   const cancelActiveRide = useAppStore((s) => s.cancelActiveRide);
+  const cancelSharedPassenger = useAppStore((s) => s.cancelSharedPassenger);
   const showToast = useAppStore((s) => s.showToast);
 
   const arrivedAt = activeRide?.arrivedAt;
@@ -75,11 +79,27 @@ export function ArrivedScreen() {
 
   const waitState = computeArrivedWaitState(activeRide.arrivedAt, nowMs);
   const canNoShow = waitState.canMarkNoShow;
+  const shared = activeRide.rideMode === 'shared' ? activeRide.sharedRide : undefined;
+  const nextStop = shared ? getNextPendingSharedStop(shared) : null;
 
   const handleNoShow = async () => {
     if (!canNoShow) return;
     setNoShowLoading(true);
     try {
+      if (shared && nextStop) {
+        await cancelSharedPassenger(
+          nextStop.passengerId,
+          true,
+          'Passenger no-show after wait threshold',
+        );
+        const latest = useAppStore.getState().activeRide;
+        if (!latest) {
+          navigation.replace('Cancelled', { ride: activeRide });
+        } else {
+          showToast(t('shared.passengerNoShowToast', { name: nextStop.passengerName }), 'info');
+        }
+        return;
+      }
       const cancelled = await cancelActiveRide('Rider no-show after wait threshold', true);
       if (cancelled) {
         navigation.replace('Cancelled', { ride: cancelled });
@@ -133,6 +153,27 @@ export function ArrivedScreen() {
       }
     >
       <QueuedNextRideBanner />
+
+      {shared ? (
+        <Card
+          style={{
+            gap: spacing.xs,
+            marginBottom: spacing.md,
+            borderColor: colors.sharedBorder,
+            borderWidth: 1,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <SharedRideChip />
+            <SeatDotsIndicator filled={shared.seatsFilled} capacity={shared.seatCapacity} />
+          </View>
+          {nextStop ? (
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_BODY} style={[typography.bodyStrong, { color: colors.textPrimary }]}>
+              {t('shared.arrivedForPassenger', { name: nextStop.passengerName })}
+            </Text>
+          ) : null}
+        </Card>
+      ) : null}
 
       <Card style={{ padding: 6, marginBottom: spacing.md }}>
         <MapView

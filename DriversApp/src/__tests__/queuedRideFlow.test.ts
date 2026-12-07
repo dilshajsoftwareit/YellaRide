@@ -1,6 +1,6 @@
 import { NavigationContainerRefWithCurrent } from '@react-navigation/native';
-import { QUEUE_POLICY } from '../config/policy';
-import { DEMO_MOBILE, DEMO_OTP } from '../mocks/driverData';
+import { DISPATCH_THROTTLE_POLICY, QUEUE_POLICY } from '../config/policy';
+import { DEMO_MOBILE, DEMO_OTP, buildDemoSharedIncomingRide } from '../mocks/driverData';
 import { navigateAfterPayment, resetPostPaymentNavigationGuard } from '../navigation/rideNavigation';
 import { RootStackParamList } from '../navigation/types';
 import { apiService } from '../services/api';
@@ -11,6 +11,7 @@ import { isChatReadOnly } from '../utils/chatHelpers';
 import {
   acceptRequestIntoSlots,
   canAcceptNewIncomingRequest,
+  evaluateOfferThrottle,
   promoteNextRideOnSettlement,
   resolvePostPaymentDecision,
   shouldAutoDeclineIncomingRequest,
@@ -61,6 +62,8 @@ jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Medium: 'medium', Heavy: 'heavy' },
 }));
 
+let mockNowMs = 1_780_000_000_000;
+
 async function startActiveRideA(): Promise<Ride> {
   const rideA = await useAppStore.getState().triggerSimulatedRequest();
   expect(rideA).not.toBeNull();
@@ -73,6 +76,7 @@ async function startActiveRideA(): Promise<Ride> {
 }
 
 async function queueRideB(): Promise<Ride> {
+  mockNowMs += DISPATCH_THROTTLE_POLICY.OFFER_COOLDOWN_AFTER_ACCEPT_MS + 1000;
   const rideB = await useAppStore.getState().triggerSimulatedRequest();
   expect(rideB).not.toBeNull();
   const acceptedB = await useAppStore.getState().acceptIncomingRide(rideB!.id);
@@ -94,6 +98,8 @@ function createMockNavRef(ready = true) {
 describe('Bug Fix 1 — Queued ride promotion after payment', () => {
   beforeEach(async () => {
     jest.restoreAllMocks();
+    mockNowMs = 1_780_000_000_000;
+    jest.spyOn(Date, 'now').mockImplementation(() => mockNowMs);
     resetPostPaymentNavigationGuard();
     mockAsyncStore.clear();
     mockSecureStore.clear();
@@ -449,5 +455,58 @@ describe('Bug Fix 1 — Queued ride promotion after payment', () => {
     expect(promotedState.chatMessages.some((m) => m.id === 'chat_b_1')).toBe(true);
     expect(promotedState.unreadChatCount).toBe(1);
     expect(promotedState.nextRideUnreadChatCount).toBe(0);
+  });
+
+  test('14. Issue 3 Throttle: blocks incoming offer while one is active and enforces accept/decline cooldowns', async () => {
+    const first = await useAppStore.getState().triggerSimulatedRequest();
+    expect(first).not.toBeNull();
+
+    // While incomingRide is showing, socket/simulated offers must be ignored
+    const duplicate = await useAppStore.getState().triggerSimulatedRequest();
+    expect(duplicate).toBeNull();
+    useAppStore.getState().setIncomingRide({ ...first!, id: 'SOCKET-DUP' });
+    expect(useAppStore.getState().incomingRide?.id).toBe(first!.id);
+
+    // Decline applies MIN_GAP_BETWEEN_OFFERS_MS cooldown
+    await useAppStore.getState().declineIncomingRide(false, first!.id);
+    const duringDeclineCooldown = await useAppStore.getState().triggerSimulatedRequest();
+    expect(duringDeclineCooldown).toBeNull();
+
+    mockNowMs += DISPATCH_THROTTLE_POLICY.MIN_GAP_BETWEEN_OFFERS_MS + 1000;
+    const afterDeclineCooldown = await useAppStore.getState().triggerSimulatedRequest();
+    expect(afterDeclineCooldown).not.toBeNull();
+
+    // Accept applies OFFER_COOLDOWN_AFTER_ACCEPT_MS cooldown + solo ACCEPTED blocks queued offers
+    await useAppStore.getState().acceptIncomingRide(afterDeclineCooldown!.id);
+    const whileAccepted = await useAppStore.getState().triggerSimulatedRequest();
+    expect(whileAccepted).toBeNull();
+
+    // Even after moving to STARTED, offer is blocked until OFFER_COOLDOWN_AFTER_ACCEPT_MS elapses
+    await useAppStore.getState().markArrived();
+    await useAppStore.getState().verifyAndStartRide('1234');
+    mockNowMs += 30_000;
+    expect(await useAppStore.getState().triggerSimulatedRequest()).toBeNull();
+
+    mockNowMs += DISPATCH_THROTTLE_POLICY.OFFER_COOLDOWN_AFTER_ACCEPT_MS;
+    const queued = await useAppStore.getState().triggerSimulatedRequest();
+    expect(queued).not.toBeNull();
+  });
+
+  test('15. Issue 3 Throttle: shared active ride blocks new trip offers and throttles mid-route join offers', async () => {
+    const sharedRide = {
+      ...buildDemoSharedIncomingRide('auto', 'SH-1'),
+      status: RideStatus.STARTED,
+    };
+    const decisionShared = evaluateOfferThrottle({
+      activeRide: sharedRide,
+      nextRide: null,
+      incomingRide: null,
+      lastOfferAtMs: null,
+      lastAcceptedAtMs: null,
+      lastDeclinedAtMs: null,
+      nowMs: mockNowMs,
+    });
+    expect(decisionShared.allowed).toBe(false);
+    expect(decisionShared.reason).toBe('shared_in_progress');
   });
 });

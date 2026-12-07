@@ -56,6 +56,7 @@
       "supportsTablet": true,
       "infoPlist": {
         "CFBundleLocalizations": ["en", "hi", "te"],
+        "LSApplicationQueriesSchemes": ["upi", "tez", "phonepe", "paytmmp", "bhim"],
         "NSLocationWhenInUseUsageDescription": "YellaRide Driver uses your location to match nearby rides and navigate to riders.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "YellaRide Driver tracks your route in the background during active trips.",
         "NSCameraUsageDescription": "YellaRide Driver uses your camera to scan rider QR codes and capture KYC documents."

@@ -1,6 +1,6 @@
 import { NavigatorScreenParams } from '@react-navigation/native';
 
-import { DocumentType, Ride, SystemBlockType } from '../types';
+import { DocumentType, ExpenseCategory, Ride, SystemBlockType } from '../types';
 
 export type AuthStackParamList = {
   Welcome: undefined;
@@ -77,13 +77,19 @@ export type EarningsStackParamList = {
     | { entryId?: string; reference?: string; category?: string; openNew?: boolean; ticketId?: string }
     | undefined;
   WalletNotifications: undefined;
+  ExpensesHome: { fromAccount?: boolean } | undefined;
+  AddExpense: { expenseId?: string; presetCategory?: ExpenseCategory } | undefined;
+  ExpenseDetail: { expenseId: string };
+  ExpenseHistory: undefined;
 };
 
 export type AccountStackParamList = {
   Account: undefined;
   EditProfile: undefined;
+  Subscription: undefined;
   DigitalId: undefined;
   MyDocuments: undefined;
+  ChangeVehicle: undefined;
   Ratings: undefined;
   Support: undefined;
   TicketDetail: { ticketId: string };

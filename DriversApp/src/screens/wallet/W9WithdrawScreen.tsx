@@ -10,6 +10,7 @@ import { OtpPinSheet } from '../../components/wallet/OtpPinSheet';
 import { WalletHeader } from '../../components/wallet/WalletHeader';
 import { WalletStatusChip } from '../../components/wallet/WalletStatusChip';
 import { useTheme } from '../../hooks/useTheme';
+import { safeGoBack } from '../../navigation/safeGoBack';
 import { EarningsStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import {
@@ -145,7 +146,7 @@ export function W9WithdrawScreen() {
           subtitle={t('wallet.withdraw.availableSub', {
             amount: formatPaise(netWithdrawablePaise),
           })}
-          onBack={() => navigation.goBack()}
+          onBack={() => safeGoBack(navigation, 'WalletHome')}
           onHelpPress={() => navigation.navigate('WalletDisputes')}
           onNotificationsPress={() => navigation.navigate('WalletNotifications')}
         />
@@ -213,7 +214,10 @@ export function W9WithdrawScreen() {
                 label={t('wallet.home.goToKyc')}
                 variant="danger"
                 onPress={() =>
-                  navigation.getParent()?.navigate('AccountTab', { screen: 'MyDocuments' })
+                  navigation.getParent()?.navigate('AccountTab', {
+                    screen: 'MyDocuments',
+                    initial: false,
+                  })
                 }
               />
             ) : blockInfo.code === 'DUES_HARD' ? (

@@ -19,6 +19,7 @@ import {
   WalletSkeletonList,
 } from '../../components/wallet/WalletLoadingAndError';
 import { useTheme } from '../../hooks/useTheme';
+import { safeGoBack } from '../../navigation/safeGoBack';
 import { EarningsStackParamList } from '../../navigation/types';
 import { useWalletPrototypeStore } from '../../store/walletPrototypeStore';
 import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
@@ -48,7 +49,7 @@ export function W6DuesLimitsScreen() {
       header={
         <WalletHeader
           title={t('wallet.home.duesCardTitle')}
-          onBack={() => navigation.goBack()}
+          onBack={() => safeGoBack(navigation, 'WalletHome')}
           onHelpPress={() => navigation.navigate('WalletDisputes')}
           onNotificationsPress={() => navigation.navigate('WalletNotifications')}
         />

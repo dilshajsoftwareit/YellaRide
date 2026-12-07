@@ -9,6 +9,8 @@ import {
   Icon,
   ScreenContainer,
   ScreenHeader,
+  SeatDotsIndicator,
+  SharedRideChip,
   Skeleton,
   StatusChip,
 } from '../../components';
@@ -19,12 +21,13 @@ import { RidesStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import { MAX_FONT_SCALE_DENSE } from '../../theme';
 import { RideStatus } from '../../types';
-import { formatDistance, formatINR, formatShortDate, formatTimeOnly } from '../../utils/format';
+import { formatDistance, formatINR, formatPaise, formatShortDate, formatTimeOnly } from '../../utils/format';
 import { getIndiaDayKey } from '../../utils/istDate';
 
 type Props = NativeStackScreenProps<RidesStackParamList, 'Rides'>;
 
 type StatusFilter = 'all' | 'completed' | 'cancelled';
+type ModeFilter = 'all' | 'solo' | 'shared';
 type DateFilter = 'all' | 'today' | 'week';
 
 export function RidesScreen({ navigation }: Props) {
@@ -34,6 +37,7 @@ export function RidesScreen({ navigation }: Props) {
   const loadRideHistory = useAppStore((s) => s.loadRideHistory);
 
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [modeFilter, setModeFilter] = useState<ModeFilter>('all');
   const [dateFilter, setDateFilter] = useState<DateFilter>('all');
   const [loading, setLoading] = useState(rideHistory.length === 0);
   const [refreshing, setRefreshing] = useState(false);
@@ -51,6 +55,9 @@ export function RidesScreen({ navigation }: Props) {
   const todayPrefix = getIndiaDayKey(now);
   const weekCutoff = now - 7 * 24 * 60 * 60 * 1000;
   const filtered = rideHistory.filter((ride) => {
+    const mode = ride.rideMode === 'shared' ? 'shared' : 'solo';
+    if (modeFilter === 'solo' && mode !== 'solo') return false;
+    if (modeFilter === 'shared' && mode !== 'shared') return false;
     if (statusFilter === 'completed' && ride.status !== RideStatus.COMPLETED) return false;
     if (statusFilter === 'cancelled' && ride.status !== RideStatus.CANCELLED) return false;
     if (dateFilter === 'today' && getIndiaDayKey(ride.requestedAt) !== todayPrefix) return false;
@@ -66,6 +73,15 @@ export function RidesScreen({ navigation }: Props) {
       onRefresh={handleRefresh}
       header={<ScreenHeader title={t('rides.title')} />}
     >
+      <GlassSegmented
+        value={modeFilter}
+        onChange={setModeFilter}
+        options={[
+          { value: 'all', label: t('common.all') },
+          { value: 'solo', label: t('shared.filterSolo') },
+          { value: 'shared', label: t('shared.filterShared') },
+        ]}
+      />
       <GlassSegmented
         value={statusFilter}
         onChange={setStatusFilter}
@@ -127,6 +143,7 @@ export function RidesScreen({ navigation }: Props) {
           {filtered.map((ride, idx) => {
             const isCancelled = ride.status === RideStatus.CANCELLED;
             const isLast = idx === filtered.length - 1;
+            const isShared = ride.rideMode === 'shared' && Boolean(ride.sharedRide);
             return (
               <Pressable
                 accessibilityRole="button"
@@ -140,6 +157,15 @@ export function RidesScreen({ navigation }: Props) {
                   borderBottomColor: colors.border,
                 }}
               >
+                {isShared && ride.sharedRide ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <SharedRideChip />
+                    <SeatDotsIndicator
+                      filled={ride.sharedRide.seatsFilled}
+                      capacity={ride.sharedRide.seatCapacity}
+                    />
+                  </View>
+                ) : null}
                 <View style={styles.topLine}>
                   <Text
                     maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
@@ -148,7 +174,9 @@ export function RidesScreen({ navigation }: Props) {
                       { color: colors.textPrimary, flex: 1, minWidth: 0 },
                     ]}
                   >
-                    {ride.rider.name}
+                    {isShared && ride.sharedRide
+                      ? t('shared.ridersTitle', { count: ride.sharedRide.passengers.length })
+                      : ride.rider.name}
                   </Text>
                   <Text
                     maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
@@ -157,7 +185,9 @@ export function RidesScreen({ navigation }: Props) {
                       { color: isCancelled ? colors.danger : colors.primary },
                     ]}
                   >
-                    {formatINR(ride.fare)}
+                    {isShared && ride.sharedRide
+                      ? formatPaise(ride.sharedRide.totalFarePaise)
+                      : formatINR(ride.fare)}
                   </Text>
                 </View>
                 <Text

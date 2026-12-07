@@ -8,6 +8,7 @@ import Svg, { Rect } from 'react-native-svg';
 import {
   AppButton,
   Avatar,
+  AvatarFrame,
   Card,
   EmptyState,
   Icon,
@@ -16,6 +17,7 @@ import {
   StatusChip,
 } from '../../components';
 import { useTheme } from '../../hooks/useTheme';
+import { safeGoBack, useHardwareBackFallback } from '../../navigation/safeGoBack';
 import { AccountStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
@@ -28,18 +30,22 @@ import {
 import { formatShortDate } from '../../utils/format';
 import { formatIstDateTime } from '../../utils/istDate';
 import { resolveApprovedProfilePhotoUri } from '../../utils/profilePhoto';
+import { evaluateSubscriptionStatus } from '../../utils/subscriptionHelpers';
 import { maskAadhaarNumber, maskDlNumber, maskPanNumber } from '../../utils/validators';
 
 type Props = NativeStackScreenProps<AccountStackParamList, 'DigitalId'>;
 
 export function DigitalIdScreen({ navigation }: Props) {
   useKeepAwake();
+  useHardwareBackFallback(navigation, 'Account');
   const { colors, radii, spacing, typography } = useTheme();
   const { t } = useTranslation();
 
   const driver = useAppStore((s) => s.driver);
   const kycDocuments = useAppStore((s) => s.kycDocuments);
+  const subscription = useAppStore((s) => s.subscription);
   const isOffline = useAppStore((s) => s.isOffline);
+  const subEval = evaluateSubscriptionStatus(subscription);
   const digitalIdCache = useAppStore((s) => s.digitalIdCache);
   const refreshDigitalId = useAppStore((s) => s.refreshDigitalId);
   const showToast = useAppStore((s) => s.showToast);
@@ -144,7 +150,7 @@ export function DigitalIdScreen({ navigation }: Props) {
   if (displayState === 'KYC_REQUIRED') {
     return (
       <ScreenContainer
-        header={<ScreenHeader title={t('account.digitalId.title')} onBack={() => navigation.goBack()} />}
+        header={<ScreenHeader title={t('account.digitalId.title')} onBack={() => safeGoBack(navigation, 'Account')} />}
       >
         <EmptyState
           icon="ShieldCheck"
@@ -162,7 +168,7 @@ export function DigitalIdScreen({ navigation }: Props) {
       header={
         <ScreenHeader
           title={t('account.digitalId.title')}
-          onBack={() => navigation.goBack()}
+          onBack={() => safeGoBack(navigation, 'Account')}
           right={
             token && displayState === 'ACTIVE' ? (
               <AppButton
@@ -222,7 +228,9 @@ export function DigitalIdScreen({ navigation }: Props) {
 
         <Card hero style={{ gap: spacing.md }}>
           <View style={styles.headerBand}>
-            <Avatar name={driver?.name ?? 'Driver'} uri={approvedPhotoUri} size={76} />
+            <AvatarFrame tier={subEval.effectiveTier} size={76}>
+              <Avatar name={driver?.name ?? 'Driver'} uri={approvedPhotoUri} size={76} />
+            </AvatarFrame>
             <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.title, { color: colors.textPrimary }]}>
                 {driver?.name ?? '—'}

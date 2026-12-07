@@ -8,6 +8,7 @@ export const createSettingsSlice: AppSliceCreator<SettingsSlice> = (set, get) =>
   themeMode: 'light',
   navigationApp: 'google_maps',
   notificationsEnabled: true,
+  acceptSharedRides: true,
   isOffline: false,
   gpsEnabled: true,
   systemBlock: 'none',
@@ -31,6 +32,7 @@ export const createSettingsSlice: AppSliceCreator<SettingsSlice> = (set, get) =>
   setThemeMode: (themeMode) => set({ themeMode }),
   setNavigationApp: (navigationApp) => set({ navigationApp }),
   setNotificationsEnabled: (notificationsEnabled) => set({ notificationsEnabled }),
+  setAcceptSharedRides: (acceptSharedRides) => set({ acceptSharedRides }),
 
   setOffline: (isOffline) => {
     set({ isOffline });

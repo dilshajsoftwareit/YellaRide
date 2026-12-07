@@ -147,3 +147,29 @@ Each action in `src/store/walletPrototypeStore.ts` can be swapped to a backend c
 - `removePayoutMethod()` -> `DELETE /wallet/payout-methods/:id`
 - `raiseDispute()` -> `POST /wallet/disputes`
 - `markNotificationRead()` / `markAllNotificationsRead()` -> `PATCH /wallet/notifications/read`
+
+## Shared Rides, Subscriptions & Driver Expense Tracker
+
+### 1. Shared Rides (Auto & Cab Only)
+- **Vehicle Eligibility**: Only `auto` (capacity 3 seats) and `cab` (capacity 4 seats) receive and display shared rides; `bike` never receives shared rides.
+- **Visual Separation**: Shared rides use the `shared` violet/teal theme tokens (`SharedRideChip`, `SeatDotsIndicator`, ordered `SharedStopsPreview`), a `[All | Solo | Shared]` segmented filter on **Online Rides** and **Rides** history, an `"Accept shared rides"` toggle (Home, Go-Online Checklist, Settings), and a `"Shared ON"` online header chip.
+- **Trip Lifecycle & State Machine** (`src/utils/rideStateMachine.ts`, `src/utils/fare.ts`):
+  - Per-passenger OTP verification before boarding/starting, per-passenger drop-off confirmation, and per-passenger no-show/cancellation without cancelling other riders.
+  - Mid-route join offers (`SharedJoinOfferSheet`) validate seat capacity before adding stops and recalculating totals.
+  - `splitFarePaise()` splits integer paise totals with zero rounding loss (remainder paise assigned deterministically).
+- **DEMO Policy Values** (`src/config/policy.ts` -> `SHARED_RIDE_POLICY`):
+  - `sharedDiscountPercent`: `20%` rider discount (DEMO)
+  - `sharedDriverBonusPerExtraPassengerPaise`: `1,500` paise (`₹15`) per extra co-rider (DEMO)
+
+### 2. Partner Subscriptions (Silver / Gold / Diamond)
+- **Plans & Inheritance** (`src/config/subscriptionPlans.ts`): Three tiers (`silver`, `gold`, `diamond`) with monthly & yearly billing (17% annual saving) and lower-tier benefit inheritance ("Everything in Silver/Gold, plus..."). **All prices, commission discounts, payout limits, insurance covers, and coin multipliers are DEMO placeholders.**
+  - **Silver (DEMO)**: `₹199/mo` / `₹1,990/yr`, `-2%` commission (`18%` vs `20%`).
+  - **Gold (DEMO)**: `₹499/mo` / `₹4,990/yr`, `-5%` commission (`15%` vs `20%`).
+  - **Diamond (DEMO)**: `₹999/mo` / `₹9,990/yr`, `-10%` commission (`10%` vs `20%`).
+- **Profile Frames & Try-Before-You-Buy** (`src/components/AvatarFrame.tsx`, `src/components/subscription/TryTierSheet.tsx`): Tier-matched metallic rings (plus reduced-motion-aware Diamond shimmer) appear on all driver avatar placements (**Home header, Account, Edit Profile, Digital ID, Subscription**), never on rider avatars. `"Preview frame"` opens an interactive savings calculator using last month's mock earnings without mutating real subscription state.
+- **Expiry & Settlement**: Subscriptions expire automatically past `renewsAt`, show a 3-day renewal banner beforehand, revert frame/benefits to `none` upon expiry/cancellation, and discount commission dynamically in fare breakdown and wallet settlement.
+
+### 3. Driver Expense Tracker
+- **Screens** (`EarningsStack`): `ExpensesHome` (entry card `"Earned vs Spent"` on Earnings + menu item in Account), `AddExpense`, `ExpenseDetail`, and `ExpenseHistory`.
+- **Analytics & Storage** (`src/utils/expenseAnalytics.ts`, `src/store/expenseSlice.ts`): Integer-paise amounts, IST (`Asia/Kolkata`) period boundaries (`Today | Week | Month | Year | Custom`), previous-period % delta, category percentages guaranteed to sum to 100%, daily/monthly spend trends, net profit & cost-per-km (`expenses / km`), rule-based insights, 6-month seeded history (`src/mocks/expenseData.ts`), and CSV/summary sharing via `statementExporter.ts`.
+- **Demo State Toggles**: **Account -> System states preview** includes toggles for subscription expiry/3-day warning and expense empty/error states.

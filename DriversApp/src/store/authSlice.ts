@@ -3,9 +3,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { isDemoMode } from '../config/policy';
 import { initialDocuments } from '../mocks/defaults';
+import { buildSeededExpenses } from '../mocks/expenseData';
 import { apiService } from '../services/api';
 import { secureStorage } from '../services/storage/secureStorage';
 import { normalizeKycDocuments } from '../utils/kycDocuments';
+import { createEmptySubscription } from '../utils/subscriptionHelpers';
 import { maskDocumentNumber } from '../utils/validators';
 import { AppSliceCreator, AuthSlice } from './types';
 import { deletePersistedWallet, useWalletPrototypeStore } from './walletPrototypeStore';
@@ -91,6 +93,14 @@ export const createAuthSlice: AppSliceCreator<AuthSlice> = (set, get) => ({
     await useWalletPrototypeStore
       .getState()
       .syncDriverSession(mergedDriver, isDemoSeedMobile);
+    set({
+      subscription: createEmptySubscription(),
+      expenses: isDemoSeedMobile ? buildSeededExpenses(mergedDriver.vehicle?.type ?? 'cab') : [],
+      expenseDemoForceEmpty: false,
+      expenseDemoForceError: false,
+      expensesError: null,
+    });
+    useWalletPrototypeStore.getState().setActiveSubscriptionDiscountPct(0);
 
     await Promise.all([
       get().loadRideHistory(),
@@ -122,6 +132,9 @@ export const createAuthSlice: AppSliceCreator<AuthSlice> = (set, get) => ({
         nextRideNotice: null,
         incomingRide: null,
         incomingRequests: [],
+        lastOfferAtMs: null,
+        lastAcceptedAtMs: null,
+        lastDeclinedAtMs: null,
         queuedPreviewRide: null,
         chatMessages: [],
         unreadChatCount: 0,
@@ -156,10 +169,16 @@ export const createAuthSlice: AppSliceCreator<AuthSlice> = (set, get) => ({
           coinBalance: 0,
           ledger: [],
         },
+        subscription: createEmptySubscription(),
+        expenses: [],
+        expenseDemoForceEmpty: false,
+        expenseDemoForceError: false,
+        expensesError: null,
       });
       get().resetKycState();
       await get().resetScheduledState();
       useWalletPrototypeStore.getState().clearSessionData();
+      useWalletPrototypeStore.getState().setActiveSubscriptionDiscountPct(0);
     }
   },
 

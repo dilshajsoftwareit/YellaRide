@@ -28,9 +28,11 @@ export function calculateRideSettlement(input: {
   paymentMode: 'ONLINE' | 'CASH';
   config: WalletConfig;
   hasPan: boolean;
+  commissionDiscountPct?: number;
 }): RideSettlementBreakdown {
   const farePaise = Math.max(0, Math.round(input.farePaise));
-  const commissionPct = input.config.commissionPct;
+  const discountPct = Math.max(0, input.commissionDiscountPct ?? 0);
+  const commissionPct = Math.max(0, input.config.commissionPct - discountPct);
   const gstPct = input.config.gstPct;
   const tdsPct = input.hasPan ? input.config.tdsPct : input.config.noPanTdsPct;
 
@@ -120,4 +122,21 @@ export function getDateGroupLabel(iso: string, now = new Date()): string {
     month: 'short',
     year: 'numeric',
   });
+}
+
+/**
+ * Formats stored payment method names safely, normalizing legacy persisted NetBanking
+ * records to a generic "Bank" label without breaking historical views.
+ */
+export function formatStoredPaymentMethodLabel(
+  method?: string,
+  methodLabel?: string,
+): string {
+  if (
+    method === 'NETBANKING' ||
+    (methodLabel && methodLabel.toLowerCase().includes('netbanking'))
+  ) {
+    return 'Bank';
+  }
+  return methodLabel || method || 'UPI';
 }

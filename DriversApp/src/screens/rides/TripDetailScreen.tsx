@@ -16,8 +16,12 @@ import {
   RouteTimeline,
   ScreenContainer,
   ScreenHeader,
+  SeatDotsIndicator,
   SeatId,
+  SharedRideChip,
   StatusChip,
+  StepTimeline,
+  TimelineStep,
   TopDownCarSvg,
   VehicleSeatSlot,
 } from '../../components';
@@ -26,7 +30,7 @@ import { RidesStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import { MAX_FONT_SCALE_DENSE } from '../../theme';
 import { RideStatus } from '../../types';
-import { formatINR, formatShortDate, formatTimeOnly } from '../../utils/format';
+import { formatINR, formatPaise, formatShortDate, formatTimeOnly } from '../../utils/format';
 
 type Props = NativeStackScreenProps<RidesStackParamList, 'TripDetail'>;
 
@@ -263,6 +267,71 @@ export function TripDetailScreen({ navigation, route }: Props) {
       <Card style={{ padding: 6, marginBottom: spacing.md }}>
         <MapView driverCoords={coords} pickup={ride.pickup} drop={ride.drop} height={156} />
       </Card>
+
+      {ride.rideMode === 'shared' && ride.sharedRide ? (
+        <Card
+          style={{
+            gap: spacing.sm,
+            marginBottom: spacing.md,
+            borderColor: colors.sharedBorder,
+            borderWidth: 1.5,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <SharedRideChip />
+            <SeatDotsIndicator
+              filled={ride.sharedRide.seatsFilled}
+              capacity={ride.sharedRide.seatCapacity}
+            />
+          </View>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.sectionTitle, { color: colors.textPrimary }]}>
+            {t('shared.passengersHeader')}
+          </Text>
+          {ride.sharedRide.passengers.map((pax) => {
+            const tone =
+              pax.status === 'DROPPED'
+                ? 'online'
+                : pax.status === 'NO_SHOW' || pax.status === 'CANCELLED'
+                  ? 'danger'
+                  : 'info';
+            return (
+              <InnerTile
+                key={pax.id}
+                padding={10}
+                style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}
+              >
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.bodyStrong, { color: colors.textPrimary }]}>
+                    {pax.name} ({pax.seats})
+                  </Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textSecondary }]}>
+                    {pax.pickup.address.split(',')[0]} → {pax.drop.address.split(',')[0]}
+                  </Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textMuted }]}>
+                    {pax.paymentMethod.toUpperCase()} • {formatPaise(pax.fareSplitPaise)}
+                  </Text>
+                </View>
+                <StatusChip label={pax.status} tone={tone} />
+              </InnerTile>
+            );
+          })}
+          <StepTimeline
+            steps={ride.sharedRide.stops.map((st, idx): TimelineStep => ({
+              label: `${idx + 1}. ${st.passengerName.split(' ')[0]} • ${st.type === 'pickup' ? t('ride.pickup') : t('ride.drop')}`,
+              detail: st.address,
+              state: st.cancelled ? 'danger' : st.completed ? 'done' : 'pending',
+            }))}
+          />
+          <View style={styles.rowBetween}>
+            <Text style={[typography.body, { color: colors.textSecondary }]}>{t('shared.sharedBonusLabel')}</Text>
+            <Text style={[typography.bodyStrong, { color: colors.online }]}>+{formatPaise(ride.sharedRide.sharedBonusPaise)}</Text>
+          </View>
+          <View style={styles.rowBetween}>
+            <Text style={[typography.body, { color: colors.textSecondary }]}>{t('shared.driverNetLabel')}</Text>
+            <Text style={[typography.subtitle, { color: colors.primary }]}>{formatPaise(ride.sharedRide.driverNetPaise)}</Text>
+          </View>
+        </Card>
+      ) : null}
 
       <Card style={{ gap: spacing.xs, marginBottom: spacing.md }}>
         <View style={styles.rowBetween}>

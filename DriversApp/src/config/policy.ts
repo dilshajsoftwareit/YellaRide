@@ -53,6 +53,13 @@ export const QUEUE_POLICY = {
   queuedRideTtlMs: 30 * 60 * 1000,
 } as const;
 
+export const DISPATCH_THROTTLE_POLICY = {
+  MIN_GAP_BETWEEN_OFFERS_MS: 90_000,
+  OFFER_COOLDOWN_AFTER_ACCEPT_MS: 120_000,
+  DEMO_OFFER_MIN_INTERVAL_MS: 60_000,
+  DEMO_OFFER_MAX_INTERVAL_MS: 150_000,
+} as const;
+
 export const SCHEDULED_RIDE_POLICY = {
   broadcastLeadMinutes: 45, // TODO(finance/product): confirm
   acceptWindowMinMinutes: 30, // TODO(finance/product): confirm
@@ -68,6 +75,14 @@ export const SCHEDULED_RIDE_POLICY = {
   maxAcceptedScheduledRides: 3, // TODO(finance/product): confirm
   noShowWaitSeconds: WALLET_POLICY.noShowWaitSeconds, // TODO(finance/product): confirm
   pickupArrivalRadiusMeters: 500, // TODO(finance/product): confirm
+} as const;
+
+export const SHARED_RIDE_POLICY = {
+  eligibleVehicles: ['auto', 'cab'] as const,
+  seatCapacityByVehicle: { auto: 3, cab: 4 } as const,
+  sharedDiscountPercent: 20, // DEMO value: 20% rider fare discount on shared rides
+  sharedDriverBonusPerExtraPassengerPaise: 1_500, // DEMO value: ₹15 bonus per extra co-rider
+  maxPassengersPerTrip: { auto: 3, cab: 4 } as const,
 } as const;
 
 /**

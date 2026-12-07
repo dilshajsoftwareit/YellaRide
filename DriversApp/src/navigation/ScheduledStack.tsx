@@ -11,7 +11,7 @@ const Stack = createNativeStackNavigator<ScheduledStackParamList>();
 
 export function ScheduledStack() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator initialRouteName="ScheduledRides" screenOptions={{ headerShown: false }}>
       <Stack.Screen name="ScheduledRides" component={ScheduledRidesScreen} />
       <Stack.Screen name="ScheduledRideDetail" component={ScheduledRideDetailScreen} />
       <Stack.Screen name="Chat" component={ChatScreen} />

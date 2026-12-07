@@ -19,6 +19,7 @@ import { WalletHeader } from '../../components/wallet/WalletHeader';
 import { WalletStatusChip } from '../../components/wallet/WalletStatusChip';
 import { useTheme } from '../../hooks/useTheme';
 import { DisputeReason, DisputeTicket } from '../../mock/wallet/types';
+import { safeGoBack } from '../../navigation/safeGoBack';
 import { EarningsStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import { useWalletPrototypeStore } from '../../store/walletPrototypeStore';
@@ -100,7 +101,7 @@ export function W15DisputesScreen() {
         <WalletHeader
           title={t('wallet.disputes.title')}
           subtitle={t('wallet.disputes.subtitleCount', { count: list.length })}
-          onBack={() => navigation.goBack()}
+          onBack={() => safeGoBack(navigation, 'WalletHome')}
           onNotificationsPress={() => navigation.navigate('WalletNotifications')}
         />
       }

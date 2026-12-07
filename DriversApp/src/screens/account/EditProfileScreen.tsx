@@ -6,6 +6,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import {
   AppButton,
   Avatar,
+  AvatarFrame,
   BottomSheet,
   Card,
   Icon,
@@ -18,8 +19,11 @@ import {
 import { GlassPressable as Pressable } from '../../components/glass/GlassPressable';
 import { LiveProfilePhotoModal } from '../../components/profile/LiveProfilePhotoModal';
 import { isDemoMode } from '../../config/policy';
+import { SUBSCRIPTION_PLANS } from '../../config/subscriptionPlans';
 import { resolveApprovedProfilePhotoUri } from '../../utils/profilePhoto';
+import { evaluateSubscriptionStatus } from '../../utils/subscriptionHelpers';
 import { useTheme } from '../../hooks/useTheme';
+import { safeGoBack, useHardwareBackFallback } from '../../navigation/safeGoBack';
 import { AccountStackParamList } from '../../navigation/types';
 import { authorizationApi } from '../../services/wallet';
 import { useAppStore } from '../../store/useAppStore';
@@ -44,12 +48,17 @@ const LANGUAGES: { code: AppLanguage; label: string }[] = [
 
 export function EditProfileScreen({ navigation }: Props) {
   const { colors, layout, radii, spacing, typography } = useTheme();
+  useHardwareBackFallback(navigation, 'Account');
   const { t } = useTranslation();
 
   const driver = useAppStore((s) => s.driver);
   const language = useAppStore((s) => s.language);
   const kycDrafts = useAppStore((s) => s.kycDrafts);
   const kycDocuments = useAppStore((s) => s.kycDocuments);
+  const subscription = useAppStore((s) => s.subscription);
+  const subEval = evaluateSubscriptionStatus(subscription);
+  const activePlan =
+    subEval.effectiveTier !== 'none' ? SUBSCRIPTION_PLANS[subEval.effectiveTier] : null;
   const updateDriverProfile = useAppStore((s) => s.updateDriverProfile);
   const requestPhoneChange = useAppStore((s) => s.requestPhoneChange);
   const confirmPhoneChange = useAppStore((s) => s.confirmPhoneChange);
@@ -173,7 +182,7 @@ export function EditProfileScreen({ navigation }: Props) {
       });
       allowLeaveRef.current = true;
       showToast(t('account.editProfile.savedToast'), 'success');
-      navigation.goBack();
+      safeGoBack(navigation, 'Account');
     } catch (err) {
       const msg = err instanceof Error ? err.message : t('system.genericErrorBody');
       setSaveError(msg);
@@ -298,7 +307,7 @@ export function EditProfileScreen({ navigation }: Props) {
       header={
         <ScreenHeader
           title={t('account.editProfile.title')}
-          onBack={() => navigation.goBack()}
+          onBack={() => safeGoBack(navigation, 'Account')}
         />
       }
       footer={
@@ -329,11 +338,13 @@ export function EditProfileScreen({ navigation }: Props) {
       <Card style={{ gap: spacing.sm, marginBottom: spacing.md }}>
         <View style={styles.rowBetween}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flex: 1 }}>
-            <Avatar
-              name={driver?.name ?? 'Driver'}
-              uri={resolveApprovedProfilePhotoUri(driver)}
-              size={56}
-            />
+            <AvatarFrame tier={subEval.effectiveTier} size={56}>
+              <Avatar
+                name={driver?.name ?? 'Driver'}
+                uri={resolveApprovedProfilePhotoUri(driver)}
+                size={56}
+              />
+            </AvatarFrame>
             <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.subtitle, { color: colors.textPrimary }]}>
                 {t('account.photo.cardTitle')}
@@ -352,6 +363,23 @@ export function EditProfileScreen({ navigation }: Props) {
             variant="secondary"
             icon="Camera"
             onPress={() => setPhotoModalOpen(true)}
+            style={{ paddingHorizontal: 14 }}
+          />
+        </View>
+        <View style={[styles.rowBetween, { paddingTop: spacing.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.bodyStrong, { color: colors.textPrimary }]}>
+              {activePlan ? t(activePlan.nameKey) : t('subscription.noPlanTitle')}
+            </Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textSecondary }]}>
+              {t('subscription.menuTitle')}
+            </Text>
+          </View>
+          <AppButton
+            label={activePlan ? t('subscription.manageChip') : t('subscription.upgradeChip')}
+            variant="secondary"
+            icon="Crown"
+            onPress={() => navigation.navigate('Subscription')}
             style={{ paddingHorizontal: 14 }}
           />
         </View>
@@ -670,7 +698,7 @@ export function EditProfileScreen({ navigation }: Props) {
                 if (action) {
                   navigation.dispatch(action as never);
                 } else {
-                  navigation.goBack();
+                  safeGoBack(navigation, 'Account');
                 }
               }}
               style={{ flex: 1 }}

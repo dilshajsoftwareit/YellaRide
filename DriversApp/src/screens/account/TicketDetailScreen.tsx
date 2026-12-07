@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { IconButton, ScreenContainer, ScreenHeader, StatusChip } from '../../components';
 import { useTheme } from '../../hooks/useTheme';
+import { safeGoBack, useHardwareBackFallback } from '../../navigation/safeGoBack';
 import { AccountStackParamList } from '../../navigation/types';
 import { apiService } from '../../services/api';
 import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
@@ -13,6 +14,7 @@ import { formatTimeOnly } from '../../utils/format';
 type Props = NativeStackScreenProps<AccountStackParamList, 'TicketDetail'>;
 
 export function TicketDetailScreen({ navigation, route }: Props) {
+  useHardwareBackFallback(navigation, 'Support');
   const { ticketId } = route.params;
   const { colors, layout, radii, spacing, typography } = useTheme();
   const [ticket, setTicket] = useState<Ticket | null>(null);
@@ -38,7 +40,7 @@ export function TicketDetailScreen({ navigation, route }: Props) {
       header={
         <ScreenHeader
           title={ticket?.subject ?? 'Ticket'}
-          onBack={() => navigation.goBack()}
+          onBack={() => safeGoBack(navigation, 'Support')}
           right={
             ticket ? <StatusChip label={ticket.status.toUpperCase()} tone="warning" /> : undefined
           }
