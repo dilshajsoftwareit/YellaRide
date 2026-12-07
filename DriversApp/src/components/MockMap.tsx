@@ -1,0 +1,313 @@
+import React, { useEffect, useState } from 'react';
+import { Animated, Easing, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import Svg, { Line, Path, Rect } from 'react-native-svg';
+
+import { useTheme } from '../hooks/useTheme';
+import { MAX_FONT_SCALE_DENSE } from '../theme';
+import { GeoPoint, HotspotZone } from '../types';
+import { useReducedEffects } from './glass/GlassBackground';
+import { Icon } from './Icon';
+
+export interface UnifiedMapProps {
+  driverCoords: { latitude: number; longitude: number };
+  pickup?: GeoPoint;
+  drop?: GeoPoint;
+  hotspots?: HotspotZone[];
+  isOnline?: boolean;
+  showDriverLocation?: boolean;
+  mapLabel?: string;
+  height?: number;
+  style?: ViewStyle;
+  recenterSignal?: number;
+  topLeftOverlay?: React.ReactNode;
+  topRightOverlay?: React.ReactNode;
+  leftStackOverlay?: React.ReactNode;
+}
+
+/** Pale desaturated Drivio vector map with 3 concentric pulsing blue location dots & upper-center pin label. */
+export function MockMap({
+  pickup,
+  drop,
+  hotspots = [],
+  showDriverLocation = true,
+  mapLabel = 'HITEC City, Hyderabad',
+  height = 240,
+  style,
+  topLeftOverlay,
+  topRightOverlay,
+  leftStackOverlay,
+}: UnifiedMapProps) {
+  const { colors, radii, typography } = useTheme();
+  const reduced = useReducedEffects();
+  const [ringAnim] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    if (reduced) {
+      ringAnim.setValue(0.35);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.timing(ringAnim, {
+        toValue: 1,
+        duration: 1800,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [reduced, ringAnim]);
+
+  const pulseScale = ringAnim.interpolate({ inputRange: [0, 1], outputRange: [0.9, 2.35] });
+  const pulseOpacity = ringAnim.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0.42, 0.16, 0] });
+
+  return (
+    <View
+      accessible
+      accessibilityLabel="Interactive driver map"
+      style={[
+        styles.container,
+        {
+          height,
+          backgroundColor: colors.mapBlock,
+          borderColor: colors.glassBorder,
+          borderRadius: radii.lg,
+          shadowColor: colors.glassShadow,
+          shadowOpacity: colors.mode === 'dark' ? 0.25 : 0.1,
+          shadowRadius: 16,
+          shadowOffset: { width: 0, height: 8 },
+        },
+        style,
+      ]}
+    >
+      <Svg width="100%" height="100%" viewBox="0 0 360 220" preserveAspectRatio="none">
+        <Rect x="0" y="0" width="360" height="220" fill={colors.mapBlock} />
+        <Rect x="16" y="14" width="92" height="58" rx="14" fill={colors.mapPark} />
+        <Rect x="225" y="112" width="128" height="104" rx="18" fill={colors.mapWater} />
+        <Line x1="0" y1="54" x2="360" y2="66" stroke={colors.mapRoad} strokeWidth="9" />
+        <Line x1="0" y1="122" x2="360" y2="112" stroke={colors.mapRoad} strokeWidth="7" />
+        <Line x1="0" y1="176" x2="360" y2="168" stroke={colors.mapRoad} strokeWidth="6" />
+        <Line x1="88" y1="0" x2="108" y2="220" stroke={colors.mapRoad} strokeWidth="8" />
+        <Line x1="176" y1="0" x2="164" y2="220" stroke={colors.mapRoad} strokeWidth="9" />
+        <Line x1="258" y1="0" x2="238" y2="220" stroke={colors.mapRoad} strokeWidth="8" />
+        {pickup || drop ? (
+          <Path
+            d="M 168 124 Q 186 72 246 58"
+            stroke={colors.primary}
+            strokeWidth="3.5"
+            strokeDasharray="6 4"
+            fill="none"
+          />
+        ) : null}
+      </Svg>
+
+      {/* Two nearby secondary pulsing dots matching REF-5 */}
+      <Animated.View
+        style={[
+          styles.secondaryNode,
+          { top: '24%', left: '68%', backgroundColor: colors.primarySoft, transform: [{ scale: pulseScale.interpolate({ inputRange: [0.9, 2.35], outputRange: [0.95, 1.25] }) }] },
+        ]}
+      >
+        <View style={[styles.secondaryInner, { backgroundColor: colors.primary }]} />
+      </Animated.View>
+      <Animated.View
+        style={[
+          styles.secondaryNode,
+          { top: '52%', left: '16%', backgroundColor: colors.primarySoft, transform: [{ scale: pulseScale.interpolate({ inputRange: [0.9, 2.35], outputRange: [0.95, 1.2] }) }] },
+        ]}
+      >
+        <View style={[styles.secondaryInner, { backgroundColor: colors.primary }]} />
+      </Animated.View>
+
+      {hotspots.map((zone) => (
+        <View
+          key={zone.id}
+          style={[
+            styles.hotspot,
+            {
+              left: `${zone.xPercent}%`,
+              top: `${zone.yPercent}%`,
+              backgroundColor: colors.primarySoft,
+              borderColor: colors.primary,
+            },
+          ]}
+        >
+          <Text
+            maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+            style={[typography.caption, { color: colors.primaryDark, fontWeight: '700' }]}
+          >
+            {zone.multiplier}
+          </Text>
+        </View>
+      ))}
+
+      {showDriverLocation ? (
+        <View style={styles.driverMarkerWrap}>
+          <Animated.View
+            style={[
+              styles.pulseRing,
+              {
+                borderColor: colors.primary,
+                backgroundColor: colors.primarySoft,
+                opacity: pulseOpacity,
+                transform: [{ scale: pulseScale }],
+              },
+            ]}
+          />
+          <View
+            style={[
+              styles.midRing,
+              {
+                borderColor: colors.glassBorder,
+                backgroundColor: colors.primarySoft,
+              },
+            ]}
+          />
+          <View
+            style={[
+              styles.driverMarker,
+              {
+                backgroundColor: colors.primary,
+                borderColor: colors.surfaceElevated,
+                shadowColor: colors.primary,
+                shadowOpacity: 0.45,
+                shadowRadius: 8,
+                shadowOffset: { width: 0, height: 2 },
+              },
+            ]}
+          />
+        </View>
+      ) : null}
+
+      {pickup ? (
+        <View style={[styles.pin, { top: '26%', left: '64%', backgroundColor: colors.primary }]}>
+          <Icon name="MapPin" size={14} color={colors.onPrimary} strokeWidth={1.75} />
+        </View>
+      ) : null}
+
+      {drop ? (
+        <View style={[styles.pin, { top: '58%', left: '74%', backgroundColor: colors.danger }]}>
+          <Icon name="MapPin" size={14} color={colors.onDanger} strokeWidth={1.75} />
+        </View>
+      ) : null}
+
+      {/* Upper-center locality pin + bold navy text matching REF-5 */}
+      <View
+        style={[
+          styles.badge,
+          {
+            backgroundColor: colors.glassFallback,
+            borderColor: colors.glassBorder,
+            borderRadius: radii.pill,
+          },
+        ]}
+      >
+        <Icon name="MapPin" size={13} color={colors.textPrimary} strokeWidth={2} />
+        <Text
+          maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+          numberOfLines={1}
+          style={[typography.caption, { color: colors.textPrimary, fontWeight: '700' }]}
+        >
+          {mapLabel}
+        </Text>
+      </View>
+
+      {topLeftOverlay ? <View style={styles.topLeftSlot}>{topLeftOverlay}</View> : null}
+      {topRightOverlay ? <View style={styles.topRightSlot}>{topRightOverlay}</View> : null}
+      {leftStackOverlay ? <View style={styles.leftStackSlot}>{leftStackOverlay}</View> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    width: '100%',
+    overflow: 'hidden',
+    borderWidth: 1,
+    position: 'relative',
+  },
+  hotspot: {
+    position: 'absolute',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  secondaryNode: {
+    position: 'absolute',
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secondaryInner: {
+    width: 11,
+    height: 11,
+    borderRadius: 5.5,
+  },
+  driverMarkerWrap: {
+    position: 'absolute',
+    left: '43%',
+    top: '46%',
+    width: 64,
+    height: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pulseRing: {
+    position: 'absolute',
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1.5,
+  },
+  midRing: {
+    position: 'absolute',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+  },
+  driverMarker: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 3,
+  },
+  pin: {
+    position: 'absolute',
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badge: {
+    position: 'absolute',
+    top: 14,
+    alignSelf: 'center',
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    maxWidth: '62%',
+  },
+  topLeftSlot: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+  },
+  topRightSlot: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+  },
+  leftStackSlot: {
+    position: 'absolute',
+    bottom: 14,
+    left: 12,
+  },
+});

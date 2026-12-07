@@ -1,0 +1,604 @@
+import { DEMO_OTP } from '../mocks/data';
+import { createMockKycAdapter, MOCK_AADHAAR_OTP } from '../services/kyc/mockKycAdapter';
+import { useAppStore } from '../store/useAppStore';
+import {
+  canSubmitKycProfile,
+  getLockedDocReason,
+} from '../utils/kycStateMachine';
+
+jest.mock('@react-native-async-storage/async-storage', () => {
+  const store = new Map<string, string>();
+  return {
+    __esModule: true,
+    default: {
+      getItem: jest.fn(async (k: string) => store.get(k) ?? null),
+      setItem: jest.fn(async (k: string, v: string) => {
+        store.set(k, v);
+      }),
+      removeItem: jest.fn(async (k: string) => {
+        store.delete(k);
+      }),
+    },
+  };
+});
+
+jest.mock('expo-localization', () => ({
+  getLocales: () => [{ languageCode: 'en' }],
+}));
+
+jest.mock('expo-secure-store', () => {
+  const sec = new Map<string, string>();
+  return {
+    isAvailableAsync: async () => true,
+    getItemAsync: async (k: string) => sec.get(k) ?? null,
+    setItemAsync: async (k: string, v: string) => {
+      sec.set(k, v);
+    },
+    deleteItemAsync: async (k: string) => {
+      sec.delete(k);
+    },
+  };
+});
+
+jest.mock('expo-linking', () => ({
+  openSettings: jest.fn(async () => undefined),
+  openURL: jest.fn(async () => undefined),
+  createURL: jest.fn((p: string) => `yellaride://${p}`),
+}));
+
+jest.mock('expo-location', () => ({
+  Accuracy: { Balanced: 3 },
+  requestForegroundPermissionsAsync: async () => ({ granted: true, canAskAgain: true }),
+  requestBackgroundPermissionsAsync: async () => ({ granted: true, canAskAgain: true }),
+  hasServicesEnabledAsync: async () => true,
+  getForegroundPermissionsAsync: async () => ({ granted: true }),
+  getCurrentPositionAsync: async () => ({
+    coords: { latitude: 17.44, longitude: 78.38, heading: 0 },
+  }),
+  watchPositionAsync: async () => ({ remove: jest.fn() }),
+}));
+
+jest.mock('expo-notifications', () => ({
+  setNotificationHandler: jest.fn(),
+  getPermissionsAsync: async () => ({ granted: true, canAskAgain: true }),
+  requestPermissionsAsync: async () => ({ granted: true, canAskAgain: true }),
+  scheduleNotificationAsync: jest.fn(async () => 'notif-1'),
+}));
+
+async function registerFreshDriver(mobile = '9876500001', name = 'Ramesh Kumar') {
+  const store = useAppStore.getState();
+  await store.logout();
+  await store.register({
+    name,
+    mobile,
+    email: 'ramesh@yellaride.demo',
+    city: 'Hyderabad',
+    language: 'en',
+  });
+  await store.verifyOtp(mobile, DEMO_OTP);
+}
+
+describe('Complete Driver KYC End-to-End Flows (DigiLocker Single-Pass Mode)', () => {
+  test('1. Happy path: Single-pass DigiLocker (PAN + Aadhaar + DL) -> Vehicle -> RC Tally -> Live Photos -> AUTO_APPROVED -> Go Online', async () => {
+    await registerFreshDriver('9876500001', 'Ramesh Kumar');
+
+    // Locked progression checks: Vehicle locked until PAN + Aadhaar + DL fetched via DigiLocker
+    expect(getLockedDocReason('AADHAAR', useAppStore.getState().kycDocuments)).toBeNull();
+    expect(getLockedDocReason('PAN', useAppStore.getState().kycDocuments)).toBeNull();
+    expect(getLockedDocReason('DL', useAppStore.getState().kycDocuments)).toBeNull();
+    expect(getLockedDocReason('VEHICLE', useAppStore.getState().kycDocuments)).toContain('DigiLocker');
+
+    // Single DigiLocker pass verifies Aadhaar, PAN, and DL together; never stores full 12-digit Aadhaar
+    const bundleRes = await useAppStore.getState().verifyIdentityBundleViaDigiLocker({
+      maskedIdentifier: '236712343243',
+      approved: true,
+      scenario: 'valid',
+    });
+    expect(bundleRes.bundle.verified).toBe(true);
+    expect(bundleRes.bundle.nameAndDobMatch).toBe(true);
+    expect(useAppStore.getState().kycDrafts.aadhaarMaskedPreview).toBe('XXXX XXXX 3243');
+
+    for (const type of ['AADHAAR', 'PAN', 'DL'] as const) {
+      const d = useAppStore.getState().kycDocuments.find((item) => item.type === type);
+      expect(d?.status).toBe('VERIFIED');
+      expect((d?.extracted_data as { source?: string } | undefined)?.source).toBe('DIGILOCKER');
+    }
+
+    // Vehicle Details (entered BEFORE RC)
+    await useAppStore.getState().saveKycVehicleDetails({
+      type: 'cab',
+      reg_no: 'TS09EF4821',
+      make: 'Maruti Suzuki',
+      model: 'Dzire Tour S',
+      year: 2022,
+      fuel: 'Petrol',
+      colour: 'White',
+      ownership: 'OWN',
+      declaration_accepted_at: new Date().toISOString(),
+    });
+
+    // RC Upload + OCR + VAHAN Tally
+    const ocr = await useAppStore.getState().processRcUpload({
+      frontUri: 'camera://rc-front.jpg',
+      backUri: 'camera://rc-back.jpg',
+    });
+    expect(ocr.quality_ok).toBe(true);
+    const { tally } = await useAppStore.getState().runRcTally();
+    expect(tally.outcome).toBe('ALL_MATCH');
+    expect(useAppStore.getState().kycDocuments.find((d) => d.type === 'RC')?.status).toBe('VERIFIED');
+
+    // Live Vehicle Photos (all 4 angles)
+    for (const angle of ['front', 'back', 'left', 'right'] as const) {
+      const photo = await useAppStore.getState().captureAndVerifyVehiclePhoto({
+        angle,
+        photoUri: `camera://live-${angle}.jpg`,
+      });
+      expect(photo.verified).toBe(true);
+    }
+
+    expect(canSubmitKycProfile(useAppStore.getState().kycDocuments)).toBe(true);
+
+    // Submit -> Decision Engine -> AUTO_APPROVED
+    const submitRes = await useAppStore.getState().submitKycApplication(true);
+    expect(submitRes.overallStatus).toBe('AUTO_APPROVED');
+
+    await useAppStore.getState().activateApprovedDriver();
+    expect(useAppStore.getState().driver?.kycStatus).toBe('APPROVED');
+    // Training must not be auto-marked complete on KYC approval
+    expect(useAppStore.getState().driver?.trainingCompleted).toBe(false);
+
+    const blockedOnline = await useAppStore.getState().setOnline(true);
+    expect(blockedOnline.ok).toBe(false);
+    expect(blockedOnline.reason).toBe('training_incomplete');
+
+    await useAppStore.getState().completeTraining();
+    expect(useAppStore.getState().driver?.trainingCompleted).toBe(true);
+
+    const onlineRes = await useAppStore.getState().setOnline(true);
+    expect(onlineRes.ok).toBe(true);
+    await useAppStore.getState().setOnline(false);
+  });
+
+  test('2. DigiLocker edge scenarios: auth_failed, doc_not_found, expired_dl, and name_dob_mismatch fail cleanly', async () => {
+    await registerFreshDriver('9876500002', 'Ramesh Kumar');
+
+    const authFail = await useAppStore.getState().verifyIdentityBundleViaDigiLocker({
+      approved: false,
+      scenario: 'auth_failed',
+    });
+    expect(authFail.bundle.verified).toBe(false);
+    expect(authFail.bundle.errorCode).toBe('AUTH_FAILED');
+
+    const docMissing = await useAppStore.getState().verifyIdentityBundleViaDigiLocker({
+      approved: true,
+      scenario: 'doc_not_found',
+    });
+    expect(docMissing.bundle.verified).toBe(false);
+    expect(docMissing.bundle.errorCode).toBe('DOC_NOT_FOUND');
+
+    const mismatch = await useAppStore.getState().verifyIdentityBundleViaDigiLocker({
+      approved: true,
+      scenario: 'name_dob_mismatch',
+    });
+    expect(mismatch.bundle.verified).toBe(false);
+    expect(mismatch.bundle.nameAndDobMatch).toBe(false);
+    expect(mismatch.bundle.errorCode).toBe('NAME_DOB_MISMATCH');
+  });
+
+  test('3. Expired DL via DigiLocker fails and bike-only DL blocks Cab vehicle class', async () => {
+    await registerFreshDriver('9876500003', 'Ramesh Kumar');
+
+    const expiredDl = await useAppStore.getState().verifyIdentityBundleViaDigiLocker({
+      approved: true,
+      scenario: 'expired_dl',
+    });
+    expect(expiredDl.bundle.verified).toBe(false);
+    expect(expiredDl.bundle.errorCode).toBe('EXPIRED_DL');
+    expect(useAppStore.getState().kycDocuments.find((d) => d.type === 'DL')?.status).toBe('FAILED');
+
+    const bikeDl = await useAppStore.getState().verifyDlManual({
+      dlNumber: 'TS09BIKE2020001',
+      dob: '1993-05-14',
+      name: 'Ramesh Kumar',
+    });
+    expect(bikeDl.result.valid).toBe(true);
+    await expect(
+      useAppStore.getState().saveKycVehicleDetails({
+        type: 'cab',
+        reg_no: 'TS09EF4821',
+        make: 'Maruti Suzuki',
+        model: 'Dzire Tour S',
+        year: 2022,
+        fuel: 'Petrol',
+        colour: 'White',
+        ownership: 'OWN',
+        declaration_accepted_at: new Date().toISOString(),
+      }),
+    ).rejects.toThrow(/do not permit/i);
+  });
+
+  test('4. Borrowed vehicle allowed, Blacklisted RC fails, Minor RC mismatch corrected, Plate mismatch retaken', async () => {
+    await registerFreshDriver('9876500004', 'Ramesh Kumar');
+
+    await useAppStore.getState().fetchDocViaDigiLocker({ docType: 'AADHAAR', approved: true });
+    await useAppStore.getState().fetchDocViaDigiLocker({ docType: 'PAN', approved: true });
+    await useAppStore.getState().fetchDocViaDigiLocker({ docType: 'DL', approved: true });
+
+    // Blacklisted RC test
+    await useAppStore.getState().saveKycVehicleDetails({
+      type: 'cab',
+      reg_no: 'TS09BL0000',
+      make: 'Hyundai',
+      model: 'Aura S',
+      year: 2020,
+      fuel: 'CNG',
+      colour: 'White',
+      ownership: 'OWN',
+      declaration_accepted_at: new Date().toISOString(),
+    });
+    await useAppStore.getState().processRcUpload({
+      frontUri: 'camera://rc-f.jpg',
+      backUri: 'camera://rc-b.jpg',
+    });
+    const blacklistedTally = await useAppStore.getState().runRcTally();
+    expect(blacklistedTally.tally.outcome).toBe('HARD_FAIL');
+    expect(blacklistedTally.tally.summary_reason).toContain('BLACKLISTED');
+
+    // Minor mismatch -> edit vehicle details -> ALL MATCH (with BORROWED vehicle)
+    await useAppStore.getState().saveKycVehicleDetails({
+      type: 'cab',
+      reg_no: 'KA01AB1234', // Borrowed vehicle owned by Suresh Reddy Fleet
+      make: 'Maruti Suzuki',
+      model: 'Dzire Tour S',
+      year: 2022, // Mismatch: VAHAN says 2023
+      fuel: 'CNG',
+      colour: 'White',
+      ownership: 'BORROWED',
+      declaration_accepted_at: new Date().toISOString(),
+    });
+    await useAppStore.getState().processRcUpload({
+      frontUri: 'camera://rc-f2.jpg',
+      backUri: 'camera://rc-b2.jpg',
+    });
+    const minorTally = await useAppStore.getState().runRcTally();
+    expect(minorTally.tally.outcome).toBe('MINOR_MISMATCH');
+    expect(minorTally.tally.minor_mismatch_fields).toContain('Year');
+
+    // Driver fixes year -> re-run tally -> ALL MATCH (even though owner is Suresh Reddy Fleet)
+    await useAppStore.getState().saveKycVehicleDetails({
+      type: 'cab',
+      reg_no: 'KA01AB1234',
+      make: 'Maruti Suzuki',
+      model: 'Dzire Tour S',
+      year: 2023,
+      fuel: 'CNG',
+      colour: 'White',
+      ownership: 'BORROWED',
+      declaration_accepted_at: new Date().toISOString(),
+    });
+    const fixedTally = await useAppStore.getState().runRcTally();
+    expect(fixedTally.tally.outcome).toBe('ALL_MATCH');
+
+    // Plate mismatch then retake
+    const badPhoto = await useAppStore.getState().captureAndVerifyVehiclePhoto({
+      angle: 'front',
+      photoUri: 'camera://mock-wrong_plate.jpg',
+    });
+    expect(badPhoto.verified).toBe(false);
+    expect(badPhoto.failure_reason).toContain('does not match');
+
+    const goodPhoto = await useAppStore.getState().captureAndVerifyVehiclePhoto({
+      angle: 'front',
+      photoUri: 'camera://mock-valid.jpg',
+    });
+    expect(goodPhoto.verified).toBe(true);
+  });
+
+  test('5. S15 Re-upload (only failed doc) -> RE_SUBMITTED -> 3 failed attempts forces manual review', async () => {
+    await registerFreshDriver('9876500005', 'Ramesh Kumar');
+
+    await useAppStore.getState().fetchDocViaDigiLocker({ docType: 'AADHAAR', approved: true });
+    // Fail PAN once (FAILED), then fix via re-upload (RE_SUBMITTED)
+    const panFail = await useAppStore.getState().verifyPanManual({
+      panNumber: 'INVAL0000X',
+      name: 'Ramesh Kumar',
+      dob: '1993-05-14',
+    });
+    expect(panFail.document.status).toBe('FAILED');
+    await useAppStore.getState().fetchDocViaDigiLocker({ docType: 'DL', approved: true });
+    await useAppStore.getState().saveKycVehicleDetails({
+      type: 'cab',
+      reg_no: 'TS09EF4821',
+      make: 'Maruti Suzuki',
+      model: 'Dzire Tour S',
+      year: 2022,
+      fuel: 'Petrol',
+      colour: 'White',
+      ownership: 'OWN',
+      declaration_accepted_at: new Date().toISOString(),
+    });
+    await useAppStore.getState().processRcUpload({
+      frontUri: 'camera://rc-f.jpg',
+      backUri: 'camera://rc-b.jpg',
+    });
+    await useAppStore.getState().runRcTally();
+    for (const angle of ['front', 'back', 'left', 'right'] as const) {
+      await useAppStore.getState().captureAndVerifyVehiclePhoto({
+        angle,
+        photoUri: `camera://valid-${angle}.jpg`,
+      });
+    }
+
+    // Re-upload PAN -> RE_SUBMITTED -> Decision engine
+    await useAppStore.getState().markDocumentResubmitted('PAN');
+    const rePan = await useAppStore.getState().verifyPanManual({
+      panNumber: 'ABCDE1234F',
+      name: 'Ramesh Kumar',
+      dob: '1993-05-14',
+      isReupload: true,
+    });
+    expect(rePan.document.status).toBe('RE_SUBMITTED');
+
+    const resubRes = await useAppStore.getState().resubmitAfterFixes();
+    expect(resubRes.overallStatus).toBe('AUTO_APPROVED');
+
+    // 3 failed attempts forces NEEDS_REVIEW -> UNDER_REVIEW
+    const f1 = await useAppStore.getState().verifyPanManual({
+      panNumber: 'INVAL0000X',
+      name: 'Ramesh Kumar',
+      dob: '1993-05-14',
+    });
+    expect(f1.document.status).toBe('NEEDS_REVIEW'); // attempt 3 (initial fail + reupload + this = 3)
+    const forced = await useAppStore.getState().resubmitAfterFixes();
+    expect(forced.forcedManualReview).toBe(true);
+    expect(forced.overallStatus).toBe('UNDER_REVIEW');
+  });
+
+  test('6. Ongoing checks: 30/15/7 day reminders, auto-block on expiry, VAHAN blacklist, Stage B vehicle change, 1 driver per RC online', async () => {
+    await registerFreshDriver('9876500006', 'Ramesh Kumar');
+    useAppStore.getState().initKycForDriver(useAppStore.getState().driver!.id, true);
+    await useAppStore.getState().activateApprovedDriver();
+    await useAppStore.getState().completeTraining();
+
+    // 7-day reminder notification
+    useAppStore.getState().simulateExpiryForTesting('INSURANCE', 7);
+    const remCheck = await useAppStore.getState().runOngoingComplianceCheck();
+    expect(remCheck.blocked).toBe(false);
+    expect(remCheck.reminders.some((r) => r.key === 'INSURANCE' && r.threshold === 7)).toBe(true);
+    expect(useAppStore.getState().notifications.some((n) => n.category === 'kyc')).toBe(true);
+
+    // Expired DL blocks going online
+    useAppStore.getState().simulateExpiryForTesting('DL', -1);
+    const blockedOnline = await useAppStore.getState().setOnline(true);
+    expect(blockedOnline.ok).toBe(false);
+    expect(blockedOnline.reason).toContain('Driving Licence expired');
+
+    // Restore valid KYC & test single-driver-per-RC online lock
+    useAppStore.getState().initKycForDriver(useAppStore.getState().driver!.id, true);
+    await useAppStore.getState().activateApprovedDriver();
+    const adapter = createMockKycAdapter();
+    const lock1 = await adapter.acquireVehicleOnlineLock('TS09EF4821', 'drv_A', 'Driver A');
+    expect(lock1.ok).toBe(true);
+    const lock2 = await adapter.acquireVehicleOnlineLock('TS09EF4821', 'drv_B', 'Driver B');
+    expect(lock2.ok).toBe(false);
+    await adapter.releaseVehicleOnlineLock('TS09EF4821', 'drv_A');
+    const lock2After = await adapter.acquireVehicleOnlineLock('TS09EF4821', 'drv_B', 'Driver B');
+    expect(lock2After.ok).toBe(true);
+
+    // Stage B vehicle change resets VEHICLE, RC, PHOTOS and blocks rides until re-verified
+    useAppStore.getState().startVehicleChangeFlow();
+    expect(useAppStore.getState().kycProfile.vehicle_change_pending).toBe(true);
+    expect(useAppStore.getState().kycDocuments.find((d) => d.type === 'VEHICLE')?.status).toBe('NOT_STARTED');
+    const changeBlocked = await useAppStore.getState().setOnline(true);
+    expect(changeBlocked.ok).toBe(false);
+  });
+
+  test('7. Demo KYC approval marks all 6 documents verified and approves KYC profile', async () => {
+    await registerFreshDriver('9876500007', 'Ramesh Kumar');
+    const driverId = useAppStore.getState().driver!.id;
+    useAppStore.getState().initKycForDriver(driverId, false);
+
+    expect(useAppStore.getState().kycProfile.overall_status).toBe('INCOMPLETE');
+
+    await useAppStore.getState().demoApproveKyc();
+    const state = useAppStore.getState();
+
+    expect(state.kycProfile.overall_status).toBe('APPROVED');
+    expect(state.driver?.kycStatus).toBe('APPROVED');
+    expect(state.kycDocuments.every((d) => d.status === 'VERIFIED')).toBe(true);
+    expect(state.kycVehicle?.rc_status).toBe('ACTIVE');
+
+    await state.activateApprovedDriver();
+    expect(useAppStore.getState().driver?.trainingCompleted).toBe(false);
+    await useAppStore.getState().completeTraining();
+    const onlineAttempt = await useAppStore.getState().setOnline(true);
+    expect(onlineAttempt.ok).toBe(true);
+  });
+
+  test('8. Stage A Manual verification: Aadhaar OTP + PAN manual + DL manual unlocks Stage B cleanly', async () => {
+    await registerFreshDriver('9876500008', 'Ramesh Kumar');
+
+    const init = await useAppStore.getState().startAadhaarOtp({
+      aadhaarNumber: '236712343243',
+      name: 'Ramesh Kumar',
+      consent: true,
+    });
+    expect(init.maskedAadhaar).toBe('XXXX XXXX 3243');
+
+    const aadhaar = await useAppStore.getState().verifyAadhaarOtp({
+      otp: MOCK_AADHAAR_OTP,
+      enteredName: 'Ramesh Kumar',
+    });
+    expect(aadhaar.result.verified).toBe(true);
+    expect((aadhaar.document.extracted_data as { source?: string } | undefined)?.source).toBe('OTP');
+
+    const pan = await useAppStore.getState().verifyPanManual({
+      panNumber: 'ABCDE1234F',
+      name: 'Ramesh Kumar',
+      dob: '1993-05-14',
+    });
+    expect(pan.result.valid).toBe(true);
+    expect((pan.document.extracted_data as { source?: string } | undefined)?.source).toBe('MANUAL');
+
+    const dl = await useAppStore.getState().verifyDlManual({
+      dlNumber: 'TS0920190041822',
+      dob: '1993-05-14',
+      name: 'Ramesh Kumar',
+    });
+    expect(dl.result.valid).toBe(true);
+    expect((dl.document.extracted_data as { source?: string } | undefined)?.source).toBe('MANUAL');
+
+    expect(getLockedDocReason('VEHICLE', useAppStore.getState().kycDocuments)).toBeNull();
+  });
+
+  test('9. Stage A Manual document upload stores photos + details for admin review, unlocks Stage B, and routes submission to UNDER_REVIEW', async () => {
+    await registerFreshDriver('9876500009', 'Ramesh Kumar');
+
+    const uploadRes = await useAppStore.getState().submitManualIdentityDocuments({
+      name: 'Ramesh Kumar',
+      dob: '1993-05-14',
+      aadhaarNumber: '236712343243',
+      panNumber: 'ABCDE1234F',
+      dlNumber: 'TS0920190041822',
+      addressSummary: 'Madhapur, HITEC City, Hyderabad - 500081',
+      aadhaarFrontUri: 'camera://aadhaar-front.jpg',
+      aadhaarBackUri: 'camera://aadhaar-back.jpg',
+      panFrontUri: 'file:///pan-front.jpg',
+      dlFrontUri: 'camera://dl-front.jpg',
+      dlBackUri: 'camera://dl-back.jpg',
+      consent: true,
+    });
+
+    expect(uploadRes.result.submitted).toBe(true);
+    expect(uploadRes.result.maskedAadhaar).toBe('XXXX XXXX 3243');
+
+    const docs = useAppStore.getState().kycDocuments;
+    const aadhaar = docs.find((d) => d.type === 'AADHAAR');
+    const pan = docs.find((d) => d.type === 'PAN');
+    const dl = docs.find((d) => d.type === 'DL');
+
+    expect(aadhaar?.status).toBe('NEEDS_REVIEW');
+    expect(aadhaar?.verified_at).toBeUndefined();
+    expect(aadhaar?.uploaded_files?.front_uri).toBe('camera://aadhaar-front.jpg');
+    expect(aadhaar?.uploaded_files?.back_uri).toBe('camera://aadhaar-back.jpg');
+    expect((aadhaar?.extracted_data as { source?: string; address_summary?: string } | undefined)?.source).toBe('MANUAL_UPLOAD');
+    expect((aadhaar?.extracted_data as { address_summary?: string } | undefined)?.address_summary).toContain('Madhapur');
+
+    expect(pan?.status).toBe('NEEDS_REVIEW');
+    expect(pan?.uploaded_files?.front_uri).toBe('file:///pan-front.jpg');
+    expect((pan?.extracted_data as { source?: string } | undefined)?.source).toBe('MANUAL_UPLOAD');
+
+    expect(dl?.status).toBe('NEEDS_REVIEW');
+    expect(dl?.uploaded_files?.front_uri).toBe('camera://dl-front.jpg');
+    expect(dl?.uploaded_files?.back_uri).toBe('camera://dl-back.jpg');
+    expect((dl?.extracted_data as { source?: string } | undefined)?.source).toBe('MANUAL_UPLOAD');
+
+    // Stage B unlocks after manual document upload
+    expect(getLockedDocReason('VEHICLE', docs)).toBeNull();
+
+    await useAppStore.getState().saveKycVehicleDetails({
+      type: 'cab',
+      reg_no: 'TS09EF4821',
+      make: 'Maruti Suzuki',
+      model: 'Dzire Tour S',
+      year: 2022,
+      fuel: 'Petrol',
+      colour: 'White',
+      ownership: 'OWN',
+      declaration_accepted_at: new Date().toISOString(),
+    });
+    await useAppStore.getState().processRcUpload({
+      frontUri: 'camera://rc-front.jpg',
+      backUri: 'camera://rc-back.jpg',
+    });
+    await useAppStore.getState().runRcTally();
+    for (const angle of ['front', 'back', 'left', 'right'] as const) {
+      await useAppStore.getState().captureAndVerifyVehiclePhoto({
+        angle,
+        photoUri: `camera://live-${angle}.jpg`,
+      });
+    }
+
+    expect(canSubmitKycProfile(useAppStore.getState().kycDocuments)).toBe(true);
+    const submitRes = await useAppStore.getState().submitKycApplication(true);
+    expect(submitRes.overallStatus).toBe('UNDER_REVIEW');
+    expect(submitRes.riskFlags.some((f) => f.includes('Aadhaar'))).toBe(true);
+    expect(submitRes.riskFlags.some((f) => f.includes('PAN'))).toBe(true);
+    expect(submitRes.riskFlags.some((f) => f.includes('Licence'))).toBe(true);
+  });
+
+  test('10. Stage A Manual document upload rejects missing files or blurry photos cleanly', async () => {
+    await registerFreshDriver('9876500010', 'Ramesh Kumar');
+
+    const missing = await useAppStore.getState().submitManualIdentityDocuments({
+      name: 'Ramesh Kumar',
+      dob: '1993-05-14',
+      aadhaarNumber: '236712343243',
+      panNumber: 'ABCDE1234F',
+      dlNumber: 'TS0920190041822',
+      aadhaarFrontUri: 'camera://aadhaar-front.jpg',
+      aadhaarBackUri: '',
+      panFrontUri: 'camera://pan-front.jpg',
+      dlFrontUri: 'camera://dl-front.jpg',
+      dlBackUri: 'camera://dl-back.jpg',
+      consent: true,
+    });
+    expect(missing.result.submitted).toBe(false);
+    expect(missing.result.failureReason).toContain('Upload Aadhaar');
+    expect(useAppStore.getState().kycDocuments.find((d) => d.type === 'AADHAAR')?.status).toBe('NOT_STARTED');
+
+    const blurry = await useAppStore.getState().submitManualIdentityDocuments({
+      name: 'Ramesh Kumar',
+      dob: '1993-05-14',
+      aadhaarNumber: '236712343243',
+      panNumber: 'ABCDE1234F',
+      dlNumber: 'TS0920190041822',
+      aadhaarFrontUri: 'camera://blur-photo.jpg',
+      aadhaarBackUri: 'camera://aadhaar-back.jpg',
+      panFrontUri: 'camera://pan-front.jpg',
+      dlFrontUri: 'camera://dl-front.jpg',
+      dlBackUri: 'camera://dl-back.jpg',
+      consent: true,
+    });
+    expect(blurry.result.submitted).toBe(false);
+    expect(blurry.result.failureReason).toContain('blurry');
+  });
+
+  test('11. Vehicle change / re-verification clears stale RC image drafts and supports clearing vehicle photos', async () => {
+    await registerFreshDriver('9876500011', 'Ramesh Kumar');
+    useAppStore.getState().initKycForDriver(useAppStore.getState().driver!.id, true);
+    await useAppStore.getState().activateApprovedDriver();
+
+    await useAppStore.getState().processRcUpload({
+      frontUri: 'camera://old-rc-front.jpg',
+      backUri: 'camera://old-rc-back.jpg',
+    });
+    expect(useAppStore.getState().kycDrafts.rcFrontUri).toBe('camera://old-rc-front.jpg');
+    expect(useAppStore.getState().kycDrafts.rcBackUri).toBe('camera://old-rc-back.jpg');
+
+    for (const angle of ['front', 'back', 'left', 'right'] as const) {
+      await useAppStore.getState().captureAndVerifyVehiclePhoto({
+        angle,
+        photoUri: `camera://old-${angle}.jpg`,
+      });
+    }
+    expect(useAppStore.getState().vehiclePhotos).toHaveLength(4);
+
+    // Clearing a single angle leaves the remaining 3 and sets PHOTOS status back to IN_PROGRESS
+    useAppStore.getState().clearVehiclePhotos('front');
+    expect(useAppStore.getState().vehiclePhotos).toHaveLength(3);
+    expect(useAppStore.getState().kycDocuments.find((d) => d.type === 'PHOTOS')?.status).toBe(
+      'IN_PROGRESS',
+    );
+
+    // Starting vehicle change flow must clear stale RC draft URIs, OCR results, and vehicle photos
+    useAppStore.getState().startVehicleChangeFlow();
+    const afterChange = useAppStore.getState();
+    expect(afterChange.kycDrafts.rcFrontUri).toBeUndefined();
+    expect(afterChange.kycDrafts.rcBackUri).toBeUndefined();
+    expect(afterChange.rcOcrResult).toBeNull();
+    expect(afterChange.vehiclePhotos).toHaveLength(0);
+    expect(afterChange.kycDocuments.find((d) => d.type === 'RC')?.status).toBe('NOT_STARTED');
+    expect(afterChange.kycDocuments.find((d) => d.type === 'PHOTOS')?.status).toBe('NOT_STARTED');
+  });
+});
