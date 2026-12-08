@@ -1,0 +1,203 @@
+/* YellaRide dark-theme guard.
+   Loaded LAST in main.jsx. Keep semantic badges readable when new pages are added.
+   Scope to dark workspace content; preserve intentionally light Admin overview cards. */
+[data-theme="dark"] .workspace-main {
+  --yr-status-green-bg:#d1fae5; --yr-status-green-fg:#065f46;
+  --yr-status-blue-bg:#dbeafe; --yr-status-blue-fg:#1e40af;
+  --yr-status-yellow-bg:#fef3c7; --yr-status-yellow-fg:#78350f;
+  --yr-status-red-bg:#fee2e2; --yr-status-red-fg:#991b1b;
+  --yr-status-neutral-bg:#e2e8f0; --yr-status-neutral-fg:#334155;
+}
+/* Baseline: only recognized badge classes, never whole panels or ordinary text. */
+[data-theme="dark"] .workspace-main :is(.ops-badge,.ox-badge,.call-pill) {
+  opacity:1!important;
+  font-weight:700;
+  color:var(--yr-status-neutral-fg)!important;
+  -webkit-text-fill-color:var(--yr-status-neutral-fg)!important;
+  background-color:var(--yr-status-neutral-bg)!important;
+}
+[data-theme="dark"] .workspace-main :is(.ops-badge,.ox-badge,.call-pill):is(.available,.completed,.resolved,.unblocked,.surplus,.done,.closed,.normal,.handled,.scheduled,.good,.success,.approved,.on-trip) {
+  background-color:var(--yr-status-green-bg)!important;
+  color:var(--yr-status-green-fg)!important;
+  -webkit-text-fill-color:var(--yr-status-green-fg)!important;
+}
+[data-theme="dark"] .workspace-main :is(.ops-badge,.ox-badge,.call-pill):is(.busy,.ongoing,.on-ride,.info,.in-progress,.responding) {
+  background-color:var(--yr-status-blue-bg)!important;
+  color:var(--yr-status-blue-fg)!important;
+  -webkit-text-fill-color:var(--yr-status-blue-fg)!important;
+}
+[data-theme="dark"] .workspace-main :is(.ops-badge,.ox-badge,.call-pill):is(.pending,.medium,.balanced,.acknowledged,.warn,.warning,.open,.watchlist,.break,.filling-seats) {
+  background-color:var(--yr-status-yellow-bg)!important;
+  color:var(--yr-status-yellow-fg)!important;
+  -webkit-text-fill-color:var(--yr-status-yellow-fg)!important;
+}
+[data-theme="dark"] .workspace-main :is(.ops-badge,.ox-badge,.call-pill):is(.blocked,.not-approved,.cancelled,.delayed,.overdue,.critical,.high,.shortage,.restricted,.at-risk,.needs-driver,.active,.new,.under-maintenance,.bad,.danger,.rejected,.missed) {
+  background-color:var(--yr-status-red-bg)!important;
+  color:var(--yr-status-red-fg)!important;
+  -webkit-text-fill-color:var(--yr-status-red-fg)!important;
+}
+/* New semantic statuses may use data-status without adding a new CSS selector. */
+[data-theme="dark"] .workspace-main [data-status] {
+  color:var(--yr-status-neutral-fg)!important;
+  -webkit-text-fill-color:var(--yr-status-neutral-fg)!important;
+  background-color:var(--yr-status-neutral-bg)!important;
+}
+[data-theme="dark"] .workspace-main [data-status="success"],
+[data-theme="dark"] .workspace-main [data-status="approved"] {color:var(--yr-status-green-fg)!important;-webkit-text-fill-color:var(--yr-status-green-fg)!important;background-color:var(--yr-status-green-bg)!important}
+[data-theme="dark"] .workspace-main [data-status="warning"] {color:var(--yr-status-yellow-fg)!important;-webkit-text-fill-color:var(--yr-status-yellow-fg)!important;background-color:var(--yr-status-yellow-bg)!important}
+[data-theme="dark"] .workspace-main [data-status="danger"] {color:var(--yr-status-red-fg)!important;-webkit-text-fill-color:var(--yr-status-red-fg)!important;background-color:var(--yr-status-red-bg)!important}
+[data-theme="dark"] .workspace-main [data-status="info"] {color:var(--yr-status-blue-fg)!important;-webkit-text-fill-color:var(--yr-status-blue-fg)!important;background-color:var(--yr-status-blue-bg)!important}
+/* Protect legibility of labels on known pale backgrounds. */
+[data-theme="dark"] .workspace-main :is(.ops-badge,.ox-badge,.call-pill) :is(span,strong,small,b) {color:inherit!important;-webkit-text-fill-color:inherit!important}
+/* Native controls and placeholder contrast; excludes disabled controls and login. */
+[data-theme="dark"] .workspace-main :is(input,select,textarea):not(:disabled) {caret-color:#edf4ff}
+[data-theme="dark"] .workspace-main :is(input,textarea)::placeholder {color:#b6c7e4!important;opacity:1}
+[data-theme="dark"] .workspace-main :is(button,input,select,textarea,a):focus-visible {outline:2px solid #93c5fd;outline-offset:2px}
+
+/* Operations Overview: readable text on intentionally light action surfaces. */
+[data-theme="dark"] .workspace-main .yr-ref-actions button,
+[data-theme="dark"] .workspace-main .yr-ref-extra-links button {
+ background:#eaf3ff!important; color:#123b75!important;
+ -webkit-text-fill-color:#123b75!important; border-color:#a9c9f5!important; opacity:1!important;
+}
+[data-theme="dark"] .workspace-main .yr-ref-actions button:hover,
+[data-theme="dark"] .workspace-main .yr-ref-extra-links button:hover {background:#d5e8ff!important;border-color:#68a6f5!important}
+[data-theme="dark"] .workspace-main .yr-ref-ai {background:linear-gradient(145deg,#e4f0ff,#cde7ff)!important;color:#17365d!important;-webkit-text-fill-color:#17365d!important}
+[data-theme="dark"] .workspace-main .yr-ref-ai b {color:#0059c8!important;-webkit-text-fill-color:#0059c8!important}
+[data-theme="dark"] .workspace-main .yr-ref-ai p {background:#fff!important;color:#1d365e!important;-webkit-text-fill-color:#1d365e!important}
+[data-theme="dark"] .workspace-main .yr-ref-ai small {color:#365478!important;-webkit-text-fill-color:#365478!important}
+[data-theme="dark"] .workspace-main .yr-ref-status {background:#dbeafe!important;color:#1e40af!important;-webkit-text-fill-color:#1e40af!important}
+[data-theme="dark"] .workspace-main .yr-ref-status:is(.completed,.resolved) {background:#d1fae5!important;color:#065f46!important;-webkit-text-fill-color:#065f46!important}
+[data-theme="dark"] .workspace-main .yr-ref-status.cancelled {background:#fee2e2!important;color:#991b1b!important;-webkit-text-fill-color:#991b1b!important}
+[data-theme="dark"] .workspace-main .yr-ref-status.in-progress {background:#fef3c7!important;color:#78350f!important;-webkit-text-fill-color:#78350f!important}
+/* Future light buttons should use yr-light-action to avoid pale inherited text. */
+[data-theme="dark"] .workspace-main .yr-light-action {background:#eaf3ff!important;color:#123b75!important;-webkit-text-fill-color:#123b75!important;border:1px solid #a9c9f5!important}
+
+
+/* Support ticket modal is intentionally a white surface in BOTH themes.
+   Isolate its typography from dark workspace inheritance. */
+.yr-support-ticket-modal {
+  color-scheme: light;
+  color: #172b4d !important;
+  -webkit-text-fill-color: #172b4d;
+}
+.yr-support-ticket-modal :is(h1,h2,h3,h4,h5,h6,p,label,strong,b,small) {
+  color: #172b4d !important;
+  -webkit-text-fill-color: #172b4d !important;
+}
+.yr-support-ticket-modal :is(p,small):where([style*="color"]) {
+  color: #52647d !important;
+  -webkit-text-fill-color: #52647d !important;
+}
+.yr-support-ticket-modal button {
+  -webkit-text-fill-color: currentColor;
+}
+.yr-support-ticket-modal textarea,
+.yr-support-ticket-modal input,
+.yr-support-ticket-modal select {
+  color: #f8fbff !important;
+  -webkit-text-fill-color: #f8fbff !important;
+  background-color: #0e203d !important;
+}
+.yr-support-ticket-modal :is(textarea,input)::placeholder {
+  color: #d3e3fa !important;
+  -webkit-text-fill-color: #d3e3fa !important;
+}
+.yr-support-ticket-modal [style*="background: rgb(248, 250, 252)"],
+.yr-support-ticket-modal [style*="background: #f8fafc"] {
+  color: #172b4d !important;
+}
+.yr-support-ticket-modal :is(button,textarea,input,select):focus-visible {
+  outline: 2px solid #087aff;
+  outline-offset: 2px;
+}
+/* Prevent pale inherited text on light buttons and panels in future pages.
+   Opt in with yr-light-surface or yr-light-action. */
+[data-theme="dark"] .yr-light-surface {
+  color: #172b4d !important;
+  -webkit-text-fill-color: #172b4d !important;
+}
+[data-theme="dark"] .yr-light-surface :is(h1,h2,h3,h4,p,span,small,strong,b,label) {
+  color: inherit !important;
+  -webkit-text-fill-color: inherit !important;
+}
+
+/* Admin passenger/driver status badges: dark-theme contrast.
+   Specific to admin pages, leaves existing layout and interactions untouched. */
+[data-theme="dark"] .workspace-content .status-badge.new,
+[data-theme="dark"] .workspace-main .status-badge.new {
+  background: #dbeafe !important;
+  color: #1e40af !important;
+  -webkit-text-fill-color: #1e40af !important;
+  opacity: 1 !important;
+}
+[data-theme="dark"] .workspace-content .status-badge.active,
+[data-theme="dark"] .workspace-main .status-badge.active,
+[data-theme="dark"] .workspace-content .status-badge.approved,
+[data-theme="dark"] .workspace-main .status-badge.approved {
+  background: #d1fae5 !important;
+  color: #065f46 !important;
+  -webkit-text-fill-color: #065f46 !important;
+}
+[data-theme="dark"] .workspace-content .status-badge.suspended,
+[data-theme="dark"] .workspace-main .status-badge.suspended,
+[data-theme="dark"] .workspace-content .status-badge.blocked,
+[data-theme="dark"] .workspace-main .status-badge.blocked {
+  background: #fee2e2 !important;
+  color: #991b1b !important;
+  -webkit-text-fill-color: #991b1b !important;
+}
+[data-theme="dark"] .workspace-content .status-badge.pending,
+[data-theme="dark"] .workspace-main .status-badge.pending {
+  background: #fef3c7 !important;
+  color: #78350f !important;
+  -webkit-text-fill-color: #78350f !important;
+}
+
+/* Admin Driver KYC only — preserve modal layout and verification behavior. */
+[data-theme="dark"] .kyc-modal .kyc-modal-header button {
+  background: #eaf3ff !important;
+  color: #123b75 !important;
+  -webkit-text-fill-color: #123b75 !important;
+  border-color: #9cbce7 !important;
+}
+[data-theme="dark"] .kyc-modal .kyc-modal-header button svg {
+  color: #123b75 !important;
+  stroke: #123b75 !important;
+  opacity: 1 !important;
+}
+[data-theme="dark"] .kyc-modal .kyc-modal-header button:hover {
+  background: #dbeafe !important;
+}
+[data-theme="dark"] .kyc-modal .kyc-status.kyc-verified,
+[data-theme="dark"] .kyc-modal .kyc-status.kyc-approved {
+  background: #d1fae5 !important;
+  color: #065f46 !important;
+  -webkit-text-fill-color: #065f46 !important;
+  opacity: 1 !important;
+}
+[data-theme="dark"] .kyc-modal .kyc-document-actions .kyc-approve-button:disabled {
+  background: #e2e8f0 !important;
+  border-color: #a7b6c9 !important;
+  color: #475569 !important;
+  -webkit-text-fill-color: #475569 !important;
+  opacity: 1 !important;
+  cursor: not-allowed !important;
+}
+[data-theme="dark"] .kyc-modal .kyc-document-actions .kyc-approve-button:disabled svg {
+  stroke: #475569 !important;
+  opacity: 1 !important;
+}
+
+/* ADMIN KYC - DOCUMENT PREVIEW CLOSE BUTTON */
+
+[data-theme="dark"] .kyc-modal button,
+[data-theme="dark"] .kyc-preview-modal button {
+  color: #ffffff;
+}
+
+/* Light-colored buttons inside KYC preview */
+[data-theme="dark"] .kyc-modal button[style*="background"],
+[data-theme="dark"] .kyc-preview-modal button[style*="background"] {
+  color: #102445;
+}

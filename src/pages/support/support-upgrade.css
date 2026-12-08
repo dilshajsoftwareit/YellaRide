@@ -1,0 +1,42 @@
+
+/* Support reference redesign — only .ys classes, avoids Admin/Operations regressions */
+.ys-page,.ys-ticket-wrap{width:100%;max-width:1550px;margin:0 auto;padding:24px;color:var(--ink,#0b1b46)}
+.ys-heading{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:22px;flex-wrap:wrap}
+.ys-heading h1{display:flex;align-items:center;gap:12px;margin:0!important;font-size:clamp(23px,2.2vw,32px);color:var(--ink,#0b1b46)!important}
+.ys-heading h1 svg{color:#087aff}.ys-heading p{margin:5px 0 0;color:var(--muted,#60718d)!important}
+.ys-demo{padding:9px 15px;background:#def9ed;color:#067b50;border-radius:30px;font-size:13px;font-weight:700}
+.ys-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:18px}
+.ys-kpi{display:flex;align-items:center;gap:16px;min-height:120px;border:1px solid #cfe1fb;border-radius:16px;padding:20px;color:#0b1b46!important;box-shadow:0 4px 14px #112d5c0d}
+.ys-kpi.blue{background:linear-gradient(130deg,#eaf5ff,#dcecff)}.ys-kpi.green{background:linear-gradient(130deg,#ebfff6,#d9f8e9)}.ys-kpi.pink{background:linear-gradient(130deg,#fff1f5,#ffe1ea)}
+.ys-kpi h3{font-size:15px;margin:0!important;color:#0b1b46!important}.ys-kpi strong{display:block;font-size:30px;color:#0b1b46!important;margin-top:7px}
+.ys-kpi-icon{width:52px;height:52px;display:grid;place-items:center;border-radius:13px;background:#087aff;color:#fff;flex-shrink:0}.ys-kpi.green .ys-kpi-icon{background:#00b978}.ys-kpi.pink .ys-kpi-icon{background:#f45f81}
+.ys-grid-top,.ys-grid-bottom{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:16px;margin-bottom:16px}.ys-grid-bottom{grid-template-columns:1fr 1.55fr 1fr}
+.ys-panel,.ys-article{background:var(--card-bg,#fff)!important;border:1px solid var(--line,#dce5f6)!important;border-radius:16px;padding:20px;min-width:0;box-shadow:0 4px 16px #09285610;color:var(--ink,#0b1b46)}
+.ys-panel h2,.ys-article h2{display:flex;align-items:center;gap:8px;font-size:18px;margin:0 0 17px;color:var(--ink,#0b1b46)!important}
+.ys-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ys-panel-head button,.ys-link{background:transparent!important;border:0!important;color:#087aff!important;display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-weight:700;padding:6px}
+.ys-bars>div{margin:14px 0}.ys-bars>div>div{display:flex;justify-content:space-between;gap:10px;margin-bottom:7px}.ys-bars progress{width:100%;height:12px;accent-color:#087aff}
+.ys-metric{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line,#dce5f6)}
+.ys-metric b{color:var(--ink,#0b1b46)!important}.ys-muted{color:var(--muted,#61718d)!important}
+.ys-table-scroll{overflow:auto;width:100%}.ys-panel table{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}
+.ys-panel th,.ys-panel td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line,#dce5f6);color:var(--ink,#0b1b46)!important}
+.ys-panel th{background:var(--pc-50,#eef5ff)!important}.ys-panel td{vertical-align:middle}
+.ys-chip{display:inline-block;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:700;white-space:nowrap;background:#e5f0ff;color:#0758c7}
+.ys-chip.resolved,.ys-chip.low{background:#dcfae9;color:#086c45}.ys-chip.in-progress,.ys-chip.medium{background:#fff1d4;color:#8a5700}.ys-chip.open{background:#e0edff;color:#0758c7}.ys-chip.high,.ys-chip.urgent{background:#ffe1e6;color:#aa1737}
+.ys-ai{background:linear-gradient(145deg,#d9ebff,#edf5ff)!important;color:#143b72!important}.ys-ai h2,.ys-ai strong{color:#143b72!important}.ys-ai p{color:#345b88!important}
+.ys-primary{background:#087aff!important;color:white!important;border:1px solid #087aff!important;border-radius:11px;padding:11px 16px;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;font-weight:700}
+.ys-toolbar{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}.ys-toolbar label{display:flex;align-items:center;gap:7px;background:var(--card-bg,#fff);border:1px solid var(--line,#dce5f6);border-radius:11px;padding:4px 12px;min-width:220px;flex:1}
+.ys-toolbar input,.ys-toolbar select,.ys-toolbar>select{border:1px solid var(--line,#dce5f6)!important;background:var(--card-bg,#fff)!important;color:var(--ink,#0b1b46)!important;border-radius:9px;padding:10px;min-width:0}
+.ys-toolbar label input,.ys-toolbar label select{border:0!important;flex:1;width:100%}
+.ys-empty{text-align:center;padding:28px;color:var(--muted,#61718d)}
+.ys-overlay{position:fixed;inset:0;z-index:9999;background:#06142dbb;display:grid;place-items:center;padding:16px}
+.ys-dialog{position:relative;background:var(--card-bg,#fff);color:var(--ink,#0b1b46);border-radius:18px;padding:30px;width:min(100%,580px);max-height:90vh;overflow:auto;box-shadow:0 20px 60px #0004}
+.ys-dialog h2{margin:0 35px 20px 0;color:var(--ink,#0b1b46)}.ys-dialog p{color:var(--ink,#0b1b46)}
+.ys-close{position:absolute;right:18px;top:15px;background:transparent;border:0;color:var(--ink,#0b1b46);font-size:20px;cursor:pointer}
+.ys-field{display:grid;gap:8px;font-weight:700}.ys-field textarea{width:100%;border:1px solid var(--line,#dce5f6);border-radius:10px;background:var(--card-bg,#fff);color:var(--ink,#0b1b46);padding:12px}
+.ys-dialog-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.ys-dialog-actions button{padding:10px 13px;border:1px solid var(--line,#dce5f6);border-radius:10px;cursor:pointer}
+.ys-error{color:#d32443!important}.ys-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.ys-article{text-align:left;cursor:pointer}.ys-article p{color:var(--muted,#61718d)}.ys-stars{color:#f59e0b;font-size:25px}
+[data-theme="dark"] .ys-kpi h3,[data-theme="dark"] .ys-kpi strong{color:#0b1b46!important}
+[data-theme="dark"] .ys-ai h2,[data-theme="dark"] .ys-ai strong{color:#143b72!important}
+@media(max-width:1150px){.ys-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ys-grid-top,.ys-grid-bottom{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.ys-page,.ys-ticket-wrap{padding:14px}.ys-kpis,.ys-grid-top,.ys-grid-bottom,.ys-card-grid{grid-template-columns:1fr}}

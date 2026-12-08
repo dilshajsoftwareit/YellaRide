@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import {
   getRequiredDocuments,
+  getOptionalDocuments,
   getDocumentStatus,
   getDocumentReason,
   getOverallStatus,
@@ -153,6 +154,7 @@ export default function DriverKYC({ kycRecords, setKycRecords, currentUser }) {
   };
 
   const selectedRequired = selectedKYC ? getRequiredDocuments(selectedKYC) : [];
+  const selectedOptional = selectedKYC ? getOptionalDocuments(selectedKYC) : [];
   const selectedBlockers = selectedKYC ? getOnlineBlockers(selectedKYC) : [];
 
   return (
@@ -459,11 +461,11 @@ export default function DriverKYC({ kycRecords, setKycRecords, currentUser }) {
               ) : null;
             })()}
 
-            <h4>Individual Document Verification ({selectedRequired.length} required for {selectedKYC.vehicle})</h4>
+            <h4>Mandatory Document Verification ({selectedRequired.length} required)</h4>
 
             <div className="kyc-preview-grid">
 
-              {selectedRequired.map(doc => {
+              {[...selectedRequired, ...selectedOptional].map(doc => {
                 const docStatus = getDocumentStatus(selectedKYC, doc);
                 const docReason = getDocumentReason(selectedKYC, doc);
                 const isUploaded = selectedKYC[doc.key] === 'Uploaded';
@@ -474,6 +476,7 @@ export default function DriverKYC({ kycRecords, setKycRecords, currentUser }) {
 
                 return (
                   <div className="kyc-preview-card" key={doc.key}>
+                    <div className="yr-doc-kind">{selectedRequired.some(required => required.key === doc.key) ? "Mandatory" : "Optional"}</div>
 
                     {/* Demo Document */}
                     <div className="kyc-preview-document">
@@ -725,15 +728,13 @@ export default function DriverKYC({ kycRecords, setKycRecords, currentUser }) {
             </p>
 
             <div className="kyc-modal-actions">
-
-              <button
-                className="kyc-pending-button"
-                onClick={closeReviewModal}
-              >
-                Close Review
-              </button>
-
-            </div>
+  <button
+    className="kyc-close-button"
+    onClick={closeReviewModal}
+  >
+    Close Review
+  </button>
+</div>
 
           </div>
         </div>
@@ -781,11 +782,11 @@ export default function DriverKYC({ kycRecords, setKycRecords, currentUser }) {
             </p>
 
             <button
-              className="kyc-pending-button"
-              onClick={() => setSelectedDocument(null)}
-            >
-              Close Preview
-            </button>
+  className="kyc-close-button"
+  onClick={() => setSelectedDocument(null)}
+>
+  Close Preview
+</button>
 
           </div>
         </div>

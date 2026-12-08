@@ -1,0 +1,110 @@
+
+/* =========================================
+   YELLARIDE - GLOBAL DARK MODE CONTRAST
+   ========================================= */
+
+/* Apply only when dark mode is active */
+[data-theme="dark"] {
+  --dark-text: #f8fbff;
+  --dark-muted: #b8c9e4;
+  --dark-input: #102544;
+  --dark-border: #365174;
+  --dark-blue: #087aff;
+  color-scheme: dark;
+}
+
+/* Headings and standard text */
+[data-theme="dark"] h1,
+[data-theme="dark"] h2,
+[data-theme="dark"] h3,
+[data-theme="dark"] h4,
+[data-theme="dark"] h5,
+[data-theme="dark"] th,
+[data-theme="dark"] label {
+  color: var(--dark-text);
+}
+
+/* Form controls */
+[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  background-color: var(--dark-input);
+  color: var(--dark-text);
+  border-color: var(--dark-border);
+}
+
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+  color: var(--dark-muted);
+  opacity: 1;
+}
+
+[data-theme="dark"] select option {
+  background: var(--dark-input);
+  color: var(--dark-text);
+}
+
+/* Standard buttons: avoid overriding primary/danger */
+[data-theme="dark"] button:not(.primary):not(.danger):not(.ops-badge):not(.ox-badge):not(.call-pill) {
+  color: var(--dark-text);
+}
+
+/* Tables */
+[data-theme="dark"] table th {
+  color: var(--dark-text);
+}
+
+[data-theme="dark"] table td {
+  color: #e5efff;
+}
+
+/* Secondary text */
+[data-theme="dark"] .ops-muted,
+[data-theme="dark"] .ox-note,
+[data-theme="dark"] .ox-empty,
+[data-theme="dark"] .call-head p,
+[data-theme="dark"] .call-table small {
+  color: var(--dark-muted);
+}
+
+/* Status badges - preserve their light backgrounds */
+[data-theme="dark"] .ops-badge.available,
+[data-theme="dark"] .ops-badge.completed,
+[data-theme="dark"] .ops-badge.unblocked,
+[data-theme="dark"] .ox-badge.good,
+[data-theme="dark"] .call-pill.good {
+  color: #065f46 !important;
+  -webkit-text-fill-color: #065f46 !important;
+}
+
+[data-theme="dark"] .ops-badge.busy,
+[data-theme="dark"] .ops-badge.ongoing,
+[data-theme="dark"] .ox-badge.info {
+  color: #1e40af !important;
+  -webkit-text-fill-color: #1e40af !important;
+}
+
+[data-theme="dark"] .ops-badge.blocked,
+[data-theme="dark"] .ops-badge.not-approved,
+[data-theme="dark"] .ops-badge.delayed,
+[data-theme="dark"] .ops-badge.overdue,
+[data-theme="dark"] .ox-badge.bad,
+[data-theme="dark"] .call-pill.bad {
+  color: #991b1b !important;
+  -webkit-text-fill-color: #991b1b !important;
+}
+
+[data-theme="dark"] .ops-badge.pending,
+[data-theme="dark"] .ox-badge.warn,
+[data-theme="dark"] .call-pill.warn {
+  color: #92400e !important;
+  -webkit-text-fill-color: #92400e !important;
+}
+
+/* Keyboard focus */
+[data-theme="dark"] button:focus-visible,
+[data-theme="dark"] input:focus-visible,
+[data-theme="dark"] select:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}

@@ -1,7 +1,8 @@
 // src/pages/Login.jsx
 import { useEffect, useState } from 'react';
-import { Eye, EyeOff, MapPin, ShieldCheck, Headset } from 'lucide-react';
+import { Eye, EyeOff, MapPin, ShieldCheck, Headset, UserRound, CarFront, Mail, LockKeyhole, ArrowRight, Check } from 'lucide-react';
 import Logo from '../layouts/Logo';
+import './login-reference-exact.css';
 import {
   authenticate,
   createOtp,
@@ -109,12 +110,12 @@ export default function Login({ onLogin }) {
       <section className="login-hero">
         <div className="login-brand">
           <Logo size={46} />
-          <strong>YellaRide</strong>
+          <div className="login-brand-copy"><strong>Yella<span>Ride</span></strong><small>Mobility Operations Platform</small></div>
         </div>
 
         <div>
-          <h1>Run every ride from one place.</h1>
-          <p>One secure workspace for your admin, operations and support teams.</p>
+          <h1>Run every ride from <span>one place.</span></h1>
+          <p>A secure web dashboard for your admin, operations and support teams.</p>
 
           <ul className="login-features">
             <li><MapPin size={18} /> Track rides and ETAs on a live map</li>
@@ -123,7 +124,7 @@ export default function Login({ onLogin }) {
           </ul>
         </div>
 
-        <small>Built for smarter mobility</small>
+        <div className="login-scene" aria-hidden="true" />
       </section>
 
       <section className="login-panel">
@@ -184,8 +185,8 @@ export default function Login({ onLogin }) {
           {/* ===== Step 1: role + username + password ===== */}
           {step === 'login' && (
             <>
-              <h2>Welcome back</h2>
-              <p className="login-sub">Choose your role, then sign in.</p>
+              <h2>Welcome back <span aria-hidden="true">👋</span></h2>
+              <p className="login-sub">Choose your role, then sign in to YellaRide.</p>
 
               <form onSubmit={handleLogin} noValidate>
                 <div className="login-field">
@@ -200,7 +201,9 @@ export default function Login({ onLogin }) {
                         className={role === r ? 'active' : ''}
                         onClick={() => { setRole(r); setError(''); }}
                       >
-                        {ROLE_LABELS[r]}
+                        {ROLE_LABELS[r].toLowerCase().includes('admin') ? <UserRound size={30} /> : ROLE_LABELS[r].toLowerCase().includes('operation') ? <CarFront size={30} /> : <Headset size={30} />}
+                        <span>{ROLE_LABELS[r]}</span>
+                        {role === r && <span className="role-selected"><Check size={15} strokeWidth={3} /></span>}
                       </button>
                     ))}
                   </div>
@@ -208,20 +211,22 @@ export default function Login({ onLogin }) {
 
                 <div className="login-field">
                   <label htmlFor="login-username">Username or email</label>
-                  <input
+                  <div className="login-icon-input"><Mail size={20} aria-hidden="true" /><input
                     id="login-username"
                     className="login-input"
                     value={username}
                     onChange={(e) => { setUsername(e.target.value); setError(''); }}
                     autoComplete="username"
                     autoFocus
+                    placeholder="Enter your email or username"
                     {...errorProps}
-                  />
+                  /></div>
                 </div>
 
                 <div className="login-field">
                   <label htmlFor="login-password">Password</label>
                   <div className="login-input-wrap">
+                    <LockKeyhole className="login-password-lock" size={20} aria-hidden="true" />
                     <input
                       id="login-password"
                       className="login-input"
@@ -229,6 +234,7 @@ export default function Login({ onLogin }) {
                       value={password}
                       onChange={(e) => { setPassword(e.target.value); setError(''); }}
                       autoComplete="current-password"
+                      placeholder="Enter your password"
                       {...errorProps}
                     />
                     <button
@@ -250,12 +256,12 @@ export default function Login({ onLogin }) {
                 {error && <p id="login-error" className="login-error" role="alert">{error}</p>}
 
                 <button type="submit" className="login-submit" disabled={busy}>
-                  {busy ? 'Checking...' : 'Continue'}
+                  {busy ? 'Checking...' : <>Continue <ArrowRight size={21} /></>}
                 </button>
               </form>
 
               <p className="login-switch">
-                Forgot your password, or need access? Ask your admin.
+                Forgot your password, or need access? <u>Ask your admin.</u>
               </p>
 
               {/* Demo only. Hidden automatically when DEMO_SHOW_OTP is false. */}

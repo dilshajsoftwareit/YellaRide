@@ -3,8 +3,6 @@ import { useMemo, useState, useEffect } from 'react';
 import {
   Search,
   MessageSquare,
-  CheckCircle,
-  Clock,
   Send,
   X,
   FileText,
@@ -236,55 +234,7 @@ function SupportComplaints({ user }) {
   });
 
   return (
-    <div style={{ padding: '24px', color: '#1e293b' }}>
-
-      {/* Heading */}
-      <div style={{ marginBottom: '24px' }}>
-        <h2 style={{ margin: 0, fontSize: '24px' }}>
-          Support & Complaints
-        </h2>
-        <p style={{ color: '#64748b', fontSize: '14px' }}>
-          Manage passenger and driver complaints and support requests.
-        </p>
-      </div>
-
-      {/* Statistics */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-        gap: '16px',
-        marginBottom: '24px'
-      }}>
-        <div style={cardStyle}>
-          <FileText size={22} color="#2563eb" />
-          <p style={{ color: '#64748b', fontSize: '13px' }}>Total Tickets</p>
-          <h2 style={{ margin: 0 }}>{tickets.length}</h2>
-        </div>
-
-        <div style={cardStyle}>
-          <Clock size={22} color="#dc2626" />
-          <p style={{ color: '#64748b', fontSize: '13px' }}>Open Tickets</p>
-          <h2 style={{ margin: 0 }}>
-            {tickets.filter(t => t.status === 'Open').length}
-          </h2>
-        </div>
-
-        <div style={cardStyle}>
-          <MessageSquare size={22} color="#d97706" />
-          <p style={{ color: '#64748b', fontSize: '13px' }}>In Progress</p>
-          <h2 style={{ margin: 0 }}>
-            {tickets.filter(t => t.status === 'In Progress').length}
-          </h2>
-        </div>
-
-        <div style={cardStyle}>
-          <CheckCircle size={22} color="#16a34a" />
-          <p style={{ color: '#64748b', fontSize: '13px' }}>Resolved</p>
-          <h2 style={{ margin: 0 }}>
-            {tickets.filter(t => t.status === 'Resolved').length}
-          </h2>
-        </div>
-      </div>
+    <div className="ys-tickets-page" style={{ padding: '8px 0', color: 'var(--ink, #1e293b)' }}>
 
       {/* Tickets */}
       <div style={cardStyle}>
@@ -523,6 +473,7 @@ function SupportComplaints({ user }) {
           }}
         >
           <div
+            className="yr-support-ticket-modal"
             onClick={event => event.stopPropagation()}
             style={{
               background: '#fff',

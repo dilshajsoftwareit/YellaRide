@@ -26,8 +26,8 @@ const PREF_ROWS = [
 ];
 
 const THEME_ROWS = [
-  ['system', 'System default', 'Follows your computer'],
-  ['light', 'Light', 'White and peacock'],
+  ['system', 'System default', 'YellaRide light theme'],
+  ['light', 'Light', 'Reference blue and white'],
   ['dark', 'Dark', 'Easier on the eyes at night']
 ];
 

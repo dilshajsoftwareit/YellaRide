@@ -27,8 +27,12 @@ export const rejectionReasons = [
 ];
 
 // Documents this driver must provide, based on vehicle type
-export const getRequiredDocuments = (record) =>
-  documents.filter((doc) => !doc.vehicles || doc.vehicles.includes(record.vehicle));
+export const MANDATORY_DOCUMENT_KEYS = ['aadhaar', 'pan', 'license', 'rc'];
+export const getRequiredDocuments = () =>
+  documents.filter(doc => MANDATORY_DOCUMENT_KEYS.includes(doc.key));
+export const getOptionalDocuments = (record) =>
+  documents.filter(doc => !MANDATORY_DOCUMENT_KEYS.includes(doc.key) &&
+    (!doc.vehicles || doc.vehicles.includes(record.vehicle)));
 
 // 'Expired' | 'Expiring soon' (within 30 days) | '' for a yyyy-mm-dd date
 export const getExpiryState = (date) => {

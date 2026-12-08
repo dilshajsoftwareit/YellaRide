@@ -16,15 +16,9 @@ export function getThemePref() {
   return 'system';
 }
 
-function systemPrefersDark() {
-  return typeof window !== 'undefined' &&
-    window.matchMedia &&
-    window.matchMedia('(prefers-color-scheme: dark)').matches;
-}
-
 // Sets data-theme="light" or "dark" on the <html> element
 export function applyTheme(pref = getThemePref()) {
-  const resolved = pref === 'system' ? (systemPrefersDark() ? 'dark' : 'light') : pref;
+  const resolved = pref === 'system' ? 'light' : pref;
   document.documentElement.setAttribute('data-theme', resolved);
   document.documentElement.style.colorScheme = resolved;
 }

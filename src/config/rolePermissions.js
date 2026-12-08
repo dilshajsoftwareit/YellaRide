@@ -41,7 +41,11 @@ export const ROLE_PERMISSIONS = {
   OPERATIONS_MANAGER: OPERATIONS_PAGES,
 
   SUPPORT_AGENT: [
-    'Support & Complaints'
+    'Support & Complaints',
+    'Support Overview', 'Support Tickets', 'Complaints Management',
+    'Resolution Tracking', 'Call Center', 'Passenger Support',
+    'Driver Support', 'Knowledge Base / FAQs', 'Support Reports',
+    'Feedback Analytics', 'AI Support Chatbot'
   ]
 };
 

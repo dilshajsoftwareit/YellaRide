@@ -27,7 +27,7 @@ export const ROLE_WORKSPACE = {
 export const HOME_PAGE = {
   ADMIN: 'Overview',
   OPERATIONS_MANAGER: 'Operations Overview',
-  SUPPORT_AGENT: 'Support & Complaints'
+  SUPPORT_AGENT: 'Support Overview'
 };
 
 // Starting staff list. status 'approved' = can sign in. Anything else cannot.

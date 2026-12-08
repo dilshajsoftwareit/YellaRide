@@ -1,28 +1,28 @@
-/* src/theme-peacock.css
-   Peacock and white theme. Loaded after all other CSS, so it overrides colours only. */
+/* src/theme-reference blue.css
+   YellaRide reference blue-and-white theme. Loaded after all other CSS, so it overrides colours only. */
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 :root {
-  --pc-900: #04323b;
-  --pc-800: #064e5a;
-  --pc-700: #0a6b7a;
-  --pc-600: #0a7c8c;
-  --pc-500: #1296a8;
-  --pc-100: #d5eef1;
-  --pc-50:  #eaf6f8;
-  --bg:     #f4fafb;
-  --ink:    #0f2a30;
-  --muted:  #5b7479;
-  --line:   #dcebee;
-  --green:  #1fa37a;
-  --gold:   #e0a82e;
+  --pc-900: #081a3d;
+  --pc-800: #0a2554;
+  --pc-700: #0b3779;
+  --pc-600: #087aff;
+  --pc-500: #298dff;
+  --pc-100: #dceaff;
+  --pc-50:  #eff6ff;
+  --bg:     #f3f7ff;
+  --ink:    #0b1b46;
+  --muted:  #61718d;
+  --line:   #dce5f6;
+  --green:  #00b981;
+  --gold:   #ffbc14;
   --danger: #d64545;
 
   /* variables used by the ETA, Auto Dispatch and Document Expiry pages */
-  --primary: #0a7c8c;
+  --primary: #087aff;
   --card-bg: #ffffff;
-  --border-color: #dcebee;
-  --text-muted: #5b7479;
+  --border-color: #dce5f6;
+  --text-muted: #61718d;
 
   font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
@@ -34,7 +34,7 @@ button, input, select, textarea { font-family: inherit; }
 .workspace-layout, .app-shell { background: var(--bg); color: var(--ink); }
 
 .workspace-sidebar {
-  background: linear-gradient(180deg, #04323b 0%, #064e5a 55%, #0a6b7a 100%);
+  background: linear-gradient(180deg, #081a3d 0%, #0a2554 55%, #0b3779 100%);
   position: sticky;
   top: 0;
   height: 100vh;
@@ -53,14 +53,14 @@ button, input, select, textarea { font-family: inherit; }
   display: block;
   text-transform: lowercase;
   letter-spacing: 0.2px;
-  color: #8fc3cb;
+  color: #b1c7f2;
 }
 .workspace-brand span::first-letter,
 .workspace-section-label::first-letter { text-transform: uppercase; }
 .workspace-brand span { font-size: 11px; }
 .workspace-section-label { font-size: 12px; font-weight: 600; }
 
-.workspace-menu-item { color: #cfe7ea; border-radius: 10px; }
+.workspace-menu-item { color: #dceaff; border-radius: 10px; }
 .workspace-menu-item:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
 .workspace-menu-item.active {
   background: rgba(255, 255, 255, 0.14);
@@ -121,7 +121,7 @@ button, input, select, textarea { font-family: inherit; }
 
 .stat-icon.blue   { background: var(--pc-50); color: var(--pc-600); }
 .stat-icon.green  { background: #ddf4ec;      color: var(--green); }
-.stat-icon.purple { background: #d5eef1;      color: var(--pc-800); }
+.stat-icon.purple { background: #dceaff;      color: var(--pc-800); }
 .stat-icon.orange { background: #fbf1d6;      color: #a87a0c; }
 
 .change-pill.positive { background: #ddf4ec; color: #0f7a5a; }
@@ -263,7 +263,7 @@ td { font-size: 13px; border-bottom-color: var(--line); }
 .kyc-stat-card > svg { background: var(--pc-50); color: var(--pc-600); }
 .kyc-document-count { background: var(--pc-50); color: var(--pc-700); }
 .kyc-preview-document {
-  background: linear-gradient(135deg, #eaf6f8 0%, #d5eef1 55%, #f4fafb 100%);
+  background: linear-gradient(135deg, #eff6ff 0%, #dceaff 55%, #f3f7ff 100%);
   border-color: var(--pc-100);
 }
 .kyc-preview-document-header span:first-child { color: var(--pc-700); }
@@ -349,7 +349,7 @@ html, body, #root { height: 100%; }
   background: #fff;
 }
 .login-hero {
-  background: linear-gradient(160deg, #04323b 0%, #064e5a 55%, #0a7c8c 100%);
+  background: linear-gradient(160deg, #081a3d 0%, #0a2554 55%, #087aff 100%);
   color: #fff;
   padding: 56px;
   display: flex;
@@ -359,8 +359,8 @@ html, body, #root { height: 100%; }
 .login-brand { display: flex; align-items: center; gap: 12px; }
 .login-brand strong { font-size: 20px; }
 .login-hero h1 { font-size: 34px; line-height: 1.2; margin: 0 0 12px; max-width: 420px; }
-.login-hero p { color: #bfe3e8; max-width: 380px; line-height: 1.6; margin: 0; }
-.login-hero small { color: #8fc3cb; }
+.login-hero p { color: #d9e8ff; max-width: 380px; line-height: 1.6; margin: 0; }
+.login-hero small { color: #b1c7f2; }
 
 .login-panel { display: flex; align-items: center; justify-content: center; padding: 32px; }
 .login-card { width: 100%; max-width: 380px; }
@@ -414,7 +414,7 @@ html, body, #root { height: 100%; }
 .login-features { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 14px; }
 .login-features li {
   display: flex; align-items: center; gap: 12px;
-  color: #e3f4f6; font-size: 14px;
+  color: #e9f3ff; font-size: 14px;
 }
 .login-features svg {
   flex-shrink: 0; padding: 8px; box-sizing: content-box;
@@ -460,7 +460,7 @@ select.login-input { appearance: auto; }
 .login-panel { align-items: flex-start; overflow-y: auto; padding: 40px 24px; }
 .login-card { margin: auto; max-width: 420px; }
 
-/* Show the peacock panel on normal laptop windows; hide it only on phones/tablets */
+/* Show the navy brand panel on normal laptop windows; hide it only on phones/tablets */
 @media (max-width: 860px) and (min-width: 761px) {
   .login-page { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); }
   .login-hero { display: flex; padding: 36px; }
@@ -489,7 +489,7 @@ select.login-input { appearance: auto; }
 .pw-box { margin-top: 10px; padding: 12px 14px; border-radius: 10px; background: var(--pc-50); border: 1px solid var(--pc-100); }
 .pw-strength { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .pw-bars { flex: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
-.pw-bars i { height: 5px; border-radius: 4px; background: #cfe3e7; }
+.pw-bars i { height: 5px; border-radius: 4px; background: #c9d9ee; }
 .pw-bars i.weak   { background: var(--danger); }
 .pw-bars i.fair   { background: var(--gold); }
 .pw-bars i.good   { background: var(--pc-500); }
@@ -620,7 +620,7 @@ select.login-input { appearance: auto; }
 .login-mobile-brand {
   display: none; align-items: center; gap: 10px;
   padding: 12px 14px; margin-bottom: 22px; border-radius: 14px;
-  background: linear-gradient(160deg, #04323b 0%, #0a7c8c 100%);
+  background: linear-gradient(160deg, #081a3d 0%, #087aff 100%);
   color: #fff; font-size: 17px;
 }
 @media (max-width: 760px) { .login-mobile-brand { display: flex; } }
@@ -874,7 +874,7 @@ select.login-input { appearance: auto; }
 [data-theme="dark"] .pm-primary,
 [data-theme="dark"] .login-submit,
 [data-theme="dark"] .driver-profile-close-button,
-[data-theme="dark"] .ox-btn.primary { background: #0a7c8c; color: #fff; border-color: #0a7c8c; }
+[data-theme="dark"] .ox-btn.primary { background: #087aff; color: #fff; border-color: #087aff; }
 [data-theme="dark"] .pm-primary:hover:not(:disabled),
 [data-theme="dark"] .login-submit:hover:not(:disabled),
 [data-theme="dark"] .driver-profile-close-button:hover,

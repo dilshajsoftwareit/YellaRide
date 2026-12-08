@@ -4,7 +4,8 @@
 import { useEffect, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 
-export function maskValue(value, type) {
+
+function maskValue(value, type) {
   const text = String(value ?? '');
   if (!text || text === 'N/A') return text || '-';
 

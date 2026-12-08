@@ -4,7 +4,7 @@
 .pricing .head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
 .pricing .muted { color: #64748b; margin: 0; }
 .pricing .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
-.pricing .stats strong { display: block; font-size: 28px; color: #0f4c5c; }
+.pricing .stats strong { display: block; font-size: 28px; color: #087aff; }
 .pricing .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .pricing .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05); }
 .pricing .row { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px; margin: 0; }
@@ -15,7 +15,7 @@
 .pricing input, .pricing select { padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #1e293b; font: inherit; max-width: 100%; }
 .pricing td input { width: 90px; }
 .pricing button { padding: 9px 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #1e293b; font: inherit; cursor: pointer; }
-.pricing button.primary { background: #0f4c5c; border-color: #0f4c5c; color: #fff; }
+.pricing button.primary { background: #087aff; border-color: #087aff; color: #fff; }
 .pricing button:disabled { opacity: 0.45; cursor: not-allowed; }
 .pricing .preview { background: #f0f9fa; border: 1px solid #cfe8ec; border-radius: 8px; padding: 12px 14px; }
 .pricing .error { color: #b91c1c; }
@@ -45,3 +45,8 @@
 [data-theme='dark'] .pricing td { border-color: #2c3a48; }
 [data-theme='dark'] .pricing .preview { background: #10303a; border-color: #1f4b58; }
 [data-theme='dark'] .pricing .error { color: #fca5a5; }
+
+/* Reference blue button styling: selected pricing tabs and primary actions */
+.pricing .tabs button.active, .pricing button.active, .pricing button.primary { background: #087aff !important; border-color: #087aff !important; color: #fff !important; }
+.pricing .tabs button:hover:not(:disabled), .pricing button.primary:hover:not(:disabled) { border-color: #0569d9 !important; }
+[data-theme='dark'] .pricing button.active, [data-theme='dark'] .pricing button.primary { background: #087aff !important; border-color: #087aff !important; color: #fff !important; }

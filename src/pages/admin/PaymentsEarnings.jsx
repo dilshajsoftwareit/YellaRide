@@ -10,7 +10,7 @@ const round2 = (n) => Math.round(n * 100) / 100;
 export default function PaymentsEarnings({ rideRecords }) {
   // If App.jsx does not pass the ride data, show a clear message instead of crashing
   const notConnected = rideRecords === undefined;
-  const records = rideRecords ?? [];
+  const records = useMemo(() => rideRecords ?? [], [rideRecords]);
 
   const [cities] = useState(() => load().cities);
   const [cityFilter, setCityFilter] = useState('All');

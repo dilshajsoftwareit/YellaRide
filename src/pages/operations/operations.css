@@ -448,3 +448,219 @@
   .ox-toolbar { flex-direction: column; align-items: stretch; }
   .ox-input { min-width: 0; width: 100%; }
 }
+
+
+
+/* ===== YELLARIDE OPERATIONS DARK THEME FIX ===== */
+/* Colors only: existing layouts remain unchanged */
+
+.operations-workspace[data-theme="dark"],
+[data-theme="dark"] .operations-workspace {
+  --ops-control-bg: #102544;
+  --ops-control-border: #365174;
+  --ops-control-text: #f1f6ff;
+}
+
+/* Search fields and dropdowns */
+.operations-workspace .ops-input,
+.operations-workspace .ox-input,
+.operations-workspace .ox-select,
+.operations-workspace .om-form select,
+.operations-workspace .om-form textarea {
+  background: #102544 !important;
+  color: #f1f6ff !important;
+  border: 1px solid #365174 !important;
+  color-scheme: dark;
+}
+
+.operations-workspace input::placeholder,
+.operations-workspace textarea::placeholder {
+  color: #9db4d4 !important;
+  opacity: 1;
+}
+
+.operations-workspace select option {
+  background: #102544;
+  color: #f1f6ff;
+}
+
+/* Standard action buttons */
+.operations-workspace .ox-btn:not(.primary),
+.operations-workspace .clear-ride-button {
+  background: #1b355a !important;
+  color: #f1f6ff !important;
+  border: 1px solid #365174 !important;
+}
+
+.operations-workspace .ox-btn:not(.primary):hover:not(:disabled),
+.operations-workspace .clear-ride-button:hover {
+  background: #254a7c !important;
+}
+
+/* Primary buttons */
+.operations-workspace .ox-btn.primary {
+  background: #087aff !important;
+  border-color: #087aff !important;
+  color: #ffffff !important;
+}
+
+.operations-workspace .ox-btn.primary:hover:not(:disabled) {
+  background: #0066df !important;
+}
+
+/* Other Operations controls */
+.operations-workspace .ops-pick,
+.operations-workspace .ops-stat {
+  color: inherit;
+}
+
+/* Status badges */
+.operations-workspace .ops-badge,
+.operations-workspace .ox-badge {
+  font-weight: 700;
+  opacity: 1;
+}
+
+.operations-workspace .ops-badge.available,
+.operations-workspace .ops-badge.completed,
+.operations-workspace .ox-badge.good {
+  background: #d1fae5 !important;
+  color: #065f46 !important;
+}
+
+.operations-workspace .ops-badge.busy,
+.operations-workspace .ops-badge.ongoing,
+.operations-workspace .ox-badge.info {
+  background: #dbeafe !important;
+  color: #1e40af !important;
+}
+
+.operations-workspace .ops-badge.pending,
+.operations-workspace .ops-badge.delayed,
+.operations-workspace .ox-badge.warn {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+}
+
+.operations-workspace .ops-badge.blocked,
+.operations-workspace .ops-badge.critical,
+.operations-workspace .ox-badge.bad {
+  background: #fee2e2 !important;
+  color: #991b1b !important;
+}
+
+/* Focus visibility */
+.operations-workspace button:focus-visible,
+.operations-workspace input:focus-visible,
+.operations-workspace select:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+
+/* Driver Monitoring status badge contrast fix */
+
+.operations-workspace .ops-badge.available {
+  background-color: #d1fae5 !important;
+  color: #065f46 !important;
+  -webkit-text-fill-color: #065f46 !important;
+}
+
+.operations-workspace .ops-badge.busy {
+  background-color: #dbeafe !important;
+  color: #1e40af !important;
+  -webkit-text-fill-color: #1e40af !important;
+}
+
+
+
+
+/* ===== Driver Status Badge Colors ===== */
+
+/* Blocked - Red */
+.operations-workspace .ops-badge.blocked {
+  background: #fee2e2 !important;
+  color: #991b1b !important;
+  -webkit-text-fill-color: #991b1b !important;
+}
+
+/* Unblocked - Green */
+.operations-workspace .ops-badge.unblocked {
+  background: #d1fae5 !important;
+  color: #065f46 !important;
+  -webkit-text-fill-color: #065f46 !important;
+}
+
+/* Not Approved - Red */
+.operations-workspace .ops-badge.not-approved {
+  background: #fee2e2 !important;
+  color: #991b1b !important;
+  -webkit-text-fill-color: #991b1b !important;
+}
+
+
+/* ===== Route & ETA Monitoring: Delayed Badge ===== */
+
+.operations-workspace .ops-badge.delayed,
+.operations-workspace .ox-badge.delayed,
+.operations-workspace .ops-badge.overdue {
+  background: #fee2e2 !important;
+  color: #991b1b !important;
+  -webkit-text-fill-color: #991b1b !important;
+  border: 1px solid #fca5a5 !important;
+}
+
+
+/* ==========================================
+   YELLARIDE - OPERATIONS STATUS BADGE FIX
+   Dark mode: readable text on colored badges
+   ========================================== */
+
+/* Green statuses */
+[data-theme="dark"] .operations-workspace .ops-badge.available,
+[data-theme="dark"] .operations-workspace .ops-badge.completed,
+[data-theme="dark"] .operations-workspace .ops-badge.resolved,
+[data-theme="dark"] .operations-workspace .ops-badge.unblocked,
+[data-theme="dark"] .operations-workspace .ops-badge.surplus,
+[data-theme="dark"] .operations-workspace .ops-badge.done {
+  background: #d1fae5 !important;
+  color: #065f46 !important;
+  -webkit-text-fill-color: #065f46 !important;
+}
+
+/* Blue statuses */
+[data-theme="dark"] .operations-workspace .ops-badge.busy,
+[data-theme="dark"] .operations-workspace .ops-badge.ongoing,
+[data-theme="dark"] .operations-workspace .ops-badge.on-ride {
+  background: #dbeafe !important;
+  color: #1e40af !important;
+  -webkit-text-fill-color: #1e40af !important;
+}
+
+/* Yellow statuses */
+[data-theme="dark"] .operations-workspace .ops-badge.pending,
+[data-theme="dark"] .operations-workspace .ops-badge.balanced,
+[data-theme="dark"] .operations-workspace .ops-badge.delayed,
+[data-theme="dark"] .operations-workspace .ops-badge.acknowledged {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+  -webkit-text-fill-color: #92400e !important;
+}
+
+/* Red statuses */
+[data-theme="dark"] .operations-workspace .ops-badge.shortage,
+[data-theme="dark"] .operations-workspace .ops-badge.cancelled,
+[data-theme="dark"] .operations-workspace .ops-badge.blocked,
+[data-theme="dark"] .operations-workspace .ops-badge.not-approved,
+[data-theme="dark"] .operations-workspace .ops-badge.overdue,
+[data-theme="dark"] .operations-workspace .ops-badge.critical {
+  background: #fee2e2 !important;
+  color: #991b1b !important;
+  -webkit-text-fill-color: #991b1b !important;
+}
+
+/* Fallback for any other Operations status */
+[data-theme="dark"] .operations-workspace .ops-badge {
+  font-weight: 700;
+  opacity: 1;
+}

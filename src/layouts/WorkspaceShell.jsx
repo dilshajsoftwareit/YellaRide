@@ -5,6 +5,7 @@ import { hasPageAccess } from '../config/rolePermissions';
 import { ROLE_LABELS } from '../config/auth';
 import Logo from './Logo';
 import './AdminLayout.css';
+import './referenceTheme.css';
 
 export default function WorkspaceShell({
   className = '',

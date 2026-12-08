@@ -52,3 +52,85 @@
 .call-form label.wide, .call-form label.check, .call-form .call-buttons { grid-column: 1 / -1; }
 .call-form label.check { flex-direction: row; align-items: center; gap: 8px; font-size: 13px; }
 .call-form select, .call-form textarea { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; font-family: inherit; }
+
+
+
+/* ===== YELLARIDE CALL CENTER DARK THEME FIX ===== */
+
+[data-theme="dark"] .call-center {
+  color: #f1f6ff;
+}
+
+/* Call Center buttons */
+[data-theme="dark"] .call-center .call-btn {
+  background: #1b355a !important;
+  border: 1px solid #365174 !important;
+  color: #ffffff !important;
+}
+
+[data-theme="dark"] .call-center .call-btn.primary {
+  background: #087aff !important;
+  border-color: #087aff !important;
+  color: #ffffff !important;
+}
+
+[data-theme="dark"] .call-center .call-btn.danger {
+  background: #dc2626 !important;
+  border-color: #dc2626 !important;
+  color: #ffffff !important;
+}
+
+[data-theme="dark"] .call-center .call-btn:hover:not(:disabled) {
+  filter: brightness(1.15);
+}
+
+/* Search and filters */
+[data-theme="dark"] .call-toolbar input,
+[data-theme="dark"] .call-toolbar select {
+  background: #102544 !important;
+  border: 1px solid #365174 !important;
+  color: #f1f6ff !important;
+  color-scheme: dark;
+}
+
+[data-theme="dark"] .call-toolbar input::placeholder {
+  color: #9db4d4 !important;
+}
+
+[data-theme="dark"] .call-toolbar select option {
+  background: #102544;
+  color: #ffffff;
+}
+
+/* Call status badges */
+[data-theme="dark"] .call-pill.good {
+  background: #d1fae5 !important;
+  color: #065f46 !important;
+}
+
+[data-theme="dark"] .call-pill.warn {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+}
+
+[data-theme="dark"] .call-pill.bad {
+  background: #fee2e2 !important;
+  color: #991b1b !important;
+}
+
+/* Links and secondary text */
+[data-theme="dark"] .call-link {
+  color: #60a5fa !important;
+}
+
+[data-theme="dark"] .call-table small {
+  color: #b8c9e4;
+}
+
+/* Call details form */
+[data-theme="dark"] .call-form select,
+[data-theme="dark"] .call-form textarea {
+  background: #102544;
+  color: #f1f6ff;
+  border-color: #365174;
+}

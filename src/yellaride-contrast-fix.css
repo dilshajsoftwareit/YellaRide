@@ -1,0 +1,62 @@
+
+/* Applied last: accessible contrast in both themes. */
+*,*::before,*::after{box-sizing:border-box}
+:root,[data-theme='light']{--bg:#f3f7ff;--ink:#0b1b46;--muted:#61718d;--line:#dce5f6;--card-bg:#fff;--primary:#087aff;--pc-900:#0b2e70;--pc-800:#174ea6;--pc-700:#0862df;--pc-600:#087aff;--pc-500:#2185ff;--pc-100:#dbeafe;--pc-50:#eff6ff;color-scheme:light}
+[data-theme='dark']{--bg:#09152d;--ink:#edf4ff;--muted:#b6c7e4;--line:#2c4063;--card-bg:#142542;--primary:#77b0ff;--pc-900:#edf5ff;--pc-800:#c3deff;--pc-700:#9fcaff;--pc-600:#77b0ff;--pc-500:#86b7ff;--pc-100:#203a62;--pc-50:#172e52;color-scheme:dark}
+html,body,#root{min-height:100%;margin:0}
+body{background:var(--bg);color:var(--ink)}
+/* Login: complete two-column design and accessible inputs */
+.login-page{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);min-height:100vh;background:var(--card-bg);color:var(--ink)}
+.login-hero{background:linear-gradient(145deg,#071938,#0b2c64 70%,#087aff);color:#fff}
+.login-panel{background:var(--card-bg);color:var(--ink)}
+.login-card h2,.login-field label,.login-label{color:var(--ink)}
+.login-input,.otp-input{background:var(--card-bg);color:var(--ink);border-color:var(--line)}
+.login-submit{background:#087aff;color:#fff}
+.login-submit:hover:not(:disabled){background:#0862df}
+.login-card .role-pick button.active{background:#087aff;color:#fff;border-color:#087aff}
+.login-card .role-pick button:not(.active){background:var(--pc-50);color:var(--ink)}
+.login-card .login-demo{background:var(--pc-50);color:var(--ink);border-color:var(--line)}
+.login-card .login-sub,.login-card .login-switch{color:var(--muted)}
+.login-mobile-brand{color:var(--ink)}
+[data-theme='dark'] .login-input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #142542 inset;-webkit-text-fill-color:#edf4ff}
+@media(max-width:760px){.login-page{grid-template-columns:1fr}.login-hero{display:none}}
+/* Restore proper header positioning and readable buttons */
+.workspace-layout{display:flex;min-height:100vh;background:var(--bg)}
+.workspace-main{min-width:0;flex:1;background:var(--bg)}
+.workspace-sidebar{flex-shrink:0}
+.workspace-header{display:flex;align-items:center;justify-content:space-between;min-height:68px;height:auto;gap:16px;background:var(--card-bg);border-bottom:1px solid var(--line);padding:12px 24px}
+.ws-title,.ws-user{display:flex;align-items:center;gap:12px}
+.ws-title h3,.ws-user strong{color:var(--ink)}
+.ws-title p,.ws-user-text span{color:var(--muted)}
+.ws-burger,.ws-logout{background:var(--pc-50);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px}
+.workspace-content{background:var(--bg);color:var(--ink)}
+.workspace-sidebar{background:linear-gradient(180deg,#071938,#0c285b)!important}
+.workspace-menu-item.active{background:#087aff!important;color:#fff!important}
+.workspace-brand h2{color:#fff!important}
+/* Admin reference overview has light pastel cards even in dark mode. Force dark text there. */
+.yr-reference-dashboard{color:#0b1b46}
+.yr-reference-dashboard .yr-metric,.yr-reference-dashboard .yr-metric *,
+.yr-reference-dashboard .yr-panel,.yr-reference-dashboard .yr-panel *{color:#0b1b46}
+.yr-reference-dashboard .yr-metric .yr-metric-icon,.yr-reference-dashboard .yr-metric .yr-metric-icon svg{color:var(--yr-accent)}
+.yr-reference-dashboard .yr-link,.yr-reference-dashboard .yr-link *{color:#087aff}
+.yr-reference-dashboard .yr-online{color:#008f65}
+.yr-reference-dashboard .yr-alert button,.yr-reference-dashboard .yr-alert button *{color:#fff}
+.yr-reference-dashboard .yr-metric strong{color:#0b1b46!important}
+.yr-reference-dashboard .yr-panel-head h3,.yr-reference-dashboard .yr-panel-head h3 *{color:#0b1b46!important}
+.yr-reference-dashboard .yr-donut-center strong,.yr-reference-dashboard .yr-donut-legend strong{color:#0b1b46!important}
+.yr-reference-dashboard .yr-welcome h1{color:var(--ink)!important}
+.yr-reference-dashboard .yr-welcome p{color:var(--muted)!important}
+.yr-reference-dashboard .yr-metric-note{color:#385078!important}
+.yr-reference-dashboard .yr-chart .recharts-text{fill:#22365c!important}
+[data-theme='dark'] .yr-reference-dashboard .yr-panel{background:#fff!important}
+[data-theme='dark'] .yr-reference-dashboard .yr-ai{background:linear-gradient(145deg,#fff,#f5efff)!important}
+/* On dark backgrounds, all standard panels use readable ink and surfaces. */
+[data-theme='dark'] .workspace-content .panel,[data-theme='dark'] .workspace-content .ops-panel,
+[data-theme='dark'] .workspace-content .kyc-table-panel,[data-theme='dark'] .workspace-content .performance-panel{background:var(--card-bg)!important;color:var(--ink)!important}
+[data-theme='dark'] .workspace-content :is(h1,h2,h3,h4,h5,label,td){color:var(--ink)}
+[data-theme='dark'] .workspace-content input,[data-theme='dark'] .workspace-content textarea,[data-theme='dark'] .workspace-content select{background:#0e1c35!important;color:#edf4ff!important;border-color:#35486b!important}
+[data-theme='dark'] .workspace-content th{background:#1b3051!important;color:#dceaff!important}
+[data-theme='dark'] .workspace-content input::placeholder{color:#a2b4d2}
+/* Do not allow the generic dark selectors to bleach the pastel overview. */
+[data-theme='dark'] .yr-reference-dashboard .yr-panel :is(h1,h2,h3,h4,h5,label,td),
+[data-theme='dark'] .yr-reference-dashboard .yr-metric :is(h1,h2,h3,h4,h5,label,td){color:#0b1b46!important}

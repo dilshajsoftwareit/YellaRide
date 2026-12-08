@@ -3071,5 +3071,158 @@ tbody tr:last-child td {
 }
 
 
+/* ===== DRIVER KYC DARK THEME VISIBILITY FIX ===== */
+
+/* Pending Review badge */
+[data-theme="dark"] .kyc-status,
+[data-theme="dark"] .status-badge {
+  -webkit-text-fill-color: currentColor;
+}
+
+[data-theme="dark"] .kyc-status.kyc-pending,
+[data-theme="dark"] .status-badge.pending {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+  -webkit-text-fill-color: #92400e !important;
+}
+
+/* Yellow warning box */
+[data-theme="dark"] .kyc-missing-alert,
+[data-theme="dark"] .kyc-missing-document {
+  background: #fff7db !important;
+  border: 1px solid #f59e0b !important;
+  color: #92400e !important;
+}
+
+[data-theme="dark"] .kyc-missing-alert *,
+[data-theme="dark"] .kyc-missing-document * {
+  color: #92400e !important;
+  -webkit-text-fill-color: #92400e !important;
+}
+
+/* Mandatory labels - Blue */
+[data-theme="dark"] .kyc-mandatory {
+  background: #dbeafe !important;
+  color: #1d4ed8 !important;
+  -webkit-text-fill-color: #1d4ed8 !important;
+}
+
+/* Optional labels - Purple */
+[data-theme="dark"] .kyc-optional {
+  background: #ede9fe !important;
+  color: #6d28d9 !important;
+  -webkit-text-fill-color: #6d28d9 !important;
+}
+
+/* Close Preview buttons */
+[data-theme="dark"] .kyc-close-preview-button {
+  background: #2563eb !important;
+  border: 1px solid #2563eb !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  opacity: 1 !important;
+  cursor: pointer;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+[data-theme="dark"] .kyc-close-preview-button:hover {
+  background: #1d4ed8 !important;
+}
+
+/* X close button */
+[data-theme="dark"] .kyc-modal-close {
+  background: #dbeafe !important;
+  color: #123b75 !important;
+  -webkit-text-fill-color: #123b75 !important;
+  opacity: 1 !important;
+}
+
+[data-theme="dark"] .kyc-modal-close svg {
+  stroke: #123b75 !important;
+}
+
+
+/* FIX: Driver KYC Close Preview Button */
+
+.driver-kyc-page .kyc-modal button.kyc-close-preview-button {
+  background-color: #087aff !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  border: 1px solid #087aff !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  min-width: 150px;
+  min-height: 40px;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.driver-kyc-page .kyc-modal button.kyc-close-preview-button:hover {
+  background-color: #005fd1 !important;
+  border-color: #005fd1 !important;
+}
+
+/* FIX: X Close Icon */
+
+.driver-kyc-page .kyc-modal-header button {
+  background: #dbeafe !important;
+  color: #123b75 !important;
+  -webkit-text-fill-color: #123b75 !important;
+  opacity: 1 !important;
+}
+
+.driver-kyc-page .kyc-modal-header button svg {
+  stroke: #123b75 !important;
+}
+
+
+/* Driver KYC - Close Preview Button */
+
+button.kyc-close-preview-button,
+.kyc-close-preview-button,
+button[class*="close-preview"] {
+  background: #087aff !important;
+  background-color: #087aff !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  border: 1px solid #087aff !important;
+  opacity: 1 !important;
+  min-height: 40px;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+
+/* Driver KYC - Close buttons in light and dark themes */
+
+.driver-kyc-page .kyc-close-button {
+  background: #087aff !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  border: 1px solid #087aff !important;
+  border-radius: 7px;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+.driver-kyc-page .kyc-close-button:hover {
+  background: #005dcc !important;
+  border-color: #005dcc !important;
+}
+
+.driver-kyc-page .kyc-close-button:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}
 
 

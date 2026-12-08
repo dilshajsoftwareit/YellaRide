@@ -69,6 +69,24 @@ function startPage(account) {
   return hasPageAccess(account.role, fromHash) ? fromHash : HOME_PAGE[account.role];
 }
 
+function restoreStatuses(initialItems, storageKey) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) {
+      return initialItems;
+    }
+
+    return initialItems.map((item) =>
+      Object.prototype.hasOwnProperty.call(saved, item.id)
+        ? { ...item, status: saved[item.id] }
+        : item
+    );
+  } catch {
+    return initialItems;
+  }
+}
+
 /* ---------- App ---------- */
 
 function App() {
@@ -121,7 +139,7 @@ function App() {
       window.removeEventListener('focus', recheck);
       window.removeEventListener('storage', recheck);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [user]);
 
   function handleLogin(account, remember) {
@@ -147,10 +165,15 @@ function App() {
 
   /* ---------- Shared sample data ---------- */
 
-  const [passengers, setPassengers] = useState(initialPassengers);
-  const [drivers, setDrivers] = useState(initialDrivers);
+  const [passengers, setPassengers] = useState(() =>
+  restoreStatuses(initialPassengers, 'yellaride_passenger_status_v2')
+);
 
-  // Restored here, so a blocked or suspended account stays that way on every page after a refresh
+const [drivers, setDrivers] = useState(() =>
+  restoreStatuses(initialDrivers, 'yellaride_driver_status_v2')
+);
+
+// Save driver and passenger status changes to localStorage
   usePersistedStatus(drivers, setDrivers, 'yellaride_driver_status_v2');
   usePersistedStatus(passengers, setPassengers, 'yellaride_passenger_status_v2');
 
@@ -282,8 +305,8 @@ function App() {
           <AutoDispatch />
         ) : page === 'Document Expiry' ? (
           <DocumentExpiry />
-        ) : page === 'Support & Complaints' ? (
-          <SupportHub passengers={passengers} drivers={drivers} rideRecords={rideRecords} user={user} />
+        ) : ['Support & Complaints', 'Support Overview', 'Support Tickets', 'Complaints Management', 'Resolution Tracking', 'Call Center', 'Passenger Support', 'Driver Support', 'Knowledge Base / FAQs', 'Support Reports', 'Feedback Analytics', 'AI Support Chatbot'].includes(page) ? (
+          <SupportHub page={page} setActivePage={setActivePage} passengers={passengers} drivers={drivers} rideRecords={rideRecords} user={user} />
         ) : OPERATIONS_PAGES.includes(page) && !EXTRA_OPS_PAGES.includes(page) ? (
           <OperationsPages
             page={page}

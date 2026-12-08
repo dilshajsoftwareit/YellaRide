@@ -1,0 +1,73 @@
+
+/* YellaRide unified reference style: Admin, Operations and Support */
+:root,[data-theme="light"]{
+ --bg:#f3f7ff;--ink:#0b1b46;--muted:#61718d;--line:#dce5f6;
+ --card-bg:#fff;--border-color:#dce5f6;--text-muted:#61718d;
+ --primary:#087aff;--pc-50:#eff6ff;--pc-100:#dbeafe;--pc-200:#bfdbfe;
+ --pc-500:#2185ff;--pc-600:#087aff;--pc-700:#0862df;--pc-800:#174ea6;--pc-900:#0b2e70;
+ color-scheme:light;
+}
+[data-theme="dark"]{
+ --bg:#09152d;--ink:#edf4ff;--muted:#b6c7e4;--line:#2c4063;
+ --card-bg:#142542;--border-color:#2c4063;--text-muted:#b6c7e4;
+ --primary:#77b0ff;--pc-50:#172e52;--pc-100:#203a62;--pc-200:#304c78;
+ --pc-500:#86b7ff;--pc-600:#77b0ff;--pc-700:#9fcaff;--pc-800:#c3deff;--pc-900:#edf5ff;
+ color-scheme:dark;
+}
+body,.workspace-layout,.workspace-main,.workspace-content,.dashboard-body{background:var(--bg);color:var(--ink)}
+.workspace-sidebar{background:linear-gradient(180deg,#071a40 0%,#0d2758 100%)!important;color:#eaf1ff!important}
+.workspace-brand-icon{background:#ffbc14!important;color:#09224e!important}
+.workspace-menu-item{color:#e4edff!important;border-radius:11px}
+.workspace-menu-item:hover{background:#183f7b!important;color:#fff!important}
+.workspace-menu-item.active{background:#087aff!important;color:#fff!important;box-shadow:0 4px 13px #087aff33}
+.workspace-brand h2,.workspace-sidebar strong{color:#fff!important}
+.workspace-header{background:var(--card-bg)!important;border-color:var(--line)!important;color:var(--ink)!important}
+.workspace-header h1,.workspace-header h2,.workspace-header h3{color:var(--ink)!important}
+.workspace-content{background:var(--bg)!important}
+.panel,.stat-card,.ops-stat,.ops-panel,.ops-modal,.ops-map-legend,.ops-message,
+.kyc-stat-card,.kyc-table-panel,.performance-stat-card,.performance-panel,
+.ox-stat,.ox-card,.ox-ride,.pm-savebar,.theme-option,
+.call-stats>div,.call-table-wrap,.call-window,.call-rides,.support-tabs button:not(.active),
+.driver-profile-modal,.kyc-modal,.performance-modal,.kyc-preview-modal{
+ background:var(--card-bg)!important;color:var(--ink)!important;border-color:var(--line)!important;
+ border-radius:15px;box-shadow:0 3px 14px #0c2b6410;
+}
+.panel,.ops-panel,.call-table-wrap,.kyc-table-panel{border:1px solid var(--line)}
+.workspace-main h1,.workspace-main h2,.workspace-main h3,.workspace-main h4,
+.workspace-main h5,.workspace-main strong,.workspace-main label,
+.workspace-main td,.workspace-main .panel-heading{color:var(--ink)}
+.workspace-main p,.workspace-main small,.workspace-main .ops-muted,.workspace-main .call-head p,
+.workspace-main .call-stats span,.workspace-main .call-table small{color:var(--muted)}
+.workspace-main input,.workspace-main select,.workspace-main textarea,
+.workspace-main .ops-input,.workspace-main .pm-input,.call-toolbar input,.call-toolbar select{
+ background:var(--card-bg)!important;color:var(--ink)!important;border:1px solid var(--line)!important;
+ border-radius:10px;
+}
+.workspace-main input::placeholder,.workspace-main textarea::placeholder{color:var(--muted)}
+.workspace-main th,.call-table th{background:var(--pc-50)!important;color:var(--ink)!important}
+.workspace-main tbody tr{border-color:var(--line)}
+.workspace-main tbody tr:hover{background:var(--pc-50)}
+.ops-list li{border-color:var(--line)}
+.ops-list li.selected{background:var(--pc-50);box-shadow:inset 3px 0 0 var(--primary)}
+.ops-stat:not(:disabled):hover{border-color:var(--primary)}
+.om-tab.on{color:var(--pc-700);border-bottom-color:var(--primary)}
+.support-tabs button.active,.call-btn.primary,.call-top{background:#087aff!important;border-color:#087aff!important;color:#fff!important}
+.call-top h3,.call-top p,.call-top strong{color:#fff!important}
+.call-link{color:var(--pc-700)}
+.theme-option.active{border:2px solid var(--primary)!important;background:var(--pc-50)!important}
+[data-theme="dark"] .workspace-sidebar{background:linear-gradient(180deg,#06142f,#0b2552)!important}
+[data-theme="dark"] .workspace-main button:not(.workspace-menu-item):not(.active):not(.primary):not(.danger):not(.ops-badge):not(.call-pill){
+ border-color:var(--line);
+}
+[data-theme="dark"] .ops-message{background:#1b3458!important;color:#cce0ff!important}
+[data-theme="dark"] .ops-map-legend{background:#142542!important}
+[data-theme="dark"] .call-rides{background:#1a3154!important}
+[data-theme="dark"] .workspace-main a{color:#8cbbff}
+[data-theme="dark"] .workspace-main .ops-badge,
+[data-theme="dark"] .workspace-main .call-pill{color:inherit}
+[data-theme="dark"] .workspace-main .ops-badge.completed,
+[data-theme="dark"] .workspace-main .ops-badge.available{color:#166534}
+[data-theme="dark"] .workspace-main .ops-badge.pending{color:#92400e}
+[data-theme="dark"] .workspace-main .ops-badge.critical{color:#991b1b}
+/* Preserve readable color contrast for original status badges. */
+@media(max-width:700px){.workspace-content{padding:14px!important}.ops-page{gap:14px}}

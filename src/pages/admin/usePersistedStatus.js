@@ -1,34 +1,20 @@
-// src/pages/admin/usePersistedStatus.js
-import { useEffect, useRef, useState } from 'react';
 
-// Keeps each item's status in the browser so it survives a refresh
+import { useEffect } from 'react';
+
+// Saves driver and passenger statuses after changes
 export default function usePersistedStatus(items, setItems, storageKey) {
-  const [ready, setReady] = useState(false);
-  const itemsRef = useRef(items);
-  itemsRef.current = items;
-
   useEffect(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(storageKey));
-      if (saved) {
-        setItems((previous) =>
-          previous.map((item) => (saved[item.id] ? { ...item, status: saved[item.id] } : item))
-        );
-      }
-    } catch {
-      // ignore unreadable saved data
-    }
-    setReady(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+      const statuses = Object.fromEntries(
+        items.map((item) => [item.id, item.status])
+      );
 
-  useEffect(() => {
-    if (!ready) return;
-    try {
-      const map = Object.fromEntries(itemsRef.current.map((item) => [item.id, item.status]));
-      localStorage.setItem(storageKey, JSON.stringify(map));
+      localStorage.setItem(storageKey, JSON.stringify(statuses));
     } catch {
-      // ignore
+      // Ignore storage errors
     }
-  }, [items, ready, storageKey]);
+  }, [items, storageKey]);
+
+  // Kept for compatibility with existing App.jsx calls
+  void setItems;
 }

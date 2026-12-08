@@ -1,0 +1,10 @@
+
+.ys-tickets-page>div:first-child{margin-top:0}
+.ys-tickets-page h3{color:var(--ink,#0b1b46)!important}
+.ys-conversation{display:grid;gap:8px;margin:10px 0 20px;max-height:180px;overflow:auto}
+.ys-conversation>div{background:var(--pc-50,#edf5ff);padding:10px;border-radius:10px}
+.ys-conversation small{display:block;color:var(--muted,#64748b)}
+.ys-field{margin:15px 0}.ys-field textarea{margin-top:6px}
+.ys-ticket-wrap{max-width:1550px}
+[data-theme="dark"] .ys-tickets-page>div{background:var(--card-bg,#152744)!important;border-color:var(--line,#2d4264)!important}
+[data-theme="dark"] .ys-tickets-page h3,[data-theme="dark"] .ys-tickets-page td{color:var(--ink,#edf4ff)!important}

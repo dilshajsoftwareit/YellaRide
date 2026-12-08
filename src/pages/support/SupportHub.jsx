@@ -1,27 +1,22 @@
-import { useState } from 'react';
 import SupportComplaints from './SupportComplaints';
 import CallCenter from './CallCenter';
-import { resetDemoData } from '../../config/demoReset';
+import SupportOverview from './SupportOverview';
+import ComplaintsManagement from './ComplaintsManagement';
+import ResolutionTracking from './ResolutionTracking';
+import SupportDemoModule from './SupportDemoModule';
+import ComingSoonSupport from './ComingSoonSupport';
 import './support.css';
+import './support-pages.css';
+import './support-upgrade.css';
+import './support-no-redirect.css';
 
-// Support workspace: written tickets (chat, app, email) and the call centre in one place.
-export default function SupportHub({ passengers, drivers, rideRecords, user }) {
-  const [tab, setTab] = useState('Tickets');
-  return (
-    <div className="support-hub">
-      <div className="support-tabs">
-        {['Tickets', 'Call Center'].map(name => (
-          <button key={name} type="button" className={tab === name ? 'active' : ''} onClick={() => setTab(name)}>
-            {name === 'Call Center' ? '📞 Call Center' : '🎫 Tickets'}
-          </button>
-        ))}
-        <button type="button" className="support-reset" onClick={() => { if (window.confirm('Reset all demo tickets and calls?')) resetDemoData(); }}>
-          Reset demo data
-        </button>
-      </div>
-      {tab === 'Tickets'
-        ? <SupportComplaints user={user} />
-        : <CallCenter passengers={passengers} drivers={drivers} rideRecords={rideRecords} user={user} onOpenTickets={() => setTab('Tickets')} />}
-    </div>
-  );
+export default function SupportHub({page='Support Overview',setActivePage,passengers=[],drivers=[],rideRecords=[],user}) {
+ const go=setActivePage||(()=>{});
+ if(page==='Support & Complaints'||page==='Support Overview') return <SupportOverview onNavigate={go}/>;
+ if(page==='Support Tickets') return <div className="ys-ticket-wrap"><header className="ys-heading"><div><h1>Support Tickets</h1><p>Search, reply, assign and resolve tickets from one workspace.</p></div></header><SupportComplaints user={user}/></div>;
+ if(page==='Complaints Management') return <ComplaintsManagement onNavigate={go}/>;
+ if(page==='Resolution Tracking') return <ResolutionTracking onNavigate={go}/>;
+ if(page==='Call Center') return <CallCenter passengers={passengers} drivers={drivers} rideRecords={rideRecords} user={user} onOpenTickets={()=>go('Support Tickets')}/>;
+ if(page==='AI Support Chatbot') return <ComingSoonSupport title={page}/>;
+ return <SupportDemoModule page={page} onNavigate={go} passengers={passengers} drivers={drivers}/>;
 }

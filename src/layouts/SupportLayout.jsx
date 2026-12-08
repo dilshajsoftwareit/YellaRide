@@ -115,23 +115,19 @@
 // }
 
 
-import { MessageSquare } from 'lucide-react';
-
+import { LayoutDashboard, Ticket, MessageSquare, Clock3, Users, CarFront, BookOpen, BarChart3, Star, Bot, Phone } from 'lucide-react';
 import WorkspaceShell from './WorkspaceShell';
-
 const supportMenu = [
-  { name: 'Support & Complaints', icon: MessageSquare }
+  { name:'Support Overview', icon:LayoutDashboard },
+  { name:'Support Tickets', icon:Ticket },
+  { name:'Complaints Management', icon:MessageSquare },
+  { name:'Resolution Tracking', icon:Clock3 },
+  { name:'Call Center', icon:Phone },
+  { name:'Passenger Support', icon:Users },
+  { name:'Driver Support', icon:CarFront },
+  { name:'Knowledge Base / FAQs', icon:BookOpen },
+  { name:'Support Reports', icon:BarChart3 },
+  { name:'Feedback Analytics', icon:Star },
+  { name:'AI Support Chatbot', icon:Bot }
 ];
-
-export default function SupportLayout(props) {
-  return (
-    <WorkspaceShell
-      {...props}
-      className="support-workspace"
-      panelName="SUPPORT PANEL"
-      sectionLabel="CUSTOMER SUPPORT"
-      workspaceName="Support"
-      menu={supportMenu}
-    />
-  );
-}
+export default function SupportLayout(props){return <WorkspaceShell {...props} className="support-workspace" panelName="SUPPORT PANEL" sectionLabel="CUSTOMER SUPPORT" workspaceName="Support" menu={supportMenu}/>;}

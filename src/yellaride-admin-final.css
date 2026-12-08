@@ -1,0 +1,43 @@
+/* Admin-only final override: keep after all other styles. */
+:root,[data-theme="light"]{--green:#087aff;--teal:#087aff;--peacock:#087aff;--pc-600:#087aff;--pc-700:#0862df}
+[data-theme="dark"]{--green:#77b0ff;--teal:#77b0ff;--peacock:#77b0ff}
+/* Pricing navigation and action buttons */
+.workspace-content .pm-primary:not(:disabled),.workspace-content .pm-tab.active,.workspace-content .pm-tabs .active,
+.workspace-content .pm-vehicle.active,.workspace-content .pm-vehicle-tab.active,
+.workspace-content .pm-section button[aria-selected="true"],.workspace-content .pm-section button.active,
+.workspace-content .pricing-tabs button.active,.workspace-content .vehicle-tabs button.active{background:#087aff!important;border-color:#087aff!important;color:#fff!important}
+.workspace-content .pm-primary:hover:not(:disabled),.workspace-content .pm-section button.active:hover{background:#0862df!important}
+.workspace-content .pm-primary:disabled{background:#b8c7d8!important;color:#33435d!important;opacity:.65}
+/* Strong readable text in dark tables, especially KYC IDs, names and vehicle details */
+[data-theme="dark"] .workspace-content .drivers-page :is(td,td *,th,th *),
+[data-theme="dark"] .workspace-content .driver-kyc-page :is(td,td *,th,th *){color:#eaf2ff!important}
+[data-theme="dark"] .workspace-content .drivers-page td small,
+[data-theme="dark"] .workspace-content .drivers-page td span,
+[data-theme="dark"] .workspace-content .driver-kyc-page td small,
+[data-theme="dark"] .workspace-content .driver-kyc-page td span{color:#b9cbe7!important}
+[data-theme="dark"] .workspace-content .driver-kyc-page .kyc-status,
+[data-theme="dark"] .workspace-content .drivers-page .status-badge{color:#0b3450!important}
+[data-theme="dark"] .workspace-content .driver-kyc-page .kyc-status.kyc-rejected{color:#8a1620!important}
+/* Vehicle model and secondary text across all driver rows */
+[data-theme="dark"] .workspace-content .drivers-page :is(.driver-subtext,.vehicle-model,.vehicle-subtitle,.muted,.text-muted),
+[data-theme="dark"] .workspace-content .driver-kyc-page :is(.kyc-driver-details,.kyc-driver-details *){color:#c3d4ed!important}
+/* KYC preview is deliberately light in either mode: force dark ink */
+.workspace-content .kyc-preview-card{background:#fff!important;color:#10264c!important}
+.workspace-content .kyc-preview-document{background:linear-gradient(140deg,#e4efff,#f3f7ff)!important;color:#10264c!important}
+.workspace-content .kyc-preview-document-header span:first-child{color:#235ba3!important}
+.workspace-content .kyc-preview-document-header span:last-child{color:#45638d!important}
+.workspace-content .kyc-preview-document-body small{color:#506c94!important}
+.workspace-content .kyc-preview-document-body strong{color:#123364!important}
+.workspace-content .kyc-preview-document-body>span{color:#172e55!important}
+.workspace-content .kyc-preview-card-footer strong{color:#142b51!important}
+.workspace-content .kyc-preview-card-footer span:not(.kyc-status){color:#385578!important}
+.workspace-content .kyc-preview-card .kyc-view-button{background:#183966!important;color:#fff!important}
+.workspace-content .kyc-preview-card .kyc-modal-actions button{color:#18345e}
+.workspace-content .kyc-preview-card .kyc-approve-button:not(:disabled){background:#e8f7ef!important;color:#11683d!important}
+.workspace-content .kyc-preview-card .kyc-reject-button{color:#ae1d29!important}
+.workspace-content .kyc-preview-card .kyc-pending-button{color:#29476b!important}
+/* Ensure modal header and document review headings contrast with their backgrounds */
+[data-theme="dark"] .workspace-content .kyc-modal :is(h1,h2,h3,h4,label){color:#edf4ff!important}
+[data-theme="dark"] .workspace-content .kyc-modal .kyc-preview-card :is(h1,h2,h3,h4,label){color:#142b51!important}
+/* Keep semantic success, warning, error badges; only interactive primary is blue */
+.workspace-content button:focus-visible{outline:3px solid #72b2ff;outline-offset:2px}

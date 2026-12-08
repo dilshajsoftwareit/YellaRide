@@ -1,0 +1,49 @@
+
+/* YellaRide login reference redesign — scoped; keeps existing authentication intact */
+.login-page{--login-navy:#071934;--login-blue:#087aff;--login-ink:#10244d;--login-line:#d9e5f7;min-height:100vh;display:grid;grid-template-columns:minmax(360px,1.08fr) minmax(420px,.92fr);background:#f3f7ff;color:var(--login-ink);font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif}
+.login-page *{box-sizing:border-box}
+.login-page .login-hero{position:relative;min-height:100vh;padding:clamp(32px,5vw,85px);background:radial-gradient(circle at 10% 95%,#1162bd 0%,transparent 34%),linear-gradient(145deg,#071934,#0c2859 72%,#0b3773);color:#fff;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.login-page .login-hero:before{content:"";position:absolute;width:480px;height:480px;right:-210px;bottom:-245px;border:65px solid #147bff;border-radius:50%;opacity:.23;pointer-events:none}
+.login-page .login-brand{display:flex;align-items:center;gap:15px;position:relative;z-index:1}
+.login-page .login-brand strong{font-size:29px;letter-spacing:-1.2px;color:#fff}
+.login-page .login-hero h1{font-size:clamp(35px,4vw,62px);line-height:1.1;letter-spacing:-1.8px;max-width:650px;margin:0 0 24px;color:#fff;font-weight:800}
+.login-page .login-hero p{font-size:clamp(16px,1.35vw,21px);line-height:1.65;max-width:570px;color:#dceaff;margin:0 0 32px}
+.login-page .login-features{list-style:none;margin:0;padding:0;display:grid;gap:18px}
+.login-page .login-features li{display:flex;align-items:center;gap:13px;font-size:16px;color:#edf5ff}
+.login-page .login-features svg{color:#4eb4ff;flex-shrink:0}
+.login-page .login-hero small{font-size:14px;color:#b6ccef}
+.login-page .login-panel{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:36px clamp(20px,4vw,75px);background:radial-gradient(circle at 95% 5%,#e1edff,transparent 35%),#f4f7fd}
+.login-page .login-card{width:min(100%,515px);padding:clamp(26px,3.1vw,46px);background:#fff;border:1px solid #dce7f7;border-radius:24px;box-shadow:0 24px 70px #0b32601a;color:#11244a}
+.login-page .login-mobile-brand{display:flex;align-items:center;gap:10px;margin-bottom:25px}
+.login-page .login-mobile-brand strong{font-size:24px;font-weight:800;color:#0d2854}
+.login-page .login-card h2{font-size:clamp(27px,2.6vw,35px);line-height:1.15;margin:0 0 10px;color:#0c1c40;font-weight:800;letter-spacing:-.8px}
+.login-page .login-sub{font-size:15px;line-height:1.55;color:#64748b;margin:0 0 28px}
+.login-page .login-field{display:grid;gap:9px;margin-bottom:21px}
+.login-page .login-field label,.login-page .login-label{font-size:14px;font-weight:700;color:#243b62}
+.login-page .role-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.login-page .role-pick button{font:inherit;font-size:12px;font-weight:700;padding:13px 7px;border:1px solid #d9e5f7;border-radius:11px;background:#f8fbff;color:#405a7e;cursor:pointer;min-height:48px;transition:.15s}
+.login-page .role-pick button:hover{border-color:#087aff;background:#eaf3ff}
+.login-page .role-pick button.active{background:#087aff;color:#fff;border-color:#087aff;box-shadow:0 6px 15px #087aff33}
+.login-page .login-input,.login-page .otp-input{display:block;width:100%;min-height:49px;border:1px solid #d5e1f2;border-radius:11px;background:#fff;color:#10244d;font:inherit;font-size:15px;padding:12px 14px;outline:none}
+.login-page .login-input:focus,.login-page .otp-input:focus{border-color:#087aff;box-shadow:0 0 0 3px #087aff22}
+.login-page .login-input-wrap{position:relative}
+.login-page .login-input-wrap .login-input{padding-right:52px}
+.login-page .login-eye{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:38px;height:38px;display:grid;place-items:center;background:transparent;border:0;color:#557095;cursor:pointer}
+.login-page .login-remember{display:flex;align-items:center;gap:10px;color:#405575;font-size:13px;margin:3px 0 24px;cursor:pointer}
+.login-page .login-remember input{width:17px;height:17px;accent-color:#087aff}
+.login-page .login-submit{width:100%;min-height:52px;border:0;border-radius:12px;background:linear-gradient(100deg,#087aff,#005bdb);color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer;box-shadow:0 10px 20px #087aff35}
+.login-page .login-submit:hover:not(:disabled){filter:brightness(.95)}
+.login-page .login-submit:disabled{opacity:.55;cursor:not-allowed}
+.login-page .login-switch{font-size:13px;text-align:center;color:#64748b;line-height:1.5;margin:22px 0}
+.login-page .login-demo{border-top:1px solid #e2eaf6;padding-top:17px;color:#5c6e8b;font-size:13px}
+.login-page .login-demo summary{cursor:pointer;font-weight:700;color:#2766bb}
+.login-page .login-demo ul{padding-left:17px}.login-page .login-demo li{margin:9px 0;display:flex;justify-content:space-between;gap:10px}
+.login-page .demo-fill{background:#e8f2ff;color:#075bd2;border:1px solid #c9dfff;border-radius:7px;padding:5px 11px;cursor:pointer}
+.login-page .otp-input{text-align:center;letter-spacing:10px;font-size:24px}
+.login-page .otp-demo{background:#eaf5ff;border:1px solid #cde4ff;border-radius:10px;padding:14px;margin-bottom:16px;color:#0d4eac}
+.login-page .otp-actions{display:flex;justify-content:space-between;gap:10px;margin-top:18px}
+.login-page .link-btn{border:0;background:transparent;color:#087aff;cursor:pointer;font-weight:700}
+.login-page .login-error,.login-page .field-error{color:#b91c1c;background:#fff0f0;border-radius:8px;padding:10px;font-size:13px}
+.login-page [aria-invalid="true"]{border-color:#ef4444}
+@media(max-width:950px){.login-page{grid-template-columns:1fr}.login-page .login-hero{min-height:250px;padding:32px;gap:25px}.login-page .login-hero h1{font-size:30px}.login-page .login-hero p{font-size:15px;margin-bottom:12px}.login-page .login-features{display:none}.login-page .login-hero small{display:none}.login-page .login-panel{min-height:auto;padding:24px}.login-page .login-card{max-width:600px}}
+@media(max-width:520px){.login-page .login-hero{min-height:190px;padding:24px}.login-page .login-hero h1{font-size:26px}.login-page .login-brand strong{font-size:23px}.login-page .login-panel{padding:14px}.login-page .login-card{padding:23px 18px;border-radius:18px}.login-page .role-pick{gap:5px}.login-page .role-pick button{font-size:11px;padding:10px 4px}}
