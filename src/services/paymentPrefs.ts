@@ -9,16 +9,25 @@ export type PayOption = {
   enabled: boolean;
 };
 
-// Later: the list of enabled methods can come from GET /payment-methods.
+// Only three methods. Later: the list of enabled methods can come from GET /payment-methods.
 export const PAY_OPTIONS: PayOption[] = [
+  { id: 'wallet', label: 'Wallet', sub: 'Pay from your Yella Wallet', badge: 'W', color: '#1B6EF3', enabled: true },
+  { id: 'upi', label: 'UPI', sub: 'Pay with any UPI app', badge: 'UPI', color: '#0B1F3A', enabled: true },
   { id: 'cash', label: 'Cash', sub: 'Pay the driver at the end of the trip', badge: '\u20B9', color: '#2E9E5B', enabled: true },
-  { id: 'gpay', label: 'Google Pay', sub: 'UPI', badge: 'G', color: '#4285F4', enabled: true },
-  { id: 'phonepe', label: 'PhonePe', sub: 'UPI', badge: 'Pe', color: '#5F259F', enabled: true },
-  { id: 'paytm', label: 'Paytm', sub: 'UPI', badge: 'P', color: '#00B9F1', enabled: true },
-  { id: 'upi', label: 'Other UPI app', sub: 'BHIM, bank apps and more', badge: 'UPI', color: '#0B1F3A', enabled: true },
-  { id: 'card', label: 'Credit or debit card', sub: 'Coming soon', badge: 'C', color: '#A8B3C7', enabled: false },
-  { id: 'drop', label: 'Pay at drop', sub: 'Pay by scanning the driver QR after the ride', badge: 'QR', color: '#0B1F3A', enabled: true },
 ];
+
+const VALID_LABELS = PAY_OPTIONS.map((o) => o.label);
+
+// Methods that were removed. Anyone who saved one of them is moved to UPI.
+const OLD_UPI_LABELS = ['Google Pay', 'PhonePe', 'Paytm', 'Other UPI app', 'Pay at drop'];
+
+// Turns any saved method into one that still exists.
+export function normalizeMethod(label: string | null | undefined): string {
+  if (!label) return 'Cash';
+  if (VALID_LABELS.indexOf(label) >= 0) return label;
+  if (OLD_UPI_LABELS.indexOf(label) >= 0) return 'UPI';
+  return 'Cash';
+}
 
 export type Coupon = {
   code: string;
@@ -51,18 +60,22 @@ export function couponDiscount(code: string | null, fare: number): number {
 }
 
 export async function getPaymentPrefs(): Promise<{ method: string; coupon: string | null }> {
-  const method = await AsyncStorage.getItem('payMethodLabel');
+  const saved = await AsyncStorage.getItem('payMethodLabel');
+  const method = normalizeMethod(saved);
+  // An old saved method is replaced once, so every screen sees the new one.
+  if (saved && saved !== method) await AsyncStorage.setItem('payMethodLabel', method);
   const coupon = await AsyncStorage.getItem('payCoupon');
-  return { method: method ?? 'Cash', coupon: coupon ?? null };
+  return { method, coupon: coupon ?? null };
 }
 
 export async function savePaymentPrefs(method: string, coupon: string | null): Promise<void> {
-  await AsyncStorage.setItem('payMethodLabel', method);
+  await AsyncStorage.setItem('payMethodLabel', normalizeMethod(method));
   if (coupon) await AsyncStorage.setItem('payCoupon', coupon);
   else await AsyncStorage.removeItem('payCoupon');
 }
+
 export async function saveMethod(method: string): Promise<void> {
-  await AsyncStorage.setItem('payMethodLabel', method);
+  await AsyncStorage.setItem('payMethodLabel', normalizeMethod(method));
 }
 
 export async function saveCoupon(coupon: string | null): Promise<void> {

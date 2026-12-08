@@ -3,11 +3,13 @@ import {
   LocalizedPressable as Pressable
 } from '../../i18n/Localized';
 import { useAppTheme } from '../../theme/ThemeProvider';
+import { useEffect } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
+import { notify } from '../../services/notifications';
 import { colors, spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
@@ -17,6 +19,16 @@ export default function NoDriverScreen({ navigation, route }: Props) {
   useAppTheme();
   const { ride, rideId } = route.params;
   const insets = useSafeAreaInsets();
+
+  // In-app notification. Saved once per ride, so "Try again" never fills the list.
+  useEffect(() => {
+    void notify({
+      key: 'no-driver:' + rideId,
+      title: '😕 No drivers found',
+      body: 'All drivers nearby are busy. Try again, or schedule your ride for later.',
+      target: { type: 'book' },
+    });
+  }, [rideId]);
 
   return (
     <View style={[styles().container, { paddingTop: insets.top, paddingBottom: insets.bottom + 16 }]}>

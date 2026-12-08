@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { getCoinBalance, getCoinTransactions, type CoinTx } from '../../services/coins';
+import HomeButton from '../../components/HomeButton';
 import { colors, radius, spacing } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 import { useLanguage } from '../../i18n/LanguageProvider';
@@ -95,6 +96,7 @@ export default function YellaCoinTransactionsScreen({ navigation }: Props) {
       <View style={styles().header}>
         <Pressable style={styles().back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back"><Ionicons name="arrow-back" size={24} color={colors.ink} /></Pressable>
         <Text style={styles().headerTitle} numberOfLines={1}>Yella Coins Transactions</Text>
+        <HomeButton />
       </View>
       <ScrollView style={styles().scrollView} contentContainerStyle={[styles().content, { paddingBottom: insets.bottom + spacing.xl }]} showsVerticalScrollIndicator={false}>
         <View style={styles().balanceCard}>

@@ -13,6 +13,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { distanceKm } from '../../utils/distance';
 import { callDriver } from '../../utils/callDriver';
+import { notify } from '../../services/notifications';
 import { colors, spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
@@ -29,6 +30,16 @@ export default function LiveTrackingScreen({ navigation, route }: Props) {
 
   const from = ride.pickup;
   const to = { latitude: ride.destination.latitude, longitude: ride.destination.longitude };
+
+  // In-app notification. Saved once per ride.
+  useEffect(() => {
+    void notify({
+      key: 'trip-started:' + rideId,
+      title: '🚗 Trip started',
+      body: 'Heading to ' + ride.destination.name + ' with ' + driver.name + '.',
+      target: { type: 'none' },
+    });
+  }, [rideId, ride.destination.name, driver.name]);
 
   // Mock trip movement. Later: WebSocket location every 3 s.
   useEffect(() => {
@@ -73,7 +84,7 @@ export default function LiveTrackingScreen({ navigation, route }: Props) {
 
   return (
     <View style={styles().container}>
-      <MapView style={StyleSheet.absoluteFill} initialRegion={region}>
+      <MapView style={StyleSheet.absoluteFill} initialRegion={region} userInterfaceStyle={colors.scheme}>
         <Polyline coordinates={[pos, to]} strokeColor={colors.power} strokeWidth={4} />
         <Marker coordinate={to} title={ride.destination.name} pinColor="red" />
         <Marker coordinate={pos} title={driver.name} pinColor="blue" />

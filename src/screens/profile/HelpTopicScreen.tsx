@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { TOPICS, SUPPORT_PHONE } from '../../data/helpTopics';
+import HomeButton from '../../components/HomeButton';
 import { colors, spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
@@ -35,6 +36,7 @@ export default function HelpTopicScreen({ navigation, route }: Props) {
           <Ionicons name="arrow-back" size={24} color={colors.ink} />
         </Pressable>
         <Text style={styles().headerTitle} numberOfLines={2}>{topic ? topic.title : 'Help'}</Text>
+        <HomeButton />
       </View>
 
       <ScrollView contentContainerStyle={styles().content} showsVerticalScrollIndicator={false}>

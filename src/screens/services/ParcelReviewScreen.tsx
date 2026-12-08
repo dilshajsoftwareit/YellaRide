@@ -14,6 +14,7 @@ import { emptyParcelDraft } from '../../types/parcelDraft';
 import { useParcelDraft } from '../../context/ParcelDraftContext';
 import { useLanguage } from '../../i18n/LanguageProvider';
 import { addScheduledRide } from '../../services/scheduled';
+import { notify } from '../../services/notifications';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ParcelReview'>;
 function phone(value: string) {
@@ -69,6 +70,7 @@ export default function ParcelReviewScreen({ navigation, route }: Props) {
           return;
         }
         // A scheduled parcel is saved under Upcoming → Parcel. No rider search or tracking starts now.
+        // addScheduledRide also sends the "scheduled" notification and sets the phone reminders.
         await addScheduledRide({
           at: draft.scheduledPickup.startAt,
           repeat: 'once',
@@ -110,6 +112,13 @@ export default function ParcelReviewScreen({ navigation, route }: Props) {
         receiverName: draft.receiverName.trim(),
         receiverPhone: phone(draft.receiverPhone),
         fare: estimate.fare,
+      });
+      // In-app notification. Saved once per parcel.
+      void notify({
+        key: 'parcel-booked:' + parcel.id,
+        title: '📦 Parcel booked',
+        body: 'Parcel for ' + draft.receiverName.trim() + ' \u00B7 \u20B9' + estimate.fare + '. Finding a rider near you.',
+        target: { type: 'ride', id: parcel.id },
       });
       setDraft(emptyParcelDraft());
       navigation.replace('ParcelTracking', { parcel });

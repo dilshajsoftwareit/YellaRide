@@ -73,6 +73,7 @@ export default function SearchingScreen({ navigation, route }: Props) {
     <View style={styles().container}>
       <MapView
         style={StyleSheet.absoluteFill}
+        userInterfaceStyle={colors.scheme}
         initialRegion={{
           latitude: ride.pickup.latitude - 0.003,
           longitude: ride.pickup.longitude,

@@ -13,6 +13,8 @@ import type { RootStackParamList } from '../../navigation/types';
 import { colors, spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 import { recordCoinRewardOpened } from '../../services/coinTransactionStore';
+import { notify } from '../../services/notifications';
+import HomeButton from '../../components/HomeButton';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MyRewards'>;
 type Kind = 'coins' | 'voucher' | 'gift';
@@ -154,9 +156,31 @@ export default function MyRewardsScreen({ navigation }: Props) {
     } catch (e) {
       console.log('Saving reward failed:', e);
     }
-    if (REWARDS.find((reward) => reward.id === id)?.kind === 'coins') {
+    const reward = REWARDS.find((r) => r.id === id);
+    if (reward?.kind === 'coins') {
       try { await recordCoinRewardOpened(id); }
       catch (e) { console.log('Saving coin transaction time failed:', e); }
+    }
+    // In-app notification. Saved once per scratch card.
+    if (reward) {
+      if (reward.kind === 'coins') {
+        const total = REWARDS
+          .filter((r) => r.kind === 'coins' && next.includes(r.id))
+          .reduce((sum, r) => sum + (r.coins ?? 0), 0);
+        void notify({
+          key: 'reward:' + id,
+          title: '\uD83E\uDE99 Yella Coins earned',
+          body: '+' + (reward.coins ?? 0) + ' coins from your scratch card. Balance: ' + total + ' coins.',
+          target: { type: 'coins' },
+        });
+      } else {
+        void notify({
+          key: 'reward:' + id,
+          title: reward.kind === 'voucher' ? '\uD83C\uDF9F\uFE0F You won a voucher' : '\uD83C\uDF81 You won a gift',
+          body: reward.title + '. ' + reward.detail,
+          target: { type: 'rewards' },
+        });
+      }
     }
   };
 
@@ -176,6 +200,7 @@ export default function MyRewardsScreen({ navigation }: Props) {
             <Ionicons name="arrow-back" size={24} color={colors.ink} />
           </Pressable>
           <Text style={styles().headerTitle} numberOfLines={1}>My Rewards</Text>
+          <HomeButton />
           <Pressable style={styles().help} onPress={() => navigation.navigate('Help')}>
             <Ionicons name="help-circle-outline" size={20} color={colors.ink} />
             <Text style={styles().helpText}>Help</Text>

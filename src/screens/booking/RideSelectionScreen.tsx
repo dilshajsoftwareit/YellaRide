@@ -238,6 +238,7 @@ export default function RideSelectionScreen({ navigation, route }: Props) {
         ref={mapRef}
         style={StyleSheet.absoluteFill}
         initialRegion={defaultRegion}
+        userInterfaceStyle={colors.scheme}
       >
         <Marker coordinate={pickup} title="Pickup" pinColor="green" />
         <Marker coordinate={drop} title={destination.name} pinColor="red" />

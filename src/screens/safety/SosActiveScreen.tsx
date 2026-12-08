@@ -19,6 +19,7 @@ import {
   buildSosMessage, callEmergency, getLocationNow, mapLink, openWhatsApp, sendSosSms, timeNow,
   type Coords, type SosTrip,
 } from '../../services/sos';
+import { notify } from '../../services/notifications';
 import { colors, spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
@@ -52,6 +53,8 @@ export default function SosActiveScreen({ navigation, route }: Props) {
   const [smsStatus, setSmsStatus] = useState<SmsStatus>('waiting');
   const [sending, setSending] = useState(false);
   const messageRef = useRef('');
+  // One id for this SOS, so its "started" and "ended" notifications belong together.
+  const sosId = useRef(String(Date.now())).current;
 
   const [coords, setCoords] = useState<Coords | null>(null);
   const coordsRef = useRef<Coords | null>(null);
@@ -179,6 +182,13 @@ export default function SosActiveScreen({ navigation, route }: Props) {
     if (phaseRef.current === 'sent') return;
     updatePhase('sent');
     Vibration.vibrate(500);
+    // In-app notification: the SOS has started.
+    void notify({
+      key: 'sos-started:' + sosId,
+      title: '🚨 SOS started',
+      body: 'Your SOS was triggered. Your emergency contacts are being alerted and 112 is being dialled.',
+      target: { type: 'none' },
+    });
     runAlert();
   };
 
@@ -247,12 +257,24 @@ export default function SosActiveScreen({ navigation, route }: Props) {
     if (phaseRef.current === 'sent') {
       localizedAlert('I am safe', 'End this alert?', [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'I am safe', onPress: () => navigation.goBack() },
+        {
+          text: 'I am safe',
+          onPress: () => {
+            // In-app notification: the SOS has ended.
+            void notify({
+              key: 'sos-ended:' + sosId,
+              title: '✅ SOS ended',
+              body: 'You marked yourself safe.',
+              target: { type: 'none' },
+            });
+            navigation.goBack();
+          },
+        },
       ]);
     } else {
       navigation.goBack();
     }
-  }, [navigation]);
+  }, [navigation, sosId]);
 
   // The back button asks first once the alert has gone out.
   useEffect(() => {

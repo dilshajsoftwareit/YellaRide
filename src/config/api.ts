@@ -1,0 +1,1 @@
+export const USER_API_URL = 'https://your-real-server.com/api/v1/users';

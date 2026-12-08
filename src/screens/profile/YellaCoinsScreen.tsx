@@ -14,6 +14,7 @@ import type { RootStackParamList } from '../../navigation/types';
 import {
   getCoinBalance, getCoinTransactions, getAlwaysUse, setAlwaysUse, type CoinTx,
 } from '../../services/coins';
+import HomeButton from '../../components/HomeButton';
 import { colors, spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
@@ -63,6 +64,7 @@ export default function YellaCoinsScreen({ navigation }: Props) {
           <Ionicons name="arrow-back" size={24} color={colors.ink} />
         </Pressable>
         <Text style={styles().headerTitle}>Yella Coins</Text>
+        <HomeButton />
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles().content}>

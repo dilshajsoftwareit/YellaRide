@@ -140,7 +140,7 @@ export default function ParcelTrackingScreen({ navigation, route }: Props) {
 
   return (
     <View style={styles().container}>
-      <MapView style={StyleSheet.absoluteFill} initialRegion={region}>
+      <MapView style={StyleSheet.absoluteFill} initialRegion={region} userInterfaceStyle={colors.scheme}>
         <Polyline coordinates={[pickup, drop]} strokeColor={colors.power} strokeWidth={3} />
         <Marker coordinate={pickup} title="Pickup" pinColor="green" />
         <Marker coordinate={drop} title={parcel.drop.name} pinColor="red" />

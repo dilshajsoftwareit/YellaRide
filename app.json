@@ -8,6 +8,7 @@
     "userInterfaceStyle": "automatic",
     "plugins": [
       "expo-system-ui",
+      ["expo-notifications", { "defaultChannel": "reminders" }],
       [
         "expo-contacts",
         {

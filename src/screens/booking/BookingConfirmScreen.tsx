@@ -12,6 +12,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import type { RideRequest } from '../../types/ride';
 import { createRide } from '../../services/rides';
+import { notify } from '../../services/notifications';
 import { colors, spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
@@ -60,6 +61,13 @@ function ConfirmView({ navigation, ride }: { navigation: Props['navigation']; ri
     try {
       const finalRide = { ...ride, womenPriority, extraLuggage };
       const { rideId } = await createRide(finalRide);
+      // In-app notification. Saved once per ride.
+      void notify({
+        key: 'ride-booked:' + rideId,
+        title: '🚕 Ride booked',
+        body: v.name + ' to ' + ride.destination.name + ' \u00B7 \u20B9' + v.fare + '. Finding a driver near you.',
+        target: { type: 'none' },
+      });
       navigation.navigate('Searching', { ride: finalRide, rideId });
     } catch {
       localizedAlert('Booking failed', 'Could not book your ride. Please try again.');

@@ -13,8 +13,10 @@ import type { RootStackParamList } from '../../navigation/types';
 import { getHistoryItem, formatWhen, type HistoryItem } from '../../services/history';
 import { getScheduledRide, formatPickup, type ScheduledRide } from '../../services/scheduled';
 import { formatParcelPickup } from '../../services/parcels';
+import { normalizeMethod } from '../../services/paymentPrefs';
 import { useLanguage } from '../../i18n/LanguageProvider';
 import ReceiptSheet from '../../components/ReceiptSheet';
+import HomeButton from '../../components/HomeButton';
 import { colors, spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
@@ -56,6 +58,7 @@ export default function RideDetailsScreen({ navigation, route }: Props) {
         <Ionicons name="arrow-back" size={24} color={colors.ink} />
       </Pressable>
       <Text style={styles().headerTitle}>Details</Text>
+      <HomeButton />
     </View>
   );
 
@@ -205,6 +208,7 @@ export default function RideDetailsScreen({ navigation, route }: Props) {
                   <SumRow label="Base fare" value={'\u20B9' + item.base} />
                   <SumRow label={'Distance (' + item.km + ' km)'} value={'\u20B9' + (item.estFare - item.base)} />
                   {!!item.waitingCharge && <SumRow label="Waiting charge" value={'\u20B9' + item.waitingCharge} />}
+                  {!!item.tip && <SumRow label="Tip" value={'\u20B9' + item.tip} />}
                 </>
               )}
               {item.kind === 'parcel' && item.parcel && (
@@ -217,7 +221,8 @@ export default function RideDetailsScreen({ navigation, route }: Props) {
               {item.kind === 'ride' && item.driver && (
                 <SumRow label="Driver" value={item.driver.name + ' \u2022 ' + item.driver.plate} />
               )}
-              {!!item.paymentMethod && <SumRow label="Payment method" value={item.paymentMethod} />}
+              {/* Rides paid with a removed method (Google Pay, PhonePe and so on) show as UPI. */}
+              {!!item.paymentMethod && <SumRow label="Payment method" value={normalizeMethod(item.paymentMethod)} />}
               <SumRow label={chargeLabel} value={'\u20B9' + item.fare} bold />
             </View>
           )}
@@ -253,7 +258,7 @@ const styles = themedStyles(() => StyleSheet.create({
   missing: { marginTop: spacing.sm, fontSize: 15, color: colors.muted },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
   back: { padding: 10 },
-  headerTitle: { fontSize: 26, fontWeight: '800', color: colors.ink, marginLeft: 6 },
+  headerTitle: { flex: 1, fontSize: 26, fontWeight: '800', color: colors.ink, marginLeft: 6 },
   content: { padding: spacing.md, paddingBottom: spacing.xl * 2 },
   card: { backgroundColor: colors.surface, borderRadius: radius.card, padding: spacing.md, elevation: 2, overflow: 'hidden' },
   topRow: { flexDirection: 'row', alignItems: 'flex-start' },

@@ -1,4 +1,3 @@
-import { localizedAlert } from '../../i18n/Localized';
 import {
   LocalizedText as Text,
   LocalizedPressable as Pressable
@@ -11,7 +10,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
-import { getBalance } from '../../services/wallet';
+import { getBalance, topUp } from '../../services/wallet';
+import HomeButton from '../../components/HomeButton';
 import { colors, spacing } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
@@ -28,9 +28,13 @@ export default function WalletScreen({ navigation }: Props) {
     }, [])
   );
 
-  // Placeholder. Later: the Cashfree payment sheet and POST /wallet/topup.
-  const onAddMoney = () =>
-    localizedAlert('Add Money', 'Adding money to your wallet is available soon, with online payments.');
+  // TEMPORARY TEST: adds Rs 100 so the "Money added" notification can be checked.
+  // Later: the Cashfree payment sheet and POST /wallet/topup.
+  const onAddMoney = () => {
+    void topUp(100)
+      .then(() => getBalance().then(setBalance))
+      .catch((e) => console.log('Top-up failed:', e));
+  };
 
   return (
     <View style={[styles().container, { paddingTop: insets.top }]}>
@@ -39,6 +43,7 @@ export default function WalletScreen({ navigation }: Props) {
           <Ionicons name="arrow-back" size={24} color={colors.ink} />
         </Pressable>
         <Text style={styles().headerTitle}>Yella Wallet</Text>
+        <HomeButton />
         <Pressable style={styles().helpBtn} onPress={() => navigation.navigate('Help')}>
           <Ionicons name="help-circle-outline" size={22} color={colors.ink} />
           <Text style={styles().helpText}>Help</Text>

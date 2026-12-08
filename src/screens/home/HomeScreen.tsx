@@ -11,16 +11,16 @@ import ServiceTile from '../../components/ServiceTile';
 import { allPlaces, recentPlaces, type Place } from '../../data/places';
 import { getService, type Service } from '../../data/services';
 import { openService, SEARCH_ROUTE } from '../../utils/openService';
+import { useUnreadCount } from '../../services/notifications';
 import { colors, spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { translateCurrent } from '../../i18n/LanguageProvider';
 
-const AMBER = '#FFC107';
-
+// Popular places in Visakhapatnam (ids come from data/places.ts)
 const POPULAR = [
-  { label: 'Bus Stand', icon: 'bus' as const, placeId: '12' },
-  { label: 'Railway station', icon: 'train' as const, placeId: '2' },
+  { label: 'Vizag RTC', icon: 'bus' as const, placeId: '17' }, // Dwaraka Bus Station
+  { label: 'Vizag Railway Station', icon: 'train' as const, placeId: '2' },
 ];
 
 const PARCEL = getService('parcel');
@@ -32,6 +32,7 @@ export default function HomeScreen() {
   useAppTheme();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
+  const unread = useUnreadCount();
   const [favourites, setFavourites] = useState<string[]>([]);
   const [showBanner, setShowBanner] = useState(true);
 
@@ -68,15 +69,30 @@ export default function HomeScreen() {
 
   return (
     <View style={[styles().container, { paddingTop: insets.top + 8 }]}>
-      {/* Search pill */}
-      <View style={styles().searchPill}>
-        <Pressable style={styles().searchMain} onPress={openSearch}>
-          <Ionicons name="search" size={22} color={colors.ink} />
-          <Text style={styles().searchText}>Where are you going?</Text>
-        </Pressable>
-        <Pressable style={styles().later} onPress={openSchedule}>
-          <Ionicons name="calendar-outline" size={18} color={colors.power} />
-          <Text style={styles().laterText}>Later</Text>
+      {/* Search pill and notifications bell */}
+      <View style={styles().topRow}>
+        <View style={styles().searchPill}>
+          <Pressable style={styles().searchMain} onPress={openSearch}>
+            <Ionicons name="search" size={22} color={colors.ink} />
+            <Text style={styles().searchText}>Where are you going?</Text>
+          </Pressable>
+          <Pressable style={styles().later} onPress={openSchedule}>
+            <Ionicons name="calendar-outline" size={18} color={colors.power} />
+            <Text style={styles().laterText}>Later</Text>
+          </Pressable>
+        </View>
+        <Pressable
+          style={styles().bell}
+          onPress={() => navigation.navigate('Notifications')}
+          accessibilityRole="button"
+          accessibilityLabel={unread > 0 ? 'Notifications, ' + unread + ' unread' : 'Notifications'}
+        >
+          <Ionicons name="notifications-outline" size={24} color={colors.ink} />
+          {unread > 0 && (
+            <View style={styles().badge}>
+              <Text style={styles().badgeText} translate={false}>{unread > 9 ? '9+' : String(unread)}</Text>
+            </View>
+          )}
         </Pressable>
       </View>
 
@@ -117,9 +133,7 @@ export default function HomeScreen() {
             <Pressable key={p.placeId} style={styles().popularCard} onPress={() => onPopular(p.placeId)}>
               <View style={styles().popularHead}>
                 <Text style={styles().popularTitle}>{p.label}</Text>
-                <View style={styles().chevron}>
-                  <Ionicons name="chevron-forward" size={16} color={colors.ink} />
-                </View>
+                <Ionicons name="chevron-forward" size={24} color={colors.power} />
               </View>
               <View style={styles().popularArt}>
                 <Ionicons name={p.icon} size={64} color={colors.power} />
@@ -148,7 +162,7 @@ export default function HomeScreen() {
             </View>
             <Ionicons name="gift" size={64} color={colors.power} />
             <Pressable style={styles().bannerClose} hitSlop={10} onPress={() => setShowBanner(false)}>
-              <Ionicons name="close" size={16} color={colors.white} />
+              <Ionicons name="close" size={16} color="#FFFFFF" />
             </Pressable>
           </View>
         )}
@@ -159,10 +173,15 @@ export default function HomeScreen() {
 
 const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  searchPill: {
+  topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     marginHorizontal: spacing.md,
+  },
+  searchPill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
     padding: 6,
     borderRadius: 32,
     backgroundColor: colors.surface,
@@ -181,6 +200,33 @@ const styles = themedStyles(() => StyleSheet.create({
     minHeight: 44,
   },
   laterText: { marginLeft: 6, fontSize: 14, fontWeight: '800', color: colors.ink },
+  bell: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    marginLeft: spacing.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    elevation: 4,
+  },
+  badge: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    paddingHorizontal: 5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.danger,
+    borderWidth: 2,
+    borderColor: colors.surface,
+  },
+  badgeText: { color: colors.white, fontSize: 11, fontWeight: '800' },
   content: { padding: spacing.md, paddingBottom: spacing.xl },
   recentCard: {
     borderRadius: radius.card,
@@ -205,9 +251,8 @@ const styles = themedStyles(() => StyleSheet.create({
     padding: spacing.sm,
     backgroundColor: colors.surface,
   },
-  popularHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm },
+  popularHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm, minHeight: 44 },
   popularTitle: { fontSize: 15, fontWeight: '800', color: colors.ink, flex: 1 },
-  chevron: { width: 26, height: 26, borderRadius: 13, backgroundColor: AMBER, alignItems: 'center', justifyContent: 'center' },
   popularArt: {
     height: 110,
     borderRadius: 12,
@@ -229,12 +274,12 @@ const styles = themedStyles(() => StyleSheet.create({
   bannerBtn: {
     alignSelf: 'flex-start',
     marginTop: spacing.sm,
-    backgroundColor: AMBER,
+    backgroundColor: colors.power,
     borderRadius: 18,
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
-  bannerBtnText: { fontSize: 13, fontWeight: '800', color: colors.ink },
+  bannerBtnText: { fontSize: 13, fontWeight: '800', color: colors.white },
   bannerClose: {
     position: 'absolute',
     top: 8,
@@ -242,7 +287,7 @@ const styles = themedStyles(() => StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: colors.ink,
+    backgroundColor: 'rgba(0,0,0,0.55)',
     alignItems: 'center',
     justifyContent: 'center',
   },

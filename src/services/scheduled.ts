@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Place } from '../data/places';
+import { notify } from './notifications';
+import { syncReminders, type ReminderPickup } from './reminders';
 
 export type Repeat = 'once' | 'daily' | 'weekly';
 export type Schedule = { at: number; repeat: Repeat };
@@ -20,6 +22,7 @@ export type ScheduledRide = Schedule & {
   paymentMethod: string;
   womenPriority?: boolean;
   extraLuggage?: boolean;
+  returnAt?: number; // Intercity round trip: the return pickup time
   rider: { id: string; name: string; phone: string } | null;
 };
 
@@ -37,6 +40,23 @@ export function nextPickup(r: Schedule): number {
   const d = new Date(r.at);
   while (d.getTime() < Date.now()) d.setDate(d.getDate() + (r.repeat === 'daily' ? 1 : 7));
   return d.getTime();
+}
+
+// The coming pickups that need reminders. Daily rides: the next 7. Weekly rides: the next 4.
+// They are set again every time the app opens, so the list keeps moving forward.
+function upcomingPickups(r: Schedule): number[] {
+  if (r.repeat === 'once') return r.at > Date.now() ? [r.at] : [];
+  const count = r.repeat === 'daily' ? 7 : 4;
+  const step = r.repeat === 'daily' ? 1 : 7;
+  const out: number[] = [];
+  let t = nextPickup(r);
+  for (let i = 0; i < count; i++) {
+    out.push(t);
+    const d = new Date(t);
+    d.setDate(d.getDate() + step);
+    t = d.getTime();
+  }
+  return out;
 }
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -62,6 +82,13 @@ export function formatPickup(ms: number): string {
   return formatDay(ms) + ', ' + formatTime(ms);
 }
 
+// Short name used in notifications: Parcel pickup, Intercity ride, Shared Auto ride, and so on.
+function rideLabel(ride: Pick<ScheduledRide, 'vehicleName'>): string {
+  if (ride.vehicleName.startsWith('Parcel')) return 'Parcel pickup';
+  if (ride.vehicleName.startsWith('Intercity')) return 'Intercity ride';
+  return ride.vehicleName + ' ride';
+}
+
 // Saved on this phone, per phone number. Later: the Java API.
 async function storageKey() {
   const phone = (await AsyncStorage.getItem('userPhone')) ?? 'guest';
@@ -81,6 +108,37 @@ async function readAll(): Promise<ScheduledRide[]> {
   } as ScheduledRide));
 }
 
+// Sets the phone reminders (1 hour and 15 minutes before) for every active booking.
+// Call it after any change, and when the app opens. It never throws.
+export async function resyncReminders(askPermission = false): Promise<void> {
+  try {
+    const list = (await readAll()).filter((ride) => ride.status === 'scheduled');
+    const pickups: ReminderPickup[] = [];
+    for (const ride of list) {
+      const label = rideLabel(ride);
+      for (const at of upcomingPickups(ride)) {
+        pickups.push({
+          key: ride.id + ':' + at,
+          label,
+          body: ride.pickupName + ' to ' + ride.destination.name + ' \u00B7 ' + formatPickup(at),
+          at,
+        });
+      }
+      if (ride.returnAt && ride.returnAt > Date.now()) {
+        pickups.push({
+          key: ride.id + ':return:' + ride.returnAt,
+          label: label.replace(' ride', '') + ' return pickup',
+          body: ride.destination.name + ' to ' + ride.pickupName + ' \u00B7 ' + formatPickup(ride.returnAt),
+          at: ride.returnAt,
+        });
+      }
+    }
+    await syncReminders(pickups, askPermission);
+  } catch (e) {
+    console.log('Setting reminders failed:', e);
+  }
+}
+
 // Later: GET /rides?status=upcoming
 export async function getScheduledRides(): Promise<ScheduledRide[]> {
   try {
@@ -98,6 +156,13 @@ export async function addScheduledRide(ride: Omit<ScheduledRide, 'id' | 'status'
   const saved = { ...ride, id: 'S' + Date.now(), status: 'scheduled' as const };
   list.push(saved);
   await AsyncStorage.setItem(await storageKey(), JSON.stringify(list));
+  void notify({
+    key: 'scheduled:' + saved.id,
+    title: '📅 ' + rideLabel(saved) + ' scheduled',
+    body: saved.pickupName + ' to ' + saved.destination.name + ' · ' + formatPickup(saved.at),
+    target: { type: 'upcoming' },
+  });
+  void resyncReminders(true); // asks for notification permission the first time
   return saved;
 }
 
@@ -108,14 +173,30 @@ export async function getScheduledRide(id: string): Promise<ScheduledRide | null
 // Later: POST /rides/{id}/cancel
 export async function cancelScheduledRide(id: string): Promise<void> {
   const list = await readAll();
-  if (!list.some((r) => r.id === id)) throw new Error('Ride not found');
+  const ride = list.find((r) => r.id === id);
+  if (!ride) throw new Error('Ride not found');
   await AsyncStorage.setItem(await storageKey(), JSON.stringify(list.map((r) => r.id === id ? { ...r, status: 'cancelled' as const } : r)));
+  void notify({
+    key: 'scheduled-cancelled:' + id,
+    title: '❌ ' + rideLabel(ride) + ' cancelled',
+    body: ride.pickupName + ' to ' + ride.destination.name + ' · ' + formatPickup(ride.at),
+    target: { type: 'upcoming' },
+  });
+  void resyncReminders();
 }
 
 // Changes the date, time and repeat of a scheduled ride. Later: PUT /rides/scheduled/{id}
 export async function updateScheduledRide(id: string, schedule: Schedule): Promise<void> {
   const list = await readAll();
-  if (!list.some((r) => r.id === id)) throw new Error('Ride not found');
+  const ride = list.find((r) => r.id === id);
+  if (!ride) throw new Error('Ride not found');
   const next = list.map((r) => (r.id === id ? { ...r, ...schedule, status: 'scheduled' as const } : r));
   await AsyncStorage.setItem(await storageKey(), JSON.stringify(next));
+  void notify({
+    key: 'scheduled-updated:' + id + ':' + schedule.at,
+    title: '🔄 ' + rideLabel(ride) + ' rescheduled',
+    body: ride.pickupName + ' to ' + ride.destination.name + ' · ' + formatPickup(schedule.at),
+    target: { type: 'upcoming' },
+  });
+  void resyncReminders();
 }

@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { registerPassenger, updateUser, updatePassengerProfile, parseApiError } from './userApi';
 
 export type VerifiedMethod = 'phone' | 'email';
 
@@ -39,6 +40,8 @@ const FIELDS = [
 const SNAP = 'profileSnap:';
 // contact (phone or lowercased email) -> account id. Any linked contact can log in.
 const LINK = 'contactLink:';
+// account id -> backend user UUID (kept after logout so the user is not registered twice)
+const BACKEND_ID = 'backendUserId:';
 
 export const PROFILE_KEYS = Object.values(KEYS);
 
@@ -129,6 +132,50 @@ export async function getProfile(): Promise<Profile> {
   return out;
 }
 
+// ---------- backend sync ----------
+
+// TEMPORARY password until the backend team decides how OTP users register.
+const tempPassword = () => 'Yr' + Math.random().toString(36).slice(2, 12) + '9!';
+
+// One sync at a time, so two quick saves cannot register the same user twice.
+let syncQueue: Promise<void> = Promise.resolve();
+
+async function syncToBackend(accountId: string, p: Partial<Profile>) {
+  try {
+    const full = await getProfile();
+    let userId = await AsyncStorage.getItem(BACKEND_ID + accountId);
+    let registered = false;
+
+    if (!userId) {
+      // Register only when we have both a name and a mobile number.
+      if (!full.name || !full.phone) return;
+      const user = await registerPassenger({
+        fullName: full.name,
+        email: full.email || undefined,
+        phoneNumber: full.phone,
+        password: tempPassword(),
+      });
+      userId = user.id;
+      registered = true;
+      await AsyncStorage.setItem(BACKEND_ID + accountId, userId as string);
+      console.log('[sync] registered, backend id =', userId);
+    } else if (p.name !== undefined || p.email !== undefined) {
+      await updateUser(userId, { fullName: full.name, email: full.email || undefined });
+      console.log('[sync] user updated');
+    }
+
+    if (registered || p.dob !== undefined || p.gender !== undefined) {
+      await updatePassengerProfile(userId as string, {
+        dateOfBirth: full.dob || undefined,
+        gender: full.gender || undefined,
+      });
+      console.log('[sync] passenger profile updated');
+    }
+  } catch (err) {
+    console.log('[sync] failed:', JSON.stringify(parseApiError(err)));
+  }
+}
+
 export async function saveProfile(p: Partial<Profile>): Promise<void> {
   const id = await AsyncStorage.getItem(KEYS.phone);
   const viaEmail = isEmailId(id);
@@ -166,6 +213,9 @@ export async function saveProfile(p: Partial<Profile>): Promise<void> {
   // Keep a copy for this account.
   const full = await getProfile();
   if (full.name) await AsyncStorage.setItem(SNAP + accountId, JSON.stringify(full));
+
+  // Send to the backend in the background (does not block the screen).
+  syncQueue = syncQueue.then(() => syncToBackend(accountId, p));
 }
 
 // Called after the OTP is verified. "contact" is the phone or email the user logged in with.

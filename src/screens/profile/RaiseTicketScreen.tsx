@@ -13,6 +13,8 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { TOPICS, LAST_RIDE } from '../../data/helpTopics';
 import { addTicket } from '../../services/tickets';
+import { notify } from '../../services/notifications';
+import HomeButton from '../../components/HomeButton';
 import { colors, spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
@@ -40,6 +42,13 @@ export default function RaiseTicketScreen({ navigation, route }: Props) {
         message: message.trim(),
         rideNote: withRide ? LAST_RIDE.place + ', ' + LAST_RIDE.when : null,
       });
+      // In-app notification. Every ticket is a new one, so the key is unique.
+      void notify({
+        key: 'ticket:' + Date.now(),
+        title: '🎫 Ticket raised',
+        body: topic.title + ' ticket is saved. Replies will show here once support is connected.',
+        target: { type: 'none' },
+      });
       localizedAlert('Ticket raised', 'Your ticket is saved. Replies will show here once support is connected.');
       navigation.replace('Tickets');
     } catch (e) {
@@ -55,6 +64,7 @@ export default function RaiseTicketScreen({ navigation, route }: Props) {
           <Ionicons name="arrow-back" size={24} color={colors.ink} />
         </Pressable>
         <Text style={styles().headerTitle}>Raise a ticket</Text>
+        <HomeButton />
       </View>
 
       <ScrollView contentContainerStyle={styles().content} keyboardShouldPersistTaps="handled">
@@ -108,7 +118,7 @@ const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
   back: { padding: 10 },
-  headerTitle: { fontSize: 20, fontWeight: '700', color: colors.ink, marginLeft: 4 },
+  headerTitle: { flex: 1, fontSize: 20, fontWeight: '700', color: colors.ink, marginLeft: 4 },
   content: { padding: spacing.lg },
   label: { fontSize: 14, fontWeight: '700', color: colors.ink, marginTop: spacing.sm, marginBottom: spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap' },

@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
+import HomeButton from '../../components/HomeButton';
 import { colors, spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
@@ -27,6 +28,7 @@ export default function LanguageSettingsScreen({ navigation }: Props) {
           <Ionicons name="arrow-back" size={24} color={colors.ink} />
         </Pressable>
         <Text style={styles().headerTitle}>Language</Text>
+        <HomeButton />
       </View>
 
       <View style={styles().content}>
@@ -54,7 +56,7 @@ const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
   back: { padding: 10 },
-  headerTitle: { fontSize: 20, fontWeight: '700', color: colors.ink, marginLeft: 4 },
+  headerTitle: { flex: 1, fontSize: 20, fontWeight: '700', color: colors.ink, marginLeft: 4 },
   content: { padding: spacing.lg },
   card: {
     flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderColor: colors.border,

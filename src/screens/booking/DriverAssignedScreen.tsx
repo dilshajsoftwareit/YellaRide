@@ -13,6 +13,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import type { RideRequest, Driver } from '../../types/ride';
 import { getPickupPin, makeRideQr } from '../../services/pickup';
+import { notify } from '../../services/notifications';
 import { callDriver } from '../../utils/callDriver';
 import { colors, spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
@@ -123,6 +124,45 @@ function DriverAssignedView({ navigation, ride, rideId, driver }: ViewProps) {
   // The ride carries the waiting time and charge to Cancel and Trip Summary.
   const rideWithWait: RideRequest = arrived ? { ...ride, waiting: { seconds: waitSec, charge: waitCharge } } : ride;
 
+  // In-app notifications. Each one is saved once per ride.
+  useEffect(() => {
+    void notify({
+      key: 'driver-assigned:' + rideId,
+      title: '🚗 Driver assigned',
+      body: driver.name + ' (' + driver.vehicleModel + ' ' + driver.plate + ') is on the way.',
+      target: { type: 'none' },
+    });
+  }, [rideId, driver]);
+
+  useEffect(() => {
+    if (!arrived) return;
+    void notify({
+      key: 'driver-arrived:' + rideId,
+      title: '📍 Your driver has arrived',
+      body: 'Please reach the pickup point. You get 3 free minutes, then \u20B9' + WAIT_RATE + ' per minute.',
+      target: { type: 'none' },
+    });
+  }, [arrived, rideId]);
+
+  useEffect(() => {
+    if (waitStage === 'free') return;
+    void notify(
+      waitStage === 'charging'
+        ? {
+            key: 'wait-charging:' + rideId,
+            title: '⏱️ Waiting charge started',
+            body: 'Free waiting time is over. \u20B9' + WAIT_RATE + ' per minute is being charged.',
+            target: { type: 'none' },
+          }
+        : {
+            key: 'wait-no-show:' + rideId,
+            title: '⚠️ Driver can now cancel',
+            body: 'You have been late for a while. A no-show fee may apply if the ride is cancelled.',
+            target: { type: 'none' },
+          }
+    );
+  }, [waitStage, rideId]);
+
   // Rides for yourself use your fixed PIN. Rides for someone else use a code made for this ride.
   // Later: both come from the backend with the ride.
   const code = rider ? driver.otp : pin;
@@ -140,7 +180,7 @@ function DriverAssignedView({ navigation, ride, rideId, driver }: ViewProps) {
 
   return (
     <View style={styles().container}>
-      <MapView style={StyleSheet.absoluteFill} initialRegion={region}>
+      <MapView style={StyleSheet.absoluteFill} initialRegion={region} userInterfaceStyle={colors.scheme}>
         <Polyline coordinates={[driverPos, ride.pickup]} strokeColor={colors.power} strokeWidth={4} />
         <Marker coordinate={ride.pickup} title="Pickup" pinColor="green" />
         <Marker coordinate={driverPos} title={driver.name} pinColor="blue" />

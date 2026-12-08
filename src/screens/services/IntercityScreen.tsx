@@ -296,6 +296,7 @@ export default function IntercityScreen({ navigation, route }: Props) {
         womenPriority: false,
         extraLuggage: false,
         rider: null,
+        returnAt: returnAt ? returnAt.getTime() : undefined, // NEW: the return pickup gets its own reminders
       },
       () =>
         navigation.reset({

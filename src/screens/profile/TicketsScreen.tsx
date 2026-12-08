@@ -11,6 +11,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { getTickets, type Ticket } from '../../services/tickets';
+import HomeButton from '../../components/HomeButton';
 import { colors, spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
@@ -52,6 +53,7 @@ export default function TicketsScreen({ navigation }: Props) {
           <Ionicons name="arrow-back" size={24} color={colors.ink} />
         </Pressable>
         <Text style={styles().headerTitle}>Tickets</Text>
+        <HomeButton />
       </View>
 
       <ScrollView contentContainerStyle={styles().content} showsVerticalScrollIndicator={false}>
@@ -91,7 +93,7 @@ const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
   back: { padding: 10 },
-  headerTitle: { fontSize: 20, fontWeight: '700', color: colors.ink, marginLeft: 4 },
+  headerTitle: { flex: 1, fontSize: 20, fontWeight: '700', color: colors.ink, marginLeft: 4 },
   content: { padding: spacing.md, paddingBottom: spacing.xl },
   empty: { alignItems: 'center', paddingTop: spacing.xl },
   emptyTitle: { fontSize: 18, fontWeight: '800', color: colors.ink, marginTop: spacing.md },

@@ -12,6 +12,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { getProfile, PROFILE_KEYS } from '../../services/userProfile';
+import HomeButton from '../../components/HomeButton';
 import { colors, spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 import { useAppTheme, type ThemePreference } from '../../theme/ThemeProvider';
@@ -130,6 +131,7 @@ export default function SettingsScreen({ navigation }: Props) {
           <Ionicons name="arrow-back" size={24} color={colors.ink} />
         </Pressable>
         <Text style={styles().headerTitle}>Settings</Text>
+        <HomeButton />
         <Pressable style={styles().helpBtn} onPress={() => navigation.navigate('Help')}>
           <Ionicons name="help-circle-outline" size={22} color={colors.ink} />
           <Text style={styles().helpText}>Help</Text>

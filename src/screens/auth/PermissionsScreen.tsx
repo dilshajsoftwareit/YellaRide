@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
+import { askNotificationPermission } from '../../services/reminders';
 import { colors, spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
@@ -23,6 +24,8 @@ export default function PermissionsScreen({ navigation }: Props) {
     } catch (e) {
       // Ignore. The app still opens and offers a manual pin later.
     }
+    // Needed for pickup reminders. If it is refused, reminders still show inside the app.
+    await askNotificationPermission();
     goHome();
   };
 
@@ -37,10 +40,13 @@ export default function PermissionsScreen({ navigation }: Props) {
           YellaRide uses your location to find your pickup point and nearby drivers.
           You can also choose a pickup point on the map yourself.
         </Text>
+        <Text style={styles().text}>
+          We will also ask to send notifications, so we can remind you before your scheduled pickups.
+        </Text>
       </View>
 
       <Pressable style={styles().button} onPress={onAllow}>
-        <Text style={styles().buttonText}>Allow location</Text>
+        <Text style={styles().buttonText}>Allow</Text>
       </Pressable>
       <Pressable style={styles().later} onPress={goHome}>
         <Text style={styles().laterText}>Not now</Text>

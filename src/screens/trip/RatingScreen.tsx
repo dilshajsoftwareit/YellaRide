@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { submitRating } from '../../services/rides';
+import { notify } from '../../services/notifications';
 import { colors, spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
@@ -19,7 +20,6 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Rating'>;
 
 const GOOD_TAGS = ['Polite driver', 'Safe driving', 'Clean vehicle', 'Good route', 'On time'];
 const ISSUE_TAGS = ['Rude behaviour', 'Unsafe driving', 'Vehicle not clean', 'Took a longer route', 'Asked for extra money'];
-const TIPS = [0, 10, 20, 30];
 
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
@@ -35,7 +35,6 @@ export default function RatingScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const [stars, setStars] = useState(0);
   const [tags, setTags] = useState<string[]>([]);
-  const [tip, setTip] = useState(0);
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
   const [thanks, setThanks] = useState(false);
@@ -44,6 +43,17 @@ export default function RatingScreen({ navigation, route }: Props) {
   const options = low ? ISSUE_TAGS : GOOD_TAGS;
 
   const goHome = () => navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
+
+  // Skipping leaves a reminder in Notifications, so the rating can still be done later.
+  const onSkip = () => {
+    void notify({
+      key: 'rate-skipped:' + rideId,
+      title: '⭐ Rate your driver',
+      body: 'How was your ride with ' + driver.name + '? Tap to open the ride.',
+      target: { type: 'ride', id: rideId },
+    });
+    goHome();
+  };
 
   const pickStars = (n: number) => {
     if ((n <= 2) !== low) setTags([]); // switch between good tags and issue tags
@@ -60,7 +70,8 @@ export default function RatingScreen({ navigation, route }: Props) {
     }
     setBusy(true);
     try {
-      await submitRating(rideId, { stars, tags, tip, comment });
+      // The tip is now chosen and paid on the Trip Summary screen, so it is 0 here.
+      await submitRating(rideId, { stars, tags, tip: 0, comment });
       setThanks(true);
       setTimeout(goHome, 1500);
     } catch (e) {
@@ -86,7 +97,7 @@ export default function RatingScreen({ navigation, route }: Props) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <Pressable style={styles().skip} onPress={goHome}>
+        <Pressable style={styles().skip} onPress={onSkip}>
           <Text style={styles().skipText}>Skip</Text>
         </Pressable>
 
@@ -109,17 +120,6 @@ export default function RatingScreen({ navigation, route }: Props) {
             <View style={styles().chips}>
               {options.map((t) => (
                 <Chip key={t} label={t} on={tags.includes(t)} onPress={() => toggleTag(t)} />
-              ))}
-            </View>
-          </>
-        )}
-
-        {!low && stars > 0 && (
-          <>
-            <Text style={styles().section} translate={false}>Add a tip for {driver.name}</Text>
-            <View style={styles().chips}>
-              {TIPS.map((t) => (
-                <Chip key={t} label={t === 0 ? 'No tip' : `\u20B9${t}`} on={tip === t} onPress={() => setTip(t)} />
               ))}
             </View>
           </>

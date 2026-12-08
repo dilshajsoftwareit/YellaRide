@@ -20,22 +20,17 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Payments'>;
 
 const LOW_BALANCE = 50;
 
-const pick = (ids: string[]) => PAY_OPTIONS.filter((o) => ids.indexOf(o.id) >= 0);
-const UPI_APPS = pick(['gpay', 'phonepe', 'paytm', 'upi']);
-const PAY_LATER = pick(['drop']);
-const OTHERS = pick(['cash', 'card']);
-
 function OptionRow({
-  o, on, first, onPress,
-}: { o: PayOption; on: boolean; first: boolean; onPress: () => void }) {
+  o, sub, subLow, on, first, onPress,
+}: { o: PayOption; sub: string; subLow?: boolean; on: boolean; first: boolean; onPress: () => void }) {
   return (
-    <Pressable style={[styles().row, !first && styles().rowBorder, !o.enabled && styles().rowOff]} onPress={onPress}>
+    <Pressable style={[styles().row, !first && styles().rowBorder]} onPress={onPress}>
       <View style={[styles().badge, { backgroundColor: o.color }]}>
         <Text style={styles().badgeText}>{o.badge}</Text>
       </View>
       <View style={{ flex: 1, marginHorizontal: spacing.sm }}>
         <Text style={styles().name}>{o.label}</Text>
-        {o.id === 'drop' || o.id === 'upi' || !o.enabled ? <Text style={styles().sub}>{o.sub}</Text> : null}
+        <Text style={[styles().sub, subLow && styles().subLow]}>{sub}</Text>
       </View>
       <Ionicons
         name={on ? 'radio-button-on' : 'radio-button-off'}
@@ -67,10 +62,6 @@ export default function PaymentsScreen({ navigation }: Props) {
   );
 
   const onSelect = async (o: PayOption) => {
-    if (!o.enabled) {
-      localizedAlert(o.label, 'Cards are added with the payment partner later.');
-      return;
-    }
     await saveMethod(o.label);
     setMethod(o.label);
   };
@@ -89,6 +80,10 @@ export default function PaymentsScreen({ navigation }: Props) {
 
   const low = balance < LOW_BALANCE;
 
+  // The sub line under each method. Wallet shows the balance.
+  const subFor = (o: PayOption) =>
+    o.id === 'wallet' ? (low ? 'Low balance: ' : 'Balance: ') + '\u20B9' + balance : o.sub;
+
   return (
     <View style={[styles().container, { paddingTop: insets.top }]}>
       <View style={styles().header}>
@@ -103,6 +98,21 @@ export default function PaymentsScreen({ navigation }: Props) {
       </View>
 
       <ScrollView contentContainerStyle={styles().content} showsVerticalScrollIndicator={false}>
+        <Text style={styles().section}>Pay with</Text>
+        <View style={styles().card}>
+          {PAY_OPTIONS.map((o, i) => (
+            <OptionRow
+              key={o.id}
+              o={o}
+              sub={subFor(o)}
+              subLow={o.id === 'wallet' && low}
+              first={i === 0}
+              on={method === o.label}
+              onPress={() => onSelect(o)}
+            />
+          ))}
+        </View>
+
         <Text style={styles().section}>Wallets</Text>
         <View style={styles().card}>
           <Pressable style={styles().walletRow} onPress={() => navigation.navigate('Wallet')}>
@@ -121,27 +131,6 @@ export default function PaymentsScreen({ navigation }: Props) {
             <Ionicons name="add" size={22} color={colors.ink} />
             <Text style={styles().addMoneyText}>Add Money</Text>
           </Pressable>
-        </View>
-
-        <Text style={styles().section}>Pay by any UPI app</Text>
-        <View style={styles().card}>
-          {UPI_APPS.map((o, i) => (
-            <OptionRow key={o.id} o={o} first={i === 0} on={method === o.label} onPress={() => onSelect(o)} />
-          ))}
-        </View>
-
-        <Text style={styles().section}>Pay Later</Text>
-        <View style={styles().card}>
-          {PAY_LATER.map((o, i) => (
-            <OptionRow key={o.id} o={o} first={i === 0} on={method === o.label} onPress={() => onSelect(o)} />
-          ))}
-        </View>
-
-        <Text style={styles().section}>Others</Text>
-        <View style={styles().card}>
-          {OTHERS.map((o, i) => (
-            <OptionRow key={o.id} o={o} first={i === 0} on={method === o.label} onPress={() => onSelect(o)} />
-          ))}
         </View>
 
         <View style={[styles().card, { marginTop: spacing.lg }]}>
@@ -186,11 +175,11 @@ const styles = themedStyles(() => StyleSheet.create({
   addMoneyText: { marginLeft: 8, fontSize: 16, fontWeight: '700', color: colors.ink },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 64 },
   rowBorder: { borderTopWidth: 1, borderTopColor: colors.divider },
-  rowOff: { opacity: 0.55 },
   badge: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontSize: 13, fontWeight: '800', color: colors.white },
   name: { fontSize: 16, fontWeight: '700', color: colors.ink },
   sub: { fontSize: 12, color: colors.muted, marginTop: 2 },
+  subLow: { color: colors.danger },
   passbookRow: { flexDirection: 'row', alignItems: 'center', minHeight: 64 },
   passbookText: { flex: 1, fontSize: 16, fontWeight: '700', color: colors.ink },
 }));
