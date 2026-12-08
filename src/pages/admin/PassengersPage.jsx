@@ -66,22 +66,22 @@ export default function PassengersPage({ passengers, setPassengers, rideRecords 
       )}
 
       <div className="stats-grid driver-stats">
-        <div className="stat-card">
+        <div className="stat-card kpi-blue">
           <span className="stat-title">Total Passengers</span>
           <h2>{passengers.length}</h2>
           <span className="stat-note">Registered accounts</span>
         </div>
-        <div className="stat-card">
+        <div className="stat-card kpi-green">
           <span className="stat-title">Active Passengers</span>
           <h2>{active}</h2>
           <span className="stat-note green-text">Active accounts</span>
         </div>
-        <div className="stat-card">
+        <div className="stat-card kpi-blue">
           <span className="stat-title">New Registrations</span>
           <h2>{newPassengers}</h2>
           <span className="stat-note blue-text">New accounts</span>
         </div>
-        <div className="stat-card">
+        <div className="stat-card kpi-red">
           <span className="stat-title">Suspended Passengers</span>
           <h2>{suspended}</h2>
           <span className="stat-note red-text">Restricted accounts</span>

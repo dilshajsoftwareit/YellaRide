@@ -138,22 +138,22 @@ export default function Permissions({ currentUser }) {
 
       {/* NUMBERS */}
       <div className="stats-grid driver-stats">
-        <div className="stat-card">
+        <div className="stat-card kpi-blue">
           <span className="stat-title">Total staff</span>
           <h2>{staff.length}</h2>
           <span className="stat-note">Accounts</span>
         </div>
-        <div className="stat-card">
+        <div className="stat-card kpi-green">
           <span className="stat-title">Active</span>
           <h2>{activeCount}</h2>
           <span className="stat-note green-text">Can sign in</span>
         </div>
-        <div className="stat-card">
+        <div className="stat-card kpi-red">
           <span className="stat-title">Disabled</span>
           <h2>{disabledCount}</h2>
           <span className="stat-note red-text">Cannot sign in</span>
         </div>
-        <div className="stat-card">
+        <div className="stat-card kpi-blue">
           <span className="stat-title">Roles</span>
           <h2>{Object.keys(ROLE_LABELS).length}</h2>
           <span className="stat-note">Admin, Operations, Support</span>

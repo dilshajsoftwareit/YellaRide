@@ -1,3 +1,4 @@
+import { kpiTone } from '../../config/kpiTone';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import { Panel, RideMap, ViewButton } from './OpsShared';
 import { resetDemoData } from '../../config/demoReset';
@@ -37,7 +38,7 @@ const { rideRecords, drivers, ops, sos } = data;
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e9edf3" />
           <XAxis dataKey="name" axisLine={false} tickLine={false} />
           <YAxis allowDecimals={false} axisLine={false} tickLine={false} width={30} />
-          <Tooltip />
+          <Tooltip cursor={false} labelFormatter={() => ""} />
           <Bar dataKey="count" name="Count" fill={color} radius={[4, 4, 0, 0]} maxBarSize={42} />
         </BarChart>
       </ResponsiveContainer>
@@ -56,7 +57,7 @@ const { rideRecords, drivers, ops, sos } = data;
           {label:'Available Drivers',value:drivingCount('Available'),icon:'👥',tone:'green',page:'Driver Monitoring'},
           {label:'Pending Requests',value:waiting,icon:'📋',tone:'purple',page:'Driver Dispatch & Allocation'},
           {label:'Safety Alerts',value:alerts.length+activeSos,icon:'🛡️',tone:'orange',page:'Notifications & Alerts'}
-        ].map(k=><button type="button" className={`yr-ref-kpi ${k.tone}`} key={k.label} onClick={()=>goTo(k.page)}><span className="yr-ref-icon">{k.icon}</span><span className="yr-ref-kpi-body"><strong>{k.label}</strong><b>{k.value}</b><small>Current records</small></span><span className="yr-ref-wave">⌁</span></button>)}
+        ].map(k=><button type="button" className={`yr-ref-kpi ${k.tone} kpi-${kpiTone(k.label)}`} key={k.label} onClick={()=>goTo(k.page)}><span className="yr-ref-icon">{k.icon}</span><span className="yr-ref-kpi-body"><strong>{k.label}</strong><b>{k.value}</b><small>Current records</small></span><span className="yr-ref-wave">⌁</span></button>)}
       </div>
       <div className="yr-ref-grid yr-ref-ops-top">
         <Panel title="📊 Ride Trend (Status)" text="Current ride distribution">{chart(rideChart,'#087aff')}</Panel>

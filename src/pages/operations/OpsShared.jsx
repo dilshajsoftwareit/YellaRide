@@ -1,3 +1,4 @@
+import { kpiTone } from '../../config/kpiTone';
 import { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, CircleMarker, Popup, Polyline, useMap } from 'react-leaflet';
 import { Search } from 'lucide-react';
@@ -15,6 +16,14 @@ export function PageTitle({ title, text, children }) {
   );
 }
 
+function metricTone(label) {
+  if (/sos|reject|cancel|delay|shortage|critical|urgent|expired/i.test(label)) return 'bad';
+  if (/available|verified|completed|resolved|on time|surplus/i.test(label)) return 'good';
+  if (/pending|waiting|busy|arriving|open ticket/i.test(label)) return 'warn';
+  if (/ongoing|in progress|open rides/i.test(label)) return 'progress';
+  return '';
+}
+
 export function Stats({ items }) {
   return (
     <div className="ops-stats">
@@ -22,7 +31,7 @@ export function Stats({ items }) {
         <button
           key={item.label}
           type="button"
-          className={`stat-card ops-stat ${item.tone || ''}`}
+          className={`stat-card ops-stat ${item.tone || metricTone(item.label)} kpi-${kpiTone(item.label)}`}
           onClick={item.onClick}
           disabled={!item.onClick}
         >

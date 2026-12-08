@@ -84,8 +84,8 @@ export default function WorkspaceShell({
             </button>
 
             <div>
-              <h3>{activePage}</h3>
-              <p>YellaRide / {workspaceName} / {activePage}</p>
+              <h3>{activePage === 'DemandRadar' ? 'Demand Radar' : activePage}</h3>
+              <p>YellaRide / {workspaceName} / {activePage === 'DemandRadar' ? 'Demand Radar' : activePage}</p>
             </div>
           </div>
 

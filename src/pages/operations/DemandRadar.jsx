@@ -13,8 +13,8 @@ export default function DemandRadar({ data, now, goTo }) {
   const chart = rows.map(r => ({ name: r.zone.name, Demand: r.demand, Supply: r.supply }));
 
   return (
-    <>
-      <PageTitle title="DemandRadar" text="See where riders are waiting and where drivers are free.">
+    <div className="demand-radar-page">
+      <PageTitle title="Demand Radar" text="See where riders are waiting and where drivers are free.">
         <span className="ops-muted">Demand history below is sample data until the backend is connected.</span>
       </PageTitle>
 
@@ -32,9 +32,10 @@ export default function DemandRadar({ data, now, goTo }) {
         </Panel>
       )}
 
+      <Panel title="Zone Availability" text="Current requests and available drivers by zone">
       <div className="om-cards">
         {rows.map(r => (
-          <div key={r.zone.id} className={`om-card ${r.status === 'Shortage' ? 'bad' : r.status === 'Surplus' ? 'good' : 'warn'}`}>
+          <div key={r.zone.id} className={`om-card kpi-${r.status === 'Shortage' ? 'red' : r.status === 'Surplus' ? 'green' : 'orange'} ${r.status === 'Shortage' ? 'bad' : r.status === 'Surplus' ? 'good' : 'warn'}`}>
             <div className="ops-row" style={{ justifyContent: 'space-between' }}><h4>{r.zone.name}</h4><Badge value={r.status} /></div>
             <small>Waiting requests: <strong>{r.demand}</strong> · Available drivers: <strong>{r.supply}</strong></small>
             <div className={`om-bar ${r.status === 'Shortage' ? 'bad' : ''}`} aria-label="Supply compared with demand"><i style={{ width: `${r.demand ? Math.min(100, (r.supply / r.demand) * 100) : 100}%` }} /></div>
@@ -43,6 +44,7 @@ export default function DemandRadar({ data, now, goTo }) {
         ))}
       </div>
 
+      </Panel>
       <div className="ops-grid">
         <Panel title="Demand vs Supply by Zone" text="Live">
           <div style={{ height: 260 }}>
@@ -51,7 +53,7 @@ export default function DemandRadar({ data, now, goTo }) {
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e9edf3" />
                 <XAxis dataKey="name" axisLine={false} tickLine={false} />
                 <YAxis allowDecimals={false} axisLine={false} tickLine={false} width={30} />
-                <Tooltip /><Legend />
+                <Tooltip cursor={false} labelFormatter={() => ""} /><Legend />
                 <Bar dataKey="Demand" fill="#f59e0b" radius={[4, 4, 0, 0]} maxBarSize={32} />
                 <Bar dataKey="Supply" fill="#0f9f6e" radius={[4, 4, 0, 0]} maxBarSize={32} />
               </BarChart>
@@ -76,6 +78,6 @@ export default function DemandRadar({ data, now, goTo }) {
           </div>
         </Panel>
       </div>
-    </>
+    </div>
   );
 }

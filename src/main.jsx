@@ -20,3 +20,6 @@ import './yellaride-layout-reference.css';
 
 // Final, shared dark-theme contrast guard for present and future workspace pages.
 import './yellaride-dark-theme-guard.css';
+
+// Shared spacing, typography and responsive login refinements.
+import "./yellaride-ui-polish.css";

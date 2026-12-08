@@ -50,7 +50,7 @@ export default function CancellationIssues({ data, openRide }) {
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e9edf3" />
               <XAxis dataKey="name" axisLine={false} tickLine={false} />
               <YAxis allowDecimals={false} axisLine={false} tickLine={false} width={30} />
-              <Tooltip />
+              <Tooltip cursor={false} labelFormatter={() => ""} />
               <Bar dataKey="count" name="Cancelled" fill="#ef4444" radius={[4, 4, 0, 0]} maxBarSize={42} />
             </BarChart>
           </ResponsiveContainer>

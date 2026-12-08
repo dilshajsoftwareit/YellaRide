@@ -67,7 +67,7 @@ export default function OperationalReports({ data }) {
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e9edf3" />
               <XAxis dataKey="name" axisLine={false} tickLine={false} />
               <YAxis allowDecimals={false} axisLine={false} tickLine={false} width={30} />
-              <Tooltip /><Legend />
+              <Tooltip cursor={false} labelFormatter={() => ""} /><Legend />
               <Bar dataKey="completed" name="Completed" stackId="a" fill="#2563eb" maxBarSize={42} />
               <Bar dataKey="cancelled" name="Cancelled" stackId="a" fill="#ef4444" maxBarSize={42} />
               <Bar dataKey="open" name="Open" stackId="a" fill="#f59e0b" maxBarSize={42} />

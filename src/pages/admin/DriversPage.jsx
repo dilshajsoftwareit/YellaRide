@@ -118,22 +118,22 @@ export default function DriversPage({ drivers, setDrivers, kycRecords, rideRecor
       )}
 
       <div className="stats-grid driver-stats">
-        <div className="stat-card">
+        <div className="stat-card kpi-blue">
           <span className="stat-title">Total Drivers</span>
           <h2>{drivers.length}</h2>
           <span className="stat-note">Registered drivers</span>
         </div>
-        <div className="stat-card">
+        <div className="stat-card kpi-green">
           <span className="stat-title">Approved Drivers</span>
           <h2>{approved}</h2>
           <span className="stat-note green-text">Approved accounts</span>
         </div>
-        <div className="stat-card">
+        <div className="stat-card kpi-orange">
           <span className="stat-title">Pending Approvals</span>
           <h2>{pending}</h2>
           <span className="stat-note blue-text">Require verification</span>
         </div>
-        <div className="stat-card">
+        <div className="stat-card kpi-red">
           <span className="stat-title">Blocked Drivers</span>
           <h2>{blocked}</h2>
           <span className="stat-note red-text">Restricted accounts</span>

@@ -203,17 +203,17 @@ export default function PricingConfiguration({ currentUser }) {
 
         {preview ? (
           <div className="stats-grid driver-stats" style={{ marginBottom: 0 }}>
-            <div className="stat-card">
+            <div className="stat-card kpi-teal">
               <span className="stat-title">Passenger pays</span>
               <h2>{money(preview.fare)}</h2>
               <span className="stat-note">{preview.minimumApplied ? 'Minimum fare applied' : 'Base + distance + time'}</span>
             </div>
-            <div className="stat-card">
+            <div className="stat-card kpi-teal">
               <span className="stat-title">YellaRide keeps</span>
               <h2>{money(preview.commission)}</h2>
               <span className="stat-note">{draft.commission}% commission</span>
             </div>
-            <div className="stat-card">
+            <div className="stat-card kpi-teal">
               <span className="stat-title">Driver earns</span>
               <h2>{money(preview.driver)}</h2>
               <span className="stat-note green-text">Before any payout fees</span>

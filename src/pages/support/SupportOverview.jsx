@@ -1,3 +1,4 @@
+import { kpiTone } from '../../config/kpiTone';
 import {useSupportTickets} from './supportData';
 import {Ticket,ClipboardList,CheckCircle2,Smile,Headset,BarChart3,Bot} from 'lucide-react';
 const statuses=['Open','In Progress','Resolved'];
@@ -9,7 +10,7 @@ export default function SupportOverview(){
  const cards=[['Total Tickets',tickets.length,Ticket,'blue'],['Open Tickets',count('Open'),ClipboardList,'green'],['Resolved Tickets',count('Resolved'),CheckCircle2,'pink'],['Resolution Rate',`${resolution}%`,Smile,'blue']];
  return <div className="ys-page">
   <header className="ys-heading"><div><h1><Headset size={30}/> Support Dashboard</h1><p>Monitor customer issues, ticket progress and service quality.</p></div><span className="ys-demo">● Demo support data</span></header>
-  <div className="ys-kpis">{cards.map(([name,value,Icon,tone])=><div className={'ys-kpi '+tone} key={name}><span className="ys-kpi-icon"><Icon size={26}/></span><div><h3>{name}</h3><strong>{value}</strong></div></div>)}</div>
+  <div className="ys-kpis">{cards.map(([name,value,Icon,tone])=><div className={'ys-kpi '+tone+' kpi-'+kpiTone(name)} key={name}><span className="ys-kpi-icon"><Icon size={26}/></span><div><h3>{name}</h3><strong>{value}</strong></div></div>)}</div>
   <div className="ys-grid-top">
    <section className="ys-panel"><div className="ys-panel-head"><h2><BarChart3 size={20}/> Ticket Categories</h2></div><div className="ys-bars">{categories.map(c=>{const n=tickets.filter(t=>t.category===c).length;return <div key={c}><div><span>{c}</span><b>{n}</b></div><progress max={Math.max(tickets.length,1)} value={n}/></div>})}</div></section>
    <section className="ys-panel"><h2>Ticket Status</h2><div className="ys-bars">{statuses.map(s=><div key={s}><div><span>{s}</span><b>{count(s)}</b></div><progress max={Math.max(tickets.length,1)} value={count(s)}/></div>)}</div></section>

@@ -53,25 +53,25 @@ export default function DriverPerformance({ data }) {
       </div>
 
       <div className="performance-stats">
-        <div className="performance-stat-card">
+        <div className="performance-stat-card kpi-blue">
           <Users size={22} />
           <p>Total Drivers</p>
           <h2>{drivers.length}</h2>
         </div>
 
-        <div className="performance-stat-card">
+        <div className="performance-stat-card kpi-teal">
           <Star size={22} />
           <p>Average Rating</p>
           <h2>{averageRating} / 5</h2>
         </div>
 
-        <div className="performance-stat-card">
+        <div className="performance-stat-card kpi-blue">
           <TrendingUp size={22} />
           <p>Total Rides</p>
           <h2>{drivers.reduce((total, driver) => total + driver.rides, 0)}</h2>
         </div>
 
-        <div className="performance-stat-card">
+        <div className="performance-stat-card kpi-teal">
           <Clock size={22} />
           <p>Average Completion</p>
           <h2>91.6%</h2>

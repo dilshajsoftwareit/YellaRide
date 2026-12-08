@@ -119,37 +119,37 @@ export default function PaymentsEarnings({ rideRecords }) {
       )}
 
       <div className="stats-grid driver-stats" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}>
-        <div className="stat-card">
+        <div className="stat-card kpi-teal">
           <span className="stat-title">Total fares</span>
           <h2>{money(sum(paid, 'amount'))}</h2>
           <span className="stat-note">{paid.length} completed rides</span>
         </div>
-        <div className="stat-card">
+        <div className="stat-card kpi-teal">
           <span className="stat-title">Platform commission</span>
           <h2>{money(sum(paid, 'commission'))}</h2>
           <span className="stat-note">From commission-plan cities</span>
         </div>
-        <div className="stat-card">
+        <div className="stat-card kpi-teal">
           <span className="stat-title">Driver earnings</span>
           <h2>{money(sum(paid, 'driverEarning'))}</h2>
           <span className="stat-note">After commission</span>
         </div>
-        <div className="stat-card">
+        <div className="stat-card kpi-orange">
           <span className="stat-title">Payments pending</span>
           <h2>{money(sum(unpaid, 'amount'))}</h2>
           <span className="stat-note">{unpaid.length} rides still on the road</span>
         </div>
-        <div className="stat-card">
+        <div className="stat-card kpi-teal">
           <span className="stat-title">Platform revenue</span>
           <h2>{money(round2(sum(paid, 'commission') + passFees))}</h2>
           <span className="stat-note">Commission + pass fees, before costs</span>
         </div>
-        <div className="stat-card">
+        <div className="stat-card kpi-orange">
           <span className="stat-title">Pass fees due</span>
           <h2>{money(passFees)}</h2>
           <span className="stat-note">{passDays.size} driver pass days</span>
         </div>
-        <div className="stat-card">
+        <div className="stat-card kpi-teal">
           <span className="stat-title">Net driver payout</span>
           <h2>{money(netPayout)}</h2>
           <span className="stat-note">Online {money(online)} − cash commission {money(cashDue)}</span>

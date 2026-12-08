@@ -13,7 +13,7 @@ const operationsMenu = [
   { section: 'Monitor', name: 'Live Map & Location Tracking', label: 'Live Map & Tracking', icon: Map },
   { section: 'Monitor', name: 'Driver Monitoring', icon: Users },
   { section: 'Monitor', name: 'Route & ETA Monitoring', icon: Timer },
-  { section: 'Monitor', name: 'DemandRadar', icon: Radar },
+  { section: 'Monitor', name: 'DemandRadar', label: 'Demand Radar', icon: Radar },
 
   { section: 'Rides', name: 'Ride Management', icon: CarFront },
   { section: 'Rides', name: 'Driver Dispatch & Allocation', label: 'Dispatch & Allocation', icon: Send },

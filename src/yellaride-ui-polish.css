@@ -1,0 +1,176 @@
+/* Shared UI polish: loaded last; no changes to business logic. */
+:root, [data-theme="light"] { --yr-secondary: #475569; --muted: #475569; --text-muted: #475569; }
+[data-theme="dark"] { --yr-secondary: #c3d4ed; --muted: #c3d4ed; --text-muted: #c3d4ed; }
+.workspace-layout .workspace-main .workspace-content { padding: 16px !important; min-width: 0; box-sizing: border-box; }
+.workspace-content .dashboard-body { width: 100%; max-width: none !important; margin: 0 !important; padding: 0 !important; box-sizing: border-box; }
+.workspace-content :is(.ops-page,.ox-page,.live-monitor-page,.ys-page,.ys-ticket-wrap) { width: 100%; max-width: none; margin: 0; padding: 0; box-sizing: border-box; }
+.workspace-content :is(h1,h2) { font-weight: 700 !important; }
+.workspace-content :is(h3,h4,th,label) { font-weight: 600 !important; }
+.workspace-content table td { font-weight: 500; }
+.workspace-content table td :is(strong,b) { font-weight: 600 !important; }
+.workspace-content :is(.panel-heading p,.welcome-row p,.kyc-page-heading p,.drivers-heading p,.page-heading p,.pm-hint,.ops-muted,.ox-note,.yr-ref-panel-sub,.yr-ref-title p,.driver-subtext,.vehicle-model,.vehicle-subtitle,.text-muted,.muted) { color: var(--yr-secondary) !important; font-weight: 500; }
+.workspace-content table td small { font-weight: 500; }
+[data-theme="light"] .workspace-content table td small:not([style]) { color: var(--yr-secondary) !important; }
+.workspace-content :is(input,textarea)::placeholder { color: var(--yr-secondary) !important; opacity: 1; }
+.workspace-content :is(.search-box,.kyc-search) { display: flex; align-items: center; gap: 10px; min-height: 42px; box-sizing: border-box; }
+.workspace-content :is(.search-box,.kyc-search) input { border: 0 !important; background: transparent !important; box-shadow: none !important; min-width: 0; width: 100%; padding: 0 !important; outline: none; }
+.workspace-content :is(.search-box,.kyc-search):focus-within { outline: 2px solid #087aff; outline-offset: 2px; }
+.workspace-content .pm-section .theme-option:not(.active) span { color: var(--yr-secondary) !important; font-weight: 500; }
+.workspace-content .pm-section .theme-option.active { background: #0965cf !important; border-color: #0965cf !important; color: #fff !important; }
+.workspace-content .pm-section .theme-option.active :is(strong,span) { color: #fff !important; opacity: 1 !important; }
+.workspace-content .pm-prefs li p { color: var(--yr-secondary) !important; font-weight: 500; }
+.workspace-content .theme-option strong { font-weight: 600; }
+@media (max-width: 700px) { .workspace-layout .workspace-main .workspace-content { padding: 12px !important; } }
+
+/* Compact sign-in at desktop sizes. Natural scrolling remains for short screens,
+   expanded demo accounts, validation errors, and mobile; never hide form content. */
+.login-page .login-features svg { box-sizing: border-box; flex-shrink: 0; }
+.login-page .login-card .login-sub { color: #475569 !important; }
+.login-page .login-input::placeholder { color: #475569 !important; -webkit-text-fill-color: #475569 !important; }
+@media (min-width: 801px) {
+  .login-page { min-height: 100vh !important; min-height: 100dvh !important; grid-template-columns: minmax(0, 49.6fr) minmax(0, 50.4fr) !important; }
+  .login-page .login-hero, .login-page .login-panel { min-height: 100vh !important; min-height: 100dvh !important; box-sizing: border-box; }
+  .login-page .login-hero { padding: clamp(22px, 4vh, 48px) clamp(24px, 4vw, 72px) !important; }
+  .login-page .login-hero > div:nth-child(2) { margin-top: clamp(24px, 5vh, 60px); }
+  .login-page .login-hero h1 { font-size: clamp(30px, 5.8vh, 52px) !important; margin-bottom: 14px !important; }
+  .login-page .login-hero p { font-size: clamp(14px, 2.2vh, 19px) !important; margin-bottom: 18px !important; }
+  .login-page .login-features { gap: 9px !important; }
+  .login-page .login-features li { font-size: clamp(13px, 2vh, 17px) !important; gap: 12px !important; }
+  .login-page .login-features svg { width: 44px; height: 44px; min-width: 44px; padding: 9px; }
+  .login-page .login-scene { height: 34%; background-size: contain; background-position: center bottom; }
+  .login-page .login-panel { padding: clamp(12px, 2.5vh, 30px) clamp(18px, 3vw, 48px) !important; overflow: visible; }
+  .login-page .login-card { padding: clamp(18px, 3.5vh, 36px) !important; border-radius: 24px !important; margin: auto; }
+  .login-page .login-card h2 { font-size: clamp(26px, 4.5vh, 38px) !important; margin-bottom: 5px !important; }
+  .login-page .login-card .login-sub { font-size: 15px !important; margin-bottom: 16px !important; }
+  .login-page .login-field { gap: 5px !important; margin-bottom: 13px !important; }
+  .login-page .login-field label { margin-bottom: 0; }
+  .login-page .role-pick { gap: 8px !important; }
+  .login-page .role-pick button { min-height: 72px !important; padding: 8px 5px !important; gap: 5px !important; font-size: 13px !important; }
+  .login-page .role-pick button > svg { width: 24px; height: 24px; }
+  .login-page .login-input { height: 44px !important; min-height: 44px !important; }
+  .login-page .login-remember { margin: 2px 0 14px !important; }
+  .login-page .login-submit { min-height: 46px !important; font-size: 16px !important; }
+  .login-page .login-switch { margin: 12px 0 !important; font-size: 13px !important; }
+  .login-page .login-demo summary { padding: 10px 14px !important; }
+}
+
+/* Second pass: full-width pricing, shared KPI accents and readable workspaces. */
+.workspace-content .pricing { max-width: none !important; width: 100%; margin: 0 !important; padding: 0 !important; }
+.workspace-content :is(.ops-stats,.ox-stats,.ys-kpis,.kyc-stats-grid,.stats-grid,.yr-metrics,.yr-ref-kpis,.pricing .stats,.call-stats,.performance-stats) { gap: 16px !important; }
+.workspace-content .ops-stat { box-shadow: none !important; }
+.workspace-content :is(.stat-title,.yr-metric-title,.kyc-stat-card p,.ox-stat > span,.ys-kpi h3,.pricing .stats .muted,.call-stats span) { font-size: 14px !important; font-weight: 600 !important; }
+.workspace-content :is(.stat-note,.yr-metric-note,.ops-muted,.ox-note,.ys-muted,.om-card small,.welcome-row p,.panel-heading p,.ys-heading p) { font-size: 13px !important; font-weight: 500 !important; color: var(--yr-secondary) !important; opacity: 1; }
+.workspace-content :is(.operations-workspace,.support-workspace) { font-weight: 500; }
+.workspace-content :is(.ops-panel,.ys-panel,.ox-card) :is(h3,h4) { font-weight: 700 !important; }
+.workspace-content :is(.ops-panel,.ys-panel,.ox-card) table :is(th,td) { font-size: 14px; }
+.workspace-content :is(.ops-panel,.ys-panel,.ox-card) table td:first-child { font-weight: 600; }
+.workspace-content :is(.ops-panel,.ys-panel,.ox-card) table td small { color: var(--yr-secondary) !important; font-size: 13px; }
+.workspace-content .demand-radar-page { display: grid; gap: 24px; min-width: 0; }
+.workspace-content .demand-radar-page > * { margin: 0 !important; min-width: 0; }
+.workspace-content .demand-radar-page .om-cards { grid-template-columns: repeat(auto-fit,minmax(min(100%,280px),1fr)) !important; gap: 18px !important; }
+.workspace-content .demand-radar-page .om-card { padding: 20px !important; gap: 12px !important; }
+.workspace-content .demand-radar-page .om-card h4 { font-size: 16px !important; }
+.workspace-content .demand-radar-page .ops-grid { grid-template-columns: minmax(0,1fr) !important; gap: 24px !important; }
+.workspace-content .demand-radar-page .ops-panel { padding: 24px !important; }
+.workspace-content .demand-radar-page .om-suggest { line-height: 1.8; padding: 16px 32px; }
+.workspace-content .recharts-tooltip-cursor { display: none !important; }
+@media(max-width:700px) { .workspace-content .demand-radar-page { gap: 16px; } .workspace-content .demand-radar-page .ops-panel { padding: 14px !important; } }
+:is(.operations-workspace,.support-workspace) .workspace-content { font-weight: 500; }
+:is(.operations-workspace,.support-workspace) .workspace-content table td { font-weight: 500 !important; }
+:is(.operations-workspace,.support-workspace) .workspace-content table td:first-child { font-weight: 600 !important; }
+
+
+/* V4: all KPI backgrounds are fully filled, with no accent strokes. */
+.workspace-layout .workspace-content {
+  --yr-ink:#102344; --yr-body:#253858; --yr-muted:#405572;
+}
+.workspace-layout .workspace-content :is(.stat-card,.ops-stat,.ox-stat,.ys-kpi,.kyc-stat-card,.yr-metric,.yr-ref-kpi,.performance-stat-card,.om-card,.call-stats > div,.pricing .stats > div,.pricing .stats > article,.pricing .stats > .card) {
+  --kpi-bg:#dbeafe; --kpi-fg:#1e40af;
+  background:var(--kpi-bg) !important;
+  background-image:none !important;
+  color:var(--kpi-fg) !important;
+  border:1px solid transparent !important;
+  border-top:0 !important;
+  box-shadow:none !important;
+  opacity:1 !important;
+}
+/* Explicit semantic classes take priority over previous legacy .good/.bad rules. */
+.workspace-layout .workspace-content :is(.kpi-blue) { --kpi-bg:#dbeafe; --kpi-fg:#1e40af; }
+.workspace-layout .workspace-content :is(.kpi-green,.ox-stat.good) { --kpi-bg:#dcfce7; --kpi-fg:#166534; }
+.workspace-layout .workspace-content :is(.kpi-orange,.ox-stat.warn) { --kpi-bg:#fef3c7; --kpi-fg:#92400e; }
+.workspace-layout .workspace-content :is(.kpi-red,.ox-stat.bad) { --kpi-bg:#fee2e2; --kpi-fg:#991b1b; }
+.workspace-layout .workspace-content :is(.kpi-purple) { --kpi-bg:#f3e8ff; --kpi-fg:#6b21a8; }
+.workspace-layout .workspace-content :is(.kpi-teal) { --kpi-bg:#ccfbf1; --kpi-fg:#115e59; }
+.workspace-layout .workspace-content .call-stats > :nth-child(1) { --kpi-bg:#dbeafe; --kpi-fg:#1e40af; }
+.workspace-layout .workspace-content .call-stats > :nth-child(2) { --kpi-bg:#dcfce7; --kpi-fg:#166534; }
+.workspace-layout .workspace-content .call-stats > :nth-child(3) { --kpi-bg:#fee2e2; --kpi-fg:#991b1b; }
+.workspace-layout .workspace-content .call-stats > :nth-child(4) { --kpi-bg:#ccfbf1; --kpi-fg:#115e59; }
+.workspace-layout .workspace-content .call-stats > :nth-child(5) { --kpi-bg:#f3e8ff; --kpi-fg:#6b21a8; }
+.workspace-layout .workspace-content .kyc-stats-grid > :nth-child(2) { --kpi-bg:#fef3c7; --kpi-fg:#92400e; }
+.workspace-layout .workspace-content .kyc-stats-grid > :nth-child(3) { --kpi-bg:#f3e8ff; --kpi-fg:#6b21a8; }
+.workspace-layout .workspace-content .kyc-stats-grid > :nth-child(4) { --kpi-bg:#dcfce7; --kpi-fg:#166534; }
+.workspace-layout .workspace-content .kyc-stats-grid > :nth-child(5) { --kpi-bg:#fee2e2; --kpi-fg:#991b1b; }
+.workspace-layout .workspace-content :is(.stat-card,.ops-stat,.ox-stat,.ys-kpi,.kyc-stat-card,.yr-metric,.yr-ref-kpi,.performance-stat-card,.om-card,.call-stats > div,.pricing .stats > div,.pricing .stats > article,.pricing .stats > .card) :is(h2,h3,h4,p,span,strong,b,small) {
+  color:var(--kpi-fg) !important; -webkit-text-fill-color:var(--kpi-fg) !important; opacity:1 !important;
+}
+.workspace-layout .workspace-content :is(.stat-card,.ops-stat,.ox-stat,.ys-kpi,.kyc-stat-card,.yr-metric,.yr-ref-kpi,.performance-stat-card,.om-card,.call-stats > div) :is(span,p,h3,h4,small) { font-weight:600 !important; }
+.workspace-layout .workspace-content :is(.stat-card,.ops-stat,.ox-stat,.ys-kpi,.kyc-stat-card,.yr-metric,.yr-ref-kpi,.performance-stat-card,.om-card,.call-stats > div) :is(h2,strong,b) { font-weight:700 !important; }
+.workspace-layout .workspace-content :is(.ops-stat,.om-card,.ox-stat,.call-stats > div)::before,
+.workspace-layout .workspace-content :is(.ops-stat,.om-card,.ox-stat,.call-stats > div)::after { box-shadow:none !important; border-top:0 !important; }
+.workspace-layout .workspace-content :is(.ys-kpi-icon,.yr-metric-icon,.yr-ref-icon) { background:transparent !important; color:var(--kpi-fg) !important; }
+.workspace-layout .workspace-content :is(.ys-kpi-icon,.yr-metric-icon,.yr-ref-icon) svg { color:var(--kpi-fg) !important; }
+/* Legible normal copy, including compact support and operations modules. */
+.workspace-layout .workspace-content :is(.ops-page,.ox-page,.ys-page,.call-center,.dashboard-body,.demand-radar-page) { color:var(--yr-body); }
+.workspace-layout .workspace-content :is(.ops-page,.ox-page,.ys-page,.call-center,.dashboard-body,.demand-radar-page) :is(h1,h2,h3,h4,th) { color:var(--yr-ink); font-weight:700 !important; }
+.workspace-layout .workspace-content :is(.ops-page,.ox-page,.ys-page,.call-center,.dashboard-body,.demand-radar-page) :is(td,label) { color:var(--yr-body); font-weight:500; }
+.workspace-layout .workspace-content :is(.ops-page,.ox-page,.ys-page,.call-center,.dashboard-body,.demand-radar-page) :is(p,small) { color:var(--yr-muted); font-weight:500; }
+.workspace-layout .workspace-content :is(.ops-page,.ox-page,.ys-page,.call-center,.dashboard-body,.demand-radar-page) :is(.stat-card,.ops-stat,.ox-stat,.ys-kpi,.om-card,.call-stats > div) :is(h2,h3,h4,p,small) { color:var(--kpi-fg) !important; }
+/* Space only around actual content; do not force artificial minimum card heights. */
+.workspace-layout .workspace-main .workspace-content { padding:16px !important; min-height:0; }
+.workspace-layout .workspace-content :is(.ys-page,.call-center,.pricing,.demand-radar-page,.ops-page,.ox-page) { width:100%;max-width:none !important;margin:0 !important; }
+.workspace-layout .workspace-content .demand-radar-page { display:flex !important;flex-direction:column;gap:20px !important; }
+.workspace-layout .workspace-content .demand-radar-page .ops-stats { grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px !important; }
+.workspace-layout .workspace-content .demand-radar-page .ops-grid { display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:20px !important; }
+.workspace-layout .workspace-content .demand-radar-page .om-cards { grid-template-columns:repeat(auto-fit,minmax(215px,1fr)) !important;gap:16px !important; }
+.workspace-layout .workspace-content .demand-radar-page .om-card { padding:18px !important;min-height:135px; }
+.workspace-layout .workspace-content .demand-radar-page .ops-panel { padding:20px !important; }
+@media(max-width:1100px) { .workspace-layout .workspace-content .demand-radar-page .ops-grid { grid-template-columns:minmax(0,1fr) !important; } }
+@media(max-width:700px) { .workspace-layout .workspace-main .workspace-content { padding:12px !important; } .workspace-layout .workspace-content .demand-radar-page .ops-panel { padding:14px !important; } }
+[data-theme="dark"] .workspace-layout .workspace-content { --yr-ink:#f1f5ff;--yr-body:#e2e8f0;--yr-muted:#cbd5e1; }
+
+
+/* V5 FIX: previous shared .stat-card selector declared --kpi-bg on each card,
+   overriding the lower-specificity semantic tone selectors. Set actual card
+   backgrounds explicitly, using the same specificity for all tones. */
+.workspace-layout .workspace-content :is(.stat-card,.ops-stat,.ox-stat,.ys-kpi,.kyc-stat-card,.yr-metric,.yr-ref-kpi,.performance-stat-card,.om-card,.call-stats > div,.pricing .stats > div,.pricing .stats > article,.pricing .stats > .card).kpi-blue {
+ --kpi-bg:#dbeafe; --kpi-fg:#1e40af; background-color:#dbeafe !important; color:#1e40af !important;
+}
+.workspace-layout .workspace-content :is(.stat-card,.ops-stat,.ox-stat,.ys-kpi,.kyc-stat-card,.yr-metric,.yr-ref-kpi,.performance-stat-card,.om-card,.call-stats > div,.pricing .stats > div,.pricing .stats > article,.pricing .stats > .card).kpi-green {
+ --kpi-bg:#dcfce7; --kpi-fg:#166534; background-color:#dcfce7 !important; color:#166534 !important;
+}
+.workspace-layout .workspace-content :is(.stat-card,.ops-stat,.ox-stat,.ys-kpi,.kyc-stat-card,.yr-metric,.yr-ref-kpi,.performance-stat-card,.om-card,.call-stats > div,.pricing .stats > div,.pricing .stats > article,.pricing .stats > .card).kpi-orange {
+ --kpi-bg:#fef3c7; --kpi-fg:#92400e; background-color:#fef3c7 !important; color:#92400e !important;
+}
+.workspace-layout .workspace-content :is(.stat-card,.ops-stat,.ox-stat,.ys-kpi,.kyc-stat-card,.yr-metric,.yr-ref-kpi,.performance-stat-card,.om-card,.call-stats > div,.pricing .stats > div,.pricing .stats > article,.pricing .stats > .card).kpi-red {
+ --kpi-bg:#fee2e2; --kpi-fg:#991b1b; background-color:#fee2e2 !important; color:#991b1b !important;
+}
+.workspace-layout .workspace-content :is(.stat-card,.ops-stat,.ox-stat,.ys-kpi,.kyc-stat-card,.yr-metric,.yr-ref-kpi,.performance-stat-card,.om-card,.call-stats > div,.pricing .stats > div,.pricing .stats > article,.pricing .stats > .card).kpi-purple {
+ --kpi-bg:#f3e8ff; --kpi-fg:#6b21a8; background-color:#f3e8ff !important; color:#6b21a8 !important;
+}
+.workspace-layout .workspace-content :is(.stat-card,.ops-stat,.ox-stat,.ys-kpi,.kyc-stat-card,.yr-metric,.yr-ref-kpi,.performance-stat-card,.om-card,.call-stats > div,.pricing .stats > div,.pricing .stats > article,.pricing .stats > .card).kpi-teal {
+ --kpi-bg:#ccfbf1; --kpi-fg:#115e59; background-color:#ccfbf1 !important; color:#115e59 !important;
+}
+/* Explicit sequence fallback for KPI collections whose components lack tone classes. */
+.workspace-layout .workspace-content .kyc-stats-grid > :nth-child(1) { --kpi-bg:#dbeafe;--kpi-fg:#1e40af;background-color:#dbeafe !important; }
+.workspace-layout .workspace-content .kyc-stats-grid > :nth-child(2) { --kpi-bg:#fef3c7;--kpi-fg:#92400e;background-color:#fef3c7 !important; }
+.workspace-layout .workspace-content .kyc-stats-grid > :nth-child(3) { --kpi-bg:#f3e8ff;--kpi-fg:#6b21a8;background-color:#f3e8ff !important; }
+.workspace-layout .workspace-content .kyc-stats-grid > :nth-child(4) { --kpi-bg:#dcfce7;--kpi-fg:#166534;background-color:#dcfce7 !important; }
+.workspace-layout .workspace-content .kyc-stats-grid > :nth-child(5) { --kpi-bg:#fee2e2;--kpi-fg:#991b1b;background-color:#fee2e2 !important; }
+.workspace-layout .workspace-content .call-stats > :nth-child(1) { background-color:#dbeafe !important; }
+.workspace-layout .workspace-content .call-stats > :nth-child(2) { background-color:#dcfce7 !important; }
+.workspace-layout .workspace-content .call-stats > :nth-child(3) { background-color:#fee2e2 !important; }
+.workspace-layout .workspace-content .call-stats > :nth-child(4) { background-color:#ccfbf1 !important; }
+.workspace-layout .workspace-content .call-stats > :nth-child(5) { background-color:#f3e8ff !important; }
+/* No accent lines, including legacy pseudo-elements. */
+.workspace-layout .workspace-content :is(.stat-card,.ops-stat,.ox-stat,.ys-kpi,.kyc-stat-card,.yr-metric,.yr-ref-kpi,.performance-stat-card,.om-card,.call-stats > div)::before,
+.workspace-layout .workspace-content :is(.stat-card,.ops-stat,.ox-stat,.ys-kpi,.kyc-stat-card,.yr-metric,.yr-ref-kpi,.performance-stat-card,.om-card,.call-stats > div)::after { border-top:0 !important; }

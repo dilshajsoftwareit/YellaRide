@@ -77,7 +77,7 @@ export default function PricingPage({ currentUser }) {
 
       <div className="stats">
         {stats.map(([label, value]) => (
-          <div className="card" key={label}>
+          <div className={`card kpi-${({Cities: "blue", "Active promos": "purple", "Active incentives": "green", "Changes logged": "teal"})[label]}`} key={label}>
             <span className="muted">{label}</span>
             <strong>{value}</strong>
           </div>
