@@ -20,7 +20,9 @@ export default function PaymentsEarnings({ rideRecords }) {
   const [methodFilter, setMethodFilter] = useState('All');
   const [selected, setSelected] = useState(null);
 
-  // Completed rides are paid. Rides still on the road are payments that have not happened yet.
+// Demo-only payment reporting.
+// Ride completion does not prove that payment was received.
+// Real payment status must come from the payment gateway/backend.
   const transactions = useMemo(
     () =>
       records
@@ -46,7 +48,14 @@ export default function PaymentsEarnings({ rideRecords }) {
             commission,
             driverEarning: round2(amount - commission),
             method: r.payment,
-            status: r.status === 'Completed' ? 'Completed' : 'Pending',
+
+            status:
+              ['Completed', 'Success', 'Paid'].includes(r.paymentStatus)
+                ? 'Completed'
+                : ['Failed', 'Declined'].includes(r.paymentStatus)
+                  ? 'Failed'
+                  : 'Pending',
+
             date: r.date
           };
         }),
@@ -72,6 +81,7 @@ export default function PaymentsEarnings({ rideRecords }) {
   const sum = (list, key) => round2(list.reduce((total, t) => total + t[key], 0));
   const paid = visible.filter((t) => t.status === 'Completed');
   const unpaid = visible.filter((t) => t.status === 'Pending');
+  const failed = visible.filter((t) => t.status === 'Failed');
   // One pass fee per driver per day with at least one completed ride
   const passDays = new Map(paid.filter((t) => t.passFee).map((t) => [`${t.driver}|${t.date}|${t.city}`, t.passFee]));
   const passFees = [...passDays.values()].reduce((total, fee) => total + fee, 0);
@@ -122,7 +132,7 @@ export default function PaymentsEarnings({ rideRecords }) {
         <div className="stat-card kpi-teal">
           <span className="stat-title">Total fares</span>
           <h2>{money(sum(paid, 'amount'))}</h2>
-          <span className="stat-note">{paid.length} completed rides</span>
+<span className="stat-note">{paid.length} payments marked completed (demo)</span>
         </div>
         <div className="stat-card kpi-teal">
           <span className="stat-title">Platform commission</span>
@@ -137,12 +147,23 @@ export default function PaymentsEarnings({ rideRecords }) {
         <div className="stat-card kpi-orange">
           <span className="stat-title">Payments pending</span>
           <h2>{money(sum(unpaid, 'amount'))}</h2>
-          <span className="stat-note">{unpaid.length} rides still on the road</span>
+<span className="stat-note">{unpaid.length} payments awaiting confirmation</span>
         </div>
+
+<div className="stat-card kpi-red">
+  <span className="stat-title">Failed Payments</span>
+  <h2>{money(sum(failed, 'amount'))}</h2>
+  <span className="stat-note">
+    {failed.length} failed payment records
+  </span>
+</div>
+
         <div className="stat-card kpi-teal">
-          <span className="stat-title">Platform revenue</span>
+<span className="stat-title">Estimated Platform Revenue</span>
           <h2>{money(round2(sum(paid, 'commission') + passFees))}</h2>
-          <span className="stat-note">Commission + pass fees, before costs</span>
+<span className="stat-note">
+  Paid-ride commission + estimated pass fees
+</span>
         </div>
         <div className="stat-card kpi-orange">
           <span className="stat-title">Pass fees due</span>
@@ -150,7 +171,7 @@ export default function PaymentsEarnings({ rideRecords }) {
           <span className="stat-note">{passDays.size} driver pass days</span>
         </div>
         <div className="stat-card kpi-teal">
-          <span className="stat-title">Net driver payout</span>
+<span className="stat-title">Estimated Net Driver Payout</span>
           <h2>{money(netPayout)}</h2>
           <span className="stat-note">Online {money(online)} − cash commission {money(cashDue)}</span>
         </div>
@@ -196,7 +217,8 @@ export default function PaymentsEarnings({ rideRecords }) {
               onChange={(e) => setStatusFilter(e.target.value)}>
               <option value="All">All statuses</option>
               <option value="Completed">Completed</option>
-              <option value="Pending">Pending</option>
+<option value="Pending">Pending</option>
+<option value="Failed">Failed</option>
             </select>
 
             <select className="chart-select" value={methodFilter} aria-label="Filter by payment method"

@@ -25,6 +25,62 @@ export default function DriversPage({ drivers, setDrivers, kycRecords, rideRecor
   const [notice, setNotice] = useState(null);
   const [blocking, setBlocking] = useState(null);
 
+  // Demo commission dues — matches Wallet & Transactions sample data
+  const driverDues = {
+    'Ravi Kumar': 450,
+    'Kiran Rao': 250,
+    'Suresh Babu': 600,
+    'Mahesh Reddy': 300,
+    'Prasad Kumar': 200,
+    'Ramesh Naidu': 350,
+    'Naveen Kumar': 400,
+    'Satish Rao': 150,
+    'Ajay Sharma': 300,
+    'Venkat Rao': 250
+  };
+
+  const getDriverDues = (driver) =>
+    driverDues[driver.name] ?? null;
+
+  const formatDues = (amount) =>
+    amount == null
+      ? 'Not available'
+      : `₹${amount.toLocaleString('en-IN')}`;
+
+  const getAvailability = (driver) => {
+    if (driver.status !== 'Approved') return 'Offline';
+
+    const hasOngoingRide = rideRecords.some(
+      (ride) =>
+        ride.driver === driver.name &&
+        ride.status === 'Ongoing'
+    );
+
+    return hasOngoingRide ? 'Busy' : 'Not reported';
+  };
+
+  const getReadiness = (driver) => {
+    if (driver.status === 'Blocked') return 'Not Eligible';
+    if (driver.status !== 'Approved') return 'Pending Approval';
+
+    const kyc = kycRecords?.find(
+      (record) =>
+        record.driverId === driver.id ||
+        record.driver === driver.name
+    );
+
+    if (!kyc || getOverallStatus(kyc) !== 'Verified') {
+      return 'Pending KYC';
+    }
+
+    if (getOnlineBlockers(kyc).length > 0) {
+      return 'Not Eligible';
+    }
+
+    return 'Ready';
+  };
+
+
   const logReveal = (driver) =>
     logAction(currentUser, `Viewed phone number of ${driver.name} (${driver.id})`, 'Privacy');
 
@@ -183,11 +239,15 @@ export default function DriversPage({ drivers, setDrivers, kycRecords, rideRecor
                 <th>Phone</th>
                 <th>Vehicle</th>
                 <th>Vehicle Number</th>
-                <th>Total Rides</th>
-                <th>Rating</th>
-                <th>Status</th>
-                <th>KYC Status</th>
-                <th>Action</th>
+                <th>Total Rides</th>                
+<th>Rating</th>
+<th>Availability</th>
+<th>Commission Dues</th>
+<th>Readiness</th>
+<th>Status</th>
+<th>KYC Status</th>
+<th>Action</th>
+
               </tr>
             </thead>
             <tbody>
@@ -210,6 +270,31 @@ export default function DriversPage({ drivers, setDrivers, kycRecords, rideRecor
                     <td>{vehicle?.number || 'Not available'}</td>
                     <td>{driver.rides}</td>
                     <td>{driver.rating > 0 ? `★ ${driver.rating}` : 'Not rated'}</td>
+
+<td>
+  <strong className="yr-driver-info">
+    {getAvailability(driver)}
+  </strong>
+</td>
+
+<td>
+  <strong className="yr-driver-info">
+    {formatDues(getDriverDues(driver))}
+  </strong>
+</td>
+
+<td>
+  <span className={`yr-driver-readiness ${
+    getReadiness(driver) === 'Ready'
+      ? 'ready'
+      : getReadiness(driver) === 'Not Eligible'
+        ? 'not-eligible'
+        : 'pending'
+  }`}>
+    {getReadiness(driver)}
+  </span>
+</td>
+
                     <td>
                       <span className={`status-badge ${driver.status.toLowerCase()}`}>{driver.status}</span>
                     </td>
@@ -243,7 +328,7 @@ export default function DriversPage({ drivers, setDrivers, kycRecords, rideRecor
 
               {filteredDrivers.length === 0 && (
                 <tr>
-                  <td colSpan="10" className="empty-drivers">No drivers found.</td>
+                  <td colSpan="13" className="empty-drivers">No drivers found.</td>
                 </tr>
               )}
             </tbody>
@@ -331,6 +416,39 @@ export default function DriversPage({ drivers, setDrivers, kycRecords, rideRecor
                 </div>
               </div>
             )}
+
+<div className="driver-profile-section">
+  <h3>Availability, Wallet & Readiness</h3>
+
+  <div className="driver-profile-grid">
+    <div>
+      <label>Current Availability</label>
+      <strong>{getAvailability(selectedDriver)}</strong>
+    </div>
+
+    <div>
+      <label>Commission Dues</label>
+      <strong>{formatDues(getDriverDues(selectedDriver))}</strong>
+    </div>
+
+    <div>
+      <label>Driver Readiness</label>
+      <strong>{getReadiness(selectedDriver)}</strong>
+    </div>
+
+    <div>
+      <label>Wallet Transactions</label>
+      <strong>See Wallet & Transactions</strong>
+    </div>
+  </div>
+
+  <p className="yr-driver-demo-note">
+    Availability is inferred from demo rides and account status.
+    Commission dues are sample values. Live driver status and
+    wallet integration are pending.
+  </p>
+</div>
+
 
             <div className="driver-profile-section">
               <h3>Performance</h3>

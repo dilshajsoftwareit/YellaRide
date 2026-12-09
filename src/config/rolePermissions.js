@@ -28,6 +28,7 @@ const ADMIN_PAGES = [
   'Passengers',
   'Drivers',
   'Driver KYC',
+  'Wallet & Transactions',
   'Payments & Earnings',
   'Pricing & Configuration',
   'Settings',

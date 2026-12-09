@@ -33,6 +33,7 @@ const adminMenu = [
   { name: 'Passengers', icon: Users },
   { name: 'Drivers', icon: CarFront },
   { name: 'Driver KYC', icon: FileCheck },
+  { name: 'Wallet & Transactions', icon: Wallet },
   { name: 'Payments & Earnings', icon: Wallet },
   { name: 'Pricing & Configuration', icon: SlidersHorizontal },
 

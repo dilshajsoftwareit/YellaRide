@@ -11,6 +11,28 @@ export default function PassengersPage({ passengers, setPassengers, rideRecords 
   const [suspending, setSuspending] = useState(null);
   const [notice, setNotice] = useState(null);
 
+  const passengerWallets = {
+    'Rahul Sharma': 1250,
+    'Priya Reddy': 850,
+    'Arun Kumar': 2400,
+    'Sneha Rao': 1750,
+    'Anjali Sharma': 3200,
+    'Karthik Reddy': 1100,
+    'Divya Nair': 950,
+    'Vikram Singh': 2850,
+    'Meena Kumari': 750,
+    'Rohit Varma': 1350
+  };
+
+  const getWalletBalance = (name) =>
+    passengerWallets[name] ?? null;
+
+  const formatWallet = (amount) =>
+    amount == null
+      ? 'Not available'
+      : `₹${amount.toLocaleString('en-IN')}`;
+
+
   const logReveal = (passenger, what) =>
     logAction(currentUser, `Viewed ${what} of ${passenger.name} (${passenger.id})`, 'Privacy');
 
@@ -123,8 +145,9 @@ export default function PassengersPage({ passengers, setPassengers, rideRecords 
                 <th>Name</th>
                 <th>Phone</th>
                 <th>Email</th>
-                <th>Total Rides</th>
-                <th>Joined Date</th>
+               <th>Total Rides</th>
+<th>Wallet Balance</th>
+<th>Joined Date</th>
                 <th>Status</th>
                 <th>Action</th>
               </tr>
@@ -137,7 +160,10 @@ export default function PassengersPage({ passengers, setPassengers, rideRecords 
                   <td><MaskedValue value={passenger.phone} onReveal={() => logReveal(passenger, 'phone number')} /></td>
                   <td><MaskedValue value={passenger.email} type="email" onReveal={() => logReveal(passenger, 'email')} /></td>
                   <td>{passenger.rides}</td>
-                  <td>{passenger.joined}</td>
+<td className="yr-passenger-wallet-value">
+  {formatWallet(getWalletBalance(passenger.name))}
+</td>
+<td>{passenger.joined}</td>
                   <td>
                     <span className={`status-badge ${passenger.status.toLowerCase()}`}>{passenger.status}</span>
                   </td>
@@ -166,7 +192,7 @@ export default function PassengersPage({ passengers, setPassengers, rideRecords 
 
               {filteredPassengers.length === 0 && (
                 <tr>
-                  <td colSpan="8" className="empty-drivers">No passengers found.</td>
+                  <td colSpan="9" className="empty-drivers">No passengers found.</td>
                 </tr>
               )}
             </tbody>
@@ -240,6 +266,39 @@ export default function PassengersPage({ passengers, setPassengers, rideRecords 
                 </div>
               </div>
             </div>
+
+<div className="driver-profile-section">
+  <h3>Wallet & Account Information</h3>
+
+  <div className="driver-profile-grid">
+    <div>
+      <label>Wallet Balance</label>
+      <strong>
+        {formatWallet(getWalletBalance(selectedPassenger.name))}
+      </strong>
+    </div>
+
+    <div>
+      <label>Account Status</label>
+      <strong>{selectedPassenger.status}</strong>
+    </div>
+
+    <div>
+      <label>Wallet Type</label>
+      <strong>Passenger Wallet</strong>
+    </div>
+
+    <div>
+      <label>Transaction History</label>
+      <strong>See Wallet & Transactions</strong>
+    </div>
+  </div>
+
+  <p className="yr-passenger-wallet-note">
+    Demo wallet balance only. Payment integration pending.
+  </p>
+</div>
+
 
             <div className="driver-profile-section">
               <h3>Recent Ride History</h3>

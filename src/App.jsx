@@ -13,13 +13,14 @@ import ActivityLog from './pages/admin/ActivityLog';
 import AdminSettings from './pages/admin/AdminSettings';
 import PricingPage from './pricing/PricingPage';
 import PaymentsEarnings from './pages/admin/PaymentsEarnings';
+import WalletTransactions from './pages/admin/WalletTransactions';
 import DriverKYC from './pages/admin/DriverKYC';
 import { initialKYC } from './pages/admin/kycData';
 import usePersistedStatus from './pages/admin/usePersistedStatus';
 
 import OperationsPages from './pages/operations/OperationsPages';
 import SupportHub from './pages/support/SupportHub';
-import AutoDispatch from './pages/operations/AutoDispatch';
+import AIDriverMatching from './pages/operations/AIDriverMatching';
 import DocumentExpiry from './pages/operations/DocumentExpiry';
 
 import { initialPassengers, initialDrivers, initialRideRecords } from './data/demoData';
@@ -291,8 +292,12 @@ const [drivers, setDrivers] = useState(() =>
           />
         ) : page === 'Driver KYC' ? (
           <DriverKYC kycRecords={kycRecords} setKycRecords={setKycRecords} currentUser={user} />
+
+        ) : page === 'Wallet & Transactions' ? (
+          <WalletTransactions />
         ) : page === 'Payments & Earnings' ? (
           <PaymentsEarnings rideRecords={rideRecords} />
+        
         ) : page === 'Pricing & Configuration' ? (
           <PricingPage currentUser={user} />
         ) : page === 'Activity Log' ? (
@@ -302,7 +307,7 @@ const [drivers, setDrivers] = useState(() =>
         ) : page === 'Permissions' ? (
           <Permissions currentUser={user} />
         ) : page === 'AI Driver Matching Monitor' ? (
-          <AutoDispatch />
+  <AIDriverMatching />
         ) : page === 'Document Expiry' ? (
           <DocumentExpiry />
         ) : ['Support & Complaints', 'Support Overview', 'Support Tickets', 'Complaints Management', 'Resolution Tracking', 'Call Center', 'Passenger Support', 'Driver Support', 'Knowledge Base / FAQs', 'Support Reports', 'Feedback Analytics', 'AI Support Chatbot'].includes(page) ? (

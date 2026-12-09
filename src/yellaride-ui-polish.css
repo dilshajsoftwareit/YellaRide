@@ -208,3 +208,1603 @@
   outline: 2px solid #60a5fa !important;
   outline-offset: -3px;
 }
+
+
+
+/* WALLET & TRANSACTIONS — FINAL UI */
+
+.yr-wallet-page {
+  padding: 8px 0 24px;
+  width: 100%;
+  color: var(--text-primary, #10213d);
+}
+
+.yr-wallet-heading {
+  margin-bottom: 22px;
+}
+
+.yr-wallet-heading h1 {
+  margin: 0 0 8px;
+  font-size: clamp(24px, 2.5vw, 30px);
+  font-weight: 800;
+  color: inherit;
+}
+
+.yr-wallet-heading p {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: inherit;
+}
+
+.yr-wallet-demo {
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.yr-wallet-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.yr-wallet-kpi {
+  min-width: 0;
+  min-height: 142px;
+  padding: 18px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+  color: #ffffff !important;
+}
+
+.yr-wallet-kpi svg,
+.yr-wallet-kpi span,
+.yr-wallet-kpi strong {
+  color: #ffffff !important;
+  opacity: 1 !important;
+}
+
+.yr-wallet-kpi span {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.yr-wallet-kpi strong {
+  font-size: clamp(22px, 2vw, 29px);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.yr-wallet-panel {
+  background: #ffffff;
+  color: #10213d;
+  border: 1px solid #d8e2f0;
+  border-radius: 14px;
+  padding: 18px;
+}
+
+.yr-wallet-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.yr-wallet-tabs,
+.yr-wallet-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.yr-wallet-tabs button,
+.yr-wallet-filters select {
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid #a7b8d0;
+  background: #ffffff;
+  color: #10213d;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.yr-wallet-tabs button.active {
+  background: #1d4ed8;
+  color: #ffffff;
+  border-color: #1d4ed8;
+}
+
+.yr-wallet-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #a7b8d0;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #10213d;
+}
+
+.yr-wallet-search input {
+  width: 160px;
+  padding: 10px 0;
+  background: transparent;
+  color: #10213d;
+  border: none;
+  outline: none;
+  font-weight: 600;
+}
+
+.yr-wallet-search input::placeholder {
+  color: #475569;
+  opacity: 1;
+}
+
+.yr-wallet-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.yr-wallet-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 620px;
+  text-align: left;
+}
+
+.yr-wallet-table th {
+  background: #e8f0fb;
+  color: #10213d;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 13px 12px;
+}
+
+.yr-wallet-table td {
+  padding: 13px 12px;
+  border-bottom: 1px solid #d8e2f0;
+  color: #10213d;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.yr-wallet-table tbody tr:hover {
+  background: #f0f6ff;
+}
+
+.yr-wallet-name,
+.yr-wallet-amount {
+  font-weight: 800 !important;
+}
+
+.yr-wallet-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.yr-wallet-status {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.yr-wallet-status.active,
+.yr-wallet-status.success {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.yr-wallet-status.pending {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.yr-wallet-status.failed,
+.yr-wallet-status.inactive {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.yr-wallet-empty {
+  text-align: center;
+  padding: 28px !important;
+}
+
+.yr-wallet-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 16px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+}
+
+/* Dark theme */
+[data-theme="dark"] .yr-wallet-page {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .yr-wallet-demo {
+  color: #93c5fd;
+}
+
+[data-theme="dark"] .yr-wallet-panel {
+  background: #152744;
+  color: #f8fafc;
+  border-color: #334b70;
+}
+
+[data-theme="dark"] .yr-wallet-tabs button:not(.active),
+[data-theme="dark"] .yr-wallet-filters select,
+[data-theme="dark"] .yr-wallet-search {
+  background: #0b1b35;
+  color: #f8fafc;
+  border-color: #607596;
+}
+
+[data-theme="dark"] .yr-wallet-search input {
+  color: #ffffff;
+}
+
+[data-theme="dark"] .yr-wallet-search input::placeholder {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .yr-wallet-table th {
+  background: #223a5c;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .yr-wallet-table td {
+  color: #f8fafc;
+  border-bottom-color: #405674;
+}
+
+[data-theme="dark"] .yr-wallet-table tbody tr:hover {
+  background: #253d60;
+}
+
+[data-theme="dark"] .yr-wallet-footer {
+  color: #dbeafe;
+}
+
+@media (max-width: 1050px) {
+  .yr-wallet-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .yr-wallet-kpis {
+    grid-template-columns: 1fr;
+  }
+
+  .yr-wallet-panel {
+    padding: 12px;
+  }
+
+  .yr-wallet-search input {
+    width: 130px;
+  }
+}
+
+/* WALLET FINAL FONT AND SPACING FIX */
+
+.yr-wallet-page {
+  font-weight: 700 !important;
+}
+
+.yr-wallet-page h1,
+.yr-wallet-page h2,
+.yr-wallet-page h3,
+.yr-wallet-page p,
+.yr-wallet-page span,
+.yr-wallet-page strong,
+.yr-wallet-page label,
+.yr-wallet-page th,
+.yr-wallet-page td,
+.yr-wallet-page button,
+.yr-wallet-page input,
+.yr-wallet-page select,
+.yr-wallet-page option {
+  font-weight: 700 !important;
+}
+
+.yr-wallet-heading h1,
+.yr-wallet-kpi strong,
+.yr-wallet-table th,
+.yr-wallet-table .yr-wallet-name,
+.yr-wallet-table .yr-wallet-amount {
+  font-weight: 800 !important;
+}
+
+.yr-wallet-kpi,
+.yr-wallet-kpi * {
+  color: #ffffff !important;
+}
+
+.yr-wallet-table td,
+.yr-wallet-table th {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.yr-wallet-table td {
+  padding: 14px 12px;
+}
+
+.yr-wallet-page {
+  padding-top: 16px;
+  padding-bottom: 24px;
+}
+
+.yr-wallet-kpis {
+  margin-top: 18px;
+  margin-bottom: 20px;
+}
+
+.yr-wallet-panel {
+  padding: 18px;
+}
+
+[data-theme="dark"] .yr-wallet-table td,
+[data-theme="dark"] .yr-wallet-table th {
+  color: #f8fafc !important;
+}
+
+[data-theme="light"] .yr-wallet-table td,
+[data-theme="light"] .yr-wallet-table th {
+  color: #10213d !important;
+}
+
+/* WALLET — HIGH CONTRAST TEXT OVERRIDE */
+
+.yr-wallet-page .yr-wallet-table tbody td {
+  font-weight: 800 !important;
+  color: #0b1f40 !important;
+}
+
+.yr-wallet-page .yr-wallet-table thead th {
+  font-weight: 800 !important;
+  color: #071b3d !important;
+}
+
+.yr-wallet-page .yr-wallet-table .yr-wallet-status {
+  font-weight: 800 !important;
+}
+
+.yr-wallet-page .yr-wallet-tabs button,
+.yr-wallet-page .yr-wallet-filters select,
+.yr-wallet-page .yr-wallet-search input {
+  font-weight: 800 !important;
+}
+
+[data-theme="dark"] .yr-wallet-page .yr-wallet-table tbody td,
+[data-theme="dark"] .yr-wallet-page .yr-wallet-table thead th {
+  color: #ffffff !important;
+}
+
+
+
+/* WALLET TRANSACTION DETAILS DRAWER */
+
+.yr-wallet-view-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  background: #1d4ed8;
+  color: #fff !important;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 800 !important;
+  cursor: pointer;
+}
+
+.yr-wallet-view-btn:hover {
+  background: #1e40af;
+}
+
+.yr-wallet-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(3, 12, 30, 0.6);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.yr-wallet-drawer {
+  width: min(460px, 100%);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #0b1f40;
+  box-shadow: -12px 0 35px rgba(0,0,0,.2);
+}
+
+.yr-wallet-drawer-header {
+  padding: 22px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid #d8e2f0;
+}
+
+.yr-wallet-drawer-header h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 800;
+  color: inherit;
+}
+
+.yr-wallet-drawer-header p {
+  margin: 0;
+  font-weight: 700;
+}
+
+.yr-wallet-drawer-close {
+  padding: 8px;
+  display: flex;
+  background: #e8f0fb;
+  color: #0b1f40;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.yr-wallet-drawer-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 22px;
+}
+
+.yr-wallet-drawer-amount {
+  background: #e8f0fb;
+  padding: 20px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.yr-wallet-drawer-amount > span:first-child {
+  font-weight: 700;
+}
+
+.yr-wallet-drawer-amount strong {
+  font-size: 30px;
+  font-weight: 800;
+}
+
+.yr-wallet-detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 13px 0;
+  border-bottom: 1px solid #d8e2f0;
+}
+
+.yr-wallet-detail-row span {
+  color: #334155;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.yr-wallet-detail-row strong {
+  color: #0b1f40;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.yr-wallet-drawer-note {
+  margin-top: 20px;
+  padding: 12px;
+  background: #eff6ff;
+  color: #1e40af;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.yr-wallet-drawer-footer {
+  padding: 16px 22px;
+  border-top: 1px solid #d8e2f0;
+}
+
+.yr-wallet-drawer-footer button {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 8px;
+  background: #1d4ed8;
+  color: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* Dark theme */
+[data-theme="dark"] .yr-wallet-drawer {
+  background: #101f38;
+  color: #fff;
+}
+
+[data-theme="dark"] .yr-wallet-drawer-header,
+[data-theme="dark"] .yr-wallet-detail-row,
+[data-theme="dark"] .yr-wallet-drawer-footer {
+  border-color: #405674;
+}
+
+[data-theme="dark"] .yr-wallet-drawer-amount {
+  background: #223a5c;
+}
+
+[data-theme="dark"] .yr-wallet-drawer-amount strong,
+[data-theme="dark"] .yr-wallet-detail-row strong,
+[data-theme="dark"] .yr-wallet-detail-row span {
+  color: #fff;
+}
+
+[data-theme="dark"] .yr-wallet-drawer-close {
+  background: #334b70;
+  color: #fff;
+}
+
+[data-theme="dark"] .yr-wallet-drawer-note {
+  background: #223a5c;
+  color: #bfdbfe;
+}
+
+@media (max-width: 600px) {
+  .yr-wallet-drawer-header,
+  .yr-wallet-drawer-content {
+    padding: 16px;
+  }
+}
+
+
+
+/* =========================================
+   YELLARIDE — ADMIN GLOBAL TEXT FIX
+   Bold, high-contrast text in both themes
+   ========================================= */
+
+/* Consistent spacing */
+.admin-workspace .workspace-content {
+  padding: 20px !important;
+}
+
+/* Main text */
+.admin-workspace .workspace-content {
+  font-weight: 700;
+}
+
+/* Headings */
+.admin-workspace .workspace-content h1,
+.admin-workspace .workspace-content h2,
+.admin-workspace .workspace-content h3,
+.admin-workspace .workspace-content h4 {
+  font-weight: 800 !important;
+}
+
+/* Labels, values, table content and controls */
+.admin-workspace .workspace-content :is(
+  p, span, label, td, th, strong,
+  small, button, input, select, textarea
+) {
+  font-weight: 700 !important;
+}
+
+/* Light theme: readable navy text */
+.admin-workspace:not([data-theme="dark"])
+.workspace-content {
+  color: #0b1f40;
+}
+
+.admin-workspace:not([data-theme="dark"])
+.workspace-content :is(h1,h2,h3,h4) {
+  color: #071b3d;
+}
+
+/* Table text — light mode */
+.admin-workspace:not([data-theme="dark"])
+.workspace-content table td,
+.admin-workspace:not([data-theme="dark"])
+.workspace-content table th {
+  font-weight: 800 !important;
+}
+
+/* Table text — dark mode */
+[data-theme="dark"] .admin-workspace
+.workspace-content table td,
+[data-theme="dark"] .admin-workspace
+.workspace-content table th {
+  font-weight: 800 !important;
+}
+
+/* KPI values */
+.admin-workspace .workspace-content :is(
+  .stat-card, .yr-ref-kpi, .kyc-stat-card,
+  .yr-wallet-kpi
+) strong {
+  font-weight: 800 !important;
+}
+
+/* Keep text white on colored wallet cards */
+.admin-workspace .yr-wallet-kpi,
+.admin-workspace .yr-wallet-kpi * {
+  color: #ffffff !important;
+}
+
+/* Mobile spacing */
+@media (max-width: 600px) {
+  .admin-workspace .workspace-content {
+    padding: 12px !important;
+  }
+}
+
+
+
+/* PASSENGER WALLET — BOLD AND READABLE */
+
+.yr-passenger-wallet-value {
+  font-weight: 800 !important;
+  color: #0b1f40 !important;
+}
+
+.yr-passenger-wallet-note {
+  font-size: 13px;
+  font-weight: 800 !important;
+  color: #334155;
+  margin-top: 12px;
+}
+
+[data-theme="dark"] .yr-passenger-wallet-value,
+[data-theme="dark"] .yr-passenger-wallet-note {
+  color: #ffffff !important;
+}
+
+
+/* DRIVERS — AVAILABILITY, DUES AND READINESS */
+
+.yr-driver-info {
+  font-size: 13px;
+  font-weight: 800 !important;
+  color: #0b1f40 !important;
+}
+
+.yr-driver-readiness {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 800 !important;
+  white-space: nowrap;
+}
+
+.yr-driver-readiness.ready {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.yr-driver-readiness.pending {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.yr-driver-readiness.not-eligible {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.yr-driver-demo-note {
+  margin-top: 12px;
+  font-size: 12px;
+  font-weight: 800 !important;
+  color: #334155;
+}
+
+[data-theme="dark"] .yr-driver-info,
+[data-theme="dark"] .yr-driver-demo-note {
+  color: #f8fafc !important;
+}
+
+
+
+/* DRIVER KYC — SAFETY TRAINING & ELIGIBILITY */
+
+.yr-kyc-training-panel {
+  margin: 18px 0;
+  padding: 18px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: #0b1f40;
+}
+
+.yr-kyc-training-panel h4 {
+  margin: 0 0 16px;
+  font-size: 17px;
+  font-weight: 800 !important;
+  color: inherit;
+}
+
+.yr-kyc-training-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.yr-kyc-training-grid > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.yr-kyc-training-grid label {
+  color: #334155;
+  font-size: 13px;
+  font-weight: 800 !important;
+}
+
+.yr-kyc-training-grid select {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #94a3b8;
+  border-radius: 8px;
+  background: #fff;
+  color: #0b1f40;
+  font-weight: 800 !important;
+}
+
+.yr-kyc-eligibility {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 800 !important;
+  white-space: nowrap;
+}
+
+.yr-kyc-eligibility.eligible {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.yr-kyc-eligibility.pending {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.yr-kyc-eligibility.ineligible {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.yr-kyc-training-note {
+  margin: 14px 0 0;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700 !important;
+}
+
+[data-theme="dark"] .yr-kyc-training-panel {
+  background: #182b49;
+  border-color: #405674;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .yr-kyc-training-grid label,
+[data-theme="dark"] .yr-kyc-training-note {
+  color: #f8fafc;
+}
+
+@media (max-width: 600px) {
+  .yr-kyc-training-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* PAYMENTS & EARNINGS — HIGH CONTRAST */
+
+.drivers-page .drivers-panel .panel-heading h3,
+.drivers-page .drivers-panel .panel-heading p,
+.drivers-page .drivers-panel table th,
+.drivers-page .drivers-panel table td,
+.drivers-page .driver-table-footer {
+  color: #0b1f40;
+  font-weight: 800 !important;
+}
+
+.drivers-page .drivers-panel .fare-cell {
+  color: #0b1f40 !important;
+  font-weight: 900 !important;
+}
+
+[data-theme="dark"] .drivers-page .drivers-panel .panel-heading h3,
+[data-theme="dark"] .drivers-page .drivers-panel .panel-heading p,
+[data-theme="dark"] .drivers-page .drivers-panel table th,
+[data-theme="dark"] .drivers-page .drivers-panel table td,
+[data-theme="dark"] .drivers-page .driver-table-footer {
+  color: #f8fafc;
+}
+
+/* OPERATIONS OVERVIEW — BOLD TYPOGRAPHY */
+
+.yr-ops-ref .yr-ref-title h1,
+.yr-ops-ref .yr-ref-title p,
+.yr-ops-ref .yr-ref-grid h2,
+.yr-ops-ref .yr-ref-grid h3,
+.yr-ops-ref .yr-ref-grid p,
+.yr-ops-ref .yr-ref-grid table th,
+.yr-ops-ref .yr-ref-grid table td,
+.yr-ops-ref .yr-ref-dispatch small,
+.yr-ops-ref .yr-ref-performance small,
+.yr-ops-ref .yr-ref-legend span,
+.yr-ops-ref .yr-ref-eta small,
+.yr-ops-ref .yr-ref-alerts small {
+  color: #0b1f40;
+  font-weight: 800 !important;
+}
+
+.yr-ops-ref .yr-ref-kpi strong,
+.yr-ops-ref .yr-ref-kpi b,
+.yr-ops-ref .yr-ref-kpi small {
+  font-weight: 800 !important;
+}
+
+.yr-ops-ref .yr-ref-grid {
+  gap: 16px;
+}
+
+.yr-ops-ref .yr-ref-dispatch > div {
+  padding: 14px;
+}
+
+[data-theme="dark"] .yr-ops-ref .yr-ref-title h1,
+[data-theme="dark"] .yr-ops-ref .yr-ref-title p,
+[data-theme="dark"] .yr-ops-ref .yr-ref-grid h2,
+[data-theme="dark"] .yr-ops-ref .yr-ref-grid h3,
+[data-theme="dark"] .yr-ops-ref .yr-ref-grid p,
+[data-theme="dark"] .yr-ops-ref .yr-ref-grid table th,
+[data-theme="dark"] .yr-ops-ref .yr-ref-grid table td,
+[data-theme="dark"] .yr-ops-ref .yr-ref-dispatch small,
+[data-theme="dark"] .yr-ops-ref .yr-ref-performance small,
+[data-theme="dark"] .yr-ops-ref .yr-ref-legend span,
+[data-theme="dark"] .yr-ops-ref .yr-ref-eta small,
+[data-theme="dark"] .yr-ops-ref .yr-ref-alerts small {
+  color: #f8fafc;
+}
+
+
+/* DEMAND RADAR — BOLD FONTS AND CLEAN SPACING */
+
+.demand-radar-page .om-card {
+  padding: 16px;
+  border-radius: 12px;
+}
+
+.demand-radar-page .om-card h4 {
+  font-size: 15px;
+  font-weight: 800 !important;
+}
+
+.demand-radar-page .om-card small,
+.demand-radar-page .om-card strong,
+.demand-radar-page .om-heat th,
+.demand-radar-page .om-heat td,
+.demand-radar-page .om-suggest li {
+  font-weight: 800 !important;
+}
+
+.demand-radar-page .om-card h4,
+.demand-radar-page .om-card small,
+.demand-radar-page .om-card strong,
+.demand-radar-page .om-heat th,
+.demand-radar-page .om-heat td,
+.demand-radar-page .om-suggest li {
+  color: #0b1f40;
+}
+
+.demand-radar-page .ops-grid {
+  gap: 16px;
+}
+
+[data-theme="dark"] .demand-radar-page .om-card h4,
+[data-theme="dark"] .demand-radar-page .om-card small,
+[data-theme="dark"] .demand-radar-page .om-card strong,
+[data-theme="dark"] .demand-radar-page .om-heat th,
+[data-theme="dark"] .demand-radar-page .om-heat td,
+[data-theme="dark"] .demand-radar-page .om-suggest li {
+  color: #f8fafc;
+}
+
+
+/* AI DRIVER MATCHING — COMING SOON */
+
+.yr-ai-matching-page {
+  width: 100%;
+  padding: 8px 0 24px;
+  color: #0b1f40;
+}
+
+.yr-ai-matching-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.yr-ai-matching-icon,
+.yr-ai-feature-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #2563eb;
+  background: #dbeafe;
+  border-radius: 12px;
+}
+
+.yr-ai-matching-icon {
+  width: 58px;
+  height: 58px;
+}
+
+.yr-ai-matching-header h1 {
+  margin: 0 0 5px;
+  font-size: 25px;
+  font-weight: 900;
+}
+
+.yr-ai-matching-header p {
+  margin: 0;
+  font-weight: 700;
+  color: #475569;
+}
+
+.yr-ai-coming-badge {
+  margin-left: auto;
+  padding: 9px 15px;
+  border-radius: 20px;
+  color: #1d4ed8;
+  background: #dbeafe;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.yr-ai-matching-intro {
+  padding: 30px;
+  margin-bottom: 24px;
+  border-radius: 16px;
+  background: linear-gradient(120deg, #102b56, #2563eb);
+  color: #ffffff;
+}
+
+.yr-ai-matching-intro h2 {
+  color: #ffffff;
+  margin: 0 0 10px;
+  font-size: 23px;
+  font-weight: 900;
+}
+
+.yr-ai-matching-intro p {
+  color: #eff6ff;
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.yr-ai-section-title {
+  margin: 0 0 16px;
+  font-size: 19px;
+  font-weight: 900;
+}
+
+.yr-ai-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.yr-ai-feature-card {
+  padding: 22px;
+  background: #ffffff;
+  border: 1px solid #dbe4f0;
+  border-radius: 14px;
+}
+
+.yr-ai-feature-icon {
+  width: 46px;
+  height: 46px;
+  margin-bottom: 15px;
+}
+
+.yr-ai-feature-card h4 {
+  margin: 0 0 8px;
+  color: #0b1f40;
+  font-weight: 900;
+  font-size: 16px;
+}
+
+.yr-ai-feature-card p {
+  margin: 0;
+  color: #475569;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.yr-ai-matching-footer {
+  margin-top: 22px;
+  padding: 18px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+}
+
+.yr-ai-matching-footer strong {
+  color: #1d4ed8;
+  font-weight: 900;
+}
+
+.yr-ai-matching-footer p {
+  margin: 8px 0 0;
+  color: #334155;
+  font-weight: 700;
+}
+
+[data-theme="dark"] .yr-ai-matching-page,
+[data-theme="dark"] .yr-ai-matching-header h1,
+[data-theme="dark"] .yr-ai-section-title {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .yr-ai-matching-header p {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .yr-ai-feature-card,
+[data-theme="dark"] .yr-ai-matching-footer {
+  background: #182b49;
+  border-color: #405674;
+}
+
+[data-theme="dark"] .yr-ai-feature-card h4,
+[data-theme="dark"] .yr-ai-feature-card p,
+[data-theme="dark"] .yr-ai-matching-footer p {
+  color: #f8fafc;
+}
+
+@media (max-width: 650px) {
+  .yr-ai-feature-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .yr-ai-coming-badge {
+    margin-left: 0;
+  }
+}
+
+
+/* SCHEDULING & SHARED RIDES */
+
+.yr-schedule-acceptance {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.yr-schedule-acceptance.accepted {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.yr-shared-seat-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.yr-shared-seat-summary span {
+  flex: 1;
+  min-width: 105px;
+  padding: 10px;
+  border-radius: 9px;
+  background: #eff6ff;
+  color: #0b1f40;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.yr-shared-seat-summary strong {
+  font-size: 16px;
+  font-weight: 900;
+  color: #1d4ed8;
+}
+
+[data-theme="dark"] .yr-shared-seat-summary span {
+  background: #182b49;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .yr-shared-seat-summary strong {
+  color: #93c5fd;
+}
+
+.ride-count-tooltip {
+  background: #ffffff;
+  color: #0b1f40;
+  padding: 8px 12px;
+  border: 1px solid #dbe4f0;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+}
+
+
+/* ETA TRACKING MAP */
+
+.yr-eta-tracking-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.yr-eta-tracking-toolbar label {
+  font-weight: 800;
+  color: #0b1f40;
+}
+
+.yr-eta-tracking-toolbar select {
+  min-width: 250px;
+  max-width: 100%;
+}
+
+.yr-eta-tracking-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  gap: 16px;
+}
+
+.yr-eta-map {
+  height: 430px;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid #dbe4f0;
+}
+
+.yr-eta-tracking-info {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 12px;
+}
+
+.yr-eta-info-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #eff6ff;
+}
+
+.yr-eta-info-card small {
+  color: #475569;
+  font-weight: 800;
+}
+
+.yr-eta-info-card strong {
+  color: #0b1f40;
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.yr-eta-route-info {
+  grid-column: 1 / -1;
+  padding: 16px;
+  border: 1px solid #dbe4f0;
+  border-radius: 12px;
+}
+
+.yr-eta-route-info p {
+  margin: 7px 0;
+  font-weight: 700;
+}
+
+.yr-eta-route-info small {
+  color: #64748b;
+  line-height: 1.5;
+}
+
+.yr-eta-vehicle-marker,
+.yr-eta-point-marker {
+  background: transparent;
+  border: none;
+}
+
+.yr-eta-vehicle-marker span {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: white;
+  border: 2px solid #2563eb;
+  font-size: 22px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .2);
+}
+
+.yr-eta-point-marker span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: white;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+[data-theme="dark"] .yr-eta-info-card,
+[data-theme="dark"] .yr-eta-route-info {
+  background: #182b49;
+  border-color: #405674;
+}
+
+[data-theme="dark"] .yr-eta-info-card strong,
+[data-theme="dark"] .yr-eta-info-card small,
+[data-theme="dark"] .yr-eta-route-info,
+[data-theme="dark"] .yr-eta-tracking-toolbar label {
+  color: #f8fafc;
+}
+
+@media (max-width: 900px) {
+  .yr-eta-tracking-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .yr-eta-map {
+    height: 350px;
+  }
+}
+
+@media (max-width: 500px) {
+  .yr-eta-tracking-info {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* LIVE-STYLE ETA TRACKING */
+
+.yr-live-eta-page {
+  width: 100%;
+}
+
+.yr-live-eta-badge {
+  color: #16a34a;
+  font-weight: 900;
+  font-size: 12px;
+}
+
+.yr-live-eta-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.yr-live-eta-toolbar label {
+  font-weight: 800;
+}
+
+.yr-live-eta-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
+  gap: 16px;
+}
+
+.yr-live-eta-map {
+  height: 480px;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid #dbe4f0;
+}
+
+.yr-live-eta-details {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.yr-live-eta-countdown {
+  background: linear-gradient(135deg, #102b56, #2563eb);
+  color: white;
+  padding: 24px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.yr-live-eta-countdown small,
+.yr-live-eta-countdown span {
+  color: #dbeafe;
+  font-weight: 800;
+}
+
+.yr-live-eta-countdown strong {
+  font-size: 42px;
+  line-height: 1.1;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.yr-live-eta-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.yr-live-eta-metrics > div {
+  padding: 16px;
+  border-radius: 12px;
+  background: #eff6ff;
+}
+
+.yr-live-eta-metrics small {
+  display: block;
+  font-weight: 800;
+  color: #475569;
+}
+
+.yr-live-eta-metrics b {
+  display: block;
+  margin-top: 8px;
+  font-size: 23px;
+  color: #0b1f40;
+}
+
+.yr-live-eta-route {
+  padding: 18px;
+  border-radius: 12px;
+  border: 1px solid #dbe4f0;
+}
+
+.yr-live-eta-route strong {
+  font-weight: 900;
+}
+
+.yr-live-eta-route p {
+  margin: 8px 0;
+  font-weight: 700;
+}
+
+.yr-live-eta-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.yr-live-eta-controls button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 9px;
+  padding: 11px 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.yr-live-eta-controls button:hover {
+  background: #1d4ed8;
+}
+
+.yr-live-eta-controls button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.yr-live-eta-note {
+  margin-top: 12px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.yr-live-car-icon,
+.yr-live-location-icon {
+  background: transparent;
+  border: none;
+}
+
+.yr-live-car-icon div {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  background: white;
+  border: 3px solid #2563eb;
+  border-radius: 50%;
+  font-size: 24px;
+  box-shadow: 0 4px 12px #0003;
+}
+
+.yr-live-location-icon div {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: white;
+  font-weight: 900;
+}
+
+.yr-live-location-icon .pickup {
+  background: #16a34a;
+}
+
+.yr-live-location-icon .drop {
+  background: #2563eb;
+}
+
+[data-theme="dark"] .yr-live-eta-metrics > div,
+[data-theme="dark"] .yr-live-eta-route {
+  background: #182b49;
+  border-color: #405674;
+}
+
+[data-theme="dark"] .yr-live-eta-metrics b,
+[data-theme="dark"] .yr-live-eta-metrics small,
+[data-theme="dark"] .yr-live-eta-route {
+  color: #f8fafc;
+}
+
+@media (max-width: 950px) {
+  .yr-live-eta-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .yr-live-eta-map {
+    height: 380px;
+  }
+}
+
+/* Driver profile markers and simulated ride tracking */
+.yr-driver-person-marker, .yr-tracking-marker { background: transparent; border: 0; }
+.yr-tracking-marker span { width: 38px; height: 38px; display: grid; place-items: center; border: 3px solid #fff; border-radius: 50%; color: #fff; font-size: 20px; font-weight: 900; box-shadow: 0 2px 10px #0005; }
+.yr-live-rides-map { height: 390px; overflow: hidden; border-radius: 12px; border: 1px solid #dbe4f0; }
+.yr-live-rides-tracking { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; margin-top: 14px; }
+.yr-live-rides-eta { display: flex; flex-direction: column; gap: 5px; padding: 17px; border-radius: 12px; background: linear-gradient(135deg,#102b56,#2563eb); color: #fff; }
+.yr-live-rides-eta small, .yr-live-rides-eta span { color: #dbeafe; font-weight: 700; }
+.yr-live-rides-eta strong { color: #fff; font-size: 30px; font-weight: 900; }
+.yr-live-rides-metrics { display: grid; gap: 10px; }
+.yr-live-rides-metrics span { padding: 12px; border-radius: 10px; background: #eff6ff; display: flex; flex-direction: column; gap: 4px; }
+.yr-live-rides-metrics small { color: #475569; font-weight: 800; }
+.yr-live-rides-metrics b { color: #0b1f40; font-size: 20px; }
+.yr-live-rides-controls { display: flex; gap: 10px; flex-wrap: wrap; grid-column: 1 / -1; }
+.yr-live-rides-controls button { padding: 9px 15px; border: 0; border-radius: 8px; background: #2563eb; color: white; font-weight: 800; cursor: pointer; }
+.yr-live-rides-controls button:disabled { opacity: .5; cursor: not-allowed; }
+.yr-live-rides-disclaimer { font-size: 12px; color: #64748b; font-weight: 700; margin-top: 10px; }
+[data-theme="dark"] .yr-live-rides-metrics span { background: #182b49; }
+[data-theme="dark"] .yr-live-rides-metrics small, [data-theme="dark"] .yr-live-rides-metrics b { color: #f8fafc; }
+@media (max-width: 900px) { .yr-live-rides-tracking { grid-template-columns: 1fr; } .yr-live-rides-map { height: 320px; } }
+
+
+/* LIGHT SKY BLUE ETA CARDS — BOTH TRACKING PAGES */
+
+/* Route & ETA Monitoring */
+.yr-live-eta-countdown {
+  background: #dbeafe !important;
+  color: #0b1f40 !important;
+  border: 1px solid #93c5fd !important;
+  box-shadow: none !important;
+}
+
+/* Live Ride Monitoring — ETA countdown */
+.yr-live-eta-page .yr-live-eta-countdown,
+.yr-live-grid .yr-live-eta-countdown,
+.ops-live-grid .yr-live-eta-countdown {
+  background: #dbeafe !important;
+  color: #0b1f40 !important;
+}
+
+/* All text inside ETA countdown cards */
+.yr-live-eta-countdown small,
+.yr-live-eta-countdown span,
+.yr-live-eta-countdown p,
+.yr-live-eta-countdown strong,
+.yr-live-eta-countdown b {
+  color: #0b1f40 !important;
+  font-weight: 900 !important;
+}
+
+/* Main ETA number */
+.yr-live-eta-countdown strong {
+  font-size: 42px !important;
+  line-height: 1.15;
+  letter-spacing: -0.5px;
+}
+
+/* Dark mode should also use light sky blue */
+[data-theme="dark"] .yr-live-eta-countdown {
+  background: #dbeafe !important;
+  color: #0b1f40 !important;
+  border-color: #93c5fd !important;
+}
+
+
+
+/* LIVE RIDE MONITORING — LIGHT SKY BLUE ETA BOX */
+
+.yr-live-rides-eta {
+  background: #dbeafe !important;
+  color: #0b1f40 !important;
+  border: 1px solid #93c5fd !important;
+  box-shadow: none !important;
+}
+
+/* Bold dark text */
+.yr-live-rides-eta small,
+.yr-live-rides-eta span,
+.yr-live-rides-eta strong {
+  color: #0b1f40 !important;
+  font-weight: 900 !important;
+}
+
+/* Main ETA number */
+.yr-live-rides-eta strong {
+  font-size: 36px !important;
+  line-height: 1.2;
+}
+
+/* Keep the same color in dark mode */
+[data-theme="dark"] .yr-live-rides-eta {
+  background: #dbeafe !important;
+  border-color: #93c5fd !important;
+}
+
+[data-theme="dark"] .yr-live-rides-eta small,
+[data-theme="dark"] .yr-live-rides-eta span,
+[data-theme="dark"] .yr-live-rides-eta strong {
+  color: #0b1f40 !important;
+}
+

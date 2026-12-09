@@ -14,11 +14,42 @@ const { rideRecords, drivers, ops, sos } = data;
   const waiting = waitingRides.length;
   const assignedNotStarted = rideRecords.filter(r => r.status === 'Pending' && hasDriver(r)).length;
 
-  const alerts = buildOpsAlerts(data, now).filter(a => a.status !== 'Handled' && a.priority !== 'Low');
 
-  const activeSos = sos.filter(s => s.status === 'Active').length;
+const alerts = buildOpsAlerts(data, now).filter(
+  a => a.status !== 'Handled' && a.priority !== 'Low'
+);
+
+const totalSafetyAlerts = new Set([
+  ...alerts
+    .filter(a =>
+      /sos|safety|emergency|incident/i.test(
+        `${a.type || ''} ${a.text || ''}`
+      )
+    )
+    .map(a => a.id),
+
+  ...sos
+    .filter(s => s.status === 'Active')
+    .map(s => s.id)
+]).size;
+
  
-  const avgWait = waiting ? duration(waitingRides.reduce((t, r) => t + (now - rideTime(r)), 0) / waiting) : 'None';
+
+const validWaitTimes = waitingRides
+  .map((ride) => now - rideTime(ride))
+  .filter((ms) =>
+    Number.isFinite(ms) &&
+    ms >= 0 &&
+    ms <= 24 * 60 * 60 * 1000
+  );
+
+const avgWait = validWaitTimes.length
+  ? duration(
+      validWaitTimes.reduce((sum, ms) => sum + ms, 0) /
+      validWaitTimes.length
+    )
+  : 'N/A';
+
   
 
   // Every card uses the same definition as the chart below, so the numbers always agree.
@@ -51,7 +82,7 @@ const chart = (items, color) => (
           tickLine={false}
           interval={0}
           height={65}
-          tick={{ fontSize: 11, fill: '#334155' }}
+          tick={{ fontSize: 12, fill: '#0b1f40', fontWeight: 800 }}
           tickFormatter={(value) => {
             const labels = {
               'Waiting for Driver': 'Waiting',
@@ -69,35 +100,37 @@ const chart = (items, color) => (
           axisLine={false}
           tickLine={false}
           width={30}
-          tick={{ fontSize: 12, fill: '#64748b' }}
+       tick={{ fontSize: 12, fill: '#0b1f40', fontWeight: 800 }}
         />
 
-        <Tooltip
-          cursor={false}
-          labelFormatter={(label) => `Ride Status: ${label}`}
-          formatter={(value) => [value, 'Ride Count']}
-          contentStyle={{
-            backgroundColor: '#ffffff',
-            border: '1px solid #dbeafe',
-            borderRadius: '8px',
-            color: '#0f172a'
-          }}
-        />
+      
+<Tooltip
+  cursor={false}
+  isAnimationActive={false}
+  content={({ active, payload }) => {
+    if (!active || !payload?.length) return null;
 
-        <Bar
-          dataKey="count"
-          name="Ride Count"
-          fill={color}
-          radius={[4, 4, 0, 0]}
-          maxBarSize={42}
-          minPointSize={3}
-          label={{
-            position: 'top',
-            fill: '#0f172a',
-            fontSize: 12,
-            fontWeight: 600
-          }}
-        />
+    return (
+      <div className="ride-count-tooltip">
+        Count = {payload[0].value}
+      </div>
+    );
+  }}
+/>
+
+
+      
+<Bar
+  dataKey="count"
+  name="Ride Count"
+  fill={color}
+  radius={[4, 4, 0, 0]}
+  maxBarSize={42}
+  minPointSize={3}
+  isAnimationActive={false}
+  activeBar={false}
+/>
+
       </BarChart>
     </ResponsiveContainer>
   </div>
@@ -109,13 +142,13 @@ const chart = (items, color) => (
   const perfTotal = Math.max(availability.length, 1);
   return (
     <div className="yr-ref-dashboard yr-ops-ref">
-      <div className="yr-ref-title"><div><h1>Operations Dashboard</h1><p>Real-time Ride Operations & Fleet Control</p></div><span className="yr-ref-live">● Live demo data</span></div>
+      <div className="yr-ref-title"><div><h1>Operations Dashboard</h1><p>Ride Operations & Fleet Monitoring — Demo Data</p></div><span className="yr-ref-live">● Simulation Mode</span></div>
       <div className="yr-ref-kpis">
         {[
           {label:'Live Rides',value:count('Ongoing'),icon:'🚘',tone:'blue',page:'Live Ride Monitoring'},
           {label:'Available Drivers',value:drivingCount('Available'),icon:'👥',tone:'green',page:'Driver Monitoring'},
           {label:'Pending Requests',value:waiting,icon:'📋',tone:'purple',page:'Driver Dispatch & Allocation'},
-          {label:'Safety Alerts',value:alerts.length+activeSos,icon:'🛡️',tone:'orange',page:'Notifications & Alerts'}
+         {label:'Safety Alerts',value:totalSafetyAlerts,icon:'🛡️',tone:'red',page:'Notifications & Alerts'}
         ].map(k=><button type="button" className={`yr-ref-kpi ${k.tone} kpi-${kpiTone(k.label)}`} key={k.label} onClick={()=>goTo(k.page)}><span className="yr-ref-icon">{k.icon}</span><span className="yr-ref-kpi-body"><strong>{k.label}</strong><b>{k.value}</b><small>Current records</small></span></button>)}
       </div>
       <div className="yr-ref-grid yr-ref-ops-top">
@@ -126,7 +159,23 @@ const chart = (items, color) => (
       <div className="yr-ref-grid yr-ref-ops-bottom">
         <Panel title="🚙 Dispatch Overview" actions={<ViewButton onClick={()=>goTo('Driver Dispatch & Allocation')}>View All →</ViewButton>}><div className="yr-ref-dispatch">{[{label:'Drivers Busy',v:drivingCount('Busy'),icon:'🚘'},{label:'Unassigned Requests',v:waiting,icon:'📋'},{label:'Available Drivers',v:drivingCount('Available'),icon:'👥'},{label:'Avg. Wait',v:avgWait,icon:'⏱️'}].map(i=><div key={i.label}><span>{i.icon}</span><small>{i.label}</small><b>{i.v}</b></div>)}</div></Panel>
         <Panel title="📊 Driver Performance" actions={<ViewButton onClick={()=>goTo('Driver Performance Monitoring')}>View All →</ViewButton>}><div className="yr-ref-performance"><div className="yr-ref-donut" style={{'--pct':`${drivingCount('Available')/perfTotal*100}%`}}><div><b>{Math.round(drivingCount('Available')/perfTotal*100)}%</b><small>Available</small></div></div><div className="yr-ref-legend">{driverChart.map((d,i)=><div key={d.name}><i className={`yr-ref-dot dot-${i}`}/><span>{d.name}</span><b>{d.count}</b></div>)}</div></div></Panel>
-        <Panel title="✨ AI Operations Intelligence"><div className="yr-ref-ai"><b>Coming soon</b><p>Demand prediction</p><p>Smart driver allocation</p><p>Safety risk detection</p><small>Future AI integration — no predictions are active.</small></div></Panel>
+       
+<Panel title="✨ AI Operations Intelligence">
+  <div className="yr-ref-ai">
+    <b>Coming Soon</b>
+
+    <p>AI Demand Prediction</p>
+    <p>AI Driver Matching</p>
+    <p>Smart Driver Allocation</p>
+    <p>AI Safety Risk Detection</p>
+
+    <small>
+      Planned AI integration — no AI predictions
+      or automated AI decisions are active.
+    </small>
+  </div>
+</Panel>
+
       </div>
       <div className="yr-ref-grid yr-ref-ops-bottom">
         <Panel title="🚘 Recent Rides" actions={<ViewButton onClick={()=>goTo('Ride Management')}>View All →</ViewButton>}><div className="yr-ref-table-scroll"><table className="yr-ref-table"><thead><tr><th>Ride ID</th><th>Passenger</th><th>Driver</th><th>Vehicle</th><th>Status</th></tr></thead><tbody>{rideRecords.slice(0,5).map(r=><tr key={r.id} onClick={()=>openRide(r.id)}><td>{r.id}</td><td>{r.passenger}</td><td>{r.driver||'Unassigned'}</td><td>{r.vehicle}</td><td><span className={`yr-ref-status ${String(r.status).toLowerCase()}`}>{r.status}</span></td></tr>)}</tbody></table></div></Panel>

@@ -34,6 +34,42 @@ export default function DriverKYC({ kycRecords, setKycRecords, currentUser }) {
   const [rejectionNote, setRejectionNote] = useState('');
   const [reminded, setReminded] = useState([]);
 
+  // Demo safety training status, stored with each KYC record.
+  const getTrainingStatus = (record) =>
+    record.safetyTrainingStatus || 'Not Started';
+
+  const getFinalEligibility = (record) => {
+    const overall = getOverallStatus(record);
+    const blockers = getOnlineBlockers(record);
+    const training = getTrainingStatus(record);
+
+    if (overall === 'Rejected') return 'Not Eligible';
+
+    if (overall !== 'Verified' || blockers.length > 0) {
+      return 'Pending Verification';
+    }
+
+    if (training !== 'Completed') {
+      return 'Training Pending';
+    }
+
+    return 'Eligible';
+  };
+
+  const updateTrainingStatus = (recordId, status) => {
+    applyChange(recordId, record => ({
+      ...record,
+      safetyTrainingStatus: status
+    }));
+
+    logAction(
+      currentUser,
+      `Safety training marked ${status} for KYC ${recordId} (demo)`,
+      'KYC'
+    );
+  };
+
+
   const resetRejection = () => {
     setRejectingDocument(null);
     setRejectionReason('');
@@ -260,8 +296,9 @@ export default function DriverKYC({ kycRecords, setKycRecords, currentUser }) {
                 <th>Documents</th>
                 <th>Submitted</th>
                 <th>Status</th>
-                <th>Go Online</th>
-                <th>Action</th>
+               <th>Go Online</th>
+<th>Final Eligibility</th>
+<th>Action</th>
               </tr>
             </thead>
 
@@ -312,7 +349,7 @@ export default function DriverKYC({ kycRecords, setKycRecords, currentUser }) {
                     </td>
 
                     <td>
-                      {blockers.length === 0 ? (
+                     {getFinalEligibility(record) === 'Eligible' ? (
                         <span className="kyc-status kyc-verified">Allowed</span>
                       ) : (
                         <span
@@ -323,6 +360,20 @@ export default function DriverKYC({ kycRecords, setKycRecords, currentUser }) {
                         </span>
                       )}
                     </td>
+
+
+<td>
+  <span className={`yr-kyc-eligibility ${
+    getFinalEligibility(record) === 'Eligible'
+      ? 'eligible'
+      : getFinalEligibility(record) === 'Not Eligible'
+        ? 'ineligible'
+        : 'pending'
+  }`}>
+    {getFinalEligibility(record)}
+  </span>
+</td>
+
 
                     <td>
                       <button
@@ -354,7 +405,7 @@ export default function DriverKYC({ kycRecords, setKycRecords, currentUser }) {
 
               {filteredRecords.length === 0 && (
                 <tr>
-                  <td colSpan="8" className="kyc-empty">
+                  <td colSpan="9" className="kyc-empty">
                     No KYC applications found.
                   </td>
                 </tr>
@@ -410,7 +461,7 @@ export default function DriverKYC({ kycRecords, setKycRecords, currentUser }) {
 
               <p>
                 <strong>Can go online:</strong>{' '}
-                {selectedBlockers.length === 0 ? (
+               {getFinalEligibility(selectedKYC) === 'Eligible' ? (
                   <span className="kyc-status kyc-verified">Yes</span>
                 ) : (
                   <span className="kyc-status kyc-rejected">No</span>
@@ -418,6 +469,46 @@ export default function DriverKYC({ kycRecords, setKycRecords, currentUser }) {
               </p>
 
             </div>
+
+<div className="yr-kyc-training-panel">
+  <h4>Safety Training & Final Eligibility</h4>
+
+  <div className="yr-kyc-training-grid">
+    <div>
+      <label>Safety Training Status</label>
+      <select
+        value={getTrainingStatus(selectedKYC)}
+        onChange={(e) =>
+          updateTrainingStatus(selectedKYC.id, e.target.value)
+        }
+      >
+        <option value="Not Started">Not Started</option>
+        <option value="Pending">Pending</option>
+        <option value="Completed">Completed</option>
+      </select>
+    </div>
+
+    <div>
+      <label>Final Driver Eligibility</label>
+      <strong className={`yr-kyc-eligibility ${
+        getFinalEligibility(selectedKYC) === 'Eligible'
+          ? 'eligible'
+          : getFinalEligibility(selectedKYC) === 'Not Eligible'
+            ? 'ineligible'
+            : 'pending'
+      }`}>
+        {getFinalEligibility(selectedKYC)}
+      </strong>
+    </div>
+  </div>
+
+  <p className="yr-kyc-training-note">
+    Demo training verification only. Eligibility requires
+    verified KYC, no document blockers and completed safety training.
+    Actual driver approval and online access must be enforced by the backend.
+  </p>
+</div>
+
 
             {/* Why the driver is blocked */}
             {selectedBlockers.length > 0 && (
