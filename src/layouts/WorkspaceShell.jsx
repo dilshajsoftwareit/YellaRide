@@ -21,6 +21,23 @@ export default function WorkspaceShell({
   children
 }) {
   const [navOpen, setNavOpen] = useState(false);
+
+
+const handleLogoClick = () => {
+  const homePage =
+    workspaceName === 'Administration'
+      ? 'Overview'
+      : workspaceName === 'Operations'
+      ? 'Operations Overview'
+      : 'Support Overview';
+
+  console.log('Logo clicked:', workspaceName, homePage);
+
+  setActivePage(homePage);
+  setNavOpen(false);
+};
+
+
   const initial = (user?.name || '?').charAt(0).toUpperCase();
   const visibleMenu = menu.filter((item) => hasPageAccess(currentRole, item.name));
 
@@ -36,16 +53,32 @@ export default function WorkspaceShell({
           <X size={18} />
         </button>
 
-        <div className="workspace-brand">
-          <div className="workspace-brand-icon">
-            <Logo size={42} />
-          </div>
+        
+<button
+  type="button"
+  className="workspace-brand"
+  onClick={handleLogoClick}
+  aria-label={`Go to ${workspaceName} home`}
+  title={`Go to ${workspaceName} Overview`}
+  style={{
+    width: '100%',
+    border: 'none',
+    textAlign: 'left',
+    cursor: 'pointer',
+    font: 'inherit',
+    color: 'inherit'
+  }}
+>
+  <div className="workspace-brand-icon">
+    <Logo size={42} />
+  </div>
 
-          <div>
-            <h2>YellaRide</h2>
-            <span>{panelName}</span>
-          </div>
-        </div>
+  <div>
+    <h2>YellaRide</h2>
+    <span>{panelName}</span>
+  </div>
+</button>
+
 
         <div className="workspace-menu">
           {!visibleMenu[0]?.section && <p className="workspace-section-label">{sectionLabel}</p>}

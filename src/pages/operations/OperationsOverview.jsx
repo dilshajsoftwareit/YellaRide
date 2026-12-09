@@ -31,19 +31,78 @@ const { rideRecords, drivers, ops, sos } = data;
   ];
   const driverChart = ['Available', 'Busy', 'Break', 'Offline'].map(name => ({ name, count: drivingCount(name) }));
 
-  const chart = (items, color) => (
-    <div style={{ height: 230 }}>
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={items}>
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e9edf3" />
-          <XAxis dataKey="name" axisLine={false} tickLine={false} />
-          <YAxis allowDecimals={false} axisLine={false} tickLine={false} width={30} />
-          <Tooltip cursor={false} labelFormatter={() => ""} />
-          <Bar dataKey="count" name="Count" fill={color} radius={[4, 4, 0, 0]} maxBarSize={42} />
-        </BarChart>
-      </ResponsiveContainer>
-    </div>
-  );
+ 
+const chart = (items, color) => (
+  <div style={{ height: 280, width: '100%' }}>
+    <ResponsiveContainer width="100%" height="100%">
+      <BarChart
+        data={items}
+        margin={{ top: 25, right: 10, left: 0, bottom: 12 }}
+      >
+        <CartesianGrid
+          strokeDasharray="3 3"
+          vertical={false}
+          stroke="#e9edf3"
+        />
+
+        <XAxis
+          dataKey="name"
+          axisLine={false}
+          tickLine={false}
+          interval={0}
+          height={65}
+          tick={{ fontSize: 11, fill: '#334155' }}
+          tickFormatter={(value) => {
+            const labels = {
+              'Waiting for Driver': 'Waiting',
+              'Assigned': 'Assigned',
+              'Ongoing': 'Ongoing',
+              'Completed': 'Completed',
+              'Cancelled': 'Cancelled'
+            };
+            return labels[value] || value;
+          }}
+        />
+
+        <YAxis
+          allowDecimals={false}
+          axisLine={false}
+          tickLine={false}
+          width={30}
+          tick={{ fontSize: 12, fill: '#64748b' }}
+        />
+
+        <Tooltip
+          cursor={false}
+          labelFormatter={(label) => `Ride Status: ${label}`}
+          formatter={(value) => [value, 'Ride Count']}
+          contentStyle={{
+            backgroundColor: '#ffffff',
+            border: '1px solid #dbeafe',
+            borderRadius: '8px',
+            color: '#0f172a'
+          }}
+        />
+
+        <Bar
+          dataKey="count"
+          name="Ride Count"
+          fill={color}
+          radius={[4, 4, 0, 0]}
+          maxBarSize={42}
+          minPointSize={3}
+          label={{
+            position: 'top',
+            fill: '#0f172a',
+            fontSize: 12,
+            fontWeight: 600
+          }}
+        />
+      </BarChart>
+    </ResponsiveContainer>
+  </div>
+);
+
 
   const currentRides = rideRecords.filter(r => r.status === 'Ongoing');
   const displayAlerts = alerts.slice(0, 3);
@@ -57,7 +116,7 @@ const { rideRecords, drivers, ops, sos } = data;
           {label:'Available Drivers',value:drivingCount('Available'),icon:'👥',tone:'green',page:'Driver Monitoring'},
           {label:'Pending Requests',value:waiting,icon:'📋',tone:'purple',page:'Driver Dispatch & Allocation'},
           {label:'Safety Alerts',value:alerts.length+activeSos,icon:'🛡️',tone:'orange',page:'Notifications & Alerts'}
-        ].map(k=><button type="button" className={`yr-ref-kpi ${k.tone} kpi-${kpiTone(k.label)}`} key={k.label} onClick={()=>goTo(k.page)}><span className="yr-ref-icon">{k.icon}</span><span className="yr-ref-kpi-body"><strong>{k.label}</strong><b>{k.value}</b><small>Current records</small></span><span className="yr-ref-wave">⌁</span></button>)}
+        ].map(k=><button type="button" className={`yr-ref-kpi ${k.tone} kpi-${kpiTone(k.label)}`} key={k.label} onClick={()=>goTo(k.page)}><span className="yr-ref-icon">{k.icon}</span><span className="yr-ref-kpi-body"><strong>{k.label}</strong><b>{k.value}</b><small>Current records</small></span></button>)}
       </div>
       <div className="yr-ref-grid yr-ref-ops-top">
         <Panel title="📊 Ride Trend (Status)" text="Current ride distribution">{chart(rideChart,'#087aff')}</Panel>

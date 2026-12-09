@@ -174,3 +174,37 @@
 /* No accent lines, including legacy pseudo-elements. */
 .workspace-layout .workspace-content :is(.stat-card,.ops-stat,.ox-stat,.ys-kpi,.kyc-stat-card,.yr-metric,.yr-ref-kpi,.performance-stat-card,.om-card,.call-stats > div)::before,
 .workspace-layout .workspace-content :is(.stat-card,.ops-stat,.ox-stat,.ys-kpi,.kyc-stat-card,.yr-metric,.yr-ref-kpi,.performance-stat-card,.om-card,.call-stats > div)::after { border-top:0 !important; }
+
+
+/* YellaRide brand visibility - Light and Dark themes */
+
+.workspace-sidebar .workspace-brand {
+  background: #071b3d !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 0 !important;
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+}
+
+.workspace-sidebar .workspace-brand h2 {
+  color: #ffffff !important;
+  opacity: 1 !important;
+  font-weight: 800 !important;
+}
+
+.workspace-sidebar .workspace-brand span {
+  color: #c9d9f4 !important;
+  opacity: 1 !important;
+  font-weight: 500 !important;
+}
+
+.workspace-sidebar .workspace-brand:hover {
+  background: #102c59 !important;
+}
+
+.workspace-sidebar .workspace-brand:focus-visible {
+  outline: 2px solid #60a5fa !important;
+  outline-offset: -3px;
+}
