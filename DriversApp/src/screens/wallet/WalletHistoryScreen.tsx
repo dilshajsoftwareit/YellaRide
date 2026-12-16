@@ -326,7 +326,7 @@ export function WalletHistoryScreen() {
                   style={[
                     styles.chip,
                     {
-                      borderRadius: radii.pill,
+                      borderRadius: radii.md,
                       borderColor: selected ? colors.primary : colors.glassBorder,
                       backgroundColor: selected ? colors.primarySoft : colors.glassTile,
                     },
@@ -367,7 +367,7 @@ export function WalletHistoryScreen() {
                     style={[
                       styles.chip,
                       {
-                        borderRadius: radii.pill,
+                        borderRadius: radii.md,
                         borderColor: selected ? colors.primary : colors.glassBorder,
                         backgroundColor: selected ? colors.primarySoft : colors.glassTile,
                       },

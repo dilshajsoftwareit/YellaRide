@@ -1,10 +1,7 @@
 import { DEMO_OTP } from '../mocks/data';
 import { createMockKycAdapter, MOCK_AADHAAR_OTP } from '../services/kyc/mockKycAdapter';
 import { useAppStore } from '../store/useAppStore';
-import {
-  canSubmitKycProfile,
-  getLockedDocReason,
-} from '../utils/kycStateMachine';
+import { canSubmitKycProfile, getLockedDocReason } from '../utils/kycStateMachine';
 
 jest.mock('@react-native-async-storage/async-storage', () => {
   const store = new Map<string, string>();
@@ -72,7 +69,7 @@ async function registerFreshDriver(mobile = '9876500001', name = 'Ramesh Kumar')
     name,
     mobile,
     email: 'ramesh@yellaride.demo',
-    city: 'Hyderabad',
+    city: 'Visakhapatnam',
     language: 'en',
   });
   await store.verifyOtp(mobile, DEMO_OTP);
@@ -86,7 +83,9 @@ describe('Complete Driver KYC End-to-End Flows (DigiLocker Single-Pass Mode)', (
     expect(getLockedDocReason('AADHAAR', useAppStore.getState().kycDocuments)).toBeNull();
     expect(getLockedDocReason('PAN', useAppStore.getState().kycDocuments)).toBeNull();
     expect(getLockedDocReason('DL', useAppStore.getState().kycDocuments)).toBeNull();
-    expect(getLockedDocReason('VEHICLE', useAppStore.getState().kycDocuments)).toContain('DigiLocker');
+    expect(getLockedDocReason('VEHICLE', useAppStore.getState().kycDocuments)).toContain(
+      'DigiLocker',
+    );
 
     // Single DigiLocker pass verifies Aadhaar, PAN, and DL together; never stores full 12-digit Aadhaar
     const bundleRes = await useAppStore.getState().verifyIdentityBundleViaDigiLocker({
@@ -107,7 +106,7 @@ describe('Complete Driver KYC End-to-End Flows (DigiLocker Single-Pass Mode)', (
     // Vehicle Details (entered BEFORE RC)
     await useAppStore.getState().saveKycVehicleDetails({
       type: 'cab',
-      reg_no: 'TS09EF4821',
+      reg_no: 'AP31EF4821',
       make: 'Maruti Suzuki',
       model: 'Dzire Tour S',
       year: 2022,
@@ -125,7 +124,9 @@ describe('Complete Driver KYC End-to-End Flows (DigiLocker Single-Pass Mode)', (
     expect(ocr.quality_ok).toBe(true);
     const { tally } = await useAppStore.getState().runRcTally();
     expect(tally.outcome).toBe('ALL_MATCH');
-    expect(useAppStore.getState().kycDocuments.find((d) => d.type === 'RC')?.status).toBe('VERIFIED');
+    expect(useAppStore.getState().kycDocuments.find((d) => d.type === 'RC')?.status).toBe(
+      'VERIFIED',
+    );
 
     // Live Vehicle Photos (all 4 angles)
     for (const angle of ['front', 'back', 'left', 'right'] as const) {
@@ -197,7 +198,7 @@ describe('Complete Driver KYC End-to-End Flows (DigiLocker Single-Pass Mode)', (
     expect(useAppStore.getState().kycDocuments.find((d) => d.type === 'DL')?.status).toBe('FAILED');
 
     const bikeDl = await useAppStore.getState().verifyDlManual({
-      dlNumber: 'TS09BIKE2020001',
+      dlNumber: 'AP31BIKE2020001',
       dob: '1993-05-14',
       name: 'Ramesh Kumar',
     });
@@ -205,7 +206,7 @@ describe('Complete Driver KYC End-to-End Flows (DigiLocker Single-Pass Mode)', (
     await expect(
       useAppStore.getState().saveKycVehicleDetails({
         type: 'cab',
-        reg_no: 'TS09EF4821',
+        reg_no: 'AP31EF4821',
         make: 'Maruti Suzuki',
         model: 'Dzire Tour S',
         year: 2022,
@@ -227,7 +228,7 @@ describe('Complete Driver KYC End-to-End Flows (DigiLocker Single-Pass Mode)', (
     // Blacklisted RC test
     await useAppStore.getState().saveKycVehicleDetails({
       type: 'cab',
-      reg_no: 'TS09BL0000',
+      reg_no: 'AP31BL0000',
       make: 'Hyundai',
       model: 'Aura S',
       year: 2020,
@@ -308,7 +309,7 @@ describe('Complete Driver KYC End-to-End Flows (DigiLocker Single-Pass Mode)', (
     await useAppStore.getState().fetchDocViaDigiLocker({ docType: 'DL', approved: true });
     await useAppStore.getState().saveKycVehicleDetails({
       type: 'cab',
-      reg_no: 'TS09EF4821',
+      reg_no: 'AP31EF4821',
       make: 'Maruti Suzuki',
       model: 'Dzire Tour S',
       year: 2022,
@@ -377,18 +378,20 @@ describe('Complete Driver KYC End-to-End Flows (DigiLocker Single-Pass Mode)', (
     useAppStore.getState().initKycForDriver(useAppStore.getState().driver!.id, true);
     await useAppStore.getState().activateApprovedDriver();
     const adapter = createMockKycAdapter();
-    const lock1 = await adapter.acquireVehicleOnlineLock('TS09EF4821', 'drv_A', 'Driver A');
+    const lock1 = await adapter.acquireVehicleOnlineLock('AP31EF4821', 'drv_A', 'Driver A');
     expect(lock1.ok).toBe(true);
-    const lock2 = await adapter.acquireVehicleOnlineLock('TS09EF4821', 'drv_B', 'Driver B');
+    const lock2 = await adapter.acquireVehicleOnlineLock('AP31EF4821', 'drv_B', 'Driver B');
     expect(lock2.ok).toBe(false);
-    await adapter.releaseVehicleOnlineLock('TS09EF4821', 'drv_A');
-    const lock2After = await adapter.acquireVehicleOnlineLock('TS09EF4821', 'drv_B', 'Driver B');
+    await adapter.releaseVehicleOnlineLock('AP31EF4821', 'drv_A');
+    const lock2After = await adapter.acquireVehicleOnlineLock('AP31EF4821', 'drv_B', 'Driver B');
     expect(lock2After.ok).toBe(true);
 
     // Stage B vehicle change resets VEHICLE, RC, PHOTOS and blocks rides until re-verified
     useAppStore.getState().startVehicleChangeFlow();
     expect(useAppStore.getState().kycProfile.vehicle_change_pending).toBe(true);
-    expect(useAppStore.getState().kycDocuments.find((d) => d.type === 'VEHICLE')?.status).toBe('NOT_STARTED');
+    expect(useAppStore.getState().kycDocuments.find((d) => d.type === 'VEHICLE')?.status).toBe(
+      'NOT_STARTED',
+    );
     const changeBlocked = await useAppStore.getState().setOnline(true);
     expect(changeBlocked.ok).toBe(false);
   });
@@ -430,7 +433,9 @@ describe('Complete Driver KYC End-to-End Flows (DigiLocker Single-Pass Mode)', (
       enteredName: 'Ramesh Kumar',
     });
     expect(aadhaar.result.verified).toBe(true);
-    expect((aadhaar.document.extracted_data as { source?: string } | undefined)?.source).toBe('OTP');
+    expect((aadhaar.document.extracted_data as { source?: string } | undefined)?.source).toBe(
+      'OTP',
+    );
 
     const pan = await useAppStore.getState().verifyPanManual({
       panNumber: 'ABCDE1234F',
@@ -441,7 +446,7 @@ describe('Complete Driver KYC End-to-End Flows (DigiLocker Single-Pass Mode)', (
     expect((pan.document.extracted_data as { source?: string } | undefined)?.source).toBe('MANUAL');
 
     const dl = await useAppStore.getState().verifyDlManual({
-      dlNumber: 'TS0920190041822',
+      dlNumber: 'AP3120190041822',
       dob: '1993-05-14',
       name: 'Ramesh Kumar',
     });
@@ -459,8 +464,8 @@ describe('Complete Driver KYC End-to-End Flows (DigiLocker Single-Pass Mode)', (
       dob: '1993-05-14',
       aadhaarNumber: '236712343243',
       panNumber: 'ABCDE1234F',
-      dlNumber: 'TS0920190041822',
-      addressSummary: 'Madhapur, HITEC City, Hyderabad - 500081',
+      dlNumber: 'AP3120190041822',
+      addressSummary: 'MVP Colony, Visakhapatnam - 530017',
       aadhaarFrontUri: 'camera://aadhaar-front.jpg',
       aadhaarBackUri: 'camera://aadhaar-back.jpg',
       panFrontUri: 'file:///pan-front.jpg',
@@ -481,8 +486,13 @@ describe('Complete Driver KYC End-to-End Flows (DigiLocker Single-Pass Mode)', (
     expect(aadhaar?.verified_at).toBeUndefined();
     expect(aadhaar?.uploaded_files?.front_uri).toBe('camera://aadhaar-front.jpg');
     expect(aadhaar?.uploaded_files?.back_uri).toBe('camera://aadhaar-back.jpg');
-    expect((aadhaar?.extracted_data as { source?: string; address_summary?: string } | undefined)?.source).toBe('MANUAL_UPLOAD');
-    expect((aadhaar?.extracted_data as { address_summary?: string } | undefined)?.address_summary).toContain('Madhapur');
+    expect(
+      (aadhaar?.extracted_data as { source?: string; address_summary?: string } | undefined)
+        ?.source,
+    ).toBe('MANUAL_UPLOAD');
+    expect(
+      (aadhaar?.extracted_data as { address_summary?: string } | undefined)?.address_summary,
+    ).toContain('MVP Colony');
 
     expect(pan?.status).toBe('NEEDS_REVIEW');
     expect(pan?.uploaded_files?.front_uri).toBe('file:///pan-front.jpg');
@@ -498,7 +508,7 @@ describe('Complete Driver KYC End-to-End Flows (DigiLocker Single-Pass Mode)', (
 
     await useAppStore.getState().saveKycVehicleDetails({
       type: 'cab',
-      reg_no: 'TS09EF4821',
+      reg_no: 'AP31EF4821',
       make: 'Maruti Suzuki',
       model: 'Dzire Tour S',
       year: 2022,
@@ -535,7 +545,7 @@ describe('Complete Driver KYC End-to-End Flows (DigiLocker Single-Pass Mode)', (
       dob: '1993-05-14',
       aadhaarNumber: '236712343243',
       panNumber: 'ABCDE1234F',
-      dlNumber: 'TS0920190041822',
+      dlNumber: 'AP3120190041822',
       aadhaarFrontUri: 'camera://aadhaar-front.jpg',
       aadhaarBackUri: '',
       panFrontUri: 'camera://pan-front.jpg',
@@ -545,14 +555,16 @@ describe('Complete Driver KYC End-to-End Flows (DigiLocker Single-Pass Mode)', (
     });
     expect(missing.result.submitted).toBe(false);
     expect(missing.result.failureReason).toContain('Upload Aadhaar');
-    expect(useAppStore.getState().kycDocuments.find((d) => d.type === 'AADHAAR')?.status).toBe('NOT_STARTED');
+    expect(useAppStore.getState().kycDocuments.find((d) => d.type === 'AADHAAR')?.status).toBe(
+      'NOT_STARTED',
+    );
 
     const blurry = await useAppStore.getState().submitManualIdentityDocuments({
       name: 'Ramesh Kumar',
       dob: '1993-05-14',
       aadhaarNumber: '236712343243',
       panNumber: 'ABCDE1234F',
-      dlNumber: 'TS0920190041822',
+      dlNumber: 'AP3120190041822',
       aadhaarFrontUri: 'camera://blur-photo.jpg',
       aadhaarBackUri: 'camera://aadhaar-back.jpg',
       panFrontUri: 'camera://pan-front.jpg',
@@ -600,5 +612,50 @@ describe('Complete Driver KYC End-to-End Flows (DigiLocker Single-Pass Mode)', (
     expect(afterChange.vehiclePhotos).toHaveLength(0);
     expect(afterChange.kycDocuments.find((d) => d.type === 'RC')?.status).toBe('NOT_STARTED');
     expect(afterChange.kycDocuments.find((d) => d.type === 'PHOTOS')?.status).toBe('NOT_STARTED');
+  });
+});
+
+describe('Registration before KYC', () => {
+  test('verifies OTP before signup completion, restores the same account on login, and rejects wrong login OTP', async () => {
+    await useAppStore.getState().logout();
+    const payload = {
+      name: 'Demo Signup Driver',
+      mobile: '9876512345',
+      email: 'signup@example.com',
+      city: 'Visakhapatnam',
+      language: 'en' as const,
+      referralCodeUsed: 'FRIEND10',
+    };
+    await useAppStore.getState().register(payload);
+    await useAppStore.getState().verifyOtp(payload.mobile, DEMO_OTP, true);
+    expect(useAppStore.getState().isAuthenticated).toBe(false);
+    expect(useAppStore.getState().driver).toBeNull();
+    await expect(useAppStore.getState().verifyOtp(payload.mobile, '000000')).rejects.toThrow();
+    await useAppStore.getState().completeRegistration();
+    const created = useAppStore.getState().driver!;
+    expect(created.name).toBe(payload.name);
+    expect(created.referralCodeUsed).toBe('FRIEND10');
+    expect(created.isOnline).toBe(false);
+    expect(created.kycStatus).toBe('NOT_STARTED');
+    await useAppStore.getState().logout();
+    await useAppStore.getState().verifyOtp(payload.mobile, DEMO_OTP);
+    expect(useAppStore.getState().driver?.id).toBe(created.id);
+    expect(useAppStore.getState().driver?.name).toBe(payload.name);
+    expect(useAppStore.getState().driver?.kycStatus).toBe('NOT_STARTED');
+    await useAppStore.getState().logout();
+  });
+  test('cannot complete an unverified signup', async () => {
+    await useAppStore
+      .getState()
+      .register({
+        name: 'Unverified Driver',
+        mobile: '9876512346',
+        city: 'Visakhapatnam',
+        language: 'en',
+      });
+    await expect(useAppStore.getState().completeRegistration()).rejects.toThrow(
+      'Verification expired',
+    );
+    expect(useAppStore.getState().isAuthenticated).toBe(false);
   });
 });

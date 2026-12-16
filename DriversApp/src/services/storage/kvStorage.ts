@@ -6,11 +6,9 @@ export interface KvStorage {
 
 function resolveAsyncStorage(): KvStorage | null {
   try {
-    // Lazy require avoids crashing pure Jest unit tests that import stores without native AsyncStorage mocks.
-    const mod = require('@react-native-async-storage/async-storage') as {
-      default?: KvStorage;
-    };
-    return mod?.default ?? null;
+    // Resolve lazily so environments without the native module can still render previews.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return require('@react-native-async-storage/async-storage').default as KvStorage;
   } catch {
     return null;
   }
@@ -18,30 +16,24 @@ function resolveAsyncStorage(): KvStorage | null {
 
 export const kvStorage: KvStorage = {
   async getItem(key) {
-    const store = resolveAsyncStorage();
-    if (!store) return null;
     try {
-      return await store.getItem(key);
+      return await resolveAsyncStorage()?.getItem(key) ?? null;
     } catch {
       return null;
     }
   },
 
   async setItem(key, value) {
-    const store = resolveAsyncStorage();
-    if (!store) return;
     try {
-      await store.setItem(key, value);
+      await resolveAsyncStorage()?.setItem(key, value);
     } catch {
       // Best-effort persistence in constrained environments
     }
   },
 
   async removeItem(key) {
-    const store = resolveAsyncStorage();
-    if (!store) return;
     try {
-      await store.removeItem(key);
+      await resolveAsyncStorage()?.removeItem(key);
     } catch {
       // Best-effort cleanup
     }

@@ -22,7 +22,7 @@ export const INITIAL_PAYOUT_METHODS: PayoutMethod[] = [
     accountHolderName: 'Ramesh Kumar',
     ifsc: 'HDFC0001234',
     bankName: 'HDFC Bank',
-    branchName: 'Madhapur HITEC City',
+    branchName: 'MVP Colony',
     status: 'COOLING',
     isDefault: false,
     coolingEndsAt: new Date(now + 18 * 3600 * 1000).toISOString(),

@@ -57,11 +57,7 @@ export function ArcDial({
             <Stop offset="1" stopColor={colors.primaryGradientEnd} />
           </SvgGradient>
         </Defs>
-        <Circle
-          {...circle}
-          stroke={custom?.track ?? colors.border}
-          strokeWidth={strokeWidth}
-        />
+        <Circle {...circle} stroke={custom?.track ?? colors.border} strokeWidth={strokeWidth} />
         <Ring
           {...circle}
           stroke={custom?.progress ?? 'url(#arcGrad)'}

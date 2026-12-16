@@ -8,7 +8,7 @@ import {
   AppButton,
   Card,
   Icon,
-  ListRow,
+  IconBadge,
   ScreenContainer,
   ScreenHeader,
   SectionHeader,
@@ -61,34 +61,97 @@ export function SafetyCentreScreen() {
     <ScreenContainer
       header={<ScreenHeader title={t('safety.title')} onBack={() => navigation.goBack()} />}
     >
-      <Card style={{ gap: spacing.xs, marginBottom: spacing.md }}>
-        <ListRow
-          title={t('safety.sosTitle')}
-          subtitle="Hold-to-activate emergency alert"
-          icon="ShieldAlert"
-          iconTone="danger"
-          onPress={() => navigation.navigate('SOS')}
-        />
-        <ListRow
-          title={t('safety.contactsTitle')}
-          subtitle="Manage trusted family contacts"
-          icon="Users"
-          iconTone="online"
-          onPress={() => navigation.navigate('EmergencyContacts')}
-        />
-        <ListRow
-          title={t('safety.shareLive')}
-          subtitle="Send live coordinates via WhatsApp or SMS"
-          icon="Share2"
-          iconTone="primary"
-          hideDivider
-          onPress={() =>
-            void Share.share({
-              message: `My current YellaRide Driver location: https://maps.google.com/?q=${coords.latitude},${coords.longitude}`,
-            })
-          }
-        />
+      <Text style={[typography.body, { color: colors.textPrimary, marginBottom: 16 }]}>
+        Access quick support and safety features.
+      </Text>
+      <Card
+        ink
+        padding={18}
+        style={{
+          flexDirection: 'row',
+          gap: 14,
+          alignItems: 'center',
+          marginBottom: 24,
+        }}
+      >
+        <IconBadge icon="ShieldCheck" tone="primary" size={50} />
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text style={[typography.title, { color: colors.onInk }]}>
+            Your safety is our priority.
+          </Text>
+          <Text style={[typography.caption, { color: colors.onInkMuted }]}>
+            Use any option if you need help.
+          </Text>
+        </View>
       </Card>
+      <SectionHeader title="Quick actions" />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 24 }}>
+        {[
+          {
+            title: 'Emergency',
+            subtitle: 'Access emergency help',
+            icon: 'ShieldAlert' as const,
+            bg: colors.dangerSoft,
+            fg: colors.danger,
+            action: () => navigation.navigate('SOS'),
+          },
+          {
+            title: 'Driver support',
+            subtitle: 'Get help from our support team',
+            icon: 'HelpCircle' as const,
+            bg: colors.primarySoft,
+            fg: colors.textPrimary,
+            action: () =>
+              navigation.navigate('Main', { screen: 'AccountTab', params: { screen: 'Support' } }),
+          },
+          {
+            title: 'Trusted contacts',
+            subtitle: 'Keep your emergency contacts ready',
+            icon: 'Users' as const,
+            bg: colors.infoSoft,
+            fg: colors.info,
+            action: () => navigation.navigate('EmergencyContacts'),
+          },
+          {
+            title: 'Share location',
+            subtitle: 'Share your location with loved ones',
+            icon: 'Share2' as const,
+            bg: colors.onlineSoft,
+            fg: colors.online,
+            action: () =>
+              void Share.share({
+                message: `My YellaRide Driver location: https://maps.google.com/?q=${coords.latitude},${coords.longitude}`,
+              }),
+          },
+        ].map((item) => (
+          <Card
+            key={item.title}
+            onPress={item.action}
+            style={{
+              width: '48%',
+              flexGrow: 1,
+              minHeight: 150,
+              backgroundColor: item.bg,
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 12,
+            }}
+          >
+            <Icon name={item.icon} color={item.fg} size={28} />
+            <Text
+              style={[
+                typography.sectionTitle,
+                { color: colors.textPrimary, textAlign: 'center', fontSize: 16 },
+              ]}
+            >
+              {item.title}
+            </Text>
+            <Text style={[typography.caption, { color: colors.textPrimary, textAlign: 'center' }]}>
+              {item.subtitle}
+            </Text>
+          </Card>
+        ))}
+      </View>
 
       <SectionHeader title={t('safety.tipsTitle')} />
       <Card tinted style={{ gap: spacing.sm, marginBottom: spacing.md }}>

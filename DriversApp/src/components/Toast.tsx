@@ -1,18 +1,20 @@
-import React, { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '../hooks/useTheme';
 import { useAppStore } from '../store/useAppStore';
 import { CONTENT_MAX_WIDTH, MAX_FONT_SCALE_DENSE } from '../theme';
+import { useReducedEffects } from './glass/GlassBackground';
 import { Icon, IconName } from './Icon';
-import { GlassBackdrop } from './glass/GlassBackground';
 
 export function ToastHost() {
   const toast = useAppStore((s) => s.toast);
   const clearToast = useAppStore((s) => s.clearToast);
-  const { colors, radii, spacing, typography, elevation } = useTheme();
+  const { colors, radii, spacing, typography } = useTheme();
   const insets = useSafeAreaInsets();
+  const reduced = useReducedEffects();
+  const [enter] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     if (!toast) return;
@@ -20,29 +22,52 @@ export function ToastHost() {
     return () => clearTimeout(timer);
   }, [toast, clearToast]);
 
+  // Slide down from the top each time a new message appears.
+  useEffect(() => {
+    if (!toast) return;
+    if (reduced) {
+      enter.setValue(1);
+      return;
+    }
+    enter.setValue(0);
+    Animated.spring(enter, {
+      toValue: 1,
+      useNativeDriver: true,
+      damping: 14,
+      stiffness: 220,
+    }).start();
+  }, [toast, enter, reduced]);
+
   if (!toast) return null;
 
+  // Solid, high-contrast colours (no see-through backgrounds).
+  const warningText = colors.mode === 'dark' ? '#2A1D05' : '#FFFFFF';
   const toneMap: Record<
     typeof toast.variant,
-    { bg: string; fg: string; border: string; icon: IconName }
+    { bg: string; fg: string; badge: string; icon: IconName }
   > = {
-    info: { bg: colors.glassFrosted, fg: colors.primaryDark, border: colors.glassBorder, icon: 'Info' },
+    info: {
+      bg: colors.primaryDark,
+      fg: '#FFFFFF',
+      badge: 'rgba(255,255,255,0.22)',
+      icon: 'Info',
+    },
     success: {
-      bg: colors.onlineSoft,
-      fg: colors.online,
-      border: colors.glassBorder,
+      bg: colors.online,
+      fg: colors.onOnline,
+      badge: 'rgba(255,255,255,0.24)',
       icon: 'CheckCircle2',
     },
     warning: {
-      bg: colors.warningSoft,
-      fg: colors.warning,
-      border: colors.glassBorder,
+      bg: colors.mode === 'dark' ? colors.warningDot : colors.warning,
+      fg: warningText,
+      badge: 'rgba(255,255,255,0.24)',
       icon: 'AlertTriangle',
     },
     danger: {
       bg: colors.danger,
       fg: colors.onDanger,
-      border: colors.danger,
+      badge: 'rgba(255,255,255,0.24)',
       icon: 'AlertCircle',
     },
   };
@@ -60,31 +85,34 @@ export function ToastHost() {
         },
       ]}
     >
-      <View
+      <Animated.View
         style={[
-          styles.pill,
-          elevation.md,
+          styles.card,
           {
             backgroundColor: tone.bg,
-            borderWidth: 1,
-            borderColor: tone.border,
-            borderRadius: radii.pill,
+            borderRadius: radii.lg,
             paddingHorizontal: spacing.md,
-            paddingVertical: spacing.sm,
-            gap: spacing.xs,
-            overflow: 'hidden',
+            paddingVertical: 14,
+            gap: spacing.sm,
+            shadowColor: colors.shadowTint,
+            opacity: enter,
+            transform: [
+              { translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [-28, 0] }) },
+              { scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) },
+            ],
           },
         ]}
       >
-        {toast.variant !== 'danger' ? <GlassBackdrop intensity={24} /> : null}
-        <Icon name={tone.icon} size={18} color={tone.fg} />
+        <View style={[styles.badge, { backgroundColor: tone.badge }]}>
+          <Icon name={tone.icon} size={20} color={tone.fg} strokeWidth={2.4} />
+        </View>
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-          style={[typography.bodyStrong, { color: tone.fg, flex: 1 }]}
+          style={[typography.bodyStrong, styles.text, { color: tone.fg }]}
         >
           {toast.text}
         </Text>
-      </View>
+      </Animated.View>
     </View>
   );
 }
@@ -97,10 +125,27 @@ const styles = StyleSheet.create({
     zIndex: 999,
     alignItems: 'center',
   },
-  pill: {
+  card: {
     width: '100%',
     maxWidth: CONTENT_MAX_WIDTH,
     flexDirection: 'row',
     alignItems: 'center',
+    shadowOpacity: 0.28,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 10,
+  },
+  badge: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  text: {
+    flex: 1,
+    fontWeight: '700',
+    fontSize: 15,
+    lineHeight: 20,
   },
 });

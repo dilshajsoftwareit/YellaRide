@@ -34,6 +34,7 @@ import {
 import { schedulingApi } from '../../services/scheduling';
 import { useAppStore } from '../../store/useAppStore';
 import { useWalletPrototypeStore } from '../../store/walletPrototypeStore';
+import { callRider } from '../../utils/callRider';
 import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
 import { ScheduledReleaseReason, ScheduledRide } from '../../types';
 import { formatDistance, formatMinutes, formatPaise } from '../../utils/format';
@@ -456,12 +457,7 @@ export function ScheduledRideDetailScreen({
                 icon="Phone"
                 variant="tinted"
                 accessibilityLabel={t('ride.callTitle')}
-                onPress={() =>
-                  navigation.navigate('Call', {
-                    riderName: ride.passengerFirstName,
-                    riderPhone: ride.passengerPhone ?? '',
-                  })
-                }
+                onPress={() => callRider(ride.passengerPhone, showToast)}
               />
             ) : null}
             {caps.canChat ? (
@@ -652,7 +648,7 @@ export function ScheduledRideDetailScreen({
                     styles.reasonChip,
                     {
                       minHeight: layout.hitTargetMin,
-                      borderRadius: radii.pill,
+                      borderRadius: radii.md,
                       borderColor: selected ? colors.primary : colors.glassBorder,
                       backgroundColor: selected ? colors.primarySoft : colors.glassTile,
                     },

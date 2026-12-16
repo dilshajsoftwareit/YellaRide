@@ -110,24 +110,7 @@ export function AvatarFrame({
 
   return (
     <View
-      style={[
-        styles.wrapper,
-        tier === 'gold'
-          ? {
-              shadowColor: colors.tierGoldGlow,
-              shadowOpacity: 0.45,
-              shadowRadius: 10,
-              shadowOffset: { width: 0, height: 2 },
-            }
-          : tier === 'diamond'
-            ? {
-                shadowColor: colors.tierDiamondEnd,
-                shadowOpacity: 0.42,
-                shadowRadius: 12,
-                shadowOffset: { width: 0, height: 3 },
-              }
-            : null,
-      ]}
+      style={styles.wrapper}
       accessible
       accessibilityLabel={`${palette.label} member frame`}
     >
@@ -164,7 +147,7 @@ export function AvatarFrame({
             styles.diamondSparkle,
             {
               opacity: reduced ? 0.9 : sparkleOpacity,
-              transform: reduced ? [] : [{ scale: sparkleScale }],
+              transform: [{ scale: reduced ? 1 : sparkleScale }],
             },
           ]}
         >
@@ -188,7 +171,7 @@ export function AvatarFrame({
             numberOfLines={1}
             style={[
               typography.caption,
-              { color: palette.badgeText, fontWeight: '800', fontSize: 9, lineHeight: 11 },
+              { color: palette.badgeText, fontWeight: '600', fontSize: 9, lineHeight: 11 },
             ]}
           >
             {palette.label.toUpperCase()}

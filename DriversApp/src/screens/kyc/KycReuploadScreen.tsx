@@ -12,6 +12,7 @@ import {
   StatusChip,
 } from '../../components';
 import { getKycDocStatusMeta, KycStepperHeader } from '../../components/kyc/KycStepperHeader';
+import { FadeUp } from '../../components/ScreenMotion';
 import { useTheme } from '../../hooks/useTheme';
 import { OnboardingStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
@@ -98,6 +99,7 @@ export function KycReuploadScreen() {
         />
       }
     >
+      <FadeUp>
       <Card tinted style={{ gap: spacing.xs, marginBottom: spacing.md }}>
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
@@ -112,15 +114,17 @@ export function KycReuploadScreen() {
           {t('kyc.status.reuploadInfoBody', { max: MAX_KYC_ATTEMPTS })}
         </Text>
       </Card>
+      </FadeUp>
 
       <View style={{ gap: spacing.sm }}>
-        {reopenedDocs.map((doc) => {
+        {reopenedDocs.map((doc, index) => {
           const meta = getKycDocStatusMeta(doc.status);
           const docAttempts = kycAttempts.filter((a) => a.document_type === doc.type);
           const reachedMax = doc.attempt_count >= MAX_KYC_ATTEMPTS;
 
           return (
-            <Card key={doc.id} style={{ gap: spacing.xs }}>
+            <FadeUp key={doc.id} delay={150 + index * 90}>
+            <Card style={{ gap: spacing.xs }}>
               <ListRow
                 title={KYC_DOC_META[doc.type].title}
                 subtitle={doc.reject_reason ?? t('kyc.review.completedSub')}
@@ -172,6 +176,7 @@ export function KycReuploadScreen() {
                 onPress={() => void openFixFlow(doc.type)}
               />
             </Card>
+            </FadeUp>
           );
         })}
       </View>

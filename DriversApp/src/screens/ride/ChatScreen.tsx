@@ -276,7 +276,7 @@ export function ChatScreen({ navigation, route }: Props) {
                       minHeight: layout.hitTargetMin,
                       backgroundColor: colors.surfaceTinted,
                       borderColor: colors.border,
-                      borderRadius: radii.pill,
+                      borderRadius: radii.md,
                     },
                   ]}
                 >
@@ -367,7 +367,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 8,
-    backgroundColor: 'rgba(255,255,255,0.9)',
+    backgroundColor: 'rgba(241,247,252,0.92)',
   },
   quickChip: {
     paddingHorizontal: 14,
@@ -381,6 +381,6 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    borderWidth: 1.5,
+    borderWidth: 1,
   },
 });

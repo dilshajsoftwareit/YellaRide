@@ -52,7 +52,7 @@ export function createInitialKycDocuments(driverId: string, preApproved = false)
             dob: '1993-05-14',
             gender: 'Male',
             masked_aadhaar: 'XXXX XXXX 7419',
-            address_summary: 'Madhapur, HITEC City, Hyderabad - 500081',
+            address_summary: 'MVP Colony, Visakhapatnam - 530017',
             source: 'DIGILOCKER',
           },
         }
@@ -75,15 +75,15 @@ export function createInitialKycDocuments(driverId: string, preApproved = false)
       : {}),
     ...(preApproved && type === 'DL'
       ? {
-          masked_number: 'TS09••••1822',
+          masked_number: 'AP31••••1822',
           provider_ref: 'DLOCKER-PRE-101',
           expiry_date: futureIso(760),
           verified_at: now,
           extracted_data: {
-            dl_number_masked: 'TS09••••1822',
+            dl_number_masked: 'AP31••••1822',
             holder_name: 'Ramesh Kumar',
             dob: '1993-05-14',
-            issuing_rto: 'TS09 RTA Khairatabad',
+            issuing_rto: 'AP31 RTA Visakhapatnam',
             expiry_date: futureIso(760),
             allowed_classes: ['LMV', 'MCWG'],
             validity_status: 'VALID',
@@ -95,11 +95,11 @@ export function createInitialKycDocuments(driverId: string, preApproved = false)
         }
       : {}),
     ...(preApproved && type === 'VEHICLE'
-      ? { masked_number: 'TS09EF4821', verified_at: now }
+      ? { masked_number: 'AP31EF4821', verified_at: now }
       : {}),
     ...(preApproved && type === 'RC'
       ? {
-          masked_number: 'TS09EF4821',
+          masked_number: 'AP31EF4821',
           provider_ref: 'VAHAN-PRE-101',
           expiry_date: futureIso(210),
           verified_at: now,
@@ -116,7 +116,7 @@ export function createPreApprovedVehicle(driverId: string): KycVehicleDetails {
   return {
     driver_id: driverId,
     type: 'cab',
-    reg_no: 'TS09EF4821',
+    reg_no: 'AP31EF4821',
     make: 'Maruti Suzuki',
     model: 'Dzire Tour S',
     year: 2022,
@@ -895,7 +895,7 @@ export const createKycSlice: AppSliceCreator<KycSlice> = (set, get) => {
     async captureAndVerifyVehiclePhoto({ angle, photoUri }) {
       const state = get();
       const expectedRegNo =
-        state.rcOcrResult?.reg_no || state.kycVehicle?.reg_no || state.kycDrafts.vehicleRegNo || '';
+        state.kycVehicle?.reg_no || state.rcOcrResult?.reg_no || state.kycDrafts.vehicleRegNo || '';
       const expectedVehicleType = state.kycVehicle?.type ?? 'cab';
 
       const ocr = await kycService.plateOcr({
@@ -974,7 +974,7 @@ export const createKycSlice: AppSliceCreator<KycSlice> = (set, get) => {
         driverId: driver?.id ?? state.kycProfile.driver_id,
         driverName: driver?.name ?? state.kycDrafts.aadhaarName ?? 'Driver Partner',
         driverMobile: driver?.mobile ?? '',
-        city: driver?.city ?? 'Hyderabad',
+        city: driver?.city ?? 'Visakhapatnam',
         profile: {
           ...state.kycProfile,
           declaration_accepted_at: now,
@@ -1378,7 +1378,7 @@ export const createKycSlice: AppSliceCreator<KycSlice> = (set, get) => {
     },
 
     setCoDriverOnlineMock(active: boolean) {
-      const regNo = get().kycVehicle?.reg_no ?? get().driver?.vehicle?.registrationNumber ?? 'TS09EF4821';
+      const regNo = get().kycVehicle?.reg_no ?? get().driver?.vehicle?.registrationNumber ?? 'AP31EF4821';
       if (active) {
         void kycService.acquireVehicleOnlineLock(regNo, 'drv_codriver_999', 'Suresh Reddy');
       } else {

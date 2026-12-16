@@ -20,8 +20,9 @@ import { GlassPressable as Pressable } from '../../components/glass/GlassPressab
 import { LiveProfilePhotoModal } from '../../components/profile/LiveProfilePhotoModal';
 import { isDemoMode } from '../../config/policy';
 import { SUBSCRIPTION_PLANS } from '../../config/subscriptionPlans';
-import { resolveApprovedProfilePhotoUri } from '../../utils/profilePhoto';
+import { resolveProfilePhotoUri } from '../../utils/profilePhoto';
 import { evaluateSubscriptionStatus } from '../../utils/subscriptionHelpers';
+import { FadeUp } from '../../components/ScreenMotion';
 import { useTheme } from '../../hooks/useTheme';
 import { safeGoBack, useHardwareBackFallback } from '../../navigation/safeGoBack';
 import { AccountStackParamList } from '../../navigation/types';
@@ -76,9 +77,12 @@ export function EditProfileScreen({ navigation }: Props) {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [discardPromptOpen, setDiscardPromptOpen] = useState(false);
-  const pendingBackActionRef = useRef<{ type: string; payload?: object; source?: string; target?: string } | null>(
-    null,
-  );
+  const pendingBackActionRef = useRef<{
+    type: string;
+    payload?: object;
+    source?: string;
+    target?: string;
+  } | null>(null);
   const allowLeaveRef = useRef(false);
 
   // Phone number change flow
@@ -294,7 +298,10 @@ export function EditProfileScreen({ navigation }: Props) {
         return;
       }
       setPhoneModalOpen(false);
-      showToast(t('account.editProfile.phoneChangedToast', { mobile: res.updatedMobile }), 'success');
+      showToast(
+        t('account.editProfile.phoneChangedToast', { mobile: res.updatedMobile }),
+        'success',
+      );
     } catch (err) {
       setPhoneError(err instanceof Error ? err.message : t('system.genericErrorBody'));
     } finally {
@@ -328,31 +335,41 @@ export function EditProfileScreen({ navigation }: Props) {
             borderColor: colors.danger,
           }}
         >
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE_BODY} style={[typography.body, { color: colors.danger }]}>
+          <Text
+            maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
+            style={[typography.body, { color: colors.danger }]}
+          >
             {saveError}
           </Text>
         </Card>
       ) : null}
 
       <SectionHeader title={t('account.editProfile.basicDetailsSection')} />
+      <FadeUp>
       <Card style={{ gap: spacing.sm, marginBottom: spacing.md }}>
-        <View style={styles.rowBetween}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flex: 1 }}>
+        <View style={{ gap: spacing.sm }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
             <AvatarFrame tier={subEval.effectiveTier} size={56}>
               <Avatar
                 name={driver?.name ?? 'Driver'}
-                uri={resolveApprovedProfilePhotoUri(driver)}
+                uri={resolveProfilePhotoUri(driver)}
                 size={56}
               />
             </AvatarFrame>
             <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.subtitle, { color: colors.textPrimary }]}>
+              <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                style={[typography.subtitle, { color: colors.textPrimary }]}
+              >
                 {t('account.photo.cardTitle')}
               </Text>
               {driver?.avatarStatus === 'PENDING_REVIEW' ? (
                 <StatusChip label={t('account.photo.pendingChip')} tone="warning" icon="Clock" />
               ) : (
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE_BODY} style={[typography.caption, { color: colors.textSecondary }]}>
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
+                  style={[typography.caption, { color: colors.textPrimary, opacity: 0.8 }]}
+                >
                   {t('account.photo.digitalIdNote')}
                 </Text>
               )}
@@ -363,15 +380,30 @@ export function EditProfileScreen({ navigation }: Props) {
             variant="secondary"
             icon="Camera"
             onPress={() => setPhotoModalOpen(true)}
-            style={{ paddingHorizontal: 14 }}
+            style={{ alignSelf: 'stretch' }}
           />
         </View>
-        <View style={[styles.rowBetween, { paddingTop: spacing.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+        <View
+          style={[
+            styles.rowBetween,
+            {
+              paddingTop: spacing.xs,
+              borderTopWidth: StyleSheet.hairlineWidth,
+              borderTopColor: colors.border,
+            },
+          ]}
+        >
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.bodyStrong, { color: colors.textPrimary }]}>
+            <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+              style={[typography.bodyStrong, { color: colors.textPrimary }]}
+            >
               {activePlan ? t(activePlan.nameKey) : t('subscription.noPlanTitle')}
             </Text>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textSecondary }]}>
+            <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+              style={[typography.caption, { color: colors.textPrimary, opacity: 0.8 }]}
+            >
               {t('subscription.menuTitle')}
             </Text>
           </View>
@@ -384,12 +416,14 @@ export function EditProfileScreen({ navigation }: Props) {
           />
         </View>
       </Card>
+      </FadeUp>
+      <FadeUp delay={90}>
       <Card style={{ gap: spacing.md, marginBottom: spacing.md }}>
         <TextField
           label={t('account.editProfile.displayName')}
           value={name}
           onChangeText={setName}
-          error={name !== baselineName ? formErrors.name : formErrors.name}
+          error={formErrors.name}
           maxLength={60}
         />
         <TextField
@@ -412,7 +446,7 @@ export function EditProfileScreen({ navigation }: Props) {
         <View style={{ gap: spacing.xs }}>
           <Text
             maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-            style={[typography.caption, { color: colors.textSecondary, fontWeight: '600' }]}
+            style={[typography.caption, { color: colors.textPrimary, fontWeight: '700' }]}
           >
             {t('account.languageSetting')}
           </Text>
@@ -430,7 +464,7 @@ export function EditProfileScreen({ navigation }: Props) {
                     styles.chip,
                     {
                       minHeight: layout.hitTargetMin,
-                      borderRadius: radii.pill,
+                      borderRadius: radii.md,
                       backgroundColor: selected ? colors.primary : colors.surfaceTinted,
                       borderColor: selected ? colors.primary : colors.border,
                     },
@@ -454,15 +488,23 @@ export function EditProfileScreen({ navigation }: Props) {
           </View>
         </View>
       </Card>
+      </FadeUp>
 
       <SectionHeader title={t('account.editProfile.phoneSection')} />
+      <FadeUp delay={180}>
       <Card style={{ gap: spacing.sm, marginBottom: spacing.md }}>
         <View style={styles.rowBetween}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textMuted }]}>
+            <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+              style={[typography.caption, { color: colors.textPrimary, opacity: 0.8 }]}
+            >
               {t('account.editProfile.currentPhone')}
             </Text>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.subtitle, { color: colors.textPrimary }]}>
+            <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+              style={[typography.subtitle, { color: colors.textPrimary }]}
+            >
               +91 {driver?.mobile ?? '—'}
             </Text>
           </View>
@@ -486,19 +528,27 @@ export function EditProfileScreen({ navigation }: Props) {
             ]}
           >
             <Icon name="AlertTriangle" size={16} color={colors.warning} />
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_BODY} style={[typography.caption, { color: colors.textPrimary, flex: 1 }]}>
+            <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
+              style={[typography.caption, { color: colors.textPrimary, flex: 1 }]}
+            >
               {eligibility.reason}
             </Text>
           </View>
         ) : null}
       </Card>
+      </FadeUp>
 
       <SectionHeader title={t('account.editProfile.verifiedIdentitySection')} />
+      <FadeUp delay={270}>
       <Card style={{ gap: spacing.sm, marginBottom: spacing.md }}>
         {driver?.kycStatus === 'APPROVED' ? (
           <View style={styles.lockNotice}>
             <StatusChip label={t('account.editProfile.lockedBadge')} tone="info" icon="Lock" />
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_BODY} style={[typography.caption, { color: colors.textSecondary, flex: 1 }]}>
+            <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
+              style={[typography.caption, { color: colors.textPrimary, opacity: 0.8, flex: 1 }]}
+            >
               {t('account.editProfile.lockedReason')}
             </Text>
           </View>
@@ -510,15 +560,19 @@ export function EditProfileScreen({ navigation }: Props) {
             label={t(`account.editProfile.fields.${field.key}`)}
             value={field.value}
             editable={!field.locked}
-            style={{ opacity: field.locked ? 0.72 : 1 }}
+            style={{ opacity: field.locked ? 0.9 : 1 }}
             helperText={field.locked ? t('account.editProfile.lockedReason') : undefined}
           />
         ))}
       </Card>
+      </FadeUp>
 
       <BottomSheet visible={phoneModalOpen} onClose={() => setPhoneModalOpen(false)}>
         <View style={{ gap: spacing.md }}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.title, { color: colors.textPrimary }]}>
+          <Text
+            maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+            style={[typography.title, { color: colors.textPrimary }]}
+          >
             {t('account.editProfile.changePhoneTitle')}
           </Text>
 
@@ -526,11 +580,18 @@ export function EditProfileScreen({ navigation }: Props) {
             <View
               style={[
                 styles.noticeBox,
-                { backgroundColor: colors.dangerSoft, borderColor: colors.danger, borderRadius: radii.md },
+                {
+                  backgroundColor: colors.dangerSoft,
+                  borderColor: colors.danger,
+                  borderRadius: radii.md,
+                },
               ]}
             >
               <Icon name="AlertCircle" size={16} color={colors.danger} />
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE_BODY} style={[typography.caption, { color: colors.danger, flex: 1 }]}>
+              <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
+                style={[typography.caption, { color: colors.danger, flex: 1 }]}
+              >
                 {phoneError}
               </Text>
             </View>
@@ -548,7 +609,10 @@ export function EditProfileScreen({ navigation }: Props) {
               />
 
               <View style={{ gap: spacing.xs }}>
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textSecondary, fontWeight: '700' }]}>
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                  style={[typography.caption, { color: colors.textSecondary, fontWeight: '700' }]}
+                >
                   {t('account.editProfile.reauthHeader')}
                 </Text>
                 {hasPinConfigured ? (
@@ -557,15 +621,20 @@ export function EditProfileScreen({ navigation }: Props) {
                       <Pressable
                         key={mode}
                         accessibilityRole="radio"
-                        accessibilityLabel={mode === 'PIN' ? t('account.editProfile.usePin') : t('account.editProfile.useOldOtp')}
+                        accessibilityLabel={
+                          mode === 'PIN'
+                            ? t('account.editProfile.usePin')
+                            : t('account.editProfile.useOldOtp')
+                        }
                         accessibilityState={{ selected: reauthMode === mode }}
                         onPress={() => setReauthMode(mode)}
                         style={[
                           styles.chip,
                           {
                             minHeight: layout.hitTargetMin,
-                            borderRadius: radii.pill,
-                            backgroundColor: reauthMode === mode ? colors.primary : colors.surfaceTinted,
+                            borderRadius: radii.md,
+                            backgroundColor:
+                              reauthMode === mode ? colors.primary : colors.surfaceTinted,
                             borderColor: reauthMode === mode ? colors.primary : colors.border,
                           },
                         ]}
@@ -580,7 +649,9 @@ export function EditProfileScreen({ navigation }: Props) {
                             },
                           ]}
                         >
-                          {mode === 'PIN' ? t('account.editProfile.usePin') : t('account.editProfile.useOldOtp')}
+                          {mode === 'PIN'
+                            ? t('account.editProfile.usePin')
+                            : t('account.editProfile.useOldOtp')}
                         </Text>
                       </Pressable>
                     ))}
@@ -609,7 +680,10 @@ export function EditProfileScreen({ navigation }: Props) {
                       onPress={() => void handleSendOldOtp()}
                     />
                     {oldDevPreview ? (
-                      <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.info }]}>
+                      <Text
+                        maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                        style={[typography.caption, { color: colors.info }]}
+                      >
                         OTP: {oldDevPreview}
                       </Text>
                     ) : null}
@@ -633,11 +707,17 @@ export function EditProfileScreen({ navigation }: Props) {
             </>
           ) : (
             <>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE_BODY} style={[typography.body, { color: colors.textSecondary }]}>
+              <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
+                style={[typography.body, { color: colors.textSecondary }]}
+              >
                 {t('account.editProfile.verifyNewPrompt', { mobile: newMobileInput })}
               </Text>
               {newDevPreview ? (
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.info }]}>
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                  style={[typography.caption, { color: colors.info }]}
+                >
                   OTP: {newDevPreview}
                 </Text>
               ) : null}
@@ -675,10 +755,16 @@ export function EditProfileScreen({ navigation }: Props) {
 
       <BottomSheet visible={discardPromptOpen} onClose={() => setDiscardPromptOpen(false)}>
         <View style={{ gap: spacing.md }}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.title, { color: colors.textPrimary }]}>
+          <Text
+            maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+            style={[typography.title, { color: colors.textPrimary }]}
+          >
             {t('account.editProfile.unsavedTitle')}
           </Text>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE_BODY} style={[typography.body, { color: colors.textSecondary }]}>
+          <Text
+            maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
+            style={[typography.body, { color: colors.textSecondary }]}
+          >
             {t('account.editProfile.unsavedBody')}
           </Text>
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
@@ -706,10 +792,7 @@ export function EditProfileScreen({ navigation }: Props) {
           </View>
         </View>
       </BottomSheet>
-      <LiveProfilePhotoModal
-        visible={photoModalOpen}
-        onClose={() => setPhotoModalOpen(false)}
-      />
+      <LiveProfilePhotoModal visible={photoModalOpen} onClose={() => setPhotoModalOpen(false)} />
     </ScreenContainer>
   );
 }
@@ -727,6 +810,7 @@ const styles = StyleSheet.create({
   },
   rowBetween: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,

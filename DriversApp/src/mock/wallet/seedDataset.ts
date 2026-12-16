@@ -30,16 +30,16 @@ export interface SeededWalletDataset {
 }
 
 const ROUTES = [
-  'HITEC City -> RGIA Airport',
-  'Madhapur -> Jubilee Hills',
-  'Gachibowli -> Banjara Hills',
-  'Kondapur -> Begumpet',
-  'Kukatpally -> Secunderabad Stn',
-  'Ameerpet -> Charminar',
-  'Financial Dist -> Mindspace',
-  'Miyapur -> Somajiguda',
-  'LB Nagar -> Uppal X Roads',
-  'Dilsukhnagar -> Panjagutta',
+  'Madhurawada -> Vizag Airport',
+  'Rushikonda -> Siripuram',
+  'MVP Colony -> Dwaraka Nagar',
+  'Sagar Nagar -> Maharanipeta',
+  'Gajuwaka -> Railway Station',
+  'Seethammadhara -> RK Beach',
+  'Yendada -> Rushikonda IT Park',
+  'NAD Junction -> Siripuram',
+  'Gopalapatnam -> Simhachalam',
+  'Pendurthi -> Asilmetta',
 ];
 
 type ChronologicalEvent =
@@ -187,7 +187,7 @@ export function buildSeededWalletDataset(nowMs = Date.now()): SeededWalletDatase
       tsMs: nowMs - 6 * 86400000 - 3600000,
       opType: 'ADJUSTMENT',
       title: 'Toll Reimbursement Credit',
-      subtitle: 'Outer Ring Road toll verified by Ops',
+      subtitle: 'NH-16 toll verified by Ops',
       amountPaise: 12000,
       ref: 'ADJ-3310',
     },

@@ -45,7 +45,7 @@ describe('validators', () => {
   });
 
   test('validates Indian vehicle registration numbers', () => {
-    expect(isValidVehicleReg('TS09EF4821')).toBe(true);
+    expect(isValidVehicleReg('AP31EF4821')).toBe(true);
     expect(isValidVehicleReg('ts 09 ef 4821')).toBe(true);
     expect(isValidVehicleReg('KA01M1234')).toBe(true);
     expect(isValidVehicleReg('INVALID')).toBe(false);

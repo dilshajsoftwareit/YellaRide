@@ -21,7 +21,7 @@ describe('mock authentication flows', () => {
     await adapter.auth.register({
       name: 'New Driver',
       mobile: DEMO_MOBILE,
-      city: 'Hyderabad',
+      city: 'Visakhapatnam',
       language: 'en',
     });
     const result = await adapter.auth.verifyOtp(DEMO_MOBILE, DEMO_OTP);

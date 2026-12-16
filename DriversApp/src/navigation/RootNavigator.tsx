@@ -1,9 +1,4 @@
-import {
-  DarkTheme,
-  DefaultTheme,
-  NavigationContainer,
-  Theme,
-} from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, NavigationContainer, Theme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import * as Notifications from 'expo-notifications';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -133,8 +128,7 @@ export function RootNavigator() {
       .then((resp) => {
         if (!active || !resp) return;
         const data = resp.notification.request.content.data as
-          | { type?: string; rideId?: string }
-          | undefined;
+          { type?: string; rideId?: string } | undefined;
         if (data?.type === 'scheduled_ride' && data.rideId) {
           void handleScheduledNotificationTap(data.rideId);
         }
@@ -143,8 +137,7 @@ export function RootNavigator() {
 
     const sub = Notifications.addNotificationResponseReceivedListener((resp) => {
       const data = resp.notification.request.content.data as
-        | { type?: string; rideId?: string }
-        | undefined;
+        { type?: string; rideId?: string } | undefined;
       if (data?.type === 'scheduled_ride' && data.rideId) {
         void handleScheduledNotificationTap(data.rideId);
       }
@@ -172,7 +165,12 @@ export function RootNavigator() {
       clearInterval(timer);
       appSub.remove();
     };
-  }, [evaluateScheduledRemindersNow, isApproved, isHydrated, recalculateScheduledRemindersOnResume]);
+  }, [
+    evaluateScheduledRemindersNow,
+    isApproved,
+    isHydrated,
+    recalculateScheduledRemindersOnResume,
+  ]);
 
   useEffect(() => {
     if (!isHydrated || !isApproved || !navReady || !navigationRef.isReady()) return;
@@ -221,11 +219,10 @@ export function RootNavigator() {
       >
         {!isAuthenticated ? (
           <Stack.Screen name="Auth" component={AuthStack} />
-        ) : !isApproved ? (
-          <Stack.Screen name="Onboarding" component={OnboardingStack} />
         ) : (
           <>
             <Stack.Screen name="Main" component={MainTabs} />
+            <Stack.Screen name="Onboarding" component={OnboardingStack} />
             <Stack.Screen
               name="RideFlow"
               component={RideOverlayStack}

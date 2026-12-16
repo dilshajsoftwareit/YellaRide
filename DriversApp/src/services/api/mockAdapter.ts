@@ -32,6 +32,7 @@ import {
 } from './mockOpsHandlers';
 import { maskDocumentNumber } from '../../utils/validators';
 import { BackendAdapter } from './types';
+import { secureStorage } from '../storage/secureStorage';
 
 function latency(ms = 120): Promise<void> {
   if (process.env.NODE_ENV === 'test') {
@@ -83,15 +84,43 @@ export function createMockAdapter(): BackendAdapter {
           throw new Error('INVALID_OTP');
         }
         otpAttemptsByMobile.set(mobile, createOtpAttemptState());
-        const isDemo = mobile === DEMO_MOBILE && pendingRegistrationMobile !== mobile;
+        let isDemo = mobile === DEMO_MOBILE && pendingRegistrationMobile !== mobile;
+        let savedDriver: Driver | null = null;
+        if (pendingRegistrationMobile !== mobile) {
+          const saved = await secureStorage
+            .getItem('yellaride_demo_driver_' + mobile)
+            .catch(() => null);
+          if (saved) savedDriver = JSON.parse(saved) as Driver;
+        }
+        if (savedDriver) isDemo = false;
         driverState = {
-          ...driverState,
+          ...(savedDriver ??
+            (pendingRegistrationMobile === mobile
+              ? driverState
+              : {
+                  ...demoDriverBase,
+                  id: 'drv_' + mobile,
+                  kycStatus: 'NOT_STARTED' as const,
+                  trainingCompleted: false,
+                })),
           mobile,
-          name: isDemo ? demoDriverBase.name : driverState.name || 'New Driver Partner',
+          isOnline: false,
+          name:
+            savedDriver?.name ??
+            (isDemo
+              ? demoDriverBase.name
+              : pendingRegistrationMobile === mobile
+                ? driverState.name
+                : 'New Driver Partner'),
           ...(isDemo ? { kycStatus: 'APPROVED', trainingCompleted: true } : {}),
         };
         if (isDemo) {
           docsState = docsState.map((doc) => ({ ...doc, status: 'verified' }));
+        } else if (pendingRegistrationMobile !== mobile) {
+          docsState = initialDocuments.map((doc) => ({
+            ...doc,
+            status: savedDriver?.kycStatus === 'APPROVED' ? 'verified' : 'not_uploaded',
+          }));
         }
         pendingRegistrationMobile = null;
         const tokens: AuthTokens = {
@@ -99,7 +128,7 @@ export function createMockAdapter(): BackendAdapter {
           refreshToken: `mock-refresh-${mobile}`,
           expiresAt: Date.now() + 3600 * 1000,
         };
-        return { tokens, driver: { ...driverState }, isNewUser: !isDemo };
+        return { tokens, driver: { ...driverState }, isNewUser: !isDemo && !savedDriver };
       },
       async register(payload) {
         await latency(160);
@@ -114,6 +143,7 @@ export function createMockAdapter(): BackendAdapter {
           referralCodeUsed: payload.referralCodeUsed,
           kycStatus: 'NOT_STARTED',
           trainingCompleted: false,
+          isOnline: false,
         };
         docsState = initialDocuments.map((doc) => ({ ...doc }));
         pendingRegistrationMobile = payload.mobile;
@@ -421,7 +451,10 @@ export function createMockAdapter(): BackendAdapter {
           return { valid: false, reason: cancelledReason };
         }
         if (queuedRide && queuedRide.id === rideId && queuedRide.status === RideStatus.CANCELLED) {
-          return { valid: false, reason: queuedRide.cancellationReason ?? 'Your next ride was cancelled.' };
+          return {
+            valid: false,
+            reason: queuedRide.cancellationReason ?? 'Your next ride was cancelled.',
+          };
         }
         return { valid: true };
       },
@@ -467,11 +500,20 @@ export function createMockAdapter(): BackendAdapter {
           ridesState = [cancelledQueued, ...ridesState.filter((r) => r.id !== cancelledQueued.id)];
           return cancelledQueued;
         }
-        const base = activeRide && activeRide.id === rideId ? activeRide : ridesState[0];
+        const base =
+          activeRide && activeRide.id === rideId
+            ? activeRide
+            : (ridesState.find((r) => r.id === rideId) ?? ridesState[0]);
         if (isNoShow) {
-          const check = validateNoShowEligibility(activeRide?.arrivedAt ?? base?.arrivedAt);
-          if (!check.eligible) {
-            throw new Error(`NO_SHOW_WAIT_NOT_ELAPSED:${check.waitState.remainingSeconds}`);
+          // The mock server keeps its state in memory. After an app reload it can forget when the
+          // driver arrived, so only enforce the wait when that timestamp is actually known.
+          const serverArrivedAt =
+            activeRide && activeRide.id === rideId ? activeRide.arrivedAt : base?.arrivedAt;
+          if (serverArrivedAt) {
+            const check = validateNoShowEligibility(serverArrivedAt);
+            if (!check.eligible) {
+              throw new Error(`NO_SHOW_WAIT_NOT_ELAPSED:${check.waitState.remainingSeconds}`);
+            }
           }
         }
         const fee = isNoShow ? 40 : 0;

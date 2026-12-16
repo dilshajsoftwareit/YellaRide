@@ -210,7 +210,7 @@ export function ExpensesHomeScreen({ navigation, route }: Props) {
                   {
                     minWidth: layout.hitTargetMin,
                     minHeight: 44,
-                    borderRadius: radii.pill,
+                    borderRadius: radii.md,
                     backgroundColor: colors.glassTile,
                     borderColor: colors.glassBorder,
                     opacity:
@@ -231,7 +231,7 @@ export function ExpensesHomeScreen({ navigation, route }: Props) {
                   styles.monthPickerBtn,
                   {
                     minHeight: 44,
-                    borderRadius: radii.pill,
+                    borderRadius: radii.md,
                     backgroundColor: colors.primarySoft,
                     borderColor: colors.primary,
                   },
@@ -257,7 +257,7 @@ export function ExpensesHomeScreen({ navigation, route }: Props) {
                   {
                     minWidth: layout.hitTargetMin,
                     minHeight: 44,
-                    borderRadius: radii.pill,
+                    borderRadius: radii.md,
                     backgroundColor: colors.glassTile,
                     borderColor: colors.glassBorder,
                     opacity: activeMonthIndex <= 0 ? 0.4 : 1,

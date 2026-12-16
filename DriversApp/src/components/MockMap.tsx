@@ -1,12 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View, ViewStyle } from 'react-native';
-import Svg, { Line, Path, Rect } from 'react-native-svg';
+import Svg, { G, Line, Path, Rect } from 'react-native-svg';
+
 
 import { useTheme } from '../hooks/useTheme';
 import { MAX_FONT_SCALE_DENSE } from '../theme';
 import { GeoPoint, HotspotZone } from '../types';
 import { useReducedEffects } from './glass/GlassBackground';
 import { Icon } from './Icon';
+
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+
+const ROUTE_D = 'M 85 65 L 130 90 L 150 130 L 210 130 L 250 165';
+/** Length of ROUTE_D in viewBox units (sum of its four segments). */
+const ROUTE_LENGTH = 210;
 
 export interface UnifiedMapProps {
   driverCoords: { latitude: number; longitude: number };
@@ -24,13 +31,16 @@ export interface UnifiedMapProps {
   leftStackOverlay?: React.ReactNode;
 }
 
-/** Pale desaturated Drivio vector map with 3 concentric pulsing blue location dots & upper-center pin label. */
+/**
+ * Illustrated fallback map (used when native maps aren't available, e.g. Expo Go).
+ * The route draws in, then dashes flow toward the destination; the car uses theme colors.
+ */
 export function MockMap({
   pickup,
   drop,
   hotspots = [],
   showDriverLocation = true,
-  mapLabel = 'HITEC City, Hyderabad',
+  mapLabel = 'Beach Road, Visakhapatnam',
   height = 240,
   style,
   topLeftOverlay,
@@ -40,6 +50,40 @@ export function MockMap({
   const { colors, radii, typography } = useTheme();
   const reduced = useReducedEffects();
   const [ringAnim] = useState(() => new Animated.Value(0));
+  const [routeDraw] = useState(() => new Animated.Value(reduced ? 1 : 0));
+  const [routeFlow] = useState(() => new Animated.Value(0));
+  const hasRoute = Boolean(pickup || drop);
+
+  // The route draws itself in once, then light dashes flow along it toward the destination.
+  useEffect(() => {
+    if (!hasRoute) return;
+    if (reduced) {
+      routeDraw.setValue(1);
+      return;
+    }
+    routeDraw.setValue(0);
+    const draw = Animated.timing(routeDraw, {
+      toValue: 1,
+      duration: 900,
+      easing: Easing.inOut(Easing.cubic),
+      useNativeDriver: false,
+    });
+    const flow = Animated.loop(
+      Animated.timing(routeFlow, {
+        toValue: 1,
+        duration: 1400,
+        easing: Easing.linear,
+        useNativeDriver: false,
+      }),
+    );
+    draw.start(({ finished }) => {
+      if (finished) flow.start();
+    });
+    return () => {
+      draw.stop();
+      flow.stop();
+    };
+  }, [hasRoute, reduced, routeDraw, routeFlow]);
 
   useEffect(() => {
     if (reduced) {
@@ -59,7 +103,10 @@ export function MockMap({
   }, [reduced, ringAnim]);
 
   const pulseScale = ringAnim.interpolate({ inputRange: [0, 1], outputRange: [0.9, 2.35] });
-  const pulseOpacity = ringAnim.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0.42, 0.16, 0] });
+  const pulseOpacity = ringAnim.interpolate({
+    inputRange: [0, 0.7, 1],
+    outputRange: [0.42, 0.16, 0],
+  });
 
   return (
     <View
@@ -73,7 +120,7 @@ export function MockMap({
           borderColor: colors.glassBorder,
           borderRadius: radii.lg,
           shadowColor: colors.glassShadow,
-          shadowOpacity: colors.mode === 'dark' ? 0.25 : 0.1,
+          shadowOpacity: 0,
           shadowRadius: 16,
           shadowOffset: { width: 0, height: 8 },
         },
@@ -90,14 +137,60 @@ export function MockMap({
         <Line x1="88" y1="0" x2="108" y2="220" stroke={colors.mapRoad} strokeWidth="8" />
         <Line x1="176" y1="0" x2="164" y2="220" stroke={colors.mapRoad} strokeWidth="9" />
         <Line x1="258" y1="0" x2="238" y2="220" stroke={colors.mapRoad} strokeWidth="8" />
-        {pickup || drop ? (
-          <Path
-            d="M 168 124 Q 186 72 246 58"
-            stroke={colors.primary}
-            strokeWidth="3.5"
-            strokeDasharray="6 4"
-            fill="none"
-          />
+        {hasRoute ? (
+          <>
+            <Path
+              d={ROUTE_D}
+              stroke={colors.surfaceElevated}
+              strokeWidth="8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            />
+            <AnimatedPath
+              d={ROUTE_D}
+              stroke={colors.primary}
+              strokeWidth="4.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+              strokeDasharray={`${ROUTE_LENGTH} ${ROUTE_LENGTH}`}
+              strokeDashoffset={routeDraw.interpolate({
+                inputRange: [0, 1],
+                outputRange: [ROUTE_LENGTH, 0],
+              })}
+            />
+            {!reduced ? (
+              <AnimatedPath
+                d={ROUTE_D}
+                stroke={colors.onPrimary}
+                strokeOpacity={0.85}
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                fill="none"
+                strokeDasharray="2 12"
+                strokeDashoffset={routeFlow.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [14, 0],
+                })}
+              />
+            ) : null}
+            <G transform="translate(157 115) rotate(-35 10 16)">
+              <Rect x={-1} y={3} width={22} height={30} rx={6} fill="rgba(0,0,0,0.18)" />
+              <Rect
+                x={1}
+                y={0}
+                width={18}
+                height={32}
+                rx={6}
+                fill={colors.primary}
+                stroke={colors.surfaceElevated}
+                strokeWidth={1.5}
+              />
+              <Rect x={4} y={6} width={12} height={7} rx={2} fill={colors.onPrimary} opacity={0.9} />
+              <Rect x={4} y={22} width={12} height={5} rx={1.5} fill={colors.onPrimary} opacity={0.55} />
+            </G>
+          </>
         ) : null}
       </Svg>
 
@@ -105,7 +198,19 @@ export function MockMap({
       <Animated.View
         style={[
           styles.secondaryNode,
-          { top: '24%', left: '68%', backgroundColor: colors.primarySoft, transform: [{ scale: pulseScale.interpolate({ inputRange: [0.9, 2.35], outputRange: [0.95, 1.25] }) }] },
+          {
+            top: '24%',
+            left: '68%',
+            backgroundColor: colors.primarySoft,
+            transform: [
+              {
+                scale: pulseScale.interpolate({
+                  inputRange: [0.9, 2.35],
+                  outputRange: [0.95, 1.25],
+                }),
+              },
+            ],
+          },
         ]}
       >
         <View style={[styles.secondaryInner, { backgroundColor: colors.primary }]} />
@@ -113,7 +218,19 @@ export function MockMap({
       <Animated.View
         style={[
           styles.secondaryNode,
-          { top: '52%', left: '16%', backgroundColor: colors.primarySoft, transform: [{ scale: pulseScale.interpolate({ inputRange: [0.9, 2.35], outputRange: [0.95, 1.2] }) }] },
+          {
+            top: '52%',
+            left: '16%',
+            backgroundColor: colors.primarySoft,
+            transform: [
+              {
+                scale: pulseScale.interpolate({
+                  inputRange: [0.9, 2.35],
+                  outputRange: [0.95, 1.2],
+                }),
+              },
+            ],
+          },
         ]}
       >
         <View style={[styles.secondaryInner, { backgroundColor: colors.primary }]} />
@@ -180,8 +297,8 @@ export function MockMap({
       ) : null}
 
       {pickup ? (
-        <View style={[styles.pin, { top: '26%', left: '64%', backgroundColor: colors.primary }]}>
-          <Icon name="MapPin" size={14} color={colors.onPrimary} strokeWidth={1.75} />
+        <View style={[styles.pin, { top: '26%', left: '64%', backgroundColor: colors.online }]}>
+          <Icon name="MapPin" size={14} color={colors.onOnline} strokeWidth={1.75} />
         </View>
       ) : null}
 
@@ -196,8 +313,8 @@ export function MockMap({
         style={[
           styles.badge,
           {
-            backgroundColor: colors.glassFallback,
-            borderColor: colors.glassBorder,
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
             borderRadius: radii.pill,
           },
         ]}

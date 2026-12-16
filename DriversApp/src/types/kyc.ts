@@ -12,12 +12,7 @@ export type KycDocumentStatus =
   | 'EXPIRED';
 
 export type KycOverallStatus =
-  | 'INCOMPLETE'
-  | 'SUBMITTED'
-  | 'AUTO_APPROVED'
-  | 'UNDER_REVIEW'
-  | 'APPROVED'
-  | 'REJECTED';
+  'INCOMPLETE' | 'SUBMITTED' | 'AUTO_APPROVED' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED';
 
 export type KycFuelType = 'Petrol' | 'Diesel' | 'CNG' | 'Electric' | 'Hybrid';
 
@@ -226,6 +221,15 @@ export interface KycAuditLogEntry {
 }
 
 export interface KycDrafts {
+  identityWizard?: {
+    document: number;
+    phase: number;
+    confirmed: number;
+    values: Record<string, string>;
+  };
+  rcManual?: Record<string, string>;
+  signupAddress?: Record<string, string>;
+
   aadhaarName?: string;
   aadhaarMaskedPreview?: string;
   aadhaarConsent?: boolean;

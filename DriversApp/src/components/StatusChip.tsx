@@ -36,21 +36,21 @@ const DEFAULT_ICONS: Record<StatusTone, IconName> = {
   diamond: 'Gem',
 };
 
-/** Soft tinted status pill matching Drivio semantic status tokens. */
+/** Soft tinted status pill matching semantic status and powder-blue tokens. */
 export function StatusChip({ label, tone, icon }: StatusChipProps) {
   const { colors, radii, spacing, typography } = useTheme();
 
   const palette = {
-    online: { bg: colors.onlineSoft, fg: colors.online },
-    offline: { bg: colors.glassTile, fg: colors.textSecondary },
-    warning: { bg: colors.warningSoft, fg: colors.warning },
-    danger: { bg: colors.dangerSoft, fg: colors.danger },
-    info: { bg: colors.infoSoft, fg: colors.info },
-    accent: { bg: colors.accentSoft, fg: colors.accentText },
-    shared: { bg: colors.sharedSoft, fg: colors.sharedAccent },
-    silver: { bg: colors.tierSilverSoft, fg: colors.tierSilverText },
-    gold: { bg: colors.tierGoldSoft, fg: colors.tierGoldText },
-    diamond: { bg: colors.tierDiamondSoft, fg: colors.tierDiamondText },
+    online: { bg: colors.onlineSoft, fg: colors.online, border: colors.online },
+    offline: { bg: colors.inputFill, fg: colors.textSecondary, border: colors.border },
+    warning: { bg: colors.warningSoft, fg: colors.warning, border: colors.warning },
+    danger: { bg: colors.dangerSoft, fg: colors.danger, border: colors.danger },
+    info: { bg: colors.infoSoft, fg: colors.info, border: colors.border },
+    accent: { bg: colors.accentSoft, fg: colors.accentText, border: colors.border },
+    shared: { bg: colors.sharedSoft, fg: colors.sharedAccent, border: colors.sharedBorder },
+    silver: { bg: colors.tierSilverSoft, fg: colors.tierSilverText, border: colors.tierSilverBorder },
+    gold: { bg: colors.tierGoldSoft, fg: colors.tierGoldText, border: colors.tierGoldBorder },
+    diamond: { bg: colors.tierDiamondSoft, fg: colors.tierDiamondText, border: colors.tierDiamondBorder },
   }[tone];
 
   return (
@@ -61,7 +61,7 @@ export function StatusChip({ label, tone, icon }: StatusChipProps) {
         styles.chip,
         {
           borderWidth: 1,
-          borderColor: colors.glassBorder,
+          borderColor: colors.border,
           backgroundColor: palette.bg,
           borderRadius: radii.pill,
           paddingHorizontal: spacing.sm,
@@ -74,7 +74,7 @@ export function StatusChip({ label, tone, icon }: StatusChipProps) {
       <Icon name={icon ?? DEFAULT_ICONS[tone]} size={13} color={palette.fg} strokeWidth={1.75} />
       <Text
         maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-        style={[typography.caption, { color: palette.fg, fontWeight: '700', flexShrink: 1 }]}
+        style={[typography.caption, { color: palette.fg, fontWeight: '500', flexShrink: 1 }]}
       >
         {label}
       </Text>

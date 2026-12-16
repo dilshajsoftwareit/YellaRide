@@ -75,7 +75,7 @@ function buildDriver(id: string, name: string, mobile: string): Driver {
     id,
     name,
     mobile,
-    city: 'Hyderabad',
+    city: 'Visakhapatnam',
     language: 'en',
     ownReferralCode: `REF-${id}`,
     rating: 4.9,
@@ -89,7 +89,7 @@ function buildDriver(id: string, name: string, mobile: string): Driver {
     vehicle: {
       id: `veh_${id}`,
       type: 'cab',
-      registrationNumber: 'TS09EF4821',
+      registrationNumber: 'AP31EF4821',
       model: 'Maruti Dzire',
       color: 'White',
     },
@@ -137,7 +137,7 @@ describe('Phase 4 — Release Gates & End-to-End Integrity', () => {
         name: driver.name,
         mobile: driver.mobile,
         city: driver.city,
-        vehicleNumber: 'TS09EF4821',
+        vehicleNumber: 'AP31EF4821',
         kycApproved: true,
         panPresent: true,
         panMasked: 'ABCDE1234F',
@@ -271,7 +271,7 @@ describe('Phase 4 — Release Gates & End-to-End Integrity', () => {
   test('Account-switch isolation between two drivers on one device prevents all data leakage', async () => {
     const store = useAppStore.getState();
     await store.logout();
-    await store.register({ name: 'Driver One', mobile: '9876511111', city: 'Hyderabad', language: 'en' });
+    await store.register({ name: 'Driver One', mobile: '9876511111', city: 'Visakhapatnam', language: 'en' });
     await store.verifyOtp('9876511111', DEMO_OTP);
     const drvA = useAppStore.getState().driver!;
     useWalletPrototypeStore.getState().settleCompletedRide({

@@ -1,12 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import { Animated, Easing, Text, View } from 'react-native';
 
 import { useTheme } from '../hooks/useTheme';
-import { MAX_FONT_SCALE_DENSE } from '../theme';
 import { useReducedEffects } from './glass/GlassBackground';
-
-const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 export interface BarDatum {
   label: string;
@@ -14,197 +10,135 @@ export interface BarDatum {
   highlight?: boolean;
 }
 
-interface BarChartProps {
-  data: BarDatum[];
-  height?: number;
+function formatValue(v: number): string | number {
+  return v >= 1000 ? `${(v / 1000).toFixed(1)}k` : Math.round(v);
 }
 
-function buildSmoothCurve(points: { x: number; y: number }[]): string {
-  if (points.length === 0) return '';
-  if (points.length === 1) return `M ${points[0].x} ${points[0].y}`;
-  let d = `M ${points[0].x} ${points[0].y}`;
-  for (let i = 0; i < points.length - 1; i++) {
-    const p0 = points[i];
-    const p1 = points[i + 1];
-    const cx = (p0.x + p1.x) / 2;
-    d += ` C ${cx} ${p0.y}, ${cx} ${p1.y}, ${p1.x} ${p1.y}`;
-  }
-  return d;
-}
+function Bar({
+  d,
+  index,
+  max,
+  trackHeight,
+  reduced,
+}: {
+  d: BarDatum;
+  index: number;
+  max: number;
+  trackHeight: number;
+  reduced: boolean;
+}) {
+  const { colors, typography } = useTheme();
+  const target = Math.max(10, (trackHeight * d.value) / max);
 
-/**
- * Drivio combo chart:
- * Dense thin vertical rounded grey bars + draw-in animated blue (#2F7BFF) & yellow (#F5C542) curves,
- * with soft pill day labels underneath (today highlighted).
- */
-export function BarChart({ data, height = 166 }: BarChartProps) {
-  const { colors, radii, spacing, typography } = useTheme();
-  const reduced = useReducedEffects();
-  const [drawAnim] = useState(() => new Animated.Value(reduced ? 1 : 0));
+  const [height] = useState(() => new Animated.Value(0));
+  const [count] = useState(() => new Animated.Value(0));
+  const [shown, setShown] = useState(0);
 
   useEffect(() => {
     if (reduced) {
-      drawAnim.setValue(1);
+      height.setValue(target);
+      count.setValue(d.value);
       return;
     }
-    drawAnim.setValue(0);
-    Animated.timing(drawAnim, {
-      toValue: 1,
-      duration: 650,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    }).start();
-  }, [drawAnim, reduced]);
-
-  const maxVal = Math.max(1, ...data.map((d) => d.value));
-  const svgW = 320;
-  const svgH = Math.max(100, height - 42);
-  const count = Math.max(1, data.length);
-  const colW = svgW / count;
-
-  const subBarCount = count * 4;
-  const subStep = svgW / subBarCount;
-  const slimBarW = 4.2;
-
-  const bluePoints = data.map((item, idx) => {
-    const ratio = item.value / maxVal;
-    const x = colW * idx + colW / 2;
-    const y = Math.max(16, svgH - 8 - ratio * (svgH - 28));
-    return { x, y };
-  });
-
-  const yellowPoints = data.map((item, idx) => {
-    const prev = data[Math.max(0, idx - 1)].value;
-    const next = data[Math.min(data.length - 1, idx + 1)].value;
-    const altRatio = ((item.value * 0.42 + prev * 0.34 + next * 0.24) / maxVal) * 0.82;
-    const x = colW * idx + colW / 2;
-    const y = Math.max(20, svgH - 8 - altRatio * (svgH - 30));
-    return { x, y };
-  });
-
-  const dashOffset = drawAnim.interpolate({ inputRange: [0, 1], outputRange: [520, 0] });
+    const id = count.addListener(({ value }) => setShown(value));
+    // Bars keep their slot between Today / Week / Month, so they slide
+    // from the old height to the new one instead of re-appearing.
+    const a = Animated.parallel([
+      Animated.spring(height, {
+        toValue: target,
+        delay: index * 40,
+        damping: 14,
+        stiffness: 140,
+        mass: 0.9,
+        useNativeDriver: false,
+      }),
+      Animated.timing(count, {
+        toValue: d.value,
+        delay: index * 40,
+        duration: 750,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: false,
+      }),
+    ]);
+    a.start();
+    return () => {
+      a.stop();
+      count.removeListener(id);
+    };
+  }, [target, d.value, index, reduced, height, count]);
 
   return (
-    <View style={{ paddingTop: spacing.xs }}>
-      <Svg width="100%" height={svgH} viewBox={`0 0 ${svgW} ${svgH}`} preserveAspectRatio="none">
-        {Array.from({ length: subBarCount }).map((_, i) => {
-          const dayIdx = Math.min(count - 1, Math.floor(i / 4));
-          const nextIdx = Math.min(count - 1, dayIdx + 1);
-          const frac = (i % 4) / 4;
-          const interp = data[dayIdx].value * (1 - frac) + data[nextIdx].value * frac;
-          const wave = ((i % 3) - 1) * 0.08;
-          const norm = Math.max(0.18, Math.min(1, interp / maxVal + wave));
-          const barHeight = Math.max(14, Math.round(norm * (svgH - 12)));
-          const x = subStep * i + (subStep - slimBarW) / 2;
-          return (
-            <Rect
-              key={`slim-${i}`}
-              x={x}
-              y={svgH - barHeight}
-              width={slimBarW}
-              height={barHeight}
-              rx={2.1}
-              fill={colors.chartBar}
-              opacity={0.78}
-            />
-          );
-        })}
-
-        <AnimatedPath
-          d={buildSmoothCurve(yellowPoints)}
-          fill="none"
-          stroke={colors.chartYellow}
-          strokeWidth={2.2}
-          strokeLinecap="round"
-          strokeDasharray={[520, 520]}
-          strokeDashoffset={dashOffset}
-        />
-        <AnimatedPath
-          d={buildSmoothCurve(bluePoints)}
-          fill="none"
-          stroke={colors.primary}
-          strokeWidth={2.6}
-          strokeLinecap="round"
-          strokeDasharray={[520, 520]}
-          strokeDashoffset={dashOffset}
-        />
-
-        {yellowPoints.map((pt, idx) => (
-          <Circle
-            key={`ydot-${idx}`}
-            cx={pt.x}
-            cy={pt.y}
-            r={3.2}
-            fill={colors.surfaceElevated}
-            stroke={colors.chartYellow}
-            strokeWidth={1.8}
-          />
-        ))}
-        {bluePoints.map((pt, idx) => (
-          <Circle
-            key={`bdot-${idx}`}
-            cx={pt.x}
-            cy={pt.y}
-            r={3.8}
-            fill={colors.primary}
-            stroke={colors.surfaceElevated}
-            strokeWidth={1.6}
-          />
-        ))}
-      </Svg>
-
-      <View style={[styles.labelRow, { marginTop: spacing.xs }]}>
-        {data.map((item) => (
-          <View key={item.label} style={styles.col}>
-            <View
-              style={[
-                styles.dayPill,
-                {
-                  borderRadius: radii.pill,
-                  backgroundColor: item.highlight ? colors.primarySoft : colors.glassTile,
-                  borderColor: item.highlight ? colors.primary : colors.glassBorder,
-                },
-              ]}
-            >
-              <Text
-                maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                numberOfLines={1}
-                style={[
-                  typography.caption,
-                  {
-                    color: item.highlight ? colors.primaryDark : colors.textSecondary,
-                    fontWeight: item.highlight ? '700' : '500',
-                    fontSize: 11,
-                  },
-                ]}
-              >
-                {item.label}
-              </Text>
-            </View>
-          </View>
-        ))}
-      </View>
+    <View
+      style={{
+        flex: 1,
+        minWidth: 0,
+        alignItems: 'center',
+        justifyContent: 'flex-end',
+        gap: 8,
+      }}
+    >
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        style={[
+          typography.caption,
+          {
+            fontSize: 9,
+            fontVariant: ['tabular-nums'],
+            color: d.highlight ? colors.textPrimary : colors.textMuted,
+            fontWeight: d.highlight ? '600' : '500',
+          },
+        ]}
+      >
+        {formatValue(reduced ? d.value : shown)}
+      </Text>
+      <Animated.View
+        style={{
+          height,
+          width: 16,
+          maxWidth: '80%',
+          borderRadius: 8,
+          overflow: 'hidden',
+          backgroundColor: d.highlight ? colors.primary : colors.chartBar,
+        }}
+      />
+      <Text
+        numberOfLines={1}
+        style={[
+          typography.caption,
+          {
+            fontSize: 10,
+            color: d.highlight ? colors.textPrimary : colors.textMuted,
+            fontWeight: d.highlight ? '600' : '500',
+          },
+        ]}
+      >
+        {d.label}
+      </Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  labelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 4,
-  },
-  col: {
-    flex: 1,
-    minWidth: 0,
-    alignItems: 'center',
-  },
-  dayPill: {
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+export function BarChart({ data, height = 172 }: { data: BarDatum[]; height?: number }) {
+  const reduced = useReducedEffects();
+  const max = Math.max(1, ...data.map((d) => d.value));
+  const trackHeight = height - 56;
+  return (
+    <View
+      accessibilityLabel="Earnings chart"
+      style={{ flexDirection: 'row', gap: 8, paddingTop: 8, minHeight: height }}
+    >
+      {data.map((d, i) => (
+        // keyed by slot (not label) so bars slide between periods
+        <Bar
+          key={`bar-${i}`}
+          d={d}
+          index={i}
+          max={max}
+          trackHeight={trackHeight}
+          reduced={reduced}
+        />
+      ))}
+    </View>
+  );
+}

@@ -1,17 +1,11 @@
+import { secureStorage } from '../../services/storage/secureStorage';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
-import {
-  AppButton,
-  Card,
-  Icon,
-  ScreenContainer,
-  StatusChip,
-  TextField,
-} from '../../components';
+import { AppButton, Card, Icon, ScreenContainer, StatusChip, TextField } from '../../components';
 import { GlassPressable as Pressable } from '../../components/glass/GlassPressable';
 import { GlassSegmented } from '../../components/glass/GlassSegmented';
 import { OtpPinSheet } from '../../components/wallet/OtpPinSheet';
@@ -29,9 +23,9 @@ type Nav = NativeStackNavigationProp<EarningsStackParamList, 'WalletAddPayoutMet
 type Route = RouteProp<EarningsStackParamList, 'WalletAddPayoutMethod'>;
 
 const IFSC_DIRECTORY: Record<string, { bank: string; branch: string }> = {
-  HDFC0001234: { bank: 'HDFC Bank', branch: 'Madhapur HITEC City, Hyderabad' },
-  SBIN0001234: { bank: 'State Bank of India', branch: 'Jubilee Hills, Hyderabad' },
-  ICIC0000104: { bank: 'ICICI Bank', branch: 'Banjara Hills, Hyderabad' },
+  HDFC0001234: { bank: 'HDFC Bank', branch: 'MVP Colony, Visakhapatnam' },
+  SBIN0001234: { bank: 'State Bank of India', branch: 'Siripuram, Visakhapatnam' },
+  ICIC0000104: { bank: 'ICICI Bank', branch: 'Dwaraka Nagar, Visakhapatnam' },
 };
 
 export function W12AddPayoutMethodScreen() {
@@ -55,6 +49,26 @@ export function W12AddPayoutMethodScreen() {
   const [maskAccountNumbers, setMaskAccountNumbers] = useState(true);
   const [otpOpen, setOtpOpen] = useState(false);
   const [error, setError] = useState<string>();
+
+  useEffect(() => {
+    let active = true;
+    secureStorage
+      .getItem('yellaride_signup_' + driver.mobile)
+      .then((raw) => {
+        if (!raw || !active) return;
+        const saved = JSON.parse(raw) as Record<string, string>;
+        setKind('BANK');
+        setHolderName(saved.holder ?? driver.name);
+        setAcc1(saved.account ?? '');
+        setAcc2(saved.account ?? '');
+        setIfsc(saved.ifsc ?? '');
+        setVpa(saved.upi ?? '');
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [driver.mobile, driver.name]);
 
   const trimmedVpa = vpa.trim().toLowerCase();
   const vpaValid = isValidUpiId(trimmedVpa);
@@ -178,7 +192,9 @@ export function W12AddPayoutMethodScreen() {
                   setError(undefined);
                 }}
               />
-              {vpaValid ? <StatusChip label={t('wallet.payout.vpaValidChip')} tone="online" /> : null}
+              {vpaValid ? (
+                <StatusChip label={t('wallet.payout.vpaValidChip')} tone="online" />
+              ) : null}
             </>
           ) : (
             <>
@@ -207,7 +223,9 @@ export function W12AddPayoutMethodScreen() {
                 keyboardType="number-pad"
                 secureTextEntry={maskAccountNumbers}
                 value={acc2}
-                error={acc2.length > 0 && acc2 !== acc1 ? t('wallet.payout.accMismatch') : undefined}
+                error={
+                  acc2.length > 0 && acc2 !== acc1 ? t('wallet.payout.accMismatch') : undefined
+                }
                 onChangeText={(txt) => {
                   setAcc2(txt.replace(/\D/g, ''));
                   setError(undefined);
@@ -326,8 +344,8 @@ const styles = StyleSheet.create({
   checkbox: {
     width: 24,
     height: 24,
-    borderWidth: 1.5,
-    borderRadius: 6,
+    borderWidth: 1,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },

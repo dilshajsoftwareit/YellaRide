@@ -1,5 +1,12 @@
 import { ThemeMode } from '../types';
 
+/**
+ * YellaRide Driver — Electric Blue + Arctic White design tokens.
+ *
+ * Every key from the previous palette is kept (screens reference them directly),
+ * so this file is a drop-in replacement. New tokens are grouped at the bottom
+ * of the interface under "Phase 1 additions".
+ */
 export interface ColorPalette {
   mode: ThemeMode;
   sceneStart: string;
@@ -44,6 +51,12 @@ export interface ColorPalette {
   primaryDark: string;
   primarySoft: string;
   onPrimary: string;
+  powderAccent: string;
+  inputFill: string;
+  inputBorder: string;
+  disabledBg: string;
+  disabledBorder: string;
+  disabledText: string;
   accent: string;
   accentHover: string;
   accentSoft: string;
@@ -85,14 +98,12 @@ export interface ColorPalette {
   heroGradientEnd: string;
   qrForeground: string;
   qrBackground: string;
-  // Shared rides (violet -> teal accent)
   sharedGradientStart: string;
   sharedGradientEnd: string;
   sharedAccent: string;
   sharedSoft: string;
   sharedBorder: string;
   onShared: string;
-  // Subscription tiers (Silver, Gold, Diamond)
   tierSilverStart: string;
   tierSilverEnd: string;
   tierSilverBorder: string;
@@ -110,249 +121,451 @@ export interface ColorPalette {
   tierDiamondText: string;
   tierDiamondSoft: string;
   tierDiamondShimmer: string;
-  // Expense chart category accents
   chartTeal: string;
   chartPink: string;
   chartIndigo: string;
   chartOrange: string;
   chartEmerald: string;
   chartSlate: string;
+  inkStart: string;
+  inkMid: string;
+  inkEnd: string;
+  onInk: string;
+  onInkMuted: string;
+  inkBorder: string;
+  inkGlow: string;
+  goldStart: string;
+  goldEnd: string;
+  goldBorder: string;
+  goldText: string;
+  goldSoft: string;
+  goldOnInk: string;
+  hairlineTop: string;
+  navBar: string;
+  navBarBorder: string;
+  navIdle: string;
+
+  /* ---------- Phase 1 additions ---------- */
+  /** Bright Blue (#287BFA) — hover/selected accents, chart highlights. */
+  primaryBright: string;
+  /** Colored shadow for primary CTAs and hero cards. */
+  primaryGlow: string;
+  /** Premium 3-stop gradient: Deep Blue → Bright Blue → Sky Blue. */
+  premiumGradientStart: string;
+  premiumGradientMid: string;
+  premiumGradientEnd: string;
+  /** Top-light sheen laid over gradient buttons. */
+  buttonSheen: string;
+  /** Neutral shadow color tuned per theme. */
+  shadowTint: string;
 }
 
-/** Drivio light frosted-glass theme tokens. */
+/* =========================================================
+   LIGHT THEME — ELECTRIC BLUE + ARCTIC WHITE
+========================================================= */
+
 export const lightColors: ColorPalette = {
   mode: 'light',
-  sceneStart: '#F3F6FA',
-  sceneMid: '#E9F0F8',
-  sceneEnd: '#DCE8F6',
-  orbA: 'rgba(47,123,255,0.16)',
-  orbB: 'rgba(123,108,255,0.13)',
-  orbC: 'rgba(78,168,255,0.15)',
-  orbD: 'rgba(197,139,255,0.10)',
-  aiOrbStart: '#7B6CFF',
-  aiOrbMid: '#4EA8FF',
-  aiOrbEnd: '#C58BFF',
-  primaryGradientStart: '#2F7BFF',
-  primaryGradientEnd: '#1F63D8',
-  onlineGradientStart: '#22C55E',
-  onlineGradientEnd: '#16A34A',
-  dangerGradientStart: '#EF4444',
-  dangerGradientEnd: '#DC2626',
-  glassInnerGlow: 'rgba(255,255,255,0.88)',
-  glassSheen: 'rgba(255,255,255,0.65)',
+
+  sceneStart: '#FFFFFF',
+  sceneMid: '#F5F9FF',
+  sceneEnd: '#EAF2FF',
+
+  orbA: 'rgba(18,100,232,0.12)',
+  orbB: 'rgba(40,123,250,0.10)',
+  orbC: 'rgba(100,167,255,0.14)',
+  orbD: 'rgba(18,100,232,0.06)',
+
+  aiOrbStart: '#64A7FF',
+  aiOrbMid: '#287BFA',
+  aiOrbEnd: '#104BB5',
+
+  primaryGradientStart: '#1264E8',
+  primaryGradientEnd: '#287BFA',
+
+  onlineGradientStart: '#1FC985',
+  onlineGradientEnd: '#12A066',
+
+  dangerGradientStart: '#F0606C',
+  dangerGradientEnd: '#D63445',
+
+  glassInnerGlow: 'rgba(255,255,255,0.92)',
+  glassSheen: 'rgba(255,255,255,0.60)',
   glassSheenFade: 'rgba(255,255,255,0)',
-  glassBlurTint: 'rgba(243,246,250,0.55)',
-  glassClear: 'rgba(255,255,255,0.45)',
-  glassFrosted: 'rgba(255,255,255,0.62)',
-  glassFallback: 'rgba(255,255,255,0.90)',
-  glassTile: 'rgba(255,255,255,0.70)',
-  glassStrong: 'rgba(255,255,255,0.88)',
+  glassBlurTint: 'rgba(245,249,255,0.78)',
+  glassClear: 'rgba(255,255,255,0.64)',
+  glassFrosted: 'rgba(255,255,255,0.90)',
+  glassFallback: '#FFFFFF',
+  glassTile: '#F2F7FF',
+  glassStrong: 'rgba(255,255,255,0.97)',
   glassSolid: '#FFFFFF',
-  glassBorderLight: 'rgba(255,255,255,0.85)',
-  glassBorderDim: 'rgba(255,255,255,0.68)',
-  glow: '#2F7BFF',
-  highlight: 'rgba(255,255,255,0.72)',
+  glassBorderLight: 'rgba(255,255,255,0.95)',
+  glassBorderDim: 'rgba(201,216,236,0.85)',
+
+  glow: '#1264E8',
+  highlight: 'rgba(255,255,255,0.86)',
   transparent: 'transparent',
-  glassFill: 'rgba(255,255,255,0.62)',
-  glassFillStrong: 'rgba(255,255,255,0.90)',
-  glassBorder: 'rgba(255,255,255,0.85)',
-  glassShadow: '#2F7BFF',
-  bgGradientStart: '#F3F6FA',
-  bgGradientEnd: '#DCE8F6',
-  orbPowder: 'rgba(47,123,255,0.10)',
-  primary: '#2F7BFF',
-  primaryDark: '#1F63D8',
-  primarySoft: 'rgba(47,123,255,0.12)',
+
+  glassFill: 'rgba(255,255,255,0.84)',
+  glassFillStrong: 'rgba(255,255,255,0.96)',
+  glassBorder: '#E7EDF5',
+  glassShadow: '#14243A',
+
+  bgGradientStart: '#FFFFFF',
+  bgGradientEnd: '#F0F6FF',
+  orbPowder: 'rgba(18,100,232,0.08)',
+
+  primary: '#1264E8',
+  primaryDark: '#104BB5',
+  primarySoft: 'rgba(18,100,232,0.10)',
   onPrimary: '#FFFFFF',
-  accent: '#7B6CFF',
-  accentHover: '#4EA8FF',
-  accentSoft: 'rgba(123,108,255,0.14)',
+  powderAccent: '#EAF2FF',
+
+  inputFill: '#F2F7FF',
+  inputBorder: '#C9D8EC',
+
+  disabledBg: '#D6E4F8',
+  disabledBorder: '#B4C9E8',
+  disabledText: '#4F6584',
+
+  accent: '#287BFA',
+  accentHover: '#1264E8',
+  accentSoft: 'rgba(40,123,250,0.12)',
   onAccent: '#FFFFFF',
-  accentText: '#4B3FD6',
-  chartBar: '#D8E2F0',
-  chartYellow: '#F5C542',
-  background: '#F3F6FA',
-  surface: 'rgba(255,255,255,0.90)',
-  surfaceTinted: 'rgba(255,255,255,0.70)',
+  accentText: '#104BB5',
+
+  chartBar: '#E3ECF8',
+  chartYellow: '#F5A623',
+
+  background: '#F7FAFF',
+  surface: '#FFFFFF',
+  surfaceTinted: '#F2F7FF',
   surfaceElevated: '#FFFFFF',
-  border: 'rgba(255,255,255,0.85)',
-  borderStrong: '#C8D6E8',
-  textPrimary: '#0B1B3A',
-  textSecondary: '#54647B',
-  textMuted: '#6B7A90',
-  online: '#15803D',
-  onlineDot: '#22C55E',
-  onlineSoft: 'rgba(34,197,94,0.14)',
+
+  border: '#E7EDF5',
+  borderStrong: '#C9D8EC',
+
+  textPrimary: '#14243A',
+  textSecondary: '#66758A',
+  // Brief value is #94A3B8, darkened slightly so captions stay readable on white.
+  textMuted: '#8291A6',
+
+  online: '#0E8A57',
+  onlineDot: '#19B978',
+  onlineSoft: 'rgba(25,185,120,0.13)',
   onOnline: '#FFFFFF',
-  offline: '#B91C1C',
-  offlineDot: '#EF4444',
-  offlineSoft: 'rgba(239,68,68,0.14)',
-  warning: '#B45309',
-  warningDot: '#F5A524',
-  warningSoft: 'rgba(245,165,36,0.16)',
-  danger: '#DC2626',
-  dangerDot: '#EF4444',
-  dangerSoft: 'rgba(239,68,68,0.14)',
+
+  offline: '#C42B3A',
+  offlineDot: '#E94B59',
+  offlineSoft: 'rgba(233,75,89,0.12)',
+
+  warning: '#A15C00',
+  warningDot: '#F5A623',
+  warningSoft: 'rgba(245,166,35,0.15)',
+
+  danger: '#D63445',
+  dangerDot: '#E94B59',
+  dangerSoft: 'rgba(233,75,89,0.12)',
   onDanger: '#FFFFFF',
-  info: '#1F63D8',
-  infoSoft: 'rgba(47,123,255,0.12)',
-  mapWater: '#D5E6FA',
-  mapPark: '#DFEFE8',
+
+  info: '#1264E8',
+  infoSoft: 'rgba(18,100,232,0.10)',
+
+  mapWater: '#D4E5FB',
+  mapPark: '#DDF0E6',
   mapRoad: '#FFFFFF',
-  mapBlock: '#EAEFF6',
-  overlay: 'rgba(11,27,58,0.36)',
-  heroGradientStart: 'rgba(255,255,255,0.78)',
-  heroGradientEnd: 'rgba(255,255,255,0.58)',
+  mapBlock: '#EEF2F8',
+
+  overlay: 'rgba(20,36,58,0.42)',
+
+  heroGradientStart: '#FFFFFF',
+  heroGradientEnd: '#EAF2FF',
+
   qrForeground: '#000000',
   qrBackground: '#FFFFFF',
-  sharedGradientStart: '#6D28D9',
+
+  sharedGradientStart: '#1264E8',
   sharedGradientEnd: '#0D9488',
-  sharedAccent: '#0D9488',
-  sharedSoft: 'rgba(13,148,136,0.14)',
-  sharedBorder: 'rgba(13,148,136,0.38)',
+  sharedAccent: '#0F766E',
+  sharedSoft: 'rgba(13,148,136,0.12)',
+  sharedBorder: 'rgba(13,148,136,0.36)',
   onShared: '#FFFFFF',
+
   tierSilverStart: '#E2E8F0',
   tierSilverEnd: '#94A3B8',
   tierSilverBorder: '#64748B',
   tierSilverText: '#334155',
   tierSilverSoft: 'rgba(148,163,184,0.22)',
+
   tierGoldStart: '#FDE68A',
-  tierGoldEnd: '#D97706',
+  tierGoldEnd: '#F59E0B',
   tierGoldBorder: '#B45309',
-  tierGoldText: '#78350F',
-  tierGoldSoft: 'rgba(245,158,11,0.20)',
-  tierGoldGlow: '#F59E0B',
-  tierDiamondStart: '#67E8F9',
-  tierDiamondEnd: '#6366F1',
-  tierDiamondBorder: '#4F46E5',
+  tierGoldText: '#3B2A06',
+  tierGoldSoft: 'rgba(245,158,11,0.16)',
+  tierGoldGlow: '#FBBF24',
+
+  tierDiamondStart: '#BAE6FD',
+  tierDiamondEnd: '#A78BFA',
+  tierDiamondBorder: '#6366F1',
   tierDiamondText: '#1E1B4B',
-  tierDiamondSoft: 'rgba(99,102,241,0.18)',
-  tierDiamondShimmer: 'rgba(255,255,255,0.85)',
+  tierDiamondSoft: 'rgba(129,140,248,0.16)',
+  tierDiamondShimmer: '#FFFFFF',
+
   chartTeal: '#0D9488',
   chartPink: '#EC4899',
-  chartIndigo: '#6366F1',
-  chartOrange: '#F97316',
-  chartEmerald: '#10B981',
-  chartSlate: '#64748B',
+  chartIndigo: '#1264E8',
+  chartOrange: '#F5A623',
+  chartEmerald: '#19B978',
+  chartSlate: '#66758A',
+
+  // "Ink" = the one prestige hero surface per screen → now the premium blue gradient.
+  inkStart: '#0E43A6',
+  inkMid: '#1264E8',
+  inkEnd: '#2A7DF7',
+  onInk: '#FFFFFF',
+  onInkMuted: 'rgba(255,255,255,0.80)',
+  inkBorder: 'rgba(255,255,255,0.20)',
+  inkGlow: 'rgba(18,100,232,0.34)',
+
+  goldStart: '#8EC0FF',
+  goldEnd: '#1264E8',
+  goldBorder: '#287BFA',
+  goldText: '#104BB5',
+  goldSoft: 'rgba(18,100,232,0.12)',
+  goldOnInk: '#D4E6FF',
+
+  hairlineTop: 'rgba(255,255,255,0.90)',
+
+  navBar: '#FFFFFF',
+  navBarBorder: '#E7EDF5',
+  navIdle: '#8291A6',
+
+  primaryBright: '#287BFA',
+  primaryGlow: '#1264E8',
+  premiumGradientStart: '#104BB5',
+  premiumGradientMid: '#287BFA',
+  premiumGradientEnd: '#64A7FF',
+  buttonSheen: 'rgba(255,255,255,0.22)',
+  shadowTint: '#14243A',
 };
 
-/** Aligned blue-glass dark palette when user opts into dark mode in Settings. */
+/* =========================================================
+   DARK THEME — DEEP NIGHT + ELECTRIC BLUE
+   Designed separately, not an inversion of light.
+========================================================= */
+
 export const darkColors: ColorPalette = {
   mode: 'dark',
-  sceneStart: '#0B1526',
-  sceneMid: '#0F1E36',
-  sceneEnd: '#13284A',
-  orbA: 'rgba(47,123,255,0.22)',
-  orbB: 'rgba(123,108,255,0.18)',
-  orbC: 'rgba(78,168,255,0.16)',
-  orbD: 'rgba(197,139,255,0.12)',
-  aiOrbStart: '#7B6CFF',
-  aiOrbMid: '#4EA8FF',
-  aiOrbEnd: '#C58BFF',
-  primaryGradientStart: '#4EA8FF',
-  primaryGradientEnd: '#2F7BFF',
-  onlineGradientStart: '#22C55E',
-  onlineGradientEnd: '#16A34A',
-  dangerGradientStart: '#EF4444',
-  dangerGradientEnd: '#DC2626',
-  glassInnerGlow: 'rgba(255,255,255,0.10)',
-  glassSheen: 'rgba(255,255,255,0.14)',
+
+  sceneStart: '#0B1220',
+  sceneMid: '#0E1728',
+  sceneEnd: '#121E30',
+
+  orbA: 'rgba(75,145,255,0.10)',
+  orbB: 'rgba(120,180,255,0.06)',
+  orbC: 'rgba(75,145,255,0.07)',
+  orbD: 'rgba(18,100,232,0.05)',
+
+  aiOrbStart: '#78B4FF',
+  aiOrbMid: '#4B91FF',
+  aiOrbEnd: '#1264E8',
+
+  primaryGradientStart: '#2F7BF0',
+  primaryGradientEnd: '#4B91FF',
+
+  onlineGradientStart: '#1FC985',
+  onlineGradientEnd: '#12A066',
+
+  dangerGradientStart: '#F0606C',
+  dangerGradientEnd: '#D63445',
+
+  glassInnerGlow: 'transparent',
+  glassSheen: 'rgba(255,255,255,0.04)',
   glassSheenFade: 'rgba(255,255,255,0)',
-  glassBlurTint: 'rgba(11,27,58,0.45)',
-  glassClear: 'rgba(255,255,255,0.08)',
-  glassFrosted: 'rgba(20,38,68,0.72)',
-  glassFallback: 'rgba(19,35,62,0.90)',
-  glassTile: 'rgba(27,48,84,0.76)',
-  glassStrong: 'rgba(20,38,68,0.92)',
-  glassSolid: '#142644',
-  glassBorderLight: 'rgba(255,255,255,0.18)',
-  glassBorderDim: 'rgba(255,255,255,0.10)',
-  glow: '#4EA8FF',
-  highlight: 'rgba(255,255,255,0.16)',
+  glassBlurTint: 'rgba(18,30,48,0.82)',
+  glassClear: '#1A2940',
+  glassFrosted: '#121E30',
+  glassFallback: '#121E30',
+  glassTile: '#1A2940',
+  glassStrong: '#121E30',
+  glassSolid: '#121E30',
+  glassBorderLight: '#2C3F5C',
+  glassBorderDim: '#263750',
+
+  glow: '#4B91FF',
+  highlight: '#1A2940',
   transparent: 'transparent',
-  glassFill: 'rgba(20,38,68,0.76)',
-  glassFillStrong: 'rgba(20,38,68,0.92)',
-  glassBorder: 'rgba(255,255,255,0.16)',
-  glassShadow: '#040B18',
-  bgGradientStart: '#0B1526',
-  bgGradientEnd: '#13284A',
-  orbPowder: 'rgba(47,123,255,0.16)',
-  primary: '#4EA8FF',
-  primaryDark: '#2F7BFF',
-  primarySoft: 'rgba(78,168,255,0.18)',
-  onPrimary: '#0B1B3A',
-  accent: '#9C8FFF',
-  accentHover: '#C58BFF',
-  accentSoft: 'rgba(123,108,255,0.22)',
-  onAccent: '#0B1B3A',
-  accentText: '#DDD6FE',
-  chartBar: 'rgba(148,163,184,0.28)',
-  chartYellow: '#F5C542',
-  background: '#0B1526',
-  surface: 'rgba(20,38,68,0.88)',
-  surfaceTinted: 'rgba(27,48,84,0.78)',
-  surfaceElevated: '#1A3054',
-  border: 'rgba(255,255,255,0.16)',
-  borderStrong: 'rgba(255,255,255,0.28)',
-  textPrimary: '#F3F6FA',
-  textSecondary: '#C8D6E8',
-  textMuted: '#9AA7B8',
-  online: '#4ADE80',
-  onlineDot: '#22C55E',
-  onlineSoft: 'rgba(34,197,94,0.18)',
-  onOnline: '#062612',
-  offline: '#FCA5A5',
-  offlineDot: '#EF4444',
-  offlineSoft: 'rgba(239,68,68,0.18)',
-  warning: '#FBBF24',
-  warningDot: '#F5A524',
-  warningSoft: 'rgba(245,165,36,0.18)',
-  danger: '#F87171',
-  dangerDot: '#EF4444',
-  dangerSoft: 'rgba(239,68,68,0.18)',
+
+  glassFill: '#121E30',
+  glassFillStrong: '#1A2940',
+  glassBorder: '#263750',
+  glassShadow: '#03070E',
+
+  bgGradientStart: '#0B1220',
+  bgGradientEnd: '#121E30',
+  orbPowder: 'rgba(75,145,255,0.05)',
+
+  primary: '#4B91FF',
+  primaryDark: '#2F7BF0',
+  primarySoft: '#16294A',
+  onPrimary: '#FFFFFF',
+  powderAccent: '#16294A',
+
+  inputFill: '#1A2940',
+  inputBorder: '#334A6B',
+
+  disabledBg: '#1A2940',
+  disabledBorder: '#263750',
+  disabledText: '#6F819A',
+
+  accent: '#78B4FF',
+  accentHover: '#4B91FF',
+  accentSoft: '#16294A',
+  onAccent: '#06142B',
+  accentText: '#A9CCFF',
+
+  chartBar: '#22344F',
+  chartYellow: '#F5A623',
+
+  background: '#0B1220',
+  surface: '#121E30',
+  surfaceTinted: '#1A2940',
+  surfaceElevated: '#1A2940',
+
+  border: '#263750',
+  borderStrong: '#334A6B',
+
+  textPrimary: '#F5F8FF',
+  textSecondary: '#A7B5C8',
+  textMuted: '#7F90A8',
+
+  online: '#3FD69A',
+  onlineDot: '#19B978',
+  onlineSoft: '#0F2E26',
+  onOnline: '#04140D',
+
+  offline: '#FF8A94',
+  offlineDot: '#E94B59',
+  offlineSoft: '#361820',
+
+  warning: '#FFC15A',
+  warningDot: '#F5A623',
+  warningSoft: '#33260F',
+
+  danger: '#FF8A94',
+  dangerDot: '#E94B59',
+  dangerSoft: '#361820',
   onDanger: '#FFFFFF',
-  info: '#60A5FA',
-  infoSoft: 'rgba(47,123,255,0.20)',
-  mapWater: '#12294A',
-  mapPark: '#13353D',
-  mapRoad: '#294670',
-  mapBlock: '#152542',
-  overlay: 'rgba(4,10,24,0.68)',
-  heroGradientStart: 'rgba(27,48,84,0.82)',
-  heroGradientEnd: 'rgba(20,38,68,0.68)',
+
+  info: '#78B4FF',
+  infoSoft: '#16294A',
+
+  mapWater: '#0F2238',
+  mapPark: '#10282B',
+  mapRoad: '#22344F',
+  mapBlock: '#111C2D',
+
+  overlay: 'rgba(3,7,14,0.72)',
+
+  heroGradientStart: '#1A2940',
+  heroGradientEnd: '#121E30',
+
   qrForeground: '#000000',
   qrBackground: '#FFFFFF',
-  sharedGradientStart: '#8B5CF6',
+
+  sharedGradientStart: '#4B91FF',
   sharedGradientEnd: '#14B8A6',
   sharedAccent: '#2DD4BF',
-  sharedSoft: 'rgba(45,212,191,0.18)',
-  sharedBorder: 'rgba(45,212,191,0.42)',
+  sharedSoft: '#10302F',
+  sharedBorder: '#2DD4BF',
   onShared: '#042F2E',
-  tierSilverStart: '#CBD5E1',
-  tierSilverEnd: '#475569',
-  tierSilverBorder: '#94A3B8',
-  tierSilverText: '#F1F5F9',
-  tierSilverSoft: 'rgba(148,163,184,0.22)',
+
+  tierSilverStart: '#6C8FB2',
+  tierSilverEnd: '#3A5373',
+  tierSilverBorder: '#8FB3D6',
+  tierSilverText: '#E8F1FA',
+  tierSilverSoft: '#1D3149',
+
   tierGoldStart: '#FCD34D',
-  tierGoldEnd: '#B45309',
-  tierGoldBorder: '#F59E0B',
-  tierGoldText: '#FEF3C7',
-  tierGoldSoft: 'rgba(245,158,11,0.24)',
+  tierGoldEnd: '#D97706',
+  tierGoldBorder: '#FDE68A',
+  tierGoldText: '#2A1A02',
+  tierGoldSoft: '#3A2A0A',
   tierGoldGlow: '#FBBF24',
-  tierDiamondStart: '#22D3EE',
-  tierDiamondEnd: '#818CF8',
-  tierDiamondBorder: '#A5B4FC',
-  tierDiamondText: '#ECFEFF',
-  tierDiamondSoft: 'rgba(129,140,248,0.24)',
-  tierDiamondShimmer: 'rgba(255,255,255,0.65)',
+
+  tierDiamondStart: '#7DD3FC',
+  tierDiamondEnd: '#8B5CF6',
+  tierDiamondBorder: '#C4B5FD',
+  tierDiamondText: '#0F172A',
+  tierDiamondSoft: '#221F4F',
+  tierDiamondShimmer: '#E0F2FE',
+
   chartTeal: '#2DD4BF',
   chartPink: '#F472B6',
-  chartIndigo: '#818CF8',
-  chartOrange: '#FB923C',
-  chartEmerald: '#34D399',
-  chartSlate: '#94A3B8',
+  chartIndigo: '#4B91FF',
+  chartOrange: '#FFC15A',
+  chartEmerald: '#3FD69A',
+  chartSlate: '#A7B5C8',
+
+  inkStart: '#123A8A',
+  inkMid: '#1A4FB5',
+  inkEnd: '#2563D6',
+  onInk: '#F5F8FF',
+  onInkMuted: 'rgba(245,248,255,0.78)',
+  inkBorder: 'rgba(120,180,255,0.28)',
+  inkGlow: 'rgba(75,145,255,0.22)',
+
+  goldStart: '#78B4FF',
+  goldEnd: '#2F7BF0',
+  goldBorder: '#4B91FF',
+  goldText: '#A9CCFF',
+  goldSoft: '#16294A',
+  goldOnInk: '#D4E6FF',
+
+  // A faint top highlight gives dark cards real depth instead of flat slabs.
+  hairlineTop: 'rgba(255,255,255,0.06)',
+
+  navBar: '#0F1A2B',
+  navBarBorder: '#1F2F47',
+  navIdle: '#7F90A8',
+
+  primaryBright: '#78B4FF',
+  primaryGlow: '#2F7BF0',
+  premiumGradientStart: '#123A8A',
+  premiumGradientMid: '#2F7BF0',
+  premiumGradientEnd: '#4B91FF',
+  buttonSheen: 'rgba(255,255,255,0.14)',
+  shadowTint: '#03070E',
 };
+
+/* =========================================================
+   THEME HELPER
+========================================================= */
 
 export function getColors(mode: ThemeMode): ColorPalette {
   return mode === 'dark' ? darkColors : lightColors;
 }
+
+/* =========================================================
+   COMPATIBILITY ALIASES (names kept so old imports still work)
+========================================================= */
+
+export const startupColors = {
+  deepTwilight: '#14243A',
+  brightTealBlue: '#1264E8',
+  turquoiseSurf: '#287BFA',
+  frostedBlue: '#EAF2FF',
+  lightCyan: '#F7FAFF',
+} as const;
+
+export const brand = {
+  yellow: '#1264E8',
+  pressed: '#104BB5',
+  cream: '#F2F7FF',
+  ink: '#14243A',
+  paper: '#FFFFFF',
+  background: '#F7FAFF',
+  muted: '#66758A',
+  line: '#E7EDF5',
+  surface: '#F2F7FF',
+} as const;

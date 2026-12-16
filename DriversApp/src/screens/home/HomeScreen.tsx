@@ -3,14 +3,13 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import * as Haptics from 'expo-haptics';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Animated, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, StyleSheet, Text, View } from 'react-native';
 
 import {
   AnimatedNumber,
   AppButton,
   Avatar,
   AvatarFrame,
-  BarChart,
   BottomSheet,
   Card,
   GlassCard,
@@ -24,13 +23,12 @@ import {
   SectionTitle,
   SideProfileCarSvg,
   StatTile,
-  StatusChip,
-  StatusLight,
   Toggle,
 } from '../../components';
 import { useReducedEffects } from '../../components/glass/GlassBackground';
 import { BentoRow } from '../../components/glass/GlassControls';
 import { GlassPressable as Pressable } from '../../components/glass/GlassPressable';
+import { LiveStatusStrip, StatusPill } from '../../components/OnlineStatus';
 import { ScheduledReminderBanner } from '../../components/scheduled/ScheduledReminderBanner';
 import { isDemoMode } from '../../config/policy';
 import { useDebouncePress } from '../../hooks/useDebouncePress';
@@ -47,7 +45,7 @@ import { isVehicleEligibleForShared } from '../../utils/fare';
 import { formatINR } from '../../utils/format';
 import { evaluateDriverOnlineAvailability } from '../../utils/goOnlineAvailability';
 import { formatIstTime12h } from '../../utils/istDate';
-import { resolveApprovedProfilePhotoUri } from '../../utils/profilePhoto';
+import { resolveProfilePhotoUri } from '../../utils/profilePhoto';
 import { evaluateSubscriptionStatus } from '../../utils/subscriptionHelpers';
 import {
   findImminentOnlineBlockingScheduledRide,
@@ -63,6 +61,64 @@ type HomeNav = CompositeNavigationProp<
     NativeStackNavigationProp<RootStackParamList>
   >
 >;
+
+/** A soft ring that breathes around the Go online button to draw the eye. */
+function PulseRing({
+  active,
+  color,
+  radius,
+  children,
+}: {
+  active: boolean;
+  color: string;
+  radius: number;
+  children: React.ReactNode;
+}) {
+  const reduced = useReducedEffects();
+  const [pulse] = useState(() => new Animated.Value(0));
+  const running = active && !reduced;
+
+  useEffect(() => {
+    if (!running) return;
+    const loop = Animated.loop(
+      Animated.timing(pulse, {
+        toValue: 1,
+        duration: 1600,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+    );
+    loop.start();
+    return () => {
+      loop.stop();
+      pulse.setValue(0);
+    };
+  }, [running, pulse]);
+
+  return (
+    <View>
+      {running ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              borderWidth: 2,
+              borderColor: color,
+              borderRadius: radius,
+              opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.8, 0] }),
+              transform: [
+                { scaleX: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }) },
+                { scaleY: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.28] }) },
+              ],
+            },
+          ]}
+        />
+      ) : null}
+      {children}
+    </View>
+  );
+}
 
 export function HomeScreen() {
   const {
@@ -107,7 +163,11 @@ export function HomeScreen() {
   const [confirmOfflineQueuedVisible, setConfirmOfflineQueuedVisible] = useState(false);
   const [offlineConfirmLoading, setOfflineConfirmLoading] = useState(false);
   const [mapRecenterSignal, setMapRecenterSignal] = useState(0);
-  const [kycAlert, setKycAlert] = useState<{ blocked: boolean; reason?: string; reminderText?: string }>({
+  const [kycAlert, setKycAlert] = useState<{
+    blocked: boolean;
+    reason?: string;
+    reminderText?: string;
+  }>({
     blocked: false,
   });
 
@@ -124,32 +184,24 @@ export function HomeScreen() {
     });
   }, [kycDocuments, kycVehicle, kycProfile.vehicle_change_pending, runOngoingComplianceCheck]);
 
-  const stats = earningsPeriod('today', todayEarnings, todayTripsCount, driver?.onlineHoursToday ?? 4.5);
-  const weekStats = useMemo(
-    () => earningsPeriod('week', todayEarnings, todayTripsCount, driver?.onlineHoursToday ?? 4.5),
-    [todayEarnings, todayTripsCount, driver?.onlineHoursToday],
+  const stats = earningsPeriod(
+    'today',
+    todayEarnings,
+    todayTripsCount,
+    driver?.onlineHoursToday ?? 4.5,
   );
   const isOnline = Boolean(driver?.isOnline);
   const sharedEligible = isVehicleEligibleForShared(driver?.vehicle?.type);
-  const sharedActive = isOnline && sharedEligible && acceptSharedRides;
-  const approvedAvatarUri = resolveApprovedProfilePhotoUri(driver);
+  const approvedAvatarUri = resolveProfilePhotoUri(driver);
   const subEval = evaluateSubscriptionStatus(subscription);
-  const reduced = useReducedEffects();
-  const [onlineBlend] = useState(() => new Animated.Value(isOnline ? 1 : 0));
-
-  useEffect(() => {
-    Animated.timing(onlineBlend, {
-      toValue: isOnline ? 1 : 0,
-      duration: reduced ? 0 : 220,
-      useNativeDriver: false,
-    }).start();
-  }, [isOnline, onlineBlend, reduced]);
-
   const unreadCount = notifications.filter((n) => !n.read).length;
   const goalProgress = Math.min(1, Math.max(0, stats.net / Math.max(1, demoGoal.today)));
   const onlineHoursNum = driver?.onlineHoursToday ?? 4.5;
   const acceptanceVal = driver?.acceptanceRate ?? 92;
   const ratingVal = driver?.rating ?? 4.86;
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const goalRemaining = Math.max(0, demoGoal.today - stats.net);
   const streakDays = streakState.currentStreak;
   const streakNextMilestone = streakDays >= 20 ? 30 : streakDays >= 10 ? 20 : 10;
 
@@ -212,7 +264,10 @@ export function HomeScreen() {
         }
         break;
       case 'training':
-        showToast(onlineAvailability.reasonMessage ?? 'Complete training in onboarding.', 'warning');
+        showToast(
+          onlineAvailability.reasonMessage ?? 'Complete training in onboarding.',
+          'warning',
+        );
         break;
     }
   };
@@ -264,16 +319,11 @@ export function HomeScreen() {
     showToast(t('home.youAreOnline'), 'success');
   });
 
-  const toggleButtonBg = onlineBlend.interpolate({
-    inputRange: [0, 1],
-    outputRange: [colors.onlineDot, colors.danger],
-  });
-
   return (
     <ScreenContainer
       sceneVariant="home"
       edges={['top']}
-      contentStyle={{ paddingTop: spacing.xs, paddingBottom: 108 }}
+      contentStyle={{ paddingTop: spacing.xs, paddingBottom: spacing.lg }}
       header={
         <View
           style={[
@@ -298,22 +348,12 @@ export function HomeScreen() {
                 <Avatar name={driver?.name ?? 'Driver'} uri={approvedAvatarUri} size={36} />
               </AvatarFrame>
             </Pressable>
-            <View style={styles.headerMeta}>
-              <Text
-                maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                numberOfLines={1}
-                ellipsizeMode="tail"
-                style={[typography.sectionTitle, { color: colors.textPrimary, flexShrink: 1 }]}
-              >
-                {t('home.greeting', { name: driver?.name.split(' ')[0] ?? t('common.appName') })}
-              </Text>
-              <View style={styles.headerStatusRow}>
-                <StatusLight online={isOnline} />
-                {sharedActive ? (
-                  <StatusChip label={t('shared.onChip')} tone="shared" icon="Users" />
-                ) : null}
-              </View>
-            </View>
+            <StatusPill
+              variant="header"
+              isOnline={isOnline}
+              accessibilityLabel={isOnline ? 'Go offline' : 'Go online'}
+              onPress={() => void handleToggleOnline()}
+            />
           </View>
           <View style={[styles.headerActions, { gap: 8 }]}>
             <IconButton
@@ -353,97 +393,118 @@ export function HomeScreen() {
         </View>
       }
     >
-      {/* TASK 2: Drivio Earnings Section (directly on gradient canvas) */}
-      <View style={{ alignItems: 'center', gap: spacing.xs, marginBottom: spacing.xs }}>
+      <View style={{ marginBottom: 12, gap: 2 }}>
         <Text
+          accessibilityRole="header"
           maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-          style={[typography.caption, { color: colors.textSecondary }]}
-        >
-          Net payout
-        </Text>
-        <AnimatedNumber
-          value={stats.net}
-          format={(n) => formatINR(Math.round(n))}
-          style={[typography.heroNumber, { color: colors.textPrimary, textAlign: 'center' }]}
-        />
-        <View
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.85}
           style={[
-            styles.deltaPill,
-            {
-              backgroundColor: colors.glassTile,
-              borderColor: colors.glassBorder,
-              borderRadius: radii.pill,
-            },
+            typography.title,
+            { color: colors.textPrimary, fontSize: 18, lineHeight: 24, fontWeight: '600' },
           ]}
         >
-          <Icon name="BarChart2" size={14} color={colors.primary} strokeWidth={2} />
+          {greeting}, {driver?.name.split(' ')[0] ?? 'Driver'}
+        </Text>
+        <Text
+          maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+          numberOfLines={1}
+          style={[typography.caption, { color: colors.textSecondary }]}
+        >
+          {isOnline
+            ? 'You are online. Ready for rides.'
+            : 'You are offline. Go online to accept rides.'}
+        </Text>
+      </View>
+
+      <Card ink animateIn padding={16} style={{ gap: 8, marginBottom: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text
             maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-            style={[typography.caption, { color: colors.textPrimary, fontWeight: '700' }]}
+            style={[typography.caption, { color: colors.onInkMuted }]}
           >
-            +12.8%
+            Today’s net earnings
+          </Text>
+          <Text
+            maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+            style={[typography.caption, { color: colors.onInk, fontWeight: '700' }]}
+          >
+            {Math.round(goalProgress * 100)}% of goal
           </Text>
         </View>
-
-        <View style={[styles.goalWrap, { gap: 4 }]}>
-          <View style={styles.goalLabelRow}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textSecondary }]}>
+        <AnimatedNumber
+          value={stats.net}
+          format={formatINR}
+          style={[
+            typography.largeNumber,
+            { color: colors.onInk, fontSize: 32, lineHeight: 36 },
+          ]}
+        />
+        <View style={{ gap: 6 }}>
+          <ProgressBar progress={goalProgress} tone="powder" height={5} />
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+              numberOfLines={1}
+              style={[typography.caption, { color: colors.onInkMuted, flexShrink: 1 }]}
+            >
+              {stats.trips} trips today •{' '}
+              {goalRemaining > 0 ? `${formatINR(goalRemaining)} to go` : 'Goal reached'}
+            </Text>
+            <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+              numberOfLines={1}
+              style={[typography.caption, { color: colors.onInk, fontWeight: '500' }]}
+            >
               {t('home.goal', { amount: formatINR(demoGoal.today) })}
             </Text>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.primary, fontWeight: '700' }]}>
-              {Math.round(goalProgress * 100)}%
-            </Text>
           </View>
-          <ProgressBar progress={goalProgress} tone="primary" height={6} />
         </View>
-      </View>
+        {isOnline ? <LiveStatusStrip isOnline={isOnline} /> : null}
+        <PulseRing
+          active={!isOnline && onlineAvailability.canGoOnline}
+          color={colors.onInk}
+          radius={radii.xl}
+        >
+          <AppButton
+            label={isOnline ? t('home.goOffline') : t('home.goOnline')}
+            variant={isOnline ? 'danger' : 'online'}
+            icon={isOnline ? 'Moon' : 'Navigation'}
+            haptic={false}
+            style={{ height: 52 }}
+            hitSlop={{ top: 2, bottom: 2 }}
+            onPress={() => void handleToggleOnline()}
+          />
+        </PulseRing>
+      </Card>
 
-      {/* 1. Weekly Multi-Bar & Dual Curve Chart (Earnings section first) */}
-      <View style={{ marginBottom: spacing.md }}>
-        <BarChart data={weekStats.bars} height={164} />
-      </View>
-
-      {/* 2. Trips & Activity Stats (2x2 Bento Stat Tiles right after earnings) */}
-      <BentoRow style={{ gap: 12, marginBottom: 12 }}>
-        <StatTile
-          label={t('home.trips')}
-          value={String(stats.trips)}
-          icon="Route"
-          tone="primary"
-          sparkline={[2, 4, 3, 5, 4, 3, Math.max(1, stats.trips)]}
-          deltaText="+2 vs yesterday"
-        />
-        <StatTile
-          label={t('home.rating')}
-          value={ratingVal.toFixed(2)}
-          icon="Star"
-          progress={ratingVal / 5}
-          ringSize={64}
-          progressCaption="Top-rated partner"
-          tone="primary"
-        />
-      </BentoRow>
-      <BentoRow style={{ gap: 12, marginBottom: spacing.md }}>
-        <StatTile
-          label={t('home.onlineHrs')}
-          value={stats.hours}
-          icon="Clock"
-          tone="primary"
-          sparkline={[3.2, 4.8, 5.1, 3.9, 6.0, 5.4, Math.max(1, onlineHoursNum)]}
-          progressCaption="Online today"
-        />
-        <StatTile
-          label={t('home.acceptance')}
-          value={`${acceptanceVal}%`}
-          icon="CheckCircle2"
-          progress={acceptanceVal / 100}
-          ringSize={64}
-          progressCaption="High reliability"
-          tone="online"
-        />
-      </BentoRow>
-
-      {/* 3. Next Action: Clear Online/Offline control, unavailability reason + 1-tap fix, live map */}
+      {driver?.kycStatus !== 'APPROVED' ? (
+        <Card padding={14} style={{ gap: 10, marginBottom: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <IconBadge icon="ShieldCheck" tone="primary" size={38} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                style={[typography.title, { color: colors.textPrimary }]}
+              >
+                Welcome aboard. Complete your verification.
+              </Text>
+            </View>
+          </View>
+          <Text
+            maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
+            style={[typography.body, { color: colors.textSecondary }]}
+          >
+            Your account is ready. Add your identity and vehicle documents to start accepting rides.
+          </Text>
+          <AppButton
+            label="Complete driver KYC"
+            icon="ArrowRight"
+            onPress={() => navigation.navigate('Onboarding', { screen: 'KycHub' })}
+          />
+        </Card>
+      ) : null}
       <View style={{ gap: spacing.xs, marginBottom: spacing.lg }}>
         <ScheduledReminderBanner
           onOpenRide={(rideId) =>
@@ -453,112 +514,73 @@ export function HomeScreen() {
               initial: false,
             })
           }
-          onStartedHeading={() =>
-            navigation.navigate('RideFlow', { screen: 'NavigateToPickup' })
-          }
+          onStartedHeading={() => navigation.navigate('RideFlow', { screen: 'NavigateToPickup' })}
         />
 
-        {nextScheduledRide ? (
-          (() => {
-            const minsUntil = Math.max(0, getMinutesUntilPickup(nextScheduledRide.pickupAt, scheduledNowMs));
-            const leaveSoon = minsUntil <= 30;
-            const pickupTime = formatIstTime12h(nextScheduledRide.pickupAt);
-            return (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('scheduled.homeBanner', {
-                  time: pickupTime,
-                  minutes: minsUntil,
-                })}
-                onPress={() =>
-                  navigation.navigate('ScheduledTab', {
-                    screen: 'ScheduledRideDetail',
-                    params: { rideId: nextScheduledRide.id },
-                    initial: false,
-                  })
-                }
-                style={{ minHeight: 48 }}
-              >
-                <InnerTile
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: spacing.sm,
-                    borderColor: leaveSoon ? colors.warning : colors.primary,
-                    borderWidth: 1,
-                  }}
+        {nextScheduledRide
+          ? (() => {
+              const minsUntil = Math.max(
+                0,
+                getMinutesUntilPickup(nextScheduledRide.pickupAt, scheduledNowMs),
+              );
+              const leaveSoon = minsUntil <= 30;
+              const pickupTime = formatIstTime12h(nextScheduledRide.pickupAt);
+              return (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('scheduled.homeBanner', {
+                    time: pickupTime,
+                    minutes: minsUntil,
+                  })}
+                  onPress={() =>
+                    navigation.navigate('ScheduledTab', {
+                      screen: 'ScheduledRideDetail',
+                      params: { rideId: nextScheduledRide.id },
+                      initial: false,
+                    })
+                  }
+                  style={{ minHeight: 48 }}
                 >
-                  <IconBadge
-                    icon={leaveSoon ? 'AlertTriangle' : 'Calendar'}
-                    tone={leaveSoon ? 'warning' : 'primary'}
-                    size={38}
-                  />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text
-                      maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                      style={[
-                        typography.bodyStrong,
-                        { color: leaveSoon ? colors.warning : colors.textPrimary },
-                      ]}
-                    >
-                      {t('scheduled.homeBanner', { time: pickupTime, minutes: minsUntil })}
-                    </Text>
-                    <Text
-                      maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                      numberOfLines={1}
-                      style={[typography.caption, { color: colors.textSecondary }]}
-                    >
-                      {leaveSoon
-                        ? t('scheduled.homeLeaveSoon')
-                        : nextScheduledRide.pickup.address.split(',')[0]}
-                    </Text>
-                  </View>
-                  <Icon name="ChevronRight" size={18} color={colors.textSecondary} />
-                </InnerTile>
-              </Pressable>
-            );
-          })()
-        ) : null}
-
-        <Animated.View
-          style={[
-            styles.animatedToggleWrap,
-            {
-              backgroundColor:
-                !isOnline && !onlineAvailability.canGoOnline ? colors.textMuted : toggleButtonBg,
-              borderRadius: radii.pill,
-              borderWidth: 1,
-              borderColor: colors.glassBorder,
-              shadowColor: isOnline ? colors.danger : colors.onlineDot,
-              shadowOpacity: !isOnline && !onlineAvailability.canGoOnline ? 0.08 : 0.28,
-              shadowRadius: 16,
-              shadowOffset: { width: 0, height: 8 },
-            },
-          ]}
-        >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={isOnline ? t('home.goOffline') : t('home.goOnline')}
-            onPress={() => void handleToggleOnline()}
-            style={({ pressed }) => [styles.toggleBtn, { opacity: pressed ? 0.92 : 1 }]}
-          >
-            <Icon
-              name={isOnline ? 'Ban' : !onlineAvailability.canGoOnline ? 'Lock' : 'Navigation'}
-              size={19}
-              color={isOnline ? colors.onDanger : colors.onOnline}
-              strokeWidth={1.75}
-            />
-            <Text
-              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-              style={[
-                typography.bodyStrong,
-                { color: isOnline ? colors.onDanger : colors.onOnline, fontWeight: '700' },
-              ]}
-            >
-              {isOnline ? t('home.goOffline') : t('home.goOnline')}
-            </Text>
-          </Pressable>
-        </Animated.View>
+                  <InnerTile
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: spacing.sm,
+                      borderColor: leaveSoon ? colors.warning : colors.primary,
+                      borderWidth: 1,
+                    }}
+                  >
+                    <IconBadge
+                      icon={leaveSoon ? 'AlertTriangle' : 'Calendar'}
+                      tone={leaveSoon ? 'warning' : 'primary'}
+                      size={38}
+                    />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text
+                        maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                        style={[
+                          typography.bodyStrong,
+                          { color: leaveSoon ? colors.warning : colors.textPrimary },
+                        ]}
+                      >
+                        {t('scheduled.homeBanner', { time: pickupTime, minutes: minsUntil })}
+                      </Text>
+                      <Text
+                        maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                        numberOfLines={1}
+                        style={[typography.caption, { color: colors.textSecondary }]}
+                      >
+                        {leaveSoon
+                          ? t('scheduled.homeLeaveSoon')
+                          : nextScheduledRide.pickup.address.split(',')[0]}
+                      </Text>
+                    </View>
+                    <Icon name="ChevronRight" size={18} color={colors.textSecondary} />
+                  </InnerTile>
+                </Pressable>
+              );
+            })()
+          : null}
 
         {!isOnline && !onlineAvailability.canGoOnline ? (
           <InnerTile
@@ -685,48 +707,92 @@ export function HomeScreen() {
         ) : null}
       </View>
 
-      {/* Location Map Card */}
-      <SectionTitle title={t('home.mapTitle')} />
-      <Card animateIn delayMs={40} padding={12} style={{ gap: spacing.xs, marginBottom: spacing.md }}>
-        <View style={styles.nextRideSplit}>
-          <View style={styles.nextRideLeftCol}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textSecondary }]}>
+      <Card animateIn delayMs={60} padding={14} style={{ gap: 8, marginBottom: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <Text
+            maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+            style={[typography.subtitle, { color: colors.textPrimary, flexShrink: 1 }]}
+          >
+            Nearby ride demand
+          </Text>
+          <Text
+            maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+            numberOfLines={1}
+            style={[typography.caption, { color: colors.textSecondary }]}
+          >
+            {isDemoMode() ? 'Demo demand preview' : 'Live demand unavailable'}
+          </Text>
+        </View>
+        <View>
+        <MapView
+          driverCoords={coords}
+          isOnline={isOnline}
+          recenterSignal={locationRevision + mapRecenterSignal}
+          height={180}
+          showDriverLocation={locationStatus === 'ready'}
+          hotspots={
+            isDemoMode()
+              ? [
+                  {
+                    id: 'demo-a',
+                    name: 'Busy area',
+                    multiplier: 'High',
+                    xPercent: 30,
+                    yPercent: 35,
+                    latitude: coords.latitude + 0.006,
+                    longitude: coords.longitude - 0.005,
+                  },
+                  {
+                    id: 'demo-b',
+                    name: 'Ride hotspot',
+                    multiplier: 'High',
+                    xPercent: 65,
+                    yPercent: 65,
+                    latitude: coords.latitude - 0.004,
+                    longitude: coords.longitude + 0.006,
+                  },
+                ]
+              : []
+          }
+        />
+        {locationStatus === 'ready' ? (
+          <IconButton
+            icon="LocateFixed"
+            variant="surface"
+            size={16}
+            accessibilityLabel={t('home.mapCenterOnDriver')}
+            onPress={handleMapRecenter}
+            style={styles.miniRecenterBtn}
+          />
+        ) : null}
+        </View>
+        <View style={styles.vehicleRow}>
+          <SideProfileCarSvg width={96} height={40} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+              style={[typography.caption, { color: colors.textSecondary }]}
+            >
               Active Vehicle
             </Text>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.bodyStrong, { color: colors.textPrimary }]}>
-              {driver?.vehicle?.registrationNumber ?? 'TS09EF4821'}
+            <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+              style={[typography.bodyStrong, { color: colors.textPrimary }]}
+            >
+              {driver?.vehicle?.registrationNumber ?? 'AP31EF4821'}
             </Text>
-            <View style={{ marginTop: 6 }}>
-              <SideProfileCarSvg width={128} height={52} />
-            </View>
-          </View>
-
-          <View style={styles.miniMapCol}>
-            <MapView
-              driverCoords={coords}
-              isOnline={isOnline}
-              height={118}
-              showDriverLocation={locationStatus === 'ready'}
-              recenterSignal={locationRevision + mapRecenterSignal}
-            />
-            {locationStatus === 'ready' ? (
-              <IconButton
-                icon="LocateFixed"
-                variant="surface"
-                size={16}
-                accessibilityLabel={t('home.mapCenterOnDriver')}
-                onPress={handleMapRecenter}
-                style={styles.miniRecenterBtn}
-              />
-            ) : null}
           </View>
         </View>
-
         {locationStatus !== 'ready' ? (
           <View
             accessibilityLiveRegion="polite"
-            accessibilityRole={locationStatus === 'loading' || locationRefreshing ? undefined : 'alert'}
-            style={[styles.locationStatus, { borderColor: colors.borderStrong, marginTop: spacing.xs }]}
+            accessibilityRole={
+              locationStatus === 'loading' || locationRefreshing ? undefined : 'alert'
+            }
+            style={[
+              styles.locationStatus,
+              { borderColor: colors.borderStrong, marginTop: spacing.xs },
+            ]}
           >
             <View style={styles.locationStatusMessage}>
               {locationStatus === 'loading' || locationRefreshing ? (
@@ -749,9 +815,7 @@ export function HomeScreen() {
             </View>
             {locationStatus !== 'loading' ? (
               <AppButton
-                label={
-                  locationStatus === 'unavailable' ? t('common.retry') : t('home.turnOnGps')
-                }
+                label={locationStatus === 'unavailable' ? t('common.retry') : t('home.turnOnGps')}
                 variant="secondary"
                 icon={locationStatus === 'unavailable' ? 'RefreshCw' : 'MapPin'}
                 loading={locationRefreshing}
@@ -762,6 +826,45 @@ export function HomeScreen() {
         ) : null}
       </Card>
 
+      <SectionTitle title="Today’s summary" />
+      <BentoRow style={{ gap: 12, marginBottom: 12 }}>
+        <StatTile
+          label={t('home.trips')}
+          value={String(stats.trips)}
+          icon="Route"
+          tone="primary"
+          sparkline={[2, 4, 3, 5, 4, 3, Math.max(1, stats.trips)]}
+        />
+        <StatTile
+          label={t('home.rating')}
+          value={ratingVal.toFixed(2)}
+          icon="Star"
+          progress={ratingVal / 5}
+          ringSize={64}
+
+          tone="primary"
+        />
+      </BentoRow>
+      <BentoRow style={{ gap: 12, marginBottom: spacing.md }}>
+        <StatTile
+          label={t('home.onlineHrs')}
+          value={stats.hours}
+          icon="Clock"
+          tone="primary"
+          sparkline={[3.2, 4.8, 5.1, 3.9, 6.0, 5.4, Math.max(1, onlineHoursNum)]}
+          progressCaption="Online today"
+        />
+        <StatTile
+          label={t('home.acceptance')}
+          value={`${acceptanceVal}%`}
+          icon="CheckCircle2"
+          progress={acceptanceVal / 100}
+          ringSize={64}
+
+          tone="online"
+        />
+      </BentoRow>
+
       {/* TASK 3: Filled Streak Card with unclipped title, 7-day dots & progress bar */}
       <GlassCard
         animateIn
@@ -771,7 +874,7 @@ export function HomeScreen() {
         onPress={() => navigation.navigate('Streaks')}
       >
         <View style={styles.streakTopRow}>
-          <IconBadge icon="Flame" tone="accent" size={44} />
+          <IconBadge icon="Flame" tone="primary" size={46} />
           <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
             <Text
               maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
@@ -784,9 +887,9 @@ export function HomeScreen() {
             </Text>
             <Text
               maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-              style={[typography.caption, { color: colors.primary, marginTop: 1 }]}
+              style={[typography.caption, { color: colors.primary, marginTop: 1, fontWeight: '500' }]}
             >
-              {t('streaks.title')} • {streakNextMilestone - streakDays} days to bonus
+              {t('streaks.title')} • {Math.max(0, streakNextMilestone - streakDays)} days to bonus
             </Text>
           </View>
           <Icon name="ChevronRight" size={20} color={colors.textSecondary} />
@@ -851,7 +954,7 @@ export function HomeScreen() {
             label: t('home.rewards'),
             caption: 'Points & offers',
             icon: 'Gift' as const,
-            tone: 'accent' as const,
+            tone: 'primary' as const,
             onPress: () => navigation.navigate('Rewards'),
           },
         ].map((item) => (
@@ -962,7 +1065,7 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    borderWidth: 1.5,
+    borderWidth: 1,
   },
   deltaPill: {
     flexDirection: 'row',
@@ -982,29 +1085,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  animatedToggleWrap: {
-    width: '100%',
-  },
-  toggleBtn: {
-    minHeight: 54,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
-  },
-  nextRideSplit: {
+  vehicleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-  },
-  nextRideLeftCol: {
-    flex: 1,
-    justifyContent: 'space-between',
-  },
-  miniMapCol: {
-    width: '48%',
-    position: 'relative',
   },
   miniRecenterBtn: {
     position: 'absolute',
@@ -1042,7 +1126,7 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: 13,
-    borderWidth: 1.5,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1060,6 +1144,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 20,
     fontWeight: '600',
+    letterSpacing: -0.2,
     textAlign: 'center',
   },
   quickCaption: {

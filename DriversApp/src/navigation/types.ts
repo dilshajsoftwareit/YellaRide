@@ -19,7 +19,6 @@ export type OnboardingStackParamList = {
   KycHub: undefined;
   IdentityVerification: { isReupload?: boolean } | undefined;
   AadhaarEntry: { isReupload?: boolean } | undefined;
-  AadhaarOtp: { isReupload?: boolean } | undefined;
   AadhaarResult: { isReupload?: boolean; failureReason?: string } | undefined;
   PanEntry: { isReupload?: boolean } | undefined;
   PanResult: { isReupload?: boolean; failureReason?: string } | undefined;
@@ -74,7 +73,13 @@ export type EarningsStackParamList = {
   WalletPinManage: { initialMode?: 'create' | 'change' | 'reset' } | undefined;
   WalletStatements: undefined;
   WalletDisputes:
-    | { entryId?: string; reference?: string; category?: string; openNew?: boolean; ticketId?: string }
+    | {
+        entryId?: string;
+        reference?: string;
+        category?: string;
+        openNew?: boolean;
+        ticketId?: string;
+      }
     | undefined;
   WalletNotifications: undefined;
   ExpensesHome: { fromAccount?: boolean } | undefined;
@@ -85,12 +90,15 @@ export type EarningsStackParamList = {
 
 export type AccountStackParamList = {
   Account: undefined;
+  PaymentQr: undefined;
+  Legal: { section: 'terms' | 'privacy' };
   EditProfile: undefined;
   Subscription: undefined;
   DigitalId: undefined;
   MyDocuments: undefined;
   ChangeVehicle: undefined;
   Ratings: undefined;
+  Performance: undefined;
   Support: undefined;
   TicketDetail: { ticketId: string };
   Settings: undefined;
@@ -98,13 +106,15 @@ export type AccountStackParamList = {
   SystemStatesPreview: undefined;
   IdentityVerification: { isReupload?: boolean; inAccountFlow?: boolean } | undefined;
   AadhaarEntry: { isReupload?: boolean; inAccountFlow?: boolean } | undefined;
-  AadhaarOtp: { isReupload?: boolean; inAccountFlow?: boolean } | undefined;
-  AadhaarResult: { isReupload?: boolean; failureReason?: string; inAccountFlow?: boolean } | undefined;
+  AadhaarResult:
+    { isReupload?: boolean; failureReason?: string; inAccountFlow?: boolean } | undefined;
   PanEntry: { isReupload?: boolean; inAccountFlow?: boolean } | undefined;
   PanResult: { isReupload?: boolean; failureReason?: string; inAccountFlow?: boolean } | undefined;
   DrivingLicenceEntry: { isReupload?: boolean; inAccountFlow?: boolean } | undefined;
-  DrivingLicenceResult: { isReupload?: boolean; failureReason?: string; inAccountFlow?: boolean } | undefined;
-  VehicleDetails: { isReupload?: boolean; fromRcTally?: boolean; inAccountFlow?: boolean } | undefined;
+  DrivingLicenceResult:
+    { isReupload?: boolean; failureReason?: string; inAccountFlow?: boolean } | undefined;
+  VehicleDetails:
+    { isReupload?: boolean; fromRcTally?: boolean; inAccountFlow?: boolean } | undefined;
   RcUpload: { isReupload?: boolean; inAccountFlow?: boolean } | undefined;
   RcTally: { isReupload?: boolean; inAccountFlow?: boolean } | undefined;
   VehiclePhotos: { isReupload?: boolean; inAccountFlow?: boolean } | undefined;

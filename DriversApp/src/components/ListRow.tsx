@@ -11,7 +11,7 @@ interface ListRowProps {
   title: string;
   subtitle?: string;
   icon?: IconName;
-  iconTone?: 'primary' | 'accent' | 'online' | 'warning' | 'danger' | 'neutral';
+  iconTone?: 'primary' | 'accent' | 'online' | 'warning' | 'danger' | 'neutral' | 'gold';
   right?: React.ReactNode;
   onPress?: () => void;
   showChevron?: boolean;
@@ -38,13 +38,13 @@ export function ListRow({
         styles.row,
         {
           borderBottomWidth: hideDivider ? 0 : StyleSheet.hairlineWidth,
-          borderBottomColor: colors.border,
+          borderBottomColor: colors.borderStrong,
           paddingVertical: spacing.sm,
           gap: spacing.sm,
         },
       ]}
     >
-      {icon ? <IconBadge icon={icon} tone={iconTone} size={38} /> : null}
+      {icon ? <IconBadge icon={icon} tone={iconTone} size={42} /> : null}
       <View style={styles.textWrap}>
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
@@ -55,14 +55,24 @@ export function ListRow({
         {subtitle ? (
           <Text
             maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
-            style={[typography.caption, { color: colors.textSecondary, marginTop: 2 }]}
+            style={[
+              typography.caption,
+              {
+                // Main text colour at reduced strength so subtitles stay readable on glass.
+                color: colors.textPrimary,
+                opacity: 0.78,
+                fontSize: 13,
+                lineHeight: 18,
+                marginTop: 2,
+              },
+            ]}
           >
             {subtitle}
           </Text>
         ) : null}
       </View>
       {right}
-      {showChevron ? <Icon name="ChevronRight" size={18} color={colors.textMuted} /> : null}
+      {showChevron ? <Icon name="ChevronRight" size={18} color={colors.textSecondary} /> : null}
     </View>
   );
 

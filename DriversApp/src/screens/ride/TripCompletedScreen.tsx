@@ -1,13 +1,14 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React from 'react';
+import * as Haptics from 'expo-haptics';
+import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import {
   AppButton,
   Card,
-  IconBadge,
   ListRow,
+  MapView,
   QueuedNextRideBanner,
   ScreenContainer,
   ScreenHeader,
@@ -15,6 +16,9 @@ import {
   SharedRideChip,
   StatusChip,
 } from '../../components';
+import { AnimatedNumber } from '../../components/DrivioControls';
+import { FadeUp } from '../../components/ScreenMotion';
+import { TripSuccessMark } from '../../components/motion/TripSuccessMark';
 import { COMMISSION_POLICY } from '../../config/policy';
 import { useTheme } from '../../hooks/useTheme';
 import { RideOverlayStackParamList } from '../../navigation/types';
@@ -29,9 +33,22 @@ type Props = NativeStackScreenProps<RideOverlayStackParamList, 'TripCompleted'>;
 export function TripCompletedScreen({ navigation }: Props) {
   const { colors, spacing, typography } = useTheme();
   const { t } = useTranslation();
+  const coords = useAppStore((s) => s.coords);
   const activeRide = useAppStore((s) => s.activeRide);
   const rewardSummary = useAppStore((s) => s.lastTripRewardSummary);
   const subscription = useAppStore((s) => s.subscription);
+
+  const hasRide = Boolean(activeRide);
+  useEffect(() => {
+    if (!hasRide) return;
+    // Timed to land as the check mark finishes drawing.
+    const id = setTimeout(() => {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
+        () => undefined,
+      );
+    }, 780);
+    return () => clearTimeout(id);
+  }, [hasRide]);
 
   if (!activeRide) return null;
   const b = activeRide.fareBreakdown;
@@ -43,9 +60,13 @@ export function TripCompletedScreen({ navigation }: Props) {
   const netPaise = b.netPaise ?? Math.round(b.netEarnings * 100);
 
   const lines = [
-    { label: t('ride.baseFare'), value: formatINR(b.baseFare) },
-    { label: t('ride.distanceFare'), value: formatINR(b.distanceFare) },
-    { label: t('ride.timeFare'), value: formatINR(b.timeFare) },
+    {
+      label: t('ride.baseFare'),
+      value: formatINR(b.baseFare),
+      hint: 'Fixed starting charge for the trip',
+    },
+    { label: t('ride.distanceFare'), value: formatINR(b.distanceFare), hint: 'Charge for kilometres driven' },
+    { label: t('ride.timeFare'), value: formatINR(b.timeFare), hint: 'Charge for time spent on the trip' },
     { label: t('ride.surge'), value: formatINR(b.surgeAmount) },
     { label: t('ride.tip'), value: formatINR(b.tipAmount) },
     {
@@ -61,18 +82,16 @@ export function TripCompletedScreen({ navigation }: Props) {
             label: `GST on Commission (${COMMISSION_POLICY.gstPct}%)`,
             value: `-${formatPaise(gstPaise)}`,
             isNegative: true,
+            hint: 'Tax charged on the platform commission',
           },
         ]
       : []),
-    ...(tdsPaise > 0
-      ? [
-          {
-            label: 'TDS',
-            value: `-${formatPaise(tdsPaise)}`,
-            isNegative: true,
-          },
-        ]
-      : []),
+    {
+      label: 'TDS',
+      value: tdsPaise > 0 ? `-${formatPaise(tdsPaise)}` : formatPaise(0),
+      isNegative: tdsPaise > 0,
+      hint: 'Income tax deducted at source, shown in your tax statement',
+    },
   ];
 
   return (
@@ -87,28 +106,31 @@ export function TripCompletedScreen({ navigation }: Props) {
         />
       }
     >
-      <Card
-        hero
-        animateIn
-        style={{
-          alignItems: 'center',
-          marginBottom: spacing.md,
-          gap: spacing.xs,
-          paddingVertical: spacing.lg,
-        }}
-      >
-        <IconBadge icon="CheckCircle2" tone="online" size={60} />
+      <Card ink padding={24} style={[styles.hero, { marginBottom: spacing.md }]}>
+        <TripSuccessMark color={colors.onInk} trackColor="rgba(255,255,255,0.2)" size={84} />
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-          style={[typography.caption, { color: colors.textSecondary, textAlign: 'center' }]}
+          style={[typography.caption, { color: colors.onInkMuted, marginTop: 6 }]}
         >
           {t('ride.netEarnings')}
         </Text>
+        <AnimatedNumber
+          value={netPaise}
+          initialFrom={0}
+          initialDelayMs={650}
+          durationMs={900}
+          format={(n) => formatPaise(Math.round(n))}
+          style={[
+            typography.heroNumber,
+            { color: colors.onInk, textAlign: 'center', fontSize: 44, letterSpacing: -0.6 },
+          ]}
+        />
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-          style={[typography.largeNumber, { color: colors.textPrimary, textAlign: 'center' }]}
+          numberOfLines={1}
+          style={[typography.caption, { color: colors.onInkMuted, textAlign: 'center' }]}
         >
-          {formatPaise(netPaise)}
+          {activeRide.rider.name} · {activeRide.drop.address.split(',')[0]}
         </Text>
       </Card>
 
@@ -122,7 +144,7 @@ export function TripCompletedScreen({ navigation }: Props) {
               coins: rewardSummary.coinsEarned,
             })}
             icon="Flame"
-            iconTone="accent"
+            iconTone="primary"
             hideDivider
           />
         </Card>
@@ -131,37 +153,73 @@ export function TripCompletedScreen({ navigation }: Props) {
       <QueuedNextRideBanner />
 
       {shared ? (
-        <Card style={{ gap: spacing.xs, marginBottom: spacing.md, borderColor: colors.sharedBorder, borderWidth: 1 }}>
+        <Card
+          style={{
+            gap: spacing.xs,
+            marginBottom: spacing.md,
+            borderColor: colors.sharedBorder,
+            borderWidth: 1,
+          }}
+        >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
             <SharedRideChip />
             <SeatDotsIndicator filled={shared.seatsFilled} capacity={shared.seatCapacity} />
           </View>
           {shared.passengers.map((pax) => (
             <View key={pax.id} style={styles.line}>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.body, { color: colors.textSecondary }]}>
+              <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                style={[typography.body, { color: colors.textSecondary }]}
+              >
                 {pax.name} ({pax.status})
               </Text>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.bodyStrong, { color: colors.textPrimary }]}>
+              <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                style={[typography.bodyStrong, { color: colors.textPrimary }]}
+              >
                 {formatPaise(pax.fareSplitPaise)}
               </Text>
             </View>
           ))}
           {shared.sharedBonusPaise > 0 ? (
             <View style={styles.line}>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.body, { color: colors.sharedAccent }]}>
+              <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                style={[typography.body, { color: colors.sharedAccent }]}
+              >
                 {t('shared.sharedBonusLabel')}
               </Text>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.bodyStrong, { color: colors.online }]}>
+              <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                style={[typography.bodyStrong, { color: colors.online }]}
+              >
                 +{formatPaise(shared.sharedBonusPaise)}
               </Text>
             </View>
           ) : null}
           {subComm.tierBadgeLabel ? (
-            <StatusChip label={subComm.tierBadgeLabel} tone={subComm.tier === 'silver' ? 'silver' : subComm.tier === 'gold' ? 'gold' : 'diamond'} />
+            <StatusChip
+              label={subComm.tierBadgeLabel}
+              tone={
+                subComm.tier === 'silver' ? 'silver' : subComm.tier === 'gold' ? 'gold' : 'diamond'
+              }
+            />
           ) : null}
         </Card>
       ) : null}
 
+      <FadeUp delay={900}>
+      <Card padding={4} style={{ marginBottom: spacing.md }}>
+        <MapView
+          driverCoords={coords}
+          pickup={activeRide.pickup}
+          drop={activeRide.drop}
+          height={140}
+        />
+      </Card>
+      </FadeUp>
+
+      <FadeUp delay={1050}>
       <Card style={{ gap: spacing.xs }}>
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
@@ -171,12 +229,22 @@ export function TripCompletedScreen({ navigation }: Props) {
         </Text>
         {lines.map((row) => (
           <View key={row.label} style={styles.line}>
-            <Text
-              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-              style={[typography.body, { color: colors.textSecondary }]}
-            >
-              {row.label}
-            </Text>
+            <View style={{ flex: 1, paddingRight: 12 }}>
+              <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                style={[typography.body, { color: colors.textPrimary }]}
+              >
+                {row.label}
+              </Text>
+              {'hint' in row && row.hint ? (
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                  style={[typography.caption, { color: colors.textSecondary }]}
+                >
+                  {row.hint}
+                </Text>
+              ) : null}
+            </View>
             <Text
               maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
               style={[
@@ -198,17 +266,22 @@ export function TripCompletedScreen({ navigation }: Props) {
           </Text>
           <Text
             maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-            style={[typography.title, { color: colors.primary }]}
+            style={[typography.title, { color: colors.primary, fontSize: 20 }]}
           >
             {formatPaise(netPaise)}
           </Text>
         </View>
       </Card>
+      </FadeUp>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
+  hero: {
+    alignItems: 'center',
+    gap: 4,
+  },
   line: {
     flexDirection: 'row',
     justifyContent: 'space-between',

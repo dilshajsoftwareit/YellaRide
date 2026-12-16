@@ -1,9 +1,11 @@
 import NetInfo from '@react-native-community/netinfo';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, AppState, StyleSheet, View, Text } from 'react-native';
+import { ActivityIndicator, Animated, AppState, StyleSheet, View, Text } from 'react-native';
 
 import { AppButton, BottomSheet, ListRow, StatusChip, Toggle } from '../../components';
+import { useReducedEffects } from '../../components/glass/GlassBackground';
+import { FadeUp } from '../../components/ScreenMotion';
 import { useTheme } from '../../hooks/useTheme';
 import { locationService } from '../../services/location/locationService';
 import { evaluateOngoingKycCompliance } from '../../services/kyc/ongoingKycMonitor';
@@ -19,6 +21,31 @@ interface GoOnlineChecklistSheetProps {
   visible: boolean;
   onClose: () => void;
   onConfirm: () => void;
+}
+
+/** Springs its child in with a small bounce, used for the green "OK" tick chips. */
+function PopIn({ children }: { children: React.ReactNode }) {
+  const reduced = useReducedEffects();
+  const [scale] = useState(() => new Animated.Value(reduced ? 1 : 0.4));
+  useEffect(() => {
+    if (reduced) return;
+    Animated.spring(scale, {
+      toValue: 1,
+      useNativeDriver: true,
+      damping: 8,
+      stiffness: 220,
+    }).start();
+  }, [reduced, scale]);
+  return (
+    <Animated.View
+      style={{
+        transform: [{ scale }],
+        opacity: scale.interpolate({ inputRange: [0.4, 1], outputRange: [0, 1], extrapolate: 'clamp' }),
+      }}
+    >
+      {children}
+    </Animated.View>
+  );
 }
 
 export function GoOnlineChecklistSheet({
@@ -152,14 +179,17 @@ export function GoOnlineChecklistSheet({
 
   return (
     <BottomSheet visible={visible} onClose={onClose}>
-      <Text
-        maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-        style={[typography.title, { color: colors.textPrimary, marginBottom: spacing.sm }]}
-      >
-        {t('home.checklistTitle')}
-      </Text>
+      <FadeUp distance={10}>
+        <Text
+          maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+          style={[typography.title, { color: colors.textPrimary, marginBottom: spacing.sm }]}
+        >
+          {t('home.checklistTitle')}
+        </Text>
+      </FadeUp>
 
       <View style={{ marginBottom: spacing.md, gap: spacing.xs }}>
+        <FadeUp delay={70} distance={14}>
         <ListRow
           title={t('home.checkGps')}
           subtitle={gpsSubtitle}
@@ -169,7 +199,9 @@ export function GoOnlineChecklistSheet({
             checking ? (
               <ActivityIndicator size="small" color={colors.primary} />
             ) : evaluation.gps.ok ? (
-              <StatusChip label={t('home.statusOk')} tone="online" />
+              <PopIn>
+                <StatusChip label={t('home.statusOk')} tone="online" />
+              </PopIn>
             ) : (
               <View style={styles.actionWrap}>
                 <AppButton
@@ -181,7 +213,9 @@ export function GoOnlineChecklistSheet({
             )
           }
         />
+        </FadeUp>
 
+        <FadeUp delay={150} distance={14}>
         <ListRow
           title={t('home.checkInternet')}
           subtitle={netSubtitle}
@@ -191,7 +225,9 @@ export function GoOnlineChecklistSheet({
             checking ? (
               <ActivityIndicator size="small" color={colors.primary} />
             ) : evaluation.internet.ok ? (
-              <StatusChip label={t('home.statusOk')} tone="online" />
+              <PopIn>
+                <StatusChip label={t('home.statusOk')} tone="online" />
+              </PopIn>
             ) : (
               <View style={styles.actionWrap}>
                 <AppButton
@@ -203,8 +239,10 @@ export function GoOnlineChecklistSheet({
             )
           }
         />
+        </FadeUp>
 
         {sharedEligible ? (
+          <FadeUp delay={230} distance={14}>
           <ListRow
             title={t('shared.acceptToggleTitle')}
             subtitle={t('shared.acceptToggleSubtitle')}
@@ -218,9 +256,11 @@ export function GoOnlineChecklistSheet({
               />
             }
           />
+          </FadeUp>
         ) : null}
 
         {!availability.canGoOnline || coDriverOnlineMock ? (
+          <FadeUp delay={300} distance={14}>
           <ListRow
             title={
               coDriverOnlineMock
@@ -237,19 +277,22 @@ export function GoOnlineChecklistSheet({
             hideDivider
             right={<StatusChip label="Blocked" tone="danger" />}
           />
+          </FadeUp>
         ) : null}
       </View>
 
-      <AppButton
-        label={t('home.goOnline')}
-        variant="online"
-        icon="Navigation"
-        loading={checking}
-        disabled={
-          checking || !evaluation.canGoOnline || !availability.canGoOnline || coDriverOnlineMock
-        }
-        onPress={onConfirm}
-      />
+      <FadeUp delay={360} distance={14}>
+        <AppButton
+          label={t('home.goOnline')}
+          variant="online"
+          icon="Navigation"
+          loading={checking}
+          disabled={
+            checking || !evaluation.canGoOnline || !availability.canGoOnline || coDriverOnlineMock
+          }
+          onPress={onConfirm}
+        />
+      </FadeUp>
     </BottomSheet>
   );
 }

@@ -33,7 +33,7 @@
       [
         "expo-notifications",
         {
-          "color": "#2F7BFF"
+          "color": "#F9B800"
         }
       ],
       "expo-asset",

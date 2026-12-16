@@ -1,3 +1,4 @@
+import { ReferenceBalance } from '../../components/ReferenceBalance';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
@@ -162,6 +163,11 @@ export function W9WithdrawScreen() {
         />
       }
     >
+      <ReferenceBalance
+        label="WALLET BALANCE"
+        amount={formatPaise(netWithdrawablePaise)}
+        subtitle="Available for withdrawal"
+      />
       <View style={{ gap: spacing.md }}>
         {balances.duesPaise > 0 ? (
           <Card tinted style={{ borderWidth: 1, borderColor: colors.warning, gap: spacing.xs }}>
@@ -263,7 +269,9 @@ export function W9WithdrawScreen() {
                   <View style={{ alignItems: 'flex-end', gap: 4 }}>
                     <WalletStatusChip status={method.status} />
                     {selected ? (
-                      <Text style={[typography.caption, { color: colors.primary, fontWeight: '700' }]}>
+                      <Text
+                        style={[typography.caption, { color: colors.primary, fontWeight: '700' }]}
+                      >
                         {t('wallet.withdraw.selectedTag')}
                       </Text>
                     ) : null}
@@ -297,7 +305,7 @@ export function W9WithdrawScreen() {
           />
 
           <View style={styles.chipRow}>
-            {[200, 500, 1000].map((rs) => (
+            {[500, 1000, 2000, 5000].map((rs) => (
               <Pressable
                 key={rs}
                 accessibilityRole="button"
@@ -309,7 +317,7 @@ export function W9WithdrawScreen() {
                 style={[
                   styles.chip,
                   {
-                    borderRadius: radii.pill,
+                    borderRadius: radii.md,
                     borderColor: colors.primary,
                     backgroundColor: colors.primarySoft,
                   },
@@ -333,7 +341,7 @@ export function W9WithdrawScreen() {
               style={[
                 styles.chip,
                 {
-                  borderRadius: radii.pill,
+                  borderRadius: radii.md,
                   borderColor: colors.online,
                   backgroundColor: colors.onlineSoft,
                 },

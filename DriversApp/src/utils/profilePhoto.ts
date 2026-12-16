@@ -68,12 +68,21 @@ export async function cleanupTempPhotoUri(
 }
 
 /**
- * Returns only the approved photo for official surfaces (Account header, Digital ID),
- * keeping the previous approved photo visible while a new upload is pending review.
+ * Returns the latest uploaded photo for app surfaces; review status remains separate.
  */
-export function resolveApprovedProfilePhotoUri(driver?: {
-  avatarUri?: string;
-} | null): string | undefined {
+export function resolveProfilePhotoUri(
+  driver?: {
+    avatarUri?: string;
+    pendingAvatarUri?: string;
+  } | null,
+): string | undefined {
+  return driver?.pendingAvatarUri ?? driver?.avatarUri;
+}
+
+/** Credentials show the photo attached to the approved identity. */
+export function resolveApprovedProfilePhotoUri(
+  driver?: { avatarUri?: string } | null,
+): string | undefined {
   return driver?.avatarUri;
 }
 

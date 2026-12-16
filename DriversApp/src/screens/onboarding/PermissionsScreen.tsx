@@ -1,6 +1,7 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
@@ -12,6 +13,7 @@ import {
   ScreenHeader,
   StatusChip,
 } from '../../components';
+import { FadeUp, PopIn, PulseRing } from '../../components/ScreenMotion';
 import { useTheme } from '../../hooks/useTheme';
 import { OnboardingStackParamList } from '../../navigation/types';
 import { locationService } from '../../services/location/locationService';
@@ -79,6 +81,17 @@ export function PermissionsScreen({ navigation }: Props) {
     },
   ];
 
+  const grantedCount = rows.filter((r) => r.status === 'granted').length;
+  const prevGranted = useRef(grantedCount);
+  useEffect(() => {
+    if (grantedCount > prevGranted.current) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
+        () => undefined,
+      );
+    }
+    prevGranted.current = grantedCount;
+  }, [grantedCount]);
+
   return (
     <ScreenContainer
       header={<ScreenHeader title={t('onboarding.permissionsTitle')} />}
@@ -94,8 +107,14 @@ export function PermissionsScreen({ navigation }: Props) {
         />
       }
     >
+      <FadeUp>
       <Card tinted style={{ alignItems: 'center', gap: spacing.xs, marginBottom: spacing.md }}>
-        <IconBadge icon="ShieldCheck" tone="primary" size={48} />
+        <View style={{ width: 48, height: 48 }}>
+          <PulseRing size={48} color={colors.primary} />
+          <PopIn>
+            <IconBadge icon="ShieldCheck" tone="primary" size={48} />
+          </PopIn>
+        </View>
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
           style={[typography.body, { color: colors.textSecondary, textAlign: 'center' }]}
@@ -103,13 +122,15 @@ export function PermissionsScreen({ navigation }: Props) {
           {t('onboarding.permissionsSubtitle')}
         </Text>
       </Card>
+      </FadeUp>
 
       <View style={{ gap: spacing.sm }}>
-        {rows.map((item) => {
+        {rows.map((item, index) => {
           const isGranted = item.status === 'granted';
           const isBlocked = item.status === 'blocked';
           return (
-            <Card key={item.key} style={{ gap: spacing.sm }}>
+            <FadeUp key={item.key} delay={150 + index * 100}>
+            <Card style={{ gap: spacing.sm }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
                 <IconBadge icon={item.icon} tone={isGranted ? 'online' : 'primary'} />
                 <View style={{ flex: 1, minWidth: 0 }}>
@@ -151,6 +172,7 @@ export function PermissionsScreen({ navigation }: Props) {
                 />
               ) : null}
             </Card>
+            </FadeUp>
           );
         })}
       </View>

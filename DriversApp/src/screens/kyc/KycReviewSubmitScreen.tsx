@@ -1,23 +1,24 @@
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import * as Haptics from 'expo-haptics';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
   AppButton,
   Card,
   Icon,
-  ListRow,
+  IconBadge,
   ScreenContainer,
   StatusChip,
 } from '../../components';
-import { GlassPressable as Pressable } from '../../components/glass/GlassPressable';
 import { getKycDocStatusMeta, KycStepperHeader } from '../../components/kyc/KycStepperHeader';
+import { FadeUp, PopIn } from '../../components/ScreenMotion';
 import { useTheme } from '../../hooks/useTheme';
 import { OnboardingStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
-import { MAX_FONT_SCALE_BODY } from '../../theme';
+import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
 import { KycDocumentType } from '../../types';
 import { KYC_DOC_META, KYC_STAGE_ORDER } from '../../utils/kycStateMachine';
 
@@ -57,6 +58,7 @@ export function KycReviewSubmitScreen() {
 
   const handleSubmit = async () => {
     if (!declared) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => undefined);
       setError(t('kyc.review.errDeclaration'));
       return;
     }
@@ -78,6 +80,7 @@ export function KycReviewSubmitScreen() {
 
   return (
     <ScreenContainer
+      contentStyle={{ paddingBottom: spacing.xl }}
       header={
         <KycStepperHeader
           title={t('kyc.review.title')}
@@ -97,8 +100,8 @@ export function KycReviewSubmitScreen() {
         />
       }
     >
-      <View style={{ gap: spacing.sm, marginBottom: spacing.md }}>
-        {KYC_STAGE_ORDER.map((type) => {
+      <View style={{ gap: spacing.xs, marginBottom: spacing.md }}>
+        {KYC_STAGE_ORDER.map((type, index) => {
           const doc = kycDocuments.find((d) => d.type === type)!;
           const meta = getKycDocStatusMeta(doc.status);
           const subtitle =
@@ -107,35 +110,67 @@ export function KycReviewSubmitScreen() {
               : doc.masked_number ?? doc.reject_reason ?? t('kyc.review.completedSub');
 
           return (
-            <Card key={type}>
-              <ListRow
-                title={`${KYC_DOC_META[type].stepNumber}. ${KYC_DOC_META[type].title}`}
-                subtitle={subtitle}
-                icon={doc.status === 'VERIFIED' ? 'CheckCircle2' : 'AlertTriangle'}
-                iconTone={doc.status === 'VERIFIED' ? 'online' : 'warning'}
-                hideDivider
-                right={
-                  <View style={{ alignItems: 'flex-end', gap: 6 }}>
-                    <StatusChip label={t(meta.labelKey)} tone={meta.tone} />
-                    <AppButton
-                      label={t('kyc.common.edit')}
-                      variant="ghost"
-                      onPress={() => editRouteForDoc(type)}
-                    />
-                  </View>
-                }
-              />
+            <FadeUp key={type} delay={index * 80} distance={14}>
+            <Card padding={12} style={styles.rowCard}>
+              <View style={styles.rowContent}>
+                <IconBadge
+                  icon={doc.status === 'VERIFIED' ? 'CheckCircle2' : 'AlertTriangle'}
+                  tone={doc.status === 'VERIFIED' ? 'online' : 'warning'}
+                  size={36}
+                />
+                <View style={styles.rowMiddle}>
+                  <Text
+                    maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                    numberOfLines={2}
+                    style={[typography.bodyStrong, { color: colors.textPrimary }]}
+                  >
+                    {KYC_DOC_META[type].stepNumber}. {KYC_DOC_META[type].title}
+                  </Text>
+                  <Text
+                    maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                    numberOfLines={1}
+                    style={[typography.caption, { color: colors.textSecondary }]}
+                  >
+                    {subtitle}
+                  </Text>
+                </View>
+                <View style={styles.rowRight}>
+                  <StatusChip label={t(meta.labelKey)} tone={meta.tone} />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t('kyc.common.edit')} ${KYC_DOC_META[type].title}`}
+                    hitSlop={10}
+                    onPress={() => editRouteForDoc(type)}
+                    style={({ pressed }) => [
+                      styles.editBtn,
+                      { opacity: pressed ? 0.7 : 1 },
+                    ]}
+                  >
+                    <Text
+                      maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                      numberOfLines={1}
+                      style={[typography.caption, { color: colors.primary, fontWeight: '600' }]}
+                    >
+                      {t('kyc.common.edit')}
+                    </Text>
+                    <Icon name="ChevronRight" size={13} color={colors.primary} />
+                  </Pressable>
+                </View>
+              </View>
             </Card>
+            </FadeUp>
           );
         })}
       </View>
 
+      <FadeUp delay={400}>
       <Card tinted style={{ gap: spacing.sm }}>
         <Pressable
           accessibilityRole="checkbox"
           accessibilityLabel={t('kyc.review.declarationText')}
           accessibilityState={{ checked: declared }}
           onPress={() => {
+            void Haptics.selectionAsync().catch(() => undefined);
             setDeclared((v) => !v);
             setError(undefined);
           }}
@@ -145,12 +180,16 @@ export function KycReviewSubmitScreen() {
             style={[
               styles.checkbox,
               {
-                borderColor: declared ? colors.primary : colors.borderStrong,
-                backgroundColor: declared ? colors.primary : colors.surface,
+                borderColor: declared ? colors.primary : colors.inputBorder,
+                backgroundColor: declared ? colors.primary : colors.inputFill,
               },
             ]}
           >
-            {declared ? <Icon name="Check" size={16} color={colors.onPrimary} /> : null}
+            {declared ? (
+              <PopIn delay={0}>
+                <Icon name="Check" size={16} color={colors.onPrimary} />
+              </PopIn>
+            ) : null}
           </View>
           <Text
             maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
@@ -170,11 +209,40 @@ export function KycReviewSubmitScreen() {
           </Text>
         ) : null}
       </Card>
+      </FadeUp>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
+  rowCard: {
+    minHeight: 80,
+    justifyContent: 'center',
+  },
+  rowContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  rowMiddle: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  rowRight: {
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    gap: 4,
+    flexShrink: 0,
+    maxWidth: '45%',
+  },
+  editBtn: {
+    minHeight: 28,
+    paddingHorizontal: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
   declRow: {
     minHeight: 48,
     flexDirection: 'row',
@@ -185,7 +253,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderWidth: 1.5,
-    borderRadius: 6,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -16,14 +16,14 @@ const SAMPLE_RIDE = {
   previewOnly: true as const,
   riderName: 'Maya Rao',
   pickup: {
-    latitude: 17.4319,
-    longitude: 78.4072,
-    address: 'Jubilee Hills Check Post, Hyderabad',
+    latitude: 17.726,
+    longitude: 83.313,
+    address: 'Siripuram Junction, Visakhapatnam',
   },
   drop: {
-    latitude: 17.4156,
-    longitude: 78.4482,
-    address: 'Banjara Hills Road No. 12, Hyderabad',
+    latitude: 17.728,
+    longitude: 83.305,
+    address: 'Dwaraka Nagar Main Road, Visakhapatnam',
   },
   fare: 186,
   distanceKm: 2.4,
@@ -163,7 +163,7 @@ export function NextRideRequestSheet() {
                   maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
                   style={[typography.bodyStrong, { color: colors.textPrimary }]}
                 >
-                  Jubilee Hills Check Post, Hyderabad
+                  Siripuram Junction, Visakhapatnam
                 </Text>
               </View>
             </View>

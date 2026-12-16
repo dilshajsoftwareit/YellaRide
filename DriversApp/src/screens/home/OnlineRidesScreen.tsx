@@ -1,7 +1,8 @@
 import { CompositeNavigationProp } from '@react-navigation/native';
 import { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
+import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Animated, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -17,6 +18,7 @@ import {
   StatusChip,
   StatusLight,
 } from '../../components';
+import { FadeUp, PulseRing } from '../../components/ScreenMotion';
 import { GlassPressable as Pressable } from '../../components/glass/GlassPressable';
 import { GlassSegmented } from '../../components/glass/GlassSegmented';
 import { isDemoMode } from '../../config/policy';
@@ -110,6 +112,15 @@ export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav }
     return () => loop.stop();
   }, [radarAnim, reduceMotion]);
 
+  const requestCount = incomingRequests.length;
+  const prevRequestCount = useRef(requestCount);
+  useEffect(() => {
+    if (requestCount > prevRequestCount.current) {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
+    }
+    prevRequestCount.current = requestCount;
+  }, [requestCount]);
+
   const isOnline = Boolean(driver?.isOnline);
   const sharedEligible = isVehicleEligibleForShared(driver?.vehicle?.type);
   const nearestHotspot = defaultHotspots[0];
@@ -161,7 +172,7 @@ export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav }
     <ScreenContainer
       refreshing={refreshing}
       onRefresh={handleRefresh}
-      contentStyle={{ paddingBottom: 108 }}
+      contentStyle={{ paddingBottom: spacing.lg }}
       header={
         <ScreenHeader
           title={t('onlineRides.title')}
@@ -213,7 +224,8 @@ export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav }
       ) : (
         <View style={{ gap: spacing.md }}>
           <View style={[styles.summaryRow, { gap: 10 }]}>
-            <StatTile
+            <FadeUp delay={0} style={styles.summaryTile}>
+<StatTile
               compactColumns
               label={t('onlineRides.onlineTime')}
               value={`${driver?.onlineHoursToday ?? 4.5}h`}
@@ -222,7 +234,9 @@ export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav }
               progressCaption="today"
               style={styles.summaryTile}
             />
-            <StatTile
+</FadeUp>
+            <FadeUp delay={90} style={styles.summaryTile}>
+<StatTile
               compactColumns
               label="Requests"
               value={String(requestsSeenToday)}
@@ -231,7 +245,9 @@ export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav }
               progressCaption="seen today"
               style={styles.summaryTile}
             />
-            <StatTile
+</FadeUp>
+            <FadeUp delay={180} style={styles.summaryTile}>
+<StatTile
               compactColumns
               label={t('onlineRides.acceptanceRate')}
               value={`${driver?.acceptanceRate ?? 91}%`}
@@ -240,6 +256,7 @@ export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav }
               tone="online"
               style={styles.summaryTile}
             />
+</FadeUp>
           </View>
 
           {activeRide ? (
@@ -288,7 +305,7 @@ export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav }
                     styles.filterPill,
                     {
                       minHeight: layout.hitTargetMin,
-                      borderRadius: radii.pill,
+                      borderRadius: radii.md,
                       backgroundColor: selected ? colors.primary : colors.glassTile,
                       borderColor: selected ? colors.primary : colors.glassBorder,
                     },
@@ -319,7 +336,7 @@ export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav }
                 styles.filterChip,
                 {
                   minHeight: layout.hitTargetMin,
-                  borderRadius: radii.pill,
+                  borderRadius: radii.md,
                   backgroundColor: colors.surface,
                   borderColor: colors.border,
                 },
@@ -338,8 +355,14 @@ export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav }
           </View>
 
           {filteredRequests.length === 0 ? (
+            <FadeUp delay={150}>
             <Card hero style={{ alignItems: 'center', paddingVertical: spacing.xl, gap: spacing.md }}>
               <View style={styles.radarBox}>
+                {!reduceMotion ? (
+                  <View style={styles.radarPulse}>
+                    <PulseRing size={54} color={colors.primary} />
+                  </View>
+                ) : null}
                 {!reduceMotion ? (
                   <Animated.View
                     style={[
@@ -357,7 +380,7 @@ export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav }
                     styles.radarCenter,
                     {
                       backgroundColor: colors.primary,
-                      borderWidth: 1.5,
+                      borderWidth: 1,
                       borderColor: colors.surface,
                       shadowColor: colors.primary,
                       shadowOpacity: 0.35,
@@ -404,6 +427,7 @@ export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav }
                 </View>
               ) : null}
             </Card>
+            </FadeUp>
           ) : (
             <View style={{ gap: spacing.sm }}>
               {filteredRequests.map(({ ride, expiresAt }) => (
@@ -470,6 +494,11 @@ const styles = StyleSheet.create({
     height: 86,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  radarPulse: {
+    position: 'absolute',
+    width: 54,
+    height: 54,
   },
   radarRing: {
     position: 'absolute',

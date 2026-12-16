@@ -29,7 +29,9 @@ export function OnboardingStack() {
   const initialRoute: keyof OnboardingStackParamList =
     kycStatus === 'APPROVED' && !trainingCompleted
       ? 'Training'
-      : overallStatus === 'AUTO_APPROVED' || overallStatus === 'APPROVED' || kycStatus === 'APPROVED'
+      : overallStatus === 'AUTO_APPROVED' ||
+          overallStatus === 'APPROVED' ||
+          kycStatus === 'APPROVED'
         ? 'KycApproved'
         : overallStatus === 'UNDER_REVIEW' ||
             overallStatus === 'SUBMITTED' ||
@@ -47,7 +49,6 @@ export function OnboardingStack() {
       <Stack.Screen name="KycHub" component={KycHubScreen} />
       <Stack.Screen name="IdentityVerification" component={DigiLockerKycScreen} />
       <Stack.Screen name="AadhaarEntry" component={LegacyIdentityRedirect} />
-      <Stack.Screen name="AadhaarOtp" component={LegacyIdentityRedirect} />
       <Stack.Screen name="AadhaarResult" component={LegacyIdentityRedirect} />
       <Stack.Screen name="PanEntry" component={LegacyIdentityRedirect} />
       <Stack.Screen name="PanResult" component={LegacyIdentityRedirect} />

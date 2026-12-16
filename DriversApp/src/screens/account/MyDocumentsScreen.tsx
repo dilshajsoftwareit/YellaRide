@@ -13,6 +13,7 @@ import {
 } from '../../components';
 import { getKycDocStatusMeta } from '../../components/kyc/KycStepperHeader';
 import { isDemoMode } from '../../config/policy';
+import { FadeUp } from '../../components/ScreenMotion';
 import { useTheme } from '../../hooks/useTheme';
 import { safeGoBack, useHardwareBackFallback } from '../../navigation/safeGoBack';
 import { AccountStackParamList } from '../../navigation/types';
@@ -155,7 +156,7 @@ export function MyDocumentsScreen({ navigation }: Props) {
       ) : null}
 
       <View style={{ gap: spacing.sm, marginBottom: spacing.md }}>
-        {kycDocuments.map((doc) => {
+        {kycDocuments.map((doc, index) => {
           const meta = getKycDocStatusMeta(doc.status);
           const isStageADoc = doc.type === 'AADHAAR' || doc.type === 'PAN' || doc.type === 'DL';
           const source = (doc.extracted_data as { source?: string } | undefined)?.source;
@@ -178,7 +179,8 @@ export function MyDocumentsScreen({ navigation }: Props) {
                 ? ' • Document uploaded'
                 : '';
           return (
-            <Card key={doc.id} tinted={needsAttention} style={{ gap: spacing.xs }}>
+            <FadeUp key={doc.id} delay={index * 80} distance={14}>
+            <Card tinted={needsAttention} style={{ gap: spacing.xs }}>
               <ListRow
                 title={KYC_DOC_META[doc.type].title}
                 subtitle={`${doc.masked_number ?? 'On file'}${doc.expiry_date ? ` • Exp: ${doc.expiry_date}` : ''}${uploadNote}`}
@@ -195,6 +197,7 @@ export function MyDocumentsScreen({ navigation }: Props) {
                 />
               ) : null}
             </Card>
+            </FadeUp>
           );
         })}
       </View>

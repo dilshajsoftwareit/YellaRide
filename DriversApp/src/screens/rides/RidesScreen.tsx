@@ -1,241 +1,217 @@
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
-
+import { ScrollView, Text, View, Pressable } from 'react-native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
+  AppButton,
+  BottomSheet,
   Card,
   EmptyState,
   Icon,
   ScreenContainer,
   ScreenHeader,
-  SeatDotsIndicator,
-  SharedRideChip,
-  Skeleton,
   StatusChip,
+  Skeleton,
 } from '../../components';
-import { GlassPressable as Pressable } from '../../components/glass/GlassPressable';
-import { GlassSegmented } from '../../components/glass/GlassSegmented';
+import { DateInput, validDate } from '../../components/guided/DateInput';
 import { useTheme } from '../../hooks/useTheme';
-import { RidesStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
-import { MAX_FONT_SCALE_DENSE } from '../../theme';
-import { RideStatus } from '../../types';
-import { formatDistance, formatINR, formatPaise, formatShortDate, formatTimeOnly } from '../../utils/format';
+import { RidesStackParamList } from '../../navigation/types';
+import { formatINR, formatShortDate, formatTimeOnly } from '../../utils/format';
 import { getIndiaDayKey } from '../../utils/istDate';
-
-type Props = NativeStackScreenProps<RidesStackParamList, 'Rides'>;
-
-type StatusFilter = 'all' | 'completed' | 'cancelled';
-type ModeFilter = 'all' | 'solo' | 'shared';
-type DateFilter = 'all' | 'today' | 'week';
-
-export function RidesScreen({ navigation }: Props) {
-  const { colors, layout, radii, spacing, typography } = useTheme();
-  const { t } = useTranslation();
-  const rideHistory = useAppStore((s) => s.rideHistory);
-  const loadRideHistory = useAppStore((s) => s.loadRideHistory);
-
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-  const [modeFilter, setModeFilter] = useState<ModeFilter>('all');
-  const [dateFilter, setDateFilter] = useState<DateFilter>('all');
-  const [loading, setLoading] = useState(rideHistory.length === 0);
-  const [refreshing, setRefreshing] = useState(false);
-
-  useEffect(() => {
-    void loadRideHistory().finally(() => setLoading(false));
-  }, [loadRideHistory]);
-
-  const handleRefresh = () => {
-    setRefreshing(true);
-    void loadRideHistory().finally(() => setRefreshing(false));
+type Status = 'All' | 'Completed' | 'Cancelled';
+type Period = 'All dates' | 'Today' | 'This week' | 'This month' | 'Custom';
+export function RidesScreen({ navigation }: NativeStackScreenProps<RidesStackParamList, 'Rides'>) {
+  const { colors, radii, typography } = useTheme();
+  const rides = useAppStore((s) => s.rideHistory);
+  const load = useAppStore((s) => s.loadRideHistory);
+  const [status, setStatus] = useState<Status>('All');
+  const [period, setPeriod] = useState<Period>('All dates');
+  const [open, setOpen] = useState(false);
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [customOpen, setCustomOpen] = useState(false);
+  const [range, setRange] = useState({ from: '', to: '' });
+  const [busy, setBusy] = useState(!rides.length);
+  const [error, setError] = useState('');
+  const refresh = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      await load();
+    } catch {
+      setError('Could not load your rides. Pull down to retry.');
+    } finally {
+      setBusy(false);
+    }
   };
-
-  const [now] = useState(() => Date.now());
-  const todayPrefix = getIndiaDayKey(now);
-  const weekCutoff = now - 7 * 24 * 60 * 60 * 1000;
-  const filtered = rideHistory.filter((ride) => {
-    const mode = ride.rideMode === 'shared' ? 'shared' : 'solo';
-    if (modeFilter === 'solo' && mode !== 'solo') return false;
-    if (modeFilter === 'shared' && mode !== 'shared') return false;
-    if (statusFilter === 'completed' && ride.status !== RideStatus.COMPLETED) return false;
-    if (statusFilter === 'cancelled' && ride.status !== RideStatus.CANCELLED) return false;
-    if (dateFilter === 'today' && getIndiaDayKey(ride.requestedAt) !== todayPrefix) return false;
-    if (dateFilter === 'week' && new Date(ride.requestedAt).getTime() < weekCutoff) return false;
+  useEffect(() => {
+    let active = true;
+    load()
+      .catch(() => {
+        if (active) setError('Could not load rides. Please retry.');
+      })
+      .finally(() => {
+        if (active) setBusy(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [load]);
+  const today = getIndiaDayKey();
+  const filtered = rides.filter((r) => {
+    if (status !== 'All' && r.status !== (status === 'Completed' ? 'COMPLETED' : 'CANCELLED'))
+      return false;
+    const day = getIndiaDayKey(r.requestedAt);
+    if (period === 'Today') return day === today;
+    if (period === 'This month') return day.slice(0, 7) === today.slice(0, 7);
+    if (period === 'This week') {
+      const todayMs = Date.parse(today + 'T00:00:00+05:30');
+      const weekday = new Date(today + 'T12:00:00Z').getUTCDay();
+      const start = todayMs - ((weekday + 6) % 7) * 86400000;
+      return Date.parse(r.requestedAt) >= start && day <= today;
+    }
+    if (period === 'Custom') return day >= range.from && day <= range.to;
     return true;
   });
-
   return (
     <ScreenContainer
       edges={['top']}
-      contentStyle={{ paddingBottom: 108 }}
-      refreshing={refreshing}
-      onRefresh={handleRefresh}
-      header={<ScreenHeader title={t('rides.title')} />}
+      header={<ScreenHeader title="Ride history" />}
+      onRefresh={() => void refresh()}
+      refreshing={busy}
+      contentStyle={{ paddingBottom: 32 }}
     >
-      <GlassSegmented
-        value={modeFilter}
-        onChange={setModeFilter}
-        options={[
-          { value: 'all', label: t('common.all') },
-          { value: 'solo', label: t('shared.filterSolo') },
-          { value: 'shared', label: t('shared.filterShared') },
-        ]}
-      />
-      <GlassSegmented
-        value={statusFilter}
-        onChange={setStatusFilter}
-        options={[
-          { value: 'all', label: t('common.all') },
-          { value: 'completed', label: t('rides.filterCompleted') },
-          { value: 'cancelled', label: t('rides.filterCancelled') },
-        ]}
-      />
-      <View style={[styles.filterRow, { marginBottom: spacing.xs }]}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() =>
-            setDateFilter((d) => (d === 'all' ? 'today' : d === 'today' ? 'week' : 'all'))
-          }
-          style={[
-            styles.chip,
-            {
-              minHeight: layout.hitTargetMin,
-              borderRadius: radii.pill,
-              backgroundColor: dateFilter !== 'all' ? colors.primarySoft : colors.glassTile,
-              borderColor: dateFilter !== 'all' ? colors.primary : colors.glassBorder,
-            },
-          ]}
+      <View style={{ gap: 12, marginBottom: 16 }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 8 }}
         >
-          <Icon
-            name="Calendar"
-            size={15}
-            color={dateFilter !== 'all' ? colors.accentText : colors.primary}
-          />
-          <Text
-            maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-            style={[
-              typography.caption,
-              {
-                color: dateFilter !== 'all' ? colors.accentText : colors.textPrimary,
-                fontWeight: '700',
-              },
-            ]}
-          >
-            {dateFilter === 'today'
-              ? t('common.today')
-              : dateFilter === 'week'
-                ? t('common.week')
-                : 'All dates'}
-          </Text>
-        </Pressable>
-      </View>
-
-      {loading ? (
-        <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
-          <Skeleton height={92} />
-          <Skeleton height={92} />
-        </View>
-      ) : filtered.length === 0 ? (
-        <EmptyState icon="Route" title={t('rides.emptyTitle')} body={t('rides.emptyBody')} />
-      ) : (
-        <Card style={{ paddingVertical: spacing.xs }}>
-          {filtered.map((ride, idx) => {
-            const isCancelled = ride.status === RideStatus.CANCELLED;
-            const isLast = idx === filtered.length - 1;
-            const isShared = ride.rideMode === 'shared' && Boolean(ride.sharedRide);
-            return (
-              <Pressable
-                accessibilityRole="button"
-                key={ride.id}
-                onPress={() => navigation.navigate('TripDetail', { rideId: ride.id })}
-                style={{
-                  gap: spacing.xs,
-                  paddingHorizontal: spacing.xs,
-                  paddingVertical: spacing.sm,
-                  borderBottomWidth: isLast ? 0 : StyleSheet.hairlineWidth,
-                  borderBottomColor: colors.border,
-                }}
+          {(['All', 'Completed', 'Cancelled'] as Status[]).map((label) => (
+            <Pressable
+              key={label}
+              accessibilityRole="button"
+              accessibilityState={{ selected: status === label }}
+              onPress={() => setStatus(label)}
+              style={{
+                minHeight: 48,
+                paddingHorizontal: 16,
+                justifyContent: 'center',
+                borderRadius: radii.sm,
+                backgroundColor: status === label ? colors.primary : colors.inputFill,
+                borderWidth: 1,
+                borderColor: status === label ? colors.primary : colors.inputBorder,
+              }}
+            >
+              <Text
+                style={[
+                  typography.bodyStrong,
+                  { color: status === label ? colors.onPrimary : colors.textPrimary },
+                ]}
               >
-                {isShared && ride.sharedRide ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    <SharedRideChip />
-                    <SeatDotsIndicator
-                      filled={ride.sharedRide.seatsFilled}
-                      capacity={ride.sharedRide.seatCapacity}
-                    />
-                  </View>
-                ) : null}
-                <View style={styles.topLine}>
-                  <Text
-                    maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                    style={[
-                      typography.bodyStrong,
-                      { color: colors.textPrimary, flex: 1, minWidth: 0 },
-                    ]}
-                  >
-                    {isShared && ride.sharedRide
-                      ? t('shared.ridersTitle', { count: ride.sharedRide.passengers.length })
-                      : ride.rider.name}
-                  </Text>
-                  <Text
-                    maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                    style={[
-                      typography.subtitle,
-                      { color: isCancelled ? colors.danger : colors.primary },
-                    ]}
-                  >
-                    {isShared && ride.sharedRide
-                      ? formatPaise(ride.sharedRide.totalFarePaise)
-                      : formatINR(ride.fare)}
-                  </Text>
-                </View>
-                <Text
-                  maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                  style={[typography.caption, { color: colors.textSecondary }]}
-                >
-                  {ride.pickup.address} → {ride.drop.address}
-                </Text>
-                <View style={styles.topLine}>
-                  <Text
-                    maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                    style={[typography.caption, { color: colors.textMuted, flex: 1 }]}
-                  >
-                    {formatShortDate(ride.requestedAt)} • {formatTimeOnly(ride.requestedAt)} •{' '}
-                    {formatDistance(ride.distanceKm)}
-                  </Text>
-                  <StatusChip
-                    label={isCancelled ? t('rides.filterCancelled') : t('rides.filterCompleted')}
-                    tone={isCancelled ? 'danger' : 'online'}
-                  />
-                </View>
-              </Pressable>
-            );
-          })}
+                {label}
+              </Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+        <AppButton
+          label={`Date · ${period}`}
+          variant="secondary"
+          icon="Calendar"
+          onPress={() => {
+            setCustomOpen(period === 'Custom');
+            setFrom(range.from);
+            setTo(range.to);
+            setOpen(true);
+          }}
+        />
+      </View>
+      {error ? (
+        <Card>
+          <Text style={{ color: colors.danger }}>{error}</Text>
+          <AppButton label="Retry" onPress={() => void refresh()} />
         </Card>
+      ) : busy && !rides.length ? (
+        <Skeleton height={180} />
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          icon="Route"
+          title="Your next journey is ahead"
+          body="No trips match these filters. Try another date or go online to find your next ride."
+        />
+      ) : (
+        <View style={{ gap: 12 }}>
+          {filtered.map((r) => (
+            <Card
+              key={r.id}
+              onPress={() => navigation.navigate('TripDetail', { rideId: r.id })}
+              style={{ gap: 12 }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <StatusChip
+                  label={r.status === 'CANCELLED' ? 'Cancelled' : 'Completed'}
+                  tone={r.status === 'CANCELLED' ? 'danger' : 'online'}
+                />
+                <Text
+                  style={[
+                    typography.mediumNumber,
+                    { color: colors.textPrimary, flex: 1, textAlign: 'right' },
+                  ]}
+                >
+                  {formatINR(r.status === 'CANCELLED' ? (r.cancellationFee ?? 0) : r.fare)}
+                </Text>
+              </View>
+              {[r.pickup.address, r.drop.address].map((address, i) => (
+                <View key={i} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
+                  <Icon name="MapPin" size={16} color={i ? colors.danger : colors.online} />
+                  <Text style={[typography.body, { color: colors.textPrimary, flex: 1 }]}>
+                    {address}
+                  </Text>
+                </View>
+              ))}
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>
+                {formatShortDate(r.requestedAt)} · {formatTimeOnly(r.requestedAt)} ·{' '}
+                {r.distanceKm.toFixed(1)} km
+              </Text>
+            </Card>
+          ))}
+        </View>
       )}
+      <BottomSheet visible={open} onClose={() => setOpen(false)}>
+        <View style={{ gap: 8 }}>
+          <Text style={[typography.title, { color: colors.textPrimary }]}>Date range</Text>
+          {(['All dates', 'Today', 'This week', 'This month', 'Custom'] as Period[]).map((p) => (
+            <AppButton
+              key={p}
+              label={p}
+              variant={period === p ? 'primary' : 'ghost'}
+              onPress={() => {
+                if (p === 'Custom') {
+                  setCustomOpen(true);
+                  return;
+                }
+                setPeriod(p);
+                setOpen(false);
+              }}
+            />
+          ))}
+          {customOpen ? (
+            <>
+              <DateInput label="From date" value={from} onChange={setFrom} />
+              <DateInput label="To date" value={to} onChange={setTo} />
+              <AppButton
+                label="Apply dates"
+                disabled={!validDate(from) || !validDate(to) || to < from}
+                onPress={() => {
+                  setRange({ from, to });
+                  setPeriod('Custom');
+                  setOpen(false);
+                }}
+              />
+            </>
+          ) : null}
+        </View>
+      </BottomSheet>
     </ScreenContainer>
   );
 }
-
-const styles = StyleSheet.create({
-  filterRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-  },
-  chip: {
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  topLine: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-});

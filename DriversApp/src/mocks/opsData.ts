@@ -19,7 +19,7 @@ export const demoWalletTransactions: WalletTx[] = [
     id: 'tx_1',
     type: 'credit',
     category: 'ride_earning',
-    title: 'Ride #901 • Jubilee Hills',
+    title: 'Ride #901 • Siripuram',
     subtitle: 'UPI settlement • Net after fee',
     amount: 215,
     createdAt: '2026-11-25T08:38:00.000Z',
@@ -29,7 +29,7 @@ export const demoWalletTransactions: WalletTx[] = [
     id: 'tx_2',
     type: 'credit',
     category: 'ride_earning',
-    title: 'Ride #900 • Waverock',
+    title: 'Ride #900 • Madhurawada',
     subtitle: 'Cash trip bonus adjustment',
     amount: 148,
     createdAt: '2026-11-25T06:58:00.000Z',
@@ -147,7 +147,7 @@ export const demoOffers: Offer[] = [
   {
     id: 'off_1',
     title: 'Morning Peak Boost',
-    subtitle: 'Complete 6 rides between 7 AM – 11 AM in HITEC/Gachibowli',
+    subtitle: 'Complete 6 rides between 7 AM – 11 AM in Madhurawada/Rushikonda',
     rewardAmount: 350,
     progress: 4,
     target: 6,
@@ -206,7 +206,7 @@ export const demoTickets: Ticket[] = [
       {
         id: 'm_1',
         sender: 'driver',
-        text: 'ORR toll ₹60 was paid by me but not added to ride #885 fare.',
+        text: 'NH-16 toll ₹60 was paid by me but not added to ride #885 fare.',
         createdAt: '2026-11-24T11:20:00.000Z',
       },
       {
@@ -222,8 +222,8 @@ export const demoTickets: Ticket[] = [
 export const demoNotifications: AppNotification[] = [
   {
     id: 'not_1',
-    title: 'Peak surge active in HITEC City',
-    body: '1.4x demand multiplier active near Mindspace & Cyber Towers.',
+    title: 'Peak surge active in Madhurawada',
+    body: '1.4x demand multiplier active near Rushikonda IT Park & Beach Road.',
     category: 'promo',
     read: false,
     createdAt: '2026-11-25T09:10:00.000Z',
@@ -249,7 +249,7 @@ export const demoInitialChat: ChatMessage[] = [
     id: 'chat_1',
     rideId: 'active',
     sender: 'rider',
-    text: 'Hi! Waiting near Metro Pillar C1748.',
+    text: 'Hi! Waiting near APIIC Bus Stop.',
     createdAt: '2026-11-25T09:30:00.000Z',
     read: true,
   },

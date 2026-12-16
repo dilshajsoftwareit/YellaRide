@@ -1,11 +1,10 @@
+import { ReferenceBalance } from '../../components/ReferenceBalance';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 
 import {
-  AnimatedNumber,
-  AppButton,
   BarChart,
   Card,
   Icon,
@@ -13,10 +12,12 @@ import {
   ScreenContainer,
   ScreenHeader,
   StatTile,
-  StatusChip,
 } from '../../components';
+import { AnimatedNumber } from '../../components/DrivioControls';
+import { useReducedEffects } from '../../components/glass/GlassBackground';
 import { GlassSegmented } from '../../components/glass/GlassSegmented';
 import { COMMISSION_POLICY } from '../../config/policy';
+import { FadeUp } from '../../components/ScreenMotion';
 import { useTheme } from '../../hooks/useTheme';
 import { pushScreen } from '../../navigation/safeGoBack';
 import { EarningsStackParamList } from '../../navigation/types';
@@ -53,7 +54,11 @@ export function EarningsScreen({ navigation }: Props) {
   const soloVsShared = useMemo(() => {
     const sharedFromHistory = rideHistory
       .filter((r) => r.rideMode === 'shared' && r.status === 'COMPLETED')
-      .reduce((s, r) => s + (r.sharedRide?.driverNetPaise ?? Math.round(r.fareBreakdown.netEarnings * 100)), 0);
+      .reduce(
+        (s, r) =>
+          s + (r.sharedRide?.driverNetPaise ?? Math.round(r.fareBreakdown.netEarnings * 100)),
+        0,
+      );
     const totalNetPaise = Math.round(stats.net * 100);
     const sharedPaise =
       period === 'today'
@@ -78,9 +83,15 @@ export function EarningsScreen({ navigation }: Props) {
   return (
     <ScreenContainer
       edges={['top']}
-      contentStyle={{ paddingBottom: 108 }}
+      contentStyle={{ paddingBottom: spacing.lg }}
       header={<ScreenHeader title={t('earnings.title')} />}
     >
+      <ReferenceBalance
+        label={t('earnings.netEarnings')}
+        metric={{ label: t('home.trips'), value: String(stats.trips) }}
+        amount={formatINR(stats.net)}
+        subtitle={`${t('earnings.grossEarnings')}: ${formatINR(stats.gross)} · Commission ${subComm.effectivePct}%`}
+      />
       <GlassSegmented
         value={period}
         onChange={setPeriod}
@@ -89,39 +100,6 @@ export function EarningsScreen({ navigation }: Props) {
           label: t('common.' + value),
         }))}
       />
-      <View
-        style={{
-          alignItems: 'center',
-          marginVertical: spacing.sm,
-          gap: spacing.xxs,
-        }}
-      >
-        <Text
-          maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-          style={[typography.caption, { color: colors.textSecondary, textAlign: 'center' }]}
-        >
-          {t('earnings.netEarnings')}
-        </Text>
-        <AnimatedNumber
-          value={stats.net}
-          format={(n) => formatINR(Math.round(n))}
-          style={[typography.heroNumber, { color: colors.textPrimary, textAlign: 'center' }]}
-        />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.xs, marginTop: 4 }}>
-          <StatusChip label="+12.8%" tone="online" icon="TrendingUp" />
-          <StatusChip
-            label={`${t('earnings.grossEarnings')}: ${formatINR(stats.gross)}`}
-            tone="info"
-            icon="Wallet"
-          />
-          {subComm.tierBadgeLabel ? (
-            <StatusChip
-              label={`${t('ride.commission')} ${subComm.effectivePct}% (${subComm.tierBadgeLabel})`}
-              tone={subComm.tier === 'silver' ? 'silver' : subComm.tier === 'gold' ? 'gold' : 'diamond'}
-            />
-          ) : null}
-        </View>
-      </View>
 
       <Card animateIn style={{ marginBottom: spacing.md }}>
         <Text
@@ -134,6 +112,7 @@ export function EarningsScreen({ navigation }: Props) {
       </Card>
 
       {/* Solo vs Shared Earnings Split */}
+      <FadeUp delay={100}>
       <Card style={{ gap: spacing.xs, marginBottom: spacing.md }}>
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
@@ -141,54 +120,65 @@ export function EarningsScreen({ navigation }: Props) {
         >
           {t('shared.earningsSplitTitle')}
         </Text>
-        <View style={[styles.splitBarTrack, { backgroundColor: colors.chartBar }]}>
-          <View
-            style={[
-              styles.splitBarSeg,
-              { width: `${soloVsShared.soloPct}%`, backgroundColor: colors.primary },
-            ]}
-          />
-          <View
-            style={[
-              styles.splitBarSeg,
-              { width: `${soloVsShared.sharedPct}%`, backgroundColor: colors.sharedAccent },
-            ]}
-          />
-        </View>
+        <SplitBar
+          soloPct={soloVsShared.soloPct}
+          trackColor={colors.chartBar}
+          soloColor={colors.primary}
+          sharedColor={colors.sharedAccent}
+        />
         <View style={{ flexDirection: 'row', gap: spacing.xs }}>
           <InnerTile padding={10} style={{ flex: 1 }}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.primary, fontWeight: '700' }]}>
+            <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+              style={[typography.caption, { color: colors.primary, fontWeight: '700' }]}
+            >
               {t('shared.filterSolo')} ({soloVsShared.soloPct}%)
             </Text>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.bodyStrong, { color: colors.textPrimary }]}>
-              {formatPaise(soloVsShared.soloPaise)}
-            </Text>
+            <AnimatedNumber
+              value={soloVsShared.soloPaise}
+              format={(n) => formatPaise(Math.round(n))}
+              style={[typography.bodyStrong, { color: colors.textPrimary }]}
+            />
           </InnerTile>
           <InnerTile padding={10} style={{ flex: 1 }}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.sharedAccent, fontWeight: '700' }]}>
+            <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+              style={[typography.caption, { color: colors.sharedAccent, fontWeight: '700' }]}
+            >
               {t('shared.filterShared')} ({soloVsShared.sharedPct}%)
             </Text>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.bodyStrong, { color: colors.textPrimary }]}>
-              {formatPaise(soloVsShared.sharedPaise)}
-            </Text>
+            <AnimatedNumber
+              value={soloVsShared.sharedPaise}
+              format={(n) => formatPaise(Math.round(n))}
+              style={[typography.bodyStrong, { color: colors.textPrimary }]}
+            />
           </InnerTile>
         </View>
       </Card>
+      </FadeUp>
 
+      <FadeUp delay={180}>
       <View style={[styles.statRow, { gap: spacing.sm, marginBottom: spacing.md }]}>
         <StatTile label={t('home.trips')} value={String(stats.trips)} icon="Route" />
         <StatTile label={t('home.onlineHrs')} value={stats.hours} icon="Clock" tone="online" />
       </View>
+      </FadeUp>
 
       {/* Earned vs Spent Entry Card -> Expense Tracker */}
+      <FadeUp delay={260}>
       <Card
         onPress={() => pushScreen(navigation, 'ExpensesHome')}
         style={{ gap: spacing.xs, marginBottom: spacing.md }}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+        >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Icon name="Receipt" size={18} color={colors.primary} />
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.sectionTitle, { color: colors.textPrimary }]}>
+            <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+              style={[typography.sectionTitle, { color: colors.textPrimary }]}
+            >
               {t('expenses.earnedVsSpentTitle')}
             </Text>
           </View>
@@ -196,15 +186,24 @@ export function EarningsScreen({ navigation }: Props) {
         </View>
         <View style={{ flexDirection: 'row', gap: spacing.xs }}>
           <InnerTile padding={10} style={{ flex: 1 }}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textSecondary }]}>
+            <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+              style={[typography.caption, { color: colors.textSecondary }]}
+            >
               {t('expenses.spentLabel')}
             </Text>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.bodyStrong, { color: colors.danger }]}>
+            <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+              style={[typography.bodyStrong, { color: colors.danger }]}
+            >
               {formatPaise(monthExpenseSummary.totalPaise)}
             </Text>
           </InnerTile>
           <InnerTile padding={10} style={{ flex: 1 }}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textSecondary }]}>
+            <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+              style={[typography.caption, { color: colors.textSecondary }]}
+            >
               {t('expenses.netProfitLabel')}
             </Text>
             <Text
@@ -219,16 +218,58 @@ export function EarningsScreen({ navigation }: Props) {
           </InnerTile>
         </View>
       </Card>
-
-      <View style={{ gap: spacing.xs }}>
-        <AppButton
-          label={t('earnings.openWallet')}
-          variant="primary"
-          icon="Wallet"
-          onPress={() => pushScreen(navigation, 'WalletHome')}
-        />
-      </View>
+      </FadeUp>
     </ScreenContainer>
+  );
+}
+
+/** Solo vs shared bar that glides to the new split when the period changes. */
+function SplitBar({
+  soloPct,
+  trackColor,
+  soloColor,
+  sharedColor,
+}: {
+  soloPct: number;
+  trackColor: string;
+  soloColor: string;
+  sharedColor: string;
+}) {
+  const reduced = useReducedEffects();
+  const [solo] = useState(() => new Animated.Value(reduced ? soloPct : 0));
+
+  useEffect(() => {
+    if (reduced) {
+      solo.setValue(soloPct);
+      return;
+    }
+    const anim = Animated.timing(solo, {
+      toValue: soloPct,
+      duration: 550,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    });
+    anim.start();
+    return () => anim.stop();
+  }, [soloPct, reduced, solo]);
+
+  return (
+    <View
+      accessible
+      accessibilityLabel={`Solo ${soloPct} percent, shared ${100 - soloPct} percent`}
+      style={[styles.splitBarTrack, { backgroundColor: trackColor }]}
+    >
+      <Animated.View
+        style={[
+          styles.splitBarSeg,
+          {
+            backgroundColor: soloColor,
+            width: solo.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'] }),
+          },
+        ]}
+      />
+      <View style={[styles.splitBarSeg, { flex: 1, backgroundColor: sharedColor }]} />
+    </View>
   );
 }
 
@@ -241,6 +282,7 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     flexDirection: 'row',
     overflow: 'hidden',
+    gap: 2,
   },
   splitBarSeg: {
     height: '100%',

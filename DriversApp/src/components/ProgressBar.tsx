@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -6,19 +5,21 @@ import { useTheme } from '../hooks/useTheme';
 
 interface ProgressBarProps {
   progress: number;
-  tone?: 'primary' | 'accent' | 'online';
+  tone?: 'primary' | 'accent' | 'online' | 'gold' | 'powder';
   height?: number;
 }
 
-export function ProgressBar({ progress, tone = 'accent', height = 10 }: ProgressBarProps) {
+export function ProgressBar({ progress, tone = 'primary', height = 6 }: ProgressBarProps) {
   const { colors, radii } = useTheme();
   const clamped = Math.min(1, Math.max(0, progress));
-  const gradient =
+  const fillColor =
     tone === 'online'
-      ? ([colors.onlineGradientStart, colors.onlineGradientEnd] as const)
-      : tone === 'accent'
-        ? ([colors.accent, colors.primaryGradientStart] as const)
-        : ([colors.primaryGradientStart, colors.primaryGradientEnd] as const);
+      ? colors.online
+      : tone === 'powder' || tone === 'gold'
+        ? colors.goldOnInk
+        : colors.primary;
+  const trackBg = tone === 'powder' ? 'rgba(241,247,252,0.22)' : colors.inputFill;
+  const trackBorder = tone === 'powder' ? 'rgba(241,247,252,0.28)' : colors.border;
 
   return (
     <View
@@ -29,8 +30,8 @@ export function ProgressBar({ progress, tone = 'accent', height = 10 }: Progress
         {
           height,
           borderRadius: radii.pill,
-          backgroundColor: colors.surfaceTinted,
-          borderColor: colors.border,
+          backgroundColor: trackBg,
+          borderColor: trackBorder,
         },
       ]}
     >
@@ -39,15 +40,9 @@ export function ProgressBar({ progress, tone = 'accent', height = 10 }: Progress
           width: `${Math.round(clamped * 100)}%`,
           height: '100%',
           borderRadius: radii.pill,
+          backgroundColor: fillColor,
         }}
-      >
-        <LinearGradient
-          colors={gradient}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={[styles.fill, { borderRadius: radii.pill }]}
-        />
-      </View>
+      />
     </View>
   );
 }
@@ -57,8 +52,5 @@ const styles = StyleSheet.create({
     width: '100%',
     overflow: 'hidden',
     borderWidth: 1,
-  },
-  fill: {
-    flex: 1,
   },
 });

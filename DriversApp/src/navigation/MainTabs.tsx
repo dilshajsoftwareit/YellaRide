@@ -44,7 +44,7 @@ function TabBarIcon({
             styles.countBadge,
             {
               backgroundColor: colors.danger,
-              borderColor: focused ? colors.onPrimary : colors.surface,
+              borderColor: focused ? colors.powderAccent : colors.navBar,
             },
           ]}
         >
@@ -52,7 +52,7 @@ function TabBarIcon({
             style={{
               color: colors.onDanger,
               fontSize: 9,
-              fontWeight: '800',
+              fontWeight: '600',
               lineHeight: 11,
             }}
           >
@@ -65,7 +65,7 @@ function TabBarIcon({
             styles.badge,
             {
               backgroundColor: colors.danger,
-              borderColor: focused ? colors.onPrimary : colors.surface,
+              borderColor: focused ? colors.powderAccent : colors.navBar,
             },
           ]}
         />
@@ -89,11 +89,11 @@ export function MainTabs() {
     <View style={{ flex: 1 }}>
       <Tab.Navigator
         backBehavior="history"
-        tabBar={(props) => <GlassTabBar {...props} blur={!incomingCount} />}
+        tabBar={(props) => <GlassTabBar {...props} />}
         screenOptions={{
           headerShown: false,
-          tabBarActiveTintColor: colors.onPrimary,
-          tabBarInactiveTintColor: colors.textMuted,
+          tabBarActiveTintColor: colors.primary,
+          tabBarInactiveTintColor: colors.navIdle,
         }}
       >
         <Tab.Screen

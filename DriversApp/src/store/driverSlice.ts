@@ -28,7 +28,7 @@ export const createDriverSlice: AppSliceCreator<DriverSlice> = (set, get) => ({
     camera: 'undetermined',
     notifications: 'undetermined',
   },
-  coords: { latitude: 17.4435, longitude: 78.3772, heading: 0 },
+  coords: { latitude: 17.789, longitude: 83.379, heading: 0 },
   notifications: [],
   emergencyContacts: [],
   digitalIdCache: null,

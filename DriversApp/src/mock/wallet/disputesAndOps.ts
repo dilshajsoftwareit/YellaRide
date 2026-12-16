@@ -93,7 +93,7 @@ export const INITIAL_TAX_DOCS: TaxDocument[] = [
 export const INITIAL_WALLET_NOTIFICATIONS: WalletNotificationItem[] = [
   {
     id: 'wn_1',
-    title: 'Ride settled • HITEC City -> Airport',
+    title: 'Ride settled • Madhurawada -> Airport',
     body: 'Net ₹583.00 credited (₹780.00 fare minus commission, GST & TDS).',
     category: 'RIDE_SETTLED',
     read: false,

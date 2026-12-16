@@ -15,11 +15,16 @@ export type CurrentLocationResult =
   | { status: 'services-disabled' }
   | { status: 'unavailable' };
 
-const DEFAULT_HYDERABAD_COORDS: DriverCoords = {
-  latitude: 17.4435,
-  longitude: 78.3772,
+const DEFAULT_VIZAG_COORDS: DriverCoords = {
+  latitude: 17.7119,
+  longitude: 83.3014,
   heading: 0,
 };
+
+/** Compass heading from the phone, or undefined when it is unknown (negative values). */
+function validHeading(h: number | null | undefined): number | undefined {
+  return typeof h === 'number' && h >= 0 ? h : undefined;
+}
 
 let locationSubscription: Location.LocationSubscription | null = null;
 let mockStreamTimer: ReturnType<typeof setInterval> | null = null;
@@ -96,7 +101,7 @@ export const locationService = {
 
   async getCurrentPosition(): Promise<DriverCoords> {
     const result = await this.getCurrentPositionResult();
-    return result.status === 'ready' ? result.coords : DEFAULT_HYDERABAD_COORDS;
+    return result.status === 'ready' ? result.coords : DEFAULT_VIZAG_COORDS;
   },
 
   async getCurrentPositionResult(): Promise<CurrentLocationResult> {
@@ -115,7 +120,7 @@ export const locationService = {
         coords: {
           latitude: pos.coords.latitude,
           longitude: pos.coords.longitude,
-          heading: pos.coords.heading ?? 0,
+          heading: validHeading(pos.coords.heading),
         },
       };
     } catch {
@@ -126,8 +131,13 @@ export const locationService = {
   async startStreaming(onPosition: (coords: DriverCoords) => void): Promise<void> {
     this.stopStreaming();
 
+    let lastSent = 0;
     const broadcast = (coords: DriverCoords) => {
+      // The map updates every second; the server only needs a point every few seconds.
       onPosition(coords);
+      const now = Date.now();
+      if (now - lastSent < 4000) return;
+      lastSent = now;
       socketClient.send('driver.location', {
         latitude: coords.latitude,
         longitude: coords.longitude,
@@ -141,15 +151,15 @@ export const locationService = {
       if (perm.granted) {
         locationSubscription = await Location.watchPositionAsync(
           {
-            accuracy: Location.Accuracy.Balanced,
-            timeInterval: 4000,
-            distanceInterval: 15,
+            accuracy: Location.Accuracy.High,
+            timeInterval: 1000,
+            distanceInterval: 2,
           },
           (pos) => {
             broadcast({
               latitude: pos.coords.latitude,
               longitude: pos.coords.longitude,
-              heading: pos.coords.heading ?? 0,
+              heading: validHeading(pos.coords.heading),
             });
           },
         );
@@ -159,15 +169,16 @@ export const locationService = {
       // Fallback to simulated stream in demo/simulator
     }
 
-    let drift = 0;
+    // Simulator / no permission: drive a slow circle so the live map visibly moves.
+    let angle = 0;
     mockStreamTimer = setInterval(() => {
-      drift += 0.00025;
+      angle += 0.12;
       broadcast({
-        latitude: DEFAULT_HYDERABAD_COORDS.latitude + Math.sin(drift * 10) * 0.0006,
-        longitude: DEFAULT_HYDERABAD_COORDS.longitude + Math.cos(drift * 10) * 0.0006,
-        heading: (drift * 180) % 360,
+        latitude: DEFAULT_VIZAG_COORDS.latitude + Math.sin(angle) * 0.0007,
+        longitude: DEFAULT_VIZAG_COORDS.longitude + Math.cos(angle) * 0.0007,
+        heading: ((Math.atan2(-Math.sin(angle), Math.cos(angle)) * 180) / Math.PI + 360) % 360,
       });
-    }, 4500);
+    }, 1000);
   },
 
   stopStreaming(): void {

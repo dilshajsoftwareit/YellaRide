@@ -38,7 +38,7 @@ export function SharedRideChip({ label }: { label?: string }) {
       <Text
         maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
         numberOfLines={1}
-        style={[typography.caption, { color: colors.onShared, fontWeight: '800', letterSpacing: 0.4 }]}
+        style={[typography.caption, { color: colors.onShared, fontWeight: '600', letterSpacing: 0.3 }]}
       >
         {text}
       </Text>

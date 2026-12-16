@@ -30,6 +30,7 @@
     "account": "अकाउंट"
   },
   "auth": {
+    "secureStorageRequired": "यह डिवाइस आपका साइन-इन सुरक्षित रूप से सहेज नहीं सकता। जारी रखने के लिए Android या iOS पर ड्राइवर ऐप खोलें।",
     "introWelcomeTitle": "येलाराइड में आपका स्वागत है",
     "introWelcomeBody": "यात्राएँ खोजने, कमाई संभालने और हर कार्यदिवस को स्पष्टता से आगे बढ़ाने के लिए आपका ड्राइवर ऐप।",
     "introEarnTitle": "अपने समय पर कमाएँ",
@@ -343,6 +344,9 @@
   },
   "rides": {
     "title": "राइड इतिहास",
+    "filterMode": "सवारी का प्रकार",
+    "filterStatus": "सवारी की स्थिति",
+    "filterDate": "तारीख की सीमा",
     "filterCompleted": "पूर्ण",
     "filterCancelled": "रद्द",
     "emptyTitle": "इस फ़िल्टर में कोई राइड नहीं",

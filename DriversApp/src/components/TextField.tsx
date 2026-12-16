@@ -31,7 +31,10 @@ export function TextField({
     <View style={{ marginBottom: spacing.sm }}>
       <Text
         maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-        style={[typography.caption, { color: colors.textSecondary, marginBottom: 6 }]}
+        style={[
+          typography.label,
+          { color: colors.textPrimary, marginBottom: 6 },
+        ]}
       >
         {label}
       </Text>
@@ -39,24 +42,18 @@ export function TextField({
         style={[
           styles.inputWrap,
           {
-            backgroundColor: focused ? colors.glassFallback : colors.glassTile,
-            borderColor: error
-              ? colors.danger
-              : focused
-                ? colors.primary
-                : colors.glassBorder,
-            borderWidth: focused || error ? 1.5 : 1,
-            shadowColor: error ? colors.danger : colors.primary,
-            shadowOpacity: focused || error ? 0.14 : 0.05,
-            shadowRadius: focused ? 14 : 8,
-            shadowOffset: { width: 0, height: 4 },
-            borderRadius: radii.lg,
+            backgroundColor: colors.inputFill,
+            borderColor: error ? colors.danger : focused ? colors.primary : colors.inputBorder,
+            borderWidth: focused || error ? 2 : 1,
+            borderRadius: radii.sm,
             paddingHorizontal: spacing.md,
             gap: spacing.xs,
           },
         ]}
       >
-        {leftIcon ? <Icon name={leftIcon} size={20} color={focused ? colors.primary : colors.textMuted} /> : null}
+        {leftIcon ? (
+          <Icon name={leftIcon} size={20} color={focused ? colors.primary : colors.textSecondary} />
+        ) : null}
         {prefixText ? (
           <Text
             maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
@@ -91,7 +88,7 @@ export function TextField({
       ) : helperText ? (
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
-          style={[typography.caption, { color: colors.textMuted, marginTop: 4 }]}
+          style={[typography.caption, { color: colors.textSecondary, marginTop: 4 }]}
         >
           {helperText}
         </Text>

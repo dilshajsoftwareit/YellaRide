@@ -77,8 +77,9 @@ export interface AuthSlice {
   setPendingRegister: (payload: RegisterPayload | null) => void;
   sendOtp: (mobile: string) => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
-  verifyOtp: (mobile: string, otp: string) => Promise<void>;
+  verifyOtp: (mobile: string, otp: string, deferAuthentication?: boolean) => Promise<void>;
   logout: () => Promise<void>;
+  completeRegistration: () => Promise<void>;
   deleteAccount: () => Promise<void>;
 }
 
@@ -363,9 +364,7 @@ export interface KycSlice {
   ) => Promise<KycVehicleDetails>;
   processRcUpload: (input: { frontUri: string; backUri?: string }) => Promise<RcOcrData>;
   updateRcOcrDraft: (patch: Partial<RcOcrData>) => void;
-  runRcTally: (
-    isReupload?: boolean,
-  ) => Promise<{ vahan: VahanRecord; tally: RcTallyResult }>;
+  runRcTally: (isReupload?: boolean) => Promise<{ vahan: VahanRecord; tally: RcTallyResult }>;
   captureAndVerifyVehiclePhoto: (input: {
     angle: VehiclePhotoAngle;
     photoUri: string;

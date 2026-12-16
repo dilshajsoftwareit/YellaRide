@@ -23,7 +23,6 @@ export const navigationLinking: LinkingOptions<RootStackParamList> = {
           KycHub: 'onboarding/kyc',
           IdentityVerification: 'onboarding/kyc/digilocker',
           AadhaarEntry: 'onboarding/kyc/aadhaar',
-          AadhaarOtp: 'onboarding/kyc/aadhaar-otp',
           AadhaarResult: 'onboarding/kyc/aadhaar-result',
           PanEntry: 'onboarding/kyc/pan',
           PanResult: 'onboarding/kyc/pan-result',

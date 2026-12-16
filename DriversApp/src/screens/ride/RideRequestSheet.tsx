@@ -1,37 +1,45 @@
 import { useNavigationState } from '@react-navigation/native';
-import React, { useEffect } from 'react';
+import * as Haptics from 'expo-haptics';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 
 import {
   AppButton,
   Avatar,
   BottomSheet,
   Icon,
-  IconBadge,
   InnerTile,
-  MockMap,
-  ProgressBar,
   SeatDotsIndicator,
   SharedRideChip,
   SharedStopsPreview,
-  SideProfileCarSvg,
+  Card,
+  RouteTimeline,
   StatusChip,
 } from '../../components';
+import { CountdownRing } from '../../components/CountdownRing';
+import { useReducedEffects } from '../../components/glass/GlassBackground';
+import { LiveNavMap, vehicleKindFromType } from '../../components/LiveNavMap';
 import { useCountdown } from '../../hooks/useCountdown';
 import { useDebouncePress } from '../../hooks/useDebouncePress';
 import { useTheme } from '../../hooks/useTheme';
 import { useAppStore } from '../../store/useAppStore';
-import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
+import { MAX_FONT_SCALE_DENSE } from '../../theme';
 import { formatDistance, formatINR, formatMinutes, formatPaise } from '../../utils/format';
 import { computeRideRequestSummary, triggerRideAlertCue } from '../../utils/rideRequestHelpers';
 
-/** Incoming Ride Request modal sheet matching REF-5 structure with countdown bar & 48dp+ Accept/Decline actions. */
+const REQUEST_SECONDS = 15;
+
+/**
+ * Incoming ride request. Built to be read in a glance: fare and countdown first,
+ * then pickup, rider and route. Accept is one big green tap button, with Decline beside it.
+ */
 export function RideRequestSheet() {
-  const { colors, radii, spacing, typography } = useTheme();
+  const { colors, spacing, typography } = useTheme();
   const { t } = useTranslation();
 
   const coords = useAppStore((s) => s.coords);
+  const vehicleType = useAppStore((s) => s.driver?.vehicle?.type);
   const incomingRide = useAppStore((s) => s.incomingRide);
   const notificationsEnabled = useAppStore((s) => s.notificationsEnabled);
   const acceptIncomingRide = useAppStore((s) => s.acceptIncomingRide);
@@ -44,18 +52,48 @@ export function RideRequestSheet() {
     return activeNested?.name === 'OnlineRides';
   });
 
-  const { secondsLeft, restart, stop } = useCountdown(15, false, () => {
+  const reduced = useReducedEffects();
+  const [reveal] = useState(() => new Animated.Value(0));
+
+  const { secondsLeft, restart, stop } = useCountdown(REQUEST_SECONDS, false, () => {
     void declineIncomingRide(true);
   });
 
   useEffect(() => {
     if (incomingRide && !isOnOnlineRides) {
       void triggerRideAlertCue({ ride: incomingRide, notificationsEnabled });
-      restart(15);
+      restart(REQUEST_SECONDS);
     } else {
       stop();
     }
   }, [incomingRide, isOnOnlineRides, notificationsEnabled, restart, stop]);
+
+  // The fare block springs in each time a new request lands.
+  useEffect(() => {
+    if (!incomingRide) return;
+    if (reduced) {
+      reveal.setValue(1);
+      return;
+    }
+    reveal.setValue(0);
+    const anim = Animated.spring(reveal, {
+      toValue: 1,
+      useNativeDriver: true,
+      damping: 14,
+      stiffness: 170,
+      mass: 0.9,
+    });
+    anim.start();
+    return () => anim.stop();
+  }, [incomingRide, reduced, reveal]);
+
+  // A light tick on each of the last three seconds, so the driver feels time running out.
+  const requestVisible = Boolean(incomingRide) && !isOnOnlineRides;
+  useEffect(() => {
+    if (requestVisible && secondsLeft > 0 && secondsLeft <= 3) {
+      void Haptics.selectionAsync().catch(() => undefined);
+    }
+  }, [requestVisible, secondsLeft]);
 
   const handleAccept = useDebouncePress(async () => {
     stop();
@@ -73,43 +111,120 @@ export function RideRequestSheet() {
   const fuelLiters = `${Math.max(0.2, incomingRide.distanceKm * 0.08).toFixed(1)} L`;
   const isShared = incomingRide.rideMode === 'shared' && Boolean(incomingRide.sharedRide);
   const shared = incomingRide.sharedRide;
+  const decisions = (
+    <View style={{ gap: 10 }}>
+      <Text
+        accessibilityLiveRegion="polite"
+        maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+        style={[
+          typography.caption,
+          { textAlign: 'center' },
+          secondsLeft <= 5
+            ? { color: colors.danger, fontWeight: '700' as const }
+            : { color: colors.textPrimary, opacity: 0.85, fontWeight: '600' as const },
+        ]}
+      >
+        Auto-declines in {secondsLeft}s
+      </Text>
+      <View style={styles.footerRow}>
+        <AppButton
+          label={t('ride.decline')}
+          variant="secondary"
+          icon="X"
+          haptic={false}
+          onPress={() => void handleDecline()}
+          style={{ flex: 1, height: 54 }}
+        />
+        <AppButton
+          label={isShared ? t('shared.acceptSharedCta') : t('ride.accept')}
+          variant="online"
+          icon="CheckCircle2"
+          onPress={() => void handleAccept()}
+          style={{ flex: 1.6, height: 54 }}
+        />
+      </View>
+    </View>
+  );
+
+  const revealStyle = {
+    opacity: reveal,
+    transform: [
+      { translateY: reveal.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) },
+      { scale: reveal.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) },
+    ],
+  };
 
   if (isShared && shared) {
     return (
-      <BottomSheet visible={Boolean(incomingRide)} dismissible={false}>
+      <BottomSheet visible={Boolean(incomingRide)} dismissible={false} footer={decisions}>
         <View style={{ gap: spacing.sm }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', flex: 1 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+            }}
+          >
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                flexWrap: 'wrap',
+                flex: 1,
+              }}
+            >
               <SharedRideChip />
               <SeatDotsIndicator filled={shared.seatsFilled} capacity={shared.seatCapacity} />
             </View>
-            <View style={[styles.ringChip, { backgroundColor: colors.sharedSoft, borderRadius: radii.pill }]}>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.sharedAccent, fontWeight: '700' }]}>
-                {secondsLeft}s
-              </Text>
-            </View>
+            <CountdownRing
+              totalSeconds={REQUEST_SECONDS}
+              remainingSeconds={secondsLeft}
+              size={44}
+              strokeWidth={4}
+            />
           </View>
 
-          <MockMap
+          <LiveNavMap
             driverCoords={coords}
-            pickup={incomingRide.pickup}
-            isOnline
-            height={120}
-            mapLabel={incomingRide.pickup.address.split(',')[0]}
+            destination={incomingRide.pickup}
+            vehicleKind={vehicleKindFromType(vehicleType as string | undefined)}
+            height={150}
+            showBanner={false}
+            style={{ borderRadius: 16 }}
           />
 
-          <InnerTile padding={12} style={[styles.riderTile, { borderWidth: 1, borderColor: colors.sharedBorder }]}>
+          <InnerTile
+            padding={12}
+            style={[styles.riderTile, { borderWidth: 1, borderColor: colors.sharedBorder }]}
+          >
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.bodyStrong, { color: colors.textPrimary }]}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 6,
+                }}
+              >
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                  style={[typography.bodyStrong, { color: colors.textPrimary }]}
+                >
                   {t('shared.ridersTitle', { count: shared.passengers.length })}
                 </Text>
                 <StatusChip
-                  label={t('shared.totalPayoutChip', { amount: formatPaise(shared.driverNetPaise) })}
+                  label={t('shared.totalPayoutChip', {
+                    amount: formatPaise(shared.driverNetPaise),
+                  })}
                   tone="online"
                 />
               </View>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textSecondary }]}>
+              <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                style={[typography.caption, { color: colors.textPrimary, opacity: 0.8 }]}
+              >
                 {t('shared.totalFareMeta', {
                   total: formatPaise(shared.totalFarePaise),
                   dist: formatDistance(summary.tripDistanceKm),
@@ -119,230 +234,157 @@ export function RideRequestSheet() {
           </InnerTile>
 
           <SharedStopsPreview shared={shared} />
-
-          <ProgressBar progress={secondsLeft / 15} tone="accent" height={4} />
-          <View style={[styles.btnRow, { gap: spacing.sm }]}>
-            <AppButton
-              label={t('ride.decline')}
-              variant="danger"
-              icon="X"
-              onPress={() => void handleDecline()}
-              style={{ flex: 1, minHeight: 52 }}
-            />
-            <AppButton
-              label={t('shared.acceptSharedCta')}
-              variant="primary"
-              icon="Users"
-              onPress={() => void handleAccept()}
-              style={{ flex: 1.4, minHeight: 52 }}
-            />
-          </View>
         </View>
       </BottomSheet>
     );
   }
 
   return (
-    <BottomSheet visible={Boolean(incomingRide)} dismissible={false}>
+    <BottomSheet visible={Boolean(incomingRide)} dismissible={false} footer={decisions}>
       <View style={{ gap: spacing.sm }}>
-        {/* 1–4. Desaturated Map Preview with locality pin + concentric pulsing blue dot */}
-        <MockMap
-          driverCoords={coords}
-          pickup={incomingRide.pickup}
-          isOnline
-          height={146}
-          mapLabel={incomingRide.pickup.address.split(',')[0]}
-          leftStackOverlay={
-            <View
-              style={[
-                styles.mapMiniStack,
-                {
-                  backgroundColor: colors.glassFallback,
-                  borderColor: colors.glassBorder,
-                  borderRadius: radii.pill,
-                },
-              ]}
-            >
-              <Icon name="Layers" size={14} color={colors.textPrimary} />
-              <View style={[styles.stackLine, { backgroundColor: colors.borderStrong }]} />
-              <Icon name="LocateFixed" size={14} color={colors.textPrimary} />
-            </View>
-          }
-        />
-
-        {/* 5a. Pickup location row */}
-        <View style={styles.pickupRow}>
-          <IconBadge icon="LocateFixed" tone="neutral" size={36} />
+        <View style={styles.headRow}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textSecondary }]}>
-              Pickup location
+            <Text
+              accessibilityRole="header"
+              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+              style={[typography.sectionTitle, { color: colors.textPrimary }]}
+            >
+              New ride request
             </Text>
             <Text
               maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
               numberOfLines={1}
-              ellipsizeMode="tail"
-              style={[typography.bodyStrong, { color: colors.textPrimary }]}
+              style={[
+                typography.caption,
+                { color: colors.textPrimary, opacity: 0.8, fontWeight: '600' },
+              ]}
             >
-              {incomingRide.pickup.address}
+              {formatMinutes(incomingRide.etaMinutes)} away · {formatDistance(summary.pickupDistanceKm)}
             </Text>
           </View>
-          <View style={[styles.darkArrowCircle, { backgroundColor: colors.textPrimary }]}>
-            <Icon name="ArrowUpRight" size={16} color={colors.onPrimary} />
-          </View>
+          <CountdownRing totalSeconds={REQUEST_SECONDS} remainingSeconds={secondsLeft} size={60} />
         </View>
 
-        {/* 5b. Rider card + estimated net earnings chip */}
-        <InnerTile padding={12} style={styles.riderTile}>
-          <Avatar name={incomingRide.rider.name} size={40} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-              <Text
-                maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                numberOfLines={1}
-                style={[typography.bodyStrong, { color: colors.textPrimary, flexShrink: 1 }]}
-              >
-                {incomingRide.rider.name}
-              </Text>
-              <StatusChip
-                label={t('ride.estNetChip', { amount: formatINR(summary.estimatedNetRupees) })}
-                tone="online"
-              />
+        <Animated.View style={revealStyle}>
+          <Card ink padding={18} style={{ gap: 14 }}>
+            <View style={styles.fareRow}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                  style={[typography.caption, { color: colors.onInk, fontWeight: '600' }]}
+                >
+                  Fare
+                </Text>
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                  adjustsFontSizeToFit
+                  numberOfLines={1}
+                  style={[
+                    typography.largeNumber,
+                    {
+                      color: colors.onInk,
+                      fontSize: 40,
+                      lineHeight: 46,
+                      letterSpacing: -0.6,
+                      fontVariant: ['tabular-nums'],
+                    },
+                  ]}
+                >
+                  {formatINR(summary.grossFareRupees)}
+                </Text>
+              </View>
+              <View style={styles.netPill}>
+                <Icon name="CheckCircle2" size={16} color={colors.online} strokeWidth={2.4} />
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                  numberOfLines={1}
+                  style={[typography.bodyStrong, { color: '#0B2F73', fontWeight: '800' }]}
+                >
+                  {t('ride.estNetChip', { amount: formatINR(summary.estimatedNetRupees) })}
+                </Text>
+              </View>
             </View>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textSecondary }]}>
-              {incomingRide.rider.rating.toFixed(1)} ★ • {t('ride.pickupAway', { dist: formatDistance(summary.pickupDistanceKm) })}
+
+            <View style={[styles.metricRow, { borderColor: colors.inkBorder }]}>
+              {[
+                { icon: 'MapPin' as const, label: t('ride.pickup'), value: formatDistance(summary.pickupDistanceKm) },
+                { icon: 'Route' as const, label: 'Trip', value: formatDistance(summary.tripDistanceKm) },
+                { icon: 'Wallet' as const, label: 'Payment', value: String(incomingRide.paymentMethod) },
+              ].map((m) => (
+                <View key={m.icon} style={styles.metric}>
+                  <View style={styles.metricLabel}>
+                    <Icon name={m.icon} size={14} color={colors.onInk} />
+                    <Text
+                      maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                      numberOfLines={1}
+                      style={[typography.caption, { color: colors.onInk, fontWeight: '600' }]}
+                    >
+                      {m.label}
+                    </Text>
+                  </View>
+                  <Text
+                    maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                    numberOfLines={1}
+                    style={[typography.bodyStrong, { color: colors.onInk }]}
+                  >
+                    {m.value}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </Card>
+        </Animated.View>
+
+        <Card style={{ gap: spacing.sm }}>
+          <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
+            <Avatar name={incomingRide.rider.name} size={36} />
+            <Text style={[typography.bodyStrong, { flex: 1, color: colors.textPrimary }]}>
+              {incomingRide.rider.name}
+            </Text>
+            <Text style={[typography.bodyStrong, { color: colors.textPrimary, opacity: 0.85 }]}>
+              ★ {incomingRide.rider.rating.toFixed(1)}
             </Text>
           </View>
-          <View style={[styles.ringChip, { backgroundColor: colors.primarySoft, borderRadius: radii.pill }]}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.primary, fontWeight: '700' }]}>
-              {secondsLeft}s
-            </Text>
-          </View>
-        </InnerTile>
-
-        {/* 5c. Three equal inner tiles: Pickup Dist / Trip Dist / Fuel Estimate */}
-        <View style={[styles.statsRow, { gap: 8 }]}>
-          <InnerTile padding={10} style={styles.statTile}>
-            <Icon name="Navigation" size={15} color={colors.textSecondary} />
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} numberOfLines={1} style={[typography.caption, { color: colors.textSecondary }]}>
-              {t('ride.pickup')}
-            </Text>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} numberOfLines={1} style={[typography.bodyStrong, { color: colors.textPrimary }]}>
-              {formatDistance(summary.pickupDistanceKm)}
-            </Text>
-          </InnerTile>
-          <InnerTile padding={10} style={styles.statTile}>
-            <Icon name="Route" size={15} color={colors.textSecondary} />
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} numberOfLines={1} style={[typography.caption, { color: colors.textSecondary }]}>
-              {t('ride.tripDistLabel')}
-            </Text>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} numberOfLines={1} style={[typography.bodyStrong, { color: colors.textPrimary }]}>
-              {formatDistance(summary.tripDistanceKm)}
-            </Text>
-          </InnerTile>
-          <InnerTile padding={10} style={styles.statTile}>
-            <Icon name="Fuel" size={15} color={colors.textSecondary} />
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} numberOfLines={1} style={[typography.caption, { color: colors.textSecondary }]}>
-              Fuel Estimate
-            </Text>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} numberOfLines={1} style={[typography.bodyStrong, { color: colors.textPrimary }]}>
-              {fuelLiters}
-            </Text>
-          </InnerTile>
-        </View>
-
-        {/* 5d. Vehicle + full destination */}
-        <View style={styles.carRow}>
-          <SideProfileCarSvg width={104} height={44} />
-          <View style={{ flex: 1, alignItems: 'flex-end', gap: 4 }}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textPrimary, fontWeight: '700' }]}>
-              {t('ride.pickupInTime', { time: formatMinutes(incomingRide.etaMinutes) })}
-            </Text>
-            <View style={[styles.dashedLine, { borderColor: colors.borderStrong }]} />
-            <Text
-              maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
-              numberOfLines={2}
-              style={[typography.caption, { color: colors.textSecondary, textAlign: 'right' }]}
-            >
-              {t('ride.drop')}: {summary.destinationAddress}
-            </Text>
-          </View>
-        </View>
-
-        {/* 6. Countdown Progress Bar + 48dp+ Accept & Decline */}
-        <ProgressBar progress={secondsLeft / 15} tone="primary" height={4} />
-        <View style={[styles.btnRow, { gap: spacing.sm }]}>
-          <AppButton
-            label={t('ride.decline')}
-            variant="danger"
-            icon="X"
-            onPress={() => void handleDecline()}
-            style={{ flex: 1, minHeight: 52 }}
+          <LiveNavMap
+            driverCoords={coords}
+            destination={incomingRide.pickup}
+            vehicleKind={vehicleKindFromType(vehicleType as string | undefined)}
+            height={160}
+            showBanner={false}
+            style={{ borderRadius: 16 }}
           />
-          <AppButton
-            label={t('ride.accept')}
-            variant="primary"
-            icon="Check"
-            onPress={() => void handleAccept()}
-            style={{ flex: 1.4, minHeight: 52 }}
+          <RouteTimeline
+            pickupLabel={t('ride.pickup')}
+            pickupAddress={summary.pickupAddress}
+            dropLabel={t('ride.drop')}
+            dropAddress={summary.destinationAddress}
+            dropMeta={formatDistance(summary.tripDistanceKm)}
           />
-        </View>
+          <Text style={[typography.caption, { color: colors.textPrimary, opacity: 0.8 }]}>
+            Fuel estimate · {fuelLiters}
+          </Text>
+        </Card>
       </View>
     </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  mapMiniStack: {
-    borderWidth: 1,
-    padding: 5,
-    gap: 5,
-    alignItems: 'center',
-  },
-  stackLine: {
-    width: 14,
-    height: 1,
-  },
-  pickupRow: {
+  riderTile: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  headRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  fareRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10 },
+  metricRow: { flexDirection: 'row', borderTopWidth: 1, paddingTop: 12, gap: 8 },
+  metric: { flex: 1, minWidth: 0, gap: 2 },
+  metricLabel: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  netPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 6,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    maxWidth: '58%',
   },
-  darkArrowCircle: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  riderTile: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  ringChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  statsRow: {
-    flexDirection: 'row',
-  },
-  statTile: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  carRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  dashedLine: {
-    width: '100%',
-    borderBottomWidth: 1.5,
-    borderStyle: 'dashed',
-  },
-  btnRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
+  footerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 });

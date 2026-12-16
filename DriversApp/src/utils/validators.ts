@@ -141,7 +141,7 @@ export function normalizeVehicleReg(reg: string): string {
 
 export function isValidVehicleReg(reg: string): boolean {
   const clean = normalizeVehicleReg(reg);
-  // Standard state RTO plate (e.g. TS09EF4821) OR MoRTH BH-series plate (e.g. 22BH1234AA)
+  // Standard state RTO plate (e.g. AP31EF4821) OR MoRTH BH-series plate (e.g. 22BH1234AA)
   return (
     /^[A-Z]{2}\d{1,2}[A-Z]{1,3}\d{3,4}$/.test(clean) ||
     /^\d{2}BH\d{4}[A-HJ-NP-Z]{1,2}$/.test(clean)

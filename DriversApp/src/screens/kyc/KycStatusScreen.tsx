@@ -15,7 +15,7 @@ import {
 } from '../../components';
 import { TimelineStep } from '../../components/StepTimeline';
 import { getKycOverallStatusMeta, KycStepperHeader } from '../../components/kyc/KycStepperHeader';
-import { isDemoMode } from '../../config/policy';
+import { FadeUp, PopIn, PulseRing } from '../../components/ScreenMotion';import { isDemoMode } from '../../config/policy';
 import { useTheme } from '../../hooks/useTheme';
 import { OnboardingStackParamList } from '../../navigation/types';
 import { isMockKycProvider } from '../../services/kyc';
@@ -130,11 +130,19 @@ export function KycStatusScreen() {
         animateIn
         style={{ alignItems: 'center', gap: spacing.sm, marginBottom: spacing.md }}
       >
-        <IconBadge
-          icon={isApproved ? 'BadgeCheck' : isRejected ? 'AlertTriangle' : 'Clock'}
-          tone={isApproved ? 'online' : isRejected ? 'danger' : 'warning'}
-          size={60}
-        />
+        <View style={{ width: 60, height: 60 }}>
+          <PulseRing
+            size={60}
+            color={isApproved ? colors.online : isRejected ? colors.danger : colors.warning}
+          />
+          <PopIn>
+            <IconBadge
+              icon={isApproved ? 'BadgeCheck' : isRejected ? 'AlertTriangle' : 'Clock'}
+              tone={isApproved ? 'online' : isRejected ? 'danger' : 'warning'}
+              size={60}
+            />
+          </PopIn>
+        </View>
         <StatusChip label={t(meta.labelKey)} tone={meta.tone} />
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
@@ -158,9 +166,11 @@ export function KycStatusScreen() {
         </Text>
       </Card>
 
-      <Card style={{ marginBottom: spacing.md }}>
-        <StepTimeline steps={steps} />
-      </Card>
+      <FadeUp delay={250}>
+        <Card style={{ marginBottom: spacing.md }}>
+          <StepTimeline steps={steps} />
+        </Card>
+      </FadeUp>
 
       {isRejected && failedDocs.length > 0 ? (
         <Card style={{ gap: spacing.xs, marginBottom: spacing.md }}>

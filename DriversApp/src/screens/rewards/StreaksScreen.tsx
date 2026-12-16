@@ -260,7 +260,7 @@ export function StreaksScreen() {
             <ListRow
               title={t('streaks.optInLabel')}
               icon="Flame"
-              iconTone="accent"
+              iconTone="primary"
               hideDivider={streakState.optedIn}
               right={
                 <Toggle
@@ -280,24 +280,29 @@ export function StreaksScreen() {
             ) : null}
           </Card>
 
-          <Card hero style={{ gap: spacing.sm }}>
+          <Card ink padding={22} style={{ gap: spacing.sm }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-              <ArcDial progress={streakState.currentStreak / targetMilestone} size={104}>
-                <Icon name="Flame" size={32} color={colors.primary} />
+              <ArcDial
+                progress={streakState.currentStreak / targetMilestone}
+                size={112}
+                strokeWidth={10}
+                colors={{ track: 'rgba(241,247,252,0.2)', progress: colors.goldOnInk }}
+              >
+                <Icon name="Flame" size={34} color={colors.goldOnInk} />
               </ArcDial>
               <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Icon name="Flame" size={18} color={colors.accent} />
+                  <Icon name="Flame" size={18} color={colors.goldOnInk} />
                   <Text
                     maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                    style={[typography.title, { color: colors.textPrimary }]}
+                    style={[typography.mediumNumber, { color: colors.onInk, fontSize: 26 }]}
                   >
                     {streakState.currentStreak} / {targetMilestone}
                   </Text>
                 </View>
                 <Text
                   maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                  style={[typography.caption, { color: colors.textSecondary }]}
+                  style={[typography.caption, { color: colors.onInkMuted }]}
                 >
                   {t('streaks.longestStreak', { count: streakState.longestStreak })}
                 </Text>
@@ -313,7 +318,7 @@ export function StreaksScreen() {
             </View>
             <Text
               maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
-              style={[typography.caption, { color: colors.textSecondary }]}
+              style={[typography.caption, { color: colors.onInkMuted }]}
             >
               {t('streaks.neutralNote')}
             </Text>
@@ -322,13 +327,13 @@ export function StreaksScreen() {
           {celebrationBanner ? (
             <Card
               style={{
-                backgroundColor: colors.warningSoft,
-                borderColor: '#F59E0B',
+                backgroundColor: colors.primarySoft,
+                borderColor: colors.border,
                 gap: 4,
               }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Icon name="Flame" size={20} color="#EA580C" />
+                <Icon name="Flame" size={20} color={colors.primary} />
                 <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.subtitle, { color: colors.textPrimary, flex: 1 }]}>
                   {t('streaks.milestoneCelebrationTitle', { day: celebrationBanner.milestone })}
                 </Text>
@@ -377,15 +382,15 @@ export function StreaksScreen() {
                       {
                         minHeight: layout.hitTargetMin,
                         backgroundColor: isReachedOrClaimed
-                          ? '#FFFBEB'
+                          ? colors.primarySoft
                           : item.status === 'in_progress'
                             ? colors.surfaceTinted
-                            : colors.glassTile,
+                            : colors.inputFill,
                         borderColor: isReachedOrClaimed
-                          ? '#F59E0B'
+                          ? colors.primary
                           : item.status === 'in_progress'
                             ? colors.primary
-                            : colors.glassBorder,
+                            : colors.border,
                         borderRadius: radii.lg,
                         padding: spacing.sm,
                       },
@@ -413,10 +418,10 @@ export function StreaksScreen() {
                       </View>
                       <ProgressBar
                         progress={item.progressRatio}
-                        tone={isReachedOrClaimed ? 'accent' : 'primary'}
+                        tone={isReachedOrClaimed ? 'online' : 'primary'}
                       />
                       {isReachedOrClaimed ? (
-                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: '#B45309' }]}>
+                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.primary }]}>
                           {t('streaks.tapToReplayFire')}
                         </Text>
                       ) : null}

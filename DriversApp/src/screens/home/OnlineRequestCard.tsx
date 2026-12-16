@@ -16,6 +16,7 @@ import {
   SideProfileCarSvg,
   StatusChip,
 } from '../../components';
+import { useReducedEffects } from '../../components/glass/GlassBackground';
 import { useTheme } from '../../hooks/useTheme';
 import { MAX_FONT_SCALE_DENSE } from '../../theme';
 import { Ride } from '../../types';
@@ -30,6 +31,36 @@ interface OnlineRequestCardProps {
   onDecline: (id: string, missed: boolean) => void;
 }
 
+function UrgentPulse({ active, children }: { active: boolean; children: React.ReactNode }) {
+  const reduced = useReducedEffects();
+  const [pulse] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    if (!active || reduced) {
+      pulse.setValue(0);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: 350, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0, duration: 350, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [active, reduced, pulse]);
+
+  return (
+    <Animated.View
+      style={{
+        transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.15] }) }],
+      }}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
 export function OnlineRequestCard({
   ride,
   expiresAt,
@@ -39,13 +70,20 @@ export function OnlineRequestCard({
 }: OnlineRequestCardProps) {
   const { colors, radii, spacing, typography } = useTheme();
   const { t } = useTranslation();
+  const reduced = useReducedEffects();
   const [fade] = useState(() => new Animated.Value(0));
+  const enterStyle = {
+    opacity: fade,
+    transform: [
+      { translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [reduced ? 0 : 28, 0] }) },
+    ],
+  };
   const [secondsLeft, setSecondsLeft] = useState(() =>
     Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000)),
   );
 
   useEffect(() => {
-    Animated.timing(fade, { toValue: 1, duration: 220, useNativeDriver: true }).start();
+    Animated.timing(fade, { toValue: 1, duration: 320, useNativeDriver: true }).start();
   }, [fade]);
 
   useEffect(() => {
@@ -62,6 +100,7 @@ export function OnlineRequestCard({
     return () => clearInterval(timer);
   }, [expiresAt, fade, onDecline, ride.id]);
 
+  const urgent = secondsLeft > 0 && secondsLeft <= 5;
   const summary = computeRideRequestSummary(ride);
   const pickupKm = summary.pickupDistanceKm;
   const fuelLiters = `${Math.max(0.2, ride.distanceKm * 0.08).toFixed(1)} L`;
@@ -70,12 +109,12 @@ export function OnlineRequestCard({
 
   if (isShared && shared) {
     return (
-      <Animated.View style={{ opacity: fade }}>
+      <Animated.View style={enterStyle}>
         <Card
           style={{
             gap: spacing.sm,
             borderColor: colors.sharedBorder,
-            borderWidth: 1.5,
+            borderWidth: 1,
           }}
         >
           <View style={styles.reqTopRow}>
@@ -88,11 +127,13 @@ export function OnlineRequestCard({
                 icon="Navigation"
               />
             </View>
-            <View style={[styles.timerPill, { backgroundColor: colors.sharedSoft, borderRadius: radii.pill }]}>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.sharedAccent, fontWeight: '700' }]}>
+            <UrgentPulse active={urgent}>
+<View style={[styles.timerPill, { backgroundColor: colors.sharedSoft, borderRadius: radii.md }]}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: urgent ? colors.danger : colors.sharedAccent, fontWeight: '700' }]}>
                 {secondsLeft}s
               </Text>
             </View>
+</UrgentPulse>
           </View>
 
           <InnerTile padding={12} style={styles.riderTile}>
@@ -146,7 +187,7 @@ export function OnlineRequestCard({
   }
 
   return (
-    <Animated.View style={{ opacity: fade }}>
+    <Animated.View style={enterStyle}>
       <Card style={{ gap: spacing.sm }}>
         <View style={styles.reqTopRow}>
           <View style={styles.chipRow}>
@@ -159,11 +200,13 @@ export function OnlineRequestCard({
               <StatusChip label={t('onlineRides.filterSurge')} tone="accent" icon="Flame" />
             ) : null}
           </View>
-          <View style={[styles.timerPill, { backgroundColor: colors.primarySoft, borderRadius: radii.pill }]}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.primary, fontWeight: '700' }]}>
+          <UrgentPulse active={urgent}>
+<View style={[styles.timerPill, { backgroundColor: colors.primarySoft, borderRadius: radii.md }]}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: urgent ? colors.danger : colors.primary, fontWeight: '700' }]}>
               {secondsLeft}s
             </Text>
           </View>
+</UrgentPulse>
         </View>
 
         <InnerTile padding={12} style={styles.riderTile}>

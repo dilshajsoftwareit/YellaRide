@@ -2,16 +2,16 @@ import { CompositeNavigationProp } from '@react-navigation/native';
 import { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
   AppButton,
   Card,
   EmptyState,
+  Icon,
   ScreenContainer,
   ScreenHeader,
   Skeleton,
-  StatusChip,
 } from '../../components';
 import { GlassSegmented } from '../../components/glass/GlassSegmented';
 import { ScheduledReminderBanner } from '../../components/scheduled/ScheduledReminderBanner';
@@ -108,7 +108,7 @@ export function ScheduledRidesScreen({ navigation }: { navigation: Nav } & Pick<
   return (
     <ScreenContainer
       edges={['top']}
-      contentStyle={{ paddingBottom: 108 }}
+      contentStyle={{ paddingBottom: spacing.lg }}
       refreshing={refreshing}
       onRefresh={() => void handleRefresh()}
       header={
@@ -117,11 +117,23 @@ export function ScheduledRidesScreen({ navigation }: { navigation: Nav } & Pick<
           subtitle={t('scheduled.subtitle')}
           right={
             scheduledOffers.length > 0 ? (
-              <StatusChip
-                label={t('scheduled.offersBadge', { count: scheduledOffers.length })}
-                tone="info"
-                icon="Bell"
-              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('scheduled.offersBadge', { count: scheduledOffers.length })}
+                onPress={() => setSegment('available')}
+                style={[
+                  styles.offersPill,
+                  { backgroundColor: colors.surface, borderColor: colors.primary },
+                ]}
+              >
+                <Icon name="Bell" size={16} color={colors.primary} strokeWidth={2.2} />
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                  style={[typography.caption, { color: colors.primary, fontWeight: '700' }]}
+                >
+                  {t('scheduled.offersBadge', { count: scheduledOffers.length })}
+                </Text>
+              </Pressable>
             ) : undefined
           }
         />
@@ -329,6 +341,15 @@ export function ScheduledRidesScreen({ navigation }: { navigation: Nav } & Pick<
 }
 
 const styles = StyleSheet.create({
+  offersPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 38,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    borderWidth: 1.5,
+  },
   previewRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

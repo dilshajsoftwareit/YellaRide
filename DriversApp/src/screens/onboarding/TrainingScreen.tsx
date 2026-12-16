@@ -1,190 +1,131 @@
+import { PageDot } from '../../components/guided/ProgressVisuals';
+import * as Haptics from 'expo-haptics';
+import React, { useState } from 'react';
+import { Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-
-import {
-  AppButton,
-  Card,
-  IconBadge,
-  IconName,
-  ProgressBar,
-  ScreenContainer,
-  ScreenHeader,
-} from '../../components';
+import { AppButton, ScreenContainer } from '../../components';
+import { IllustrationCard } from '../../components/guided/IllustrationCard';
+import { StepHeader } from '../../components/guided/StepWizard';
+import { TrainingTopic } from '../../components/guided/TrainingArtwork';
+import { FadeUp } from '../../components/ScreenMotion';
 import { useTheme } from '../../hooks/useTheme';
-import { OnboardingStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
-import {
-  CONTENT_MAX_WIDTH,
-  MAX_FONT_SCALE_BODY,
-  MAX_FONT_SCALE_DENSE,
-  isTabletViewport,
-} from '../../theme';
-
-type Props = NativeStackScreenProps<OnboardingStackParamList, 'Training'>;
-
-const TRAINING_CARDS: { title: string; body: string; icon: IconName }[] = [
+import { OnboardingStackParamList } from '../../navigation/types';
+import { navigationRef } from '../../navigation/navigationRef';
+const cards: { title: string; topic: TrainingTopic; bullets: string[]; quote: string }[] = [
   {
-    title: 'Safe pickup & QR verification',
-    body: 'Always verify the rider via QR scan or 4-digit boarding PIN before starting any trip.',
-    icon: 'QrCode',
+    title: 'Help is one tap away',
+    topic: 'emergency',
+    bullets: [
+      'Stop in a safe place first.',
+      'Open SOS to reach emergency help.',
+      'Keep your emergency contacts up to date.',
+    ],
+    quote: 'Safe rides build trusted drivers.',
   },
   {
-    title: 'Zero-tolerance road safety',
-    body: 'Follow speed limits, wear seatbelts/helmets, and never use handheld calls while moving.',
-    icon: 'ShieldCheck',
+    title: 'Keep someone informed',
+    topic: 'sharing',
+    bullets: [
+      'Share trip details with a trusted contact.',
+      'Follow the approved route.',
+      'Contact support when a route feels unsafe.',
+    ],
+    quote: 'Every journey deserves peace of mind.',
   },
   {
-    title: 'Transparent payouts & wallet',
-    body: 'Track gross vs net earnings per ride and withdraw via instant UPI anytime above ₹100.',
-    icon: 'Wallet',
+    title: 'The right rider, every time',
+    topic: 'otp',
+    bullets: [
+      'Confirm the pickup and rider name.',
+      'Ask for the passenger trip OTP.',
+      'Start the ride only after verification.',
+    ],
+    quote: 'A careful start makes a better journey.',
   },
   {
-    title: '24/7 SOS & live trip sharing',
-    body: 'Use the SOS button during an emergency to alert emergency contacts and our safety team.',
-    icon: 'ShieldAlert',
+    title: 'Drive with care',
+    topic: 'driving',
+    bullets: [
+      'Wear your seat belt and ask riders to buckle up.',
+      'Put your phone in a mount.',
+      'Take breaks and respect speed limits.',
+    ],
+    quote: 'Arriving safely is the real achievement.',
   },
 ];
-
-export function TrainingScreen({ navigation }: Props) {
-  const { colors, spacing, typography } = useTheme();
-  const { t } = useTranslation();
-  const driver = useAppStore((s) => s.driver);
-  const completeTraining = useAppStore((s) => s.completeTraining);
-  const { width, height } = useWindowDimensions();
-  const pad = isTabletViewport(width) || width > height ? spacing.xl : spacing.md;
-  const cardWidth = Math.min(width, CONTENT_MAX_WIDTH) - pad * 2;
-
-  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+export function TrainingScreen({
+  navigation,
+}: NativeStackScreenProps<OnboardingStackParamList, 'Training'>) {
   const [index, setIndex] = useState(0);
-  const [loading, setLoading] = useState(false);
-
-  const translatedCards = TRAINING_CARDS.map((card, i) => ({
-    ...card,
-    title: t(`onboarding.trainingCard${i + 1}Title`, { defaultValue: card.title }),
-    body: t(`onboarding.trainingCard${i + 1}Body`, { defaultValue: card.body }),
-  }));
-
-  const isLast = index >= translatedCards.length - 1;
-
-  const handleNext = () => {
-    const next = Math.min(translatedCards.length - 1, index + 1);
-    setIndex(next);
-    scrollRef.current?.scrollTo({ x: next * cardWidth, animated: true });
-  };
-
-  const handleFinish = async () => {
-    setLoading(true);
-    try {
-      await completeTraining();
-      if (driver?.kycStatus !== 'APPROVED') {
-        navigation.navigate('KycReviewSubmit');
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const { colors, typography } = useTheme();
+  const complete = useAppStore((s) => s.completeTraining);
+  const approved = useAppStore((s) => s.driver?.kycStatus === 'APPROVED');
+  const card = cards[index];
   return (
     <ScreenContainer
       header={
-        <ScreenHeader title={t('onboarding.trainingTitle')} onBack={() => navigation.goBack()} />
+        <StepHeader
+          title="Driver training"
+          step={index + 1}
+          total={4}
+          onBack={() => (index ? setIndex(index - 1) : navigation.goBack())}
+        />
       }
       footer={
-        isLast ? (
+        <View style={{ gap: 8 }}>
           <AppButton
-            label={t('onboarding.finishTraining')}
-            variant="primary"
-            icon="CheckCircle2"
-            loading={loading}
-            onPress={() => void handleFinish()}
+            label={
+              index === 3
+                ? approved
+                  ? 'Complete training & go to Home'
+                  : 'Complete training & review KYC'
+                : 'Next'
+            }
+            loading={busy}
+            onPress={async () => {
+              if (index < 3) {
+                void Haptics.selectionAsync().catch(() => undefined);
+                setIndex(index + 1);
+                return;
+              }
+              setBusy(true);
+              try {
+                await complete();
+                void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
+                  () => undefined,
+                );
+                if (!approved) navigation.navigate('KycReviewSubmit');
+                else
+                  navigationRef.navigate('Main', { screen: 'HomeTab', params: { screen: 'Home' } });
+              } catch {
+                setError('Could not save training. Please retry.');
+              } finally {
+                setBusy(false);
+              }
+            }}
           />
-        ) : (
-          <AppButton
-            label={t('onboarding.nextCard')}
-            variant="primary"
-            icon="ArrowRight"
-            onPress={handleNext}
-          />
-        )
+        </View>
       }
     >
-      <Text
-        maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
-        style={[
-          typography.body,
-          { color: colors.textSecondary, marginBottom: spacing.sm, textAlign: 'center' },
-        ]}
-      >
-        {t('onboarding.trainingSubtitle')}
-      </Text>
-      <ProgressBar progress={(index + 1) / TRAINING_CARDS.length} tone="online" />
-      <View style={{ height: spacing.md }} />
-
-      <ScrollView
-        ref={scrollRef}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={(e) => {
-          const next = Math.round(e.nativeEvent.contentOffset.x / Math.max(1, cardWidth));
-          setIndex(Math.min(TRAINING_CARDS.length - 1, Math.max(0, next)));
-        }}
-      >
-        {translatedCards.map((item, idx) => (
-          <View key={item.title} style={{ width: cardWidth }}>
-            <Card hero style={{ ...styles.slideCard, gap: spacing.md, padding: spacing.xl }}>
-              <IconBadge icon={item.icon} tone="primary" size={60} />
-              <Text
-                maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                style={[typography.title, { color: colors.textPrimary, textAlign: 'center' }]}
-              >
-                {idx + 1}. {item.title}
-              </Text>
-              <Text
-                maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
-                style={[typography.body, { color: colors.textSecondary, textAlign: 'center' }]}
-              >
-                {item.body}
-              </Text>
-            </Card>
-          </View>
+      <FadeUp key={index} distance={24}>
+      <IllustrationCard title={card.title} topic={card.topic} quote={card.quote}>
+        {card.bullets.map((text, i) => (
+          <FadeUp key={text} delay={250 + i * 120} distance={10} style={{ flexDirection: 'row', gap: 8 }}>
+            <Text style={{ color: colors.accent }}>✓</Text>
+            <Text style={[typography.body, { color: colors.textSecondary, flex: 1 }]}>{text}</Text>
+          </FadeUp>
         ))}
-      </ScrollView>
-
-      <View style={[styles.dotsRow, { marginTop: spacing.md }]}>
-        {TRAINING_CARDS.map((item, idx) => (
-          <View
-            key={item.title}
-            style={[
-              styles.dot,
-              {
-                width: idx === index ? 20 : 8,
-                backgroundColor: idx === index ? colors.primary : colors.borderStrong,
-              },
-            ]}
-          />
+      </IllustrationCard>
+      </FadeUp>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 24 }}>
+        {cards.map((_, i) => (
+          <PageDot key={i} active={index === i} />
         ))}
       </View>
+      {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
     </ScreenContainer>
   );
 }
-
-const styles = StyleSheet.create({
-  slideCard: {
-    minHeight: 248,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dotsRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 6,
-  },
-  dot: {
-    height: 8,
-    borderRadius: 4,
-  },
-});

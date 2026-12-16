@@ -1,7 +1,8 @@
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useSyncExternalStore } from 'react';
-import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, View, ViewStyle } from 'react-native';
+import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 
 import { useTheme } from '../../hooks/useTheme';
 
@@ -56,11 +57,11 @@ export function useReducedEffects() {
   );
 }
 
-export function GlassBackdrop({ intensity = 24, radius }: { intensity?: number; radius?: number }) {
+export function GlassBackdrop({ intensity = 20, radius }: { intensity?: number; radius?: number }) {
   const { colors } = useTheme();
   const reduceEffects = useReducedEffects();
 
-  if (reduceEffects) {
+  if (reduceEffects || Platform.OS !== 'ios') {
     return (
       <View
         pointerEvents="none"
@@ -77,23 +78,17 @@ export function GlassBackdrop({ intensity = 24, radius }: { intensity?: number; 
       pointerEvents="none"
       style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' }]}
     >
-      {Platform.OS === 'ios' ? (
-        <BlurView
-          intensity={intensity}
-          tint={colors.mode === 'dark' ? 'dark' : 'light'}
-          style={[StyleSheet.absoluteFill, { borderRadius: radius }]}
-        />
-      ) : null}
-      {Platform.OS === 'android' ? (
-        <LinearGradient
-          colors={[colors.glassStrong, colors.glassFrosted]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 0.4, y: 1 }}
-          style={[StyleSheet.absoluteFill, { borderRadius: radius }]}
-        />
-      ) : (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.glassFrosted, borderRadius: radius }]} />
-      )}
+      <BlurView
+        intensity={intensity}
+        tint={colors.mode === 'dark' ? 'dark' : 'light'}
+        style={[StyleSheet.absoluteFill, { borderRadius: radius }]}
+      />
+      <View
+        style={[
+          StyleSheet.absoluteFill,
+          { backgroundColor: colors.glassFrosted, borderRadius: radius },
+        ]}
+      />
     </View>
   );
 }
@@ -110,11 +105,7 @@ export function GlassBackground({
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <LinearGradient
-        colors={
-          variant === 'welcome'
-            ? [colors.sceneStart, colors.sceneMid, colors.sceneEnd]
-            : [colors.sceneStart, colors.sceneMid, colors.sceneEnd]
-        }
+        colors={[colors.sceneStart, colors.sceneMid, colors.sceneEnd]}
         start={{ x: 0.15, y: 0 }}
         end={{ x: 0.85, y: 1 }}
         style={StyleSheet.absoluteFill}
@@ -122,27 +113,18 @@ export function GlassBackground({
 
       {!reduceEffects ? (
         <>
-          <View
-            style={[
-              styles.blobTopRight,
-              { backgroundColor: colors.orbA },
-            ]}
+          <Orb id="orbA" color={colors.orbA} size={460} style={{ top: -170, right: -170 }} />
+          <Orb id="orbB" color={colors.orbB} size={320} style={{ top: 10, left: -190 }} />
+          <Orb
+            id="orbC"
+            color={variant === 'home' ? colors.orbC : colors.orbB}
+            size={330}
+            style={{ top: '30%', left: -160 }}
           />
-          <View
-            style={[
-              styles.blobMidLeft,
-              { backgroundColor: variant === 'home' ? colors.orbC : colors.orbB },
-            ]}
-          />
-          <View
-            style={[
-              styles.blobBottomRight,
-              { backgroundColor: colors.orbD },
-            ]}
-          />
-          {Platform.OS !== 'web' ? (
+          <Orb id="orbD" color={colors.orbD} size={420} style={{ bottom: -180, right: -140 }} />
+          {Platform.OS === 'ios' ? (
             <BlurView
-              intensity={42}
+              intensity={48}
               tint={colors.mode === 'dark' ? 'dark' : 'light'}
               style={StyleSheet.absoluteFill}
             />
@@ -153,29 +135,40 @@ export function GlassBackground({
   );
 }
 
+/**
+ * Soft light orb drawn with a radial gradient, so it stays blurred on Android too
+ * (BlurView only runs on iOS, which left Android with hard-edged circles).
+ */
+function Orb({
+  id,
+  color,
+  size,
+  style,
+}: {
+  id: string;
+  color: string;
+  size: number;
+  style: ViewStyle;
+}) {
+  const r = size / 2;
+  return (
+    <View pointerEvents="none" style={[styles.orb, { width: size, height: size }, style]}>
+      <Svg width={size} height={size}>
+        <Defs>
+          <RadialGradient id={`scene-${id}`} cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor={color} stopOpacity={1} />
+            <Stop offset="0.45" stopColor={color} stopOpacity={0.6} />
+            <Stop offset="1" stopColor={color} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Circle cx={r} cy={r} r={r} fill={`url(#scene-${id})`} />
+      </Svg>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  blobTopRight: {
+  orb: {
     position: 'absolute',
-    top: -60,
-    right: -70,
-    width: 260,
-    height: 260,
-    borderRadius: 130,
-  },
-  blobMidLeft: {
-    position: 'absolute',
-    top: '32%',
-    left: -90,
-    width: 240,
-    height: 240,
-    borderRadius: 120,
-  },
-  blobBottomRight: {
-    position: 'absolute',
-    bottom: -70,
-    right: -40,
-    width: 220,
-    height: 220,
-    borderRadius: 110,
   },
 });

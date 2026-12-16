@@ -8,7 +8,7 @@ export function GlassPressable({ style, ...props }: PressableProps) {
       {...props}
       style={(state) => [
         typeof style === 'function' ? style(state) : style,
-        state.pressed && !reduced ? { transform: [{ scale: 0.97 }] } : undefined,
+        { transform: [{ scale: state.pressed && !reduced ? 0.97 : 1 }] },
       ]}
     />
   );

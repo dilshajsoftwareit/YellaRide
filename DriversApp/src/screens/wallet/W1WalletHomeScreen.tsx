@@ -6,13 +6,11 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import {
   AppButton,
-  BottomSheet,
   Card,
   EmptyState,
   ListRow,
   ScreenContainer,
   StatusChip,
-  UpiQrCard,
 } from '../../components';
 import { GlassSegmented } from '../../components/glass/GlassSegmented';
 import { EarningsChart } from '../../components/wallet/EarningsChart';
@@ -26,7 +24,7 @@ import { WalletStatusChip } from '../../components/wallet/WalletStatusChip';
 import { isDemoMode } from '../../config/policy';
 import { useTheme } from '../../hooks/useTheme';
 import { LedgerEntry } from '../../mock/wallet/types';
-import { pushScreen, safeGoBack, useHardwareBackFallback } from '../../navigation/safeGoBack';
+import { safeGoBack, useHardwareBackFallback } from '../../navigation/safeGoBack';
 import { EarningsStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import {
@@ -40,10 +38,7 @@ import { formatPaise } from '../../utils/format';
 import { formatIstTime } from '../../utils/istDate';
 import { getEffectiveCommissionPct } from '../../utils/subscriptionHelpers';
 import { getDateGroupLabel } from '../../utils/walletCalculator';
-import {
-  buildPeriodChartData,
-  WalletChartPeriod,
-} from '../../utils/walletUxHelpers';
+import { buildPeriodChartData, WalletChartPeriod } from '../../utils/walletUxHelpers';
 
 export { buildPeriodChartData };
 export type { WalletChartPeriod };
@@ -84,10 +79,8 @@ export function W1WalletHomeScreen() {
   const { t } = useTranslation();
   const { loading, errorMode, retry } = useFirstOpenSkeleton(420);
 
-  const driver = useWalletPrototypeStore((s) => s.driver);
   const config = useWalletPrototypeStore((s) => s.config);
   const balances = useWalletPrototypeStore((s) => s.balances);
-  const payoutMethods = useWalletPrototypeStore((s) => s.payoutMethods);
   const rides = useWalletPrototypeStore((s) => s.rides);
   const ledger = useWalletPrototypeStore((s) => s.ledger);
   const lastUpdatedAt = useWalletPrototypeStore((s) => s.lastUpdatedAt);
@@ -97,7 +90,7 @@ export function W1WalletHomeScreen() {
 
   const [period, setPeriod] = useState<WalletChartPeriod>('WEEK');
   const [anchorNow] = useState(() => Date.now());
-  const [qrOpen, setQrOpen] = useState(false);
+  const [activityFilter, setActivityFilter] = useState<'ALL' | 'IN' | 'OUT'>('ALL');
 
   const walletState = deriveWalletState(balances, config, demoControls);
   const netAvailablePaise = computeNetWithdrawablePaise(balances);
@@ -106,17 +99,22 @@ export function W1WalletHomeScreen() {
     () => computePeriodMetrics(rides, ledger, daysBack),
     [rides, ledger, daysBack],
   );
-  const todayMetrics = useMemo(
-    () => computePeriodMetrics(rides, ledger, 1),
-    [rides, ledger],
-  );
+  const todayMetrics = useMemo(() => computePeriodMetrics(rides, ledger, 1), [rides, ledger]);
 
   const chartData = useMemo(
     () => buildPeriodChartData(rides, period, anchorNow),
     [anchorNow, period, rides],
   );
 
-  const recentEntries = demoControls.emptyState ? [] : ledger.slice(0, 3);
+  const recentEntries = isDemoMode() && demoControls.emptyState
+    ? []
+    : ledger
+        .filter(
+          (e) =>
+            activityFilter === 'ALL' ||
+            (activityFilter === 'IN' ? e.overallDeltaPaise >= 0 : e.overallDeltaPaise < 0),
+        )
+        .slice(0, 12);
   const showHoldCard = config.holdHours > 0 || balances.onHoldPaise > 0;
   const stateTone =
     walletState.mode === 'NORMAL'
@@ -144,51 +142,6 @@ export function W1WalletHomeScreen() {
           ? t('wallet.state.warningReason')
           : t('wallet.state.normalReason');
 
-  const moreItems = [
-    {
-      key: 'qr',
-      title: t('wallet.home.myUpiQr'),
-      subtitle: t('wallet.home.myUpiQrSub'),
-      icon: 'QrCode' as const,
-      onPress: () => setQrOpen(true),
-    },
-    {
-      key: 'payouts',
-      title: t('wallet.home.payoutMethods'),
-      subtitle: t('wallet.home.payoutMethodsSub'),
-      icon: 'Landmark' as const,
-      onPress: () => navigation.navigate('WalletPayoutMethods'),
-    },
-    {
-      key: 'statements',
-      title: t('wallet.home.statements'),
-      subtitle: t('wallet.home.statementsSub'),
-      icon: 'FileText' as const,
-      onPress: () => navigation.navigate('WalletStatements'),
-    },
-    {
-      key: 'pin',
-      title: t('wallet.home.walletPin'),
-      subtitle: t('wallet.home.walletPinSub'),
-      icon: 'KeyRound' as const,
-      onPress: () => navigation.navigate('WalletPinManage'),
-    },
-    {
-      key: 'expenses',
-      title: t('expenses.menuTitle'),
-      subtitle: t('expenses.menuSubtitle'),
-      icon: 'Receipt' as const,
-      onPress: () => pushScreen(navigation, 'ExpensesHome'),
-    },
-    {
-      key: 'help',
-      title: t('wallet.home.helpDisputes'),
-      subtitle: t('wallet.home.helpDisputesSub'),
-      icon: 'HelpCircle' as const,
-      onPress: () => navigation.navigate('WalletDisputes'),
-    },
-  ];
-
   return (
     <ScreenContainer
       header={
@@ -207,11 +160,11 @@ export function W1WalletHomeScreen() {
       ) : (
         <View style={{ gap: spacing.md }}>
           {/* Primary Hero Card: Available to withdraw + single primary CTA (+ single Pay Dues when dues > 0) */}
-          <Card hero style={{ gap: spacing.sm }}>
+          <Card ink padding={22} style={{ gap: spacing.sm }}>
             <View style={styles.rowBetween}>
               <Text
                 maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
-                style={[typography.bodyStrong, { color: colors.textSecondary, flexShrink: 1 }]}
+                style={[typography.bodyStrong, { color: colors.onInkMuted, flexShrink: 1 }]}
               >
                 {t('wallet.home.availableToWithdraw')}
               </Text>
@@ -224,7 +177,13 @@ export function W1WalletHomeScreen() {
             {subComm.tierBadgeLabel ? (
               <StatusChip
                 label={`${t('ride.commission')} ${subComm.effectivePct}% (${subComm.tierBadgeLabel})`}
-                tone={subComm.tier === 'silver' ? 'silver' : subComm.tier === 'gold' ? 'gold' : 'diamond'}
+                tone={
+                  subComm.tier === 'silver'
+                    ? 'silver'
+                    : subComm.tier === 'gold'
+                      ? 'gold'
+                      : 'diamond'
+                }
               />
             ) : null}
 
@@ -232,25 +191,31 @@ export function W1WalletHomeScreen() {
               maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
               adjustsFontSizeToFit
               numberOfLines={1}
-              style={[styles.heroBalance, { color: colors.textPrimary }]}
+              style={[styles.heroBalance, { color: colors.onInk }]}
             >
               {formatPaise(netAvailablePaise)}
             </Text>
 
             <Text
               maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
-              style={[typography.caption, { color: colors.textMuted }]}
+              style={[typography.caption, { color: colors.onInkMuted }]}
             >
               {updatedText} • {stateReasonText}
             </Text>
 
+            <AppButton
+              label="Add bank"
+              variant="secondary"
+              icon="Landmark"
+              onPress={() => navigation.navigate('WalletAddPayoutMethod', { initialKind: 'BANK' })}
+            />
             <View style={styles.ctaRow}>
               <AppButton
                 label={t('wallet.home.withdrawCta')}
                 accessibilityLabel={t('wallet.home.withdrawCta')}
                 variant="primary"
                 icon="ArrowUpRight"
-                style={{ flex: 1 }}
+                style={{ flex: 1, borderColor: colors.accentHover }}
                 onPress={() => navigation.navigate('WalletWithdraw')}
               />
               {balances.duesPaise > 0 ? (
@@ -352,9 +317,7 @@ export function W1WalletHomeScreen() {
 
             {showHoldCard ? (
               <Card
-                onPress={() =>
-                  navigation.navigate('WalletHistory', { initialBucket: 'ON_HOLD' })
-                }
+                onPress={() => navigation.navigate('WalletHistory', { initialBucket: 'ON_HOLD' })}
                 accessibilityLabel={`${t('wallet.home.onHoldCardTitle')} ${formatPaise(balances.onHoldPaise)}`}
                 style={styles.bucketCard}
               >
@@ -407,6 +370,15 @@ export function W1WalletHomeScreen() {
               />
             </View>
 
+            <GlassSegmented
+              value={activityFilter}
+              onChange={setActivityFilter}
+              options={[
+                { value: 'ALL', label: 'All' },
+                { value: 'IN', label: 'Credits' },
+                { value: 'OUT', label: 'Debits' },
+              ]}
+            />
             {recentEntries.length === 0 ? (
               <EmptyState
                 icon="Wallet"
@@ -436,9 +408,7 @@ export function W1WalletHomeScreen() {
                       <WalletStatusChip status={entry.status} />
                     </View>
                   }
-                  onPress={() =>
-                    navigation.navigate('WalletHistory', { entryId: entry.id })
-                  }
+                  onPress={() => navigation.navigate('WalletHistory', { entryId: entry.id })}
                 />
               ))
             )}
@@ -512,43 +482,8 @@ export function W1WalletHomeScreen() {
             </View>
             <EarningsChart data={chartData} />
           </Card>
-
-          {/* More: Single non-duplicated hub list */}
-          <Card style={{ gap: spacing.xs }}>
-            <Text
-              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-              style={[typography.subtitle, { color: colors.textPrimary }]}
-            >
-              {t('wallet.home.moreTitle')}
-            </Text>
-            {moreItems.map((item, idx) => (
-              <ListRow
-                key={item.key}
-                title={item.title}
-                subtitle={item.subtitle}
-                icon={item.icon}
-                iconTone="primary"
-                hideDivider={idx === moreItems.length - 1}
-                accessibilityLabel={item.title}
-                onPress={item.onPress}
-              />
-            ))}
-          </Card>
         </View>
       )}
-
-      <BottomSheet visible={qrOpen} onClose={() => setQrOpen(false)}>
-        <UpiQrCard
-          reference={`WALLET_${driver.id || 'DRV'}`}
-          vpa={
-            payoutMethods.find((m) => m.kind === 'UPI' && m.status === 'ACTIVE' && m.vpa)?.vpa ??
-            (isDemoMode() && process.env.EXPO_PUBLIC_DEMO_MODE !== 'false' ? 'driver@okaxis' : '')
-          }
-          payeeName={driver.name || t('common.appName')}
-          title={t('wallet.qr.myQrTitle')}
-          subtitle={t('wallet.qr.myQrSubtitle')}
-        />
-      </BottomSheet>
     </ScreenContainer>
   );
 }
@@ -562,9 +497,11 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   heroBalance: {
-    fontSize: 30,
-    lineHeight: 36,
-    fontWeight: '700',
+    fontSize: 40,
+    lineHeight: 46,
+    fontWeight: '600',
+    letterSpacing: -1.0,
+    fontVariant: ['tabular-nums'],
   },
   ctaRow: {
     flexDirection: 'row',

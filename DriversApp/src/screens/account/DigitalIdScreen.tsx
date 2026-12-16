@@ -16,6 +16,7 @@ import {
   ScreenHeader,
   StatusChip,
 } from '../../components';
+import { FadeUp } from '../../components/ScreenMotion';
 import { useTheme } from '../../hooks/useTheme';
 import { safeGoBack, useHardwareBackFallback } from '../../navigation/safeGoBack';
 import { AccountStackParamList } from '../../navigation/types';
@@ -226,6 +227,7 @@ export function DigitalIdScreen({ navigation }: Props) {
           </Card>
         ) : null}
 
+        <FadeUp distance={24}>
         <Card hero style={{ gap: spacing.md }}>
           <View style={styles.headerBand}>
             <AvatarFrame tier={subEval.effectiveTier} size={76}>
@@ -365,6 +367,7 @@ export function DigitalIdScreen({ navigation }: Props) {
             {t('account.digitalId.privacyFooter')}
           </Text>
         </Card>
+        </FadeUp>
       </View>
     </ScreenContainer>
   );

@@ -1,4 +1,5 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import * as Haptics from 'expo-haptics';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -17,6 +18,7 @@ import {
 } from '../../components';
 import { GlassPressable as Pressable } from '../../components/glass/GlassPressable';
 import { FAQ_CATEGORIES, FAQ_ITEMS, FaqCategoryId, filterFaqItems } from '../../data/faqs';
+import { FadeUp } from '../../components/ScreenMotion';
 import { useTheme } from '../../hooks/useTheme';
 import { safeGoBack, useHardwareBackFallback } from '../../navigation/safeGoBack';
 import { AccountStackParamList } from '../../navigation/types';
@@ -129,7 +131,7 @@ export function SupportScreen({ navigation }: Props) {
             styles.categoryChip,
             {
               minHeight: layout.hitTargetMin,
-              borderRadius: radii.pill,
+              borderRadius: radii.md,
               backgroundColor: selectedCategory === 'all' ? colors.primary : colors.surfaceTinted,
               borderColor: selectedCategory === 'all' ? colors.primary : colors.border,
             },
@@ -160,7 +162,7 @@ export function SupportScreen({ navigation }: Props) {
                 styles.categoryChip,
                 {
                   minHeight: layout.hitTargetMin,
-                  borderRadius: radii.pill,
+                  borderRadius: radii.md,
                   backgroundColor: active ? colors.primary : colors.surfaceTinted,
                   borderColor: active ? colors.primary : colors.border,
                 },
@@ -225,7 +227,7 @@ export function SupportScreen({ navigation }: Props) {
                   />
                 </Pressable>
                 {expanded ? (
-                  <View style={{ paddingBottom: spacing.sm, gap: spacing.xs }}>
+                  <FadeUp distance={8} style={{ paddingBottom: spacing.sm, gap: spacing.xs }}>
                     <Text
                       maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
                       style={[typography.body, { color: colors.textSecondary }]}
@@ -242,6 +244,7 @@ export function SupportScreen({ navigation }: Props) {
                         accessibilityLabel={`${faq.question} ${t('faqs.helpfulYes')}`}
                         accessibilityState={{ selected: currentVote === 'helpful' }}
                         onPress={() => {
+                          void Haptics.selectionAsync().catch(() => undefined);
                           setFaqFeedback(faq.id, 'helpful');
                           showToast(t('faqs.feedbackSaved'), 'info');
                         }}
@@ -249,7 +252,7 @@ export function SupportScreen({ navigation }: Props) {
                           styles.voteBtn,
                           {
                             minHeight: layout.hitTargetMin,
-                            borderRadius: radii.pill,
+                            borderRadius: radii.md,
                             backgroundColor: currentVote === 'helpful' ? colors.primarySoft : colors.glassTile,
                             borderColor: currentVote === 'helpful' ? colors.primary : colors.border,
                           },
@@ -267,6 +270,7 @@ export function SupportScreen({ navigation }: Props) {
                         accessibilityLabel={`${faq.question} ${t('faqs.helpfulNo')}`}
                         accessibilityState={{ selected: currentVote === 'not_helpful' }}
                         onPress={() => {
+                          void Haptics.selectionAsync().catch(() => undefined);
                           setFaqFeedback(faq.id, 'not_helpful');
                           showToast(t('faqs.feedbackSaved'), 'info');
                         }}
@@ -274,7 +278,7 @@ export function SupportScreen({ navigation }: Props) {
                           styles.voteBtn,
                           {
                             minHeight: layout.hitTargetMin,
-                            borderRadius: radii.pill,
+                            borderRadius: radii.md,
                             backgroundColor: currentVote === 'not_helpful' ? colors.warningSoft : colors.glassTile,
                             borderColor: currentVote === 'not_helpful' ? colors.warning : colors.border,
                           },
@@ -288,7 +292,7 @@ export function SupportScreen({ navigation }: Props) {
                         </Text>
                       </Pressable>
                     </View>
-                  </View>
+                  </FadeUp>
                 ) : null}
               </View>
             );

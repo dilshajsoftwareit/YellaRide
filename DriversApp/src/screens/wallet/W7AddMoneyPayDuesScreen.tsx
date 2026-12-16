@@ -260,7 +260,7 @@ export function W7AddMoneyPayDuesScreen() {
                   style={[
                     styles.chip,
                     {
-                      borderRadius: radii.pill,
+                      borderRadius: radii.md,
                       borderColor: colors.primary,
                       backgroundColor: selected ? colors.primary : colors.primarySoft,
                     },
@@ -290,7 +290,7 @@ export function W7AddMoneyPayDuesScreen() {
                 style={[
                   styles.chip,
                   {
-                    borderRadius: radii.pill,
+                    borderRadius: radii.md,
                     borderColor: colors.danger,
                     backgroundColor: colors.dangerSoft,
                   },

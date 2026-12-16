@@ -2,7 +2,7 @@ import { CompositeNavigationProp, useNavigation } from '@react-navigation/native
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Share, Text, View } from 'react-native';
+import { Share, StyleSheet, Text, View } from 'react-native';
 
 import {
   AppButton,
@@ -10,7 +10,6 @@ import {
   Card,
   IconButton,
   InnerTile,
-  MapView,
   OTPInput,
   QueuedNextRideBanner,
   ScreenContainer,
@@ -22,6 +21,10 @@ import {
   StepTimeline,
   TimelineStep,
 } from '../../components';
+import { Icon } from '../../components/Icon';
+import { LiveNavMap, vehicleKindFromType } from '../../components/LiveNavMap';
+import { PulseHalo } from '../../components/motion/PulseHalo';
+import { SwipeToConfirm } from '../../components/motion/SwipeToConfirm';
 import { isDemoMode } from '../../config/policy';
 import { ScheduledReminderBanner } from '../../components/scheduled/ScheduledReminderBanner';
 import { useAndroidBackGuard } from '../../hooks/useAndroidBackGuard';
@@ -53,6 +56,7 @@ export function ActiveTripScreen() {
   const activeRide = useAppStore((s) => s.activeRide);
   const nextRide = useAppStore((s) => s.nextRide);
   const coords = useAppStore((s) => s.coords);
+  const vehicleType = useAppStore((s) => s.driver?.vehicle?.type);
   const completeTrip = useAppStore((s) => s.completeTrip);
   const verifySharedPickup = useAppStore((s) => s.verifySharedPickup);
   const dropSharedPassenger = useAppStore((s) => s.dropSharedPassenger);
@@ -141,49 +145,120 @@ export function ActiveTripScreen() {
         />
       }
       footer={
-        <AppButton
-          label={t('ride.completeTrip')}
-          variant="primary"
+        <SwipeToConfirm
+          label={
+            loading
+              ? 'Completing…'
+              : isShared && !sharedAllDone
+                ? 'Drop all riders to finish'
+                : 'Swipe to complete trip'
+          }
+          accessibilityLabel={t('ride.completeTrip')}
           icon="CheckCircle2"
-          loading={loading}
-          disabled={isShared && !sharedAllDone}
-          onPress={() => void handleComplete()}
+          disabled={loading || (isShared && !sharedAllDone)}
+          resetAfterMs={1500}
+          onConfirm={() => void handleComplete()}
         />
       }
     >
+      <Card ink padding={18} style={styles.hero}>
+        <PulseHalo color={colors.onInk} size={50} spread={1.8}>
+          <View style={[styles.heroBadge, { backgroundColor: colors.onInk }]}>
+            <Icon name="Navigation" size={22} color={colors.primary} strokeWidth={2.2} />
+          </View>
+        </PulseHalo>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Text
+            maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+            numberOfLines={1}
+            style={[typography.title, { color: colors.onInk }]}
+          >
+            Dropping {activeRide.rider.name.split(' ')[0]}
+          </Text>
+          <Text
+            maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+            numberOfLines={1}
+            style={[typography.caption, { color: colors.onInkMuted }]}
+          >
+            {activeRide.drop.address}
+          </Text>
+        </View>
+        <View style={{ alignItems: 'flex-end' }}>
+          <Text
+            maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+            style={[
+              typography.mediumNumber,
+              { color: colors.onInk, fontSize: 24, lineHeight: 28, fontVariant: ['tabular-nums'] },
+            ]}
+          >
+            {formatMinutes(activeRide.etaMinutes)}
+          </Text>
+          <Text
+            maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+            style={[typography.caption, { color: colors.onInkMuted }]}
+          >
+            {formatDistance(activeRide.distanceKm)}
+          </Text>
+        </View>
+      </Card>
       <Card style={{ padding: 6, marginBottom: spacing.md }}>
-        <MapView
+        <LiveNavMap
           driverCoords={coords}
-          pickup={activeRide.pickup}
-          drop={activeRide.drop}
-          isOnline
-          height={216}
+          destination={activeRide.drop}
+          vehicleKind={vehicleKindFromType(vehicleType as string | undefined)}
+          height={240}
+          style={{ borderRadius: 16 }}
         />
       </Card>
 
       {isShared && shared ? (
         <View style={{ gap: spacing.md, marginBottom: spacing.md }}>
-          <Card style={{ gap: spacing.sm, borderColor: colors.sharedBorder, borderWidth: 1.5 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <Card style={{ gap: spacing.sm, borderColor: colors.sharedBorder, borderWidth: 1 }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 6,
+              }}
+            >
+              <View
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}
+              >
                 <SharedRideChip />
                 <SeatDotsIndicator filled={shared.seatsFilled} capacity={shared.seatCapacity} />
               </View>
               <StatusChip
-                label={t('shared.stopsProgress', { progress: buildSharedTripStopsCountLabel(shared) })}
+                label={t('shared.stopsProgress', {
+                  progress: buildSharedTripStopsCountLabel(shared),
+                })}
                 tone="info"
               />
             </View>
 
             {nextStop ? (
-              <InnerTile padding={12} style={{ gap: spacing.xs, borderWidth: 1, borderColor: colors.sharedBorder }}>
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.sharedAccent, fontWeight: '700' }]}>
-                  {t('shared.nextStopTitle')} • {nextStop.type === 'pickup' ? t('ride.pickup') : t('ride.drop')}
+              <InnerTile
+                padding={12}
+                style={{ gap: spacing.xs, borderWidth: 1, borderColor: colors.sharedBorder }}
+              >
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                  style={[typography.caption, { color: colors.sharedAccent, fontWeight: '700' }]}
+                >
+                  {t('shared.nextStopTitle')} •{' '}
+                  {nextStop.type === 'pickup' ? t('ride.pickup') : t('ride.drop')}
                 </Text>
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.subtitle, { color: colors.textPrimary }]}>
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                  style={[typography.subtitle, { color: colors.textPrimary }]}
+                >
                   {nextStop.passengerName}
                 </Text>
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE_BODY} style={[typography.caption, { color: colors.textSecondary }]}>
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
+                  style={[typography.caption, { color: colors.textSecondary }]}
+                >
                   {nextStop.address}
                 </Text>
                 <View style={{ flexDirection: 'row', gap: spacing.xs, marginTop: 4 }}>
@@ -213,7 +288,9 @@ export function ActiveTripScreen() {
                     </>
                   ) : (
                     <AppButton
-                      label={t('shared.confirmDropCta', { name: nextStop.passengerName.split(' ')[0] })}
+                      label={t('shared.confirmDropCta', {
+                        name: nextStop.passengerName.split(' ')[0],
+                      })}
                       variant="online"
                       icon="CheckCircle2"
                       style={{ flex: 1 }}
@@ -245,7 +322,10 @@ export function ActiveTripScreen() {
             />
 
             <View style={{ gap: spacing.xs }}>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textSecondary, fontWeight: '700' }]}>
+              <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                style={[typography.caption, { color: colors.textSecondary, fontWeight: '700' }]}
+              >
                 {t('shared.passengersHeader')}
               </Text>
               {shared.passengers.map((pax) => {
@@ -261,13 +341,25 @@ export function ActiveTripScreen() {
                   <InnerTile
                     key={pax.id}
                     padding={10}
-                    style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 8,
+                    }}
                   >
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} numberOfLines={1} style={[typography.bodyStrong, { color: colors.textPrimary }]}>
+                      <Text
+                        maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                        numberOfLines={1}
+                        style={[typography.bodyStrong, { color: colors.textPrimary }]}
+                      >
                         {pax.name} ({pax.seats})
                       </Text>
-                      <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textSecondary }]}>
+                      <Text
+                        maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                        style={[typography.caption, { color: colors.textSecondary }]}
+                      >
                         {formatPaise(pax.fareSplitPaise)} • {pax.paymentMethod.toUpperCase()}
                       </Text>
                     </View>
@@ -315,15 +407,18 @@ export function ActiveTripScreen() {
         onDecline={() => void respondSharedJoinOffer(false)}
       />
 
-      <BottomSheet
-        visible={Boolean(otpTargetPax)}
-        onClose={() => setOtpTargetPax(null)}
-      >
+      <BottomSheet visible={Boolean(otpTargetPax)} onClose={() => setOtpTargetPax(null)}>
         <View style={{ gap: spacing.sm, alignItems: 'center' }}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.title, { color: colors.textPrimary }]}>
+          <Text
+            maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+            style={[typography.title, { color: colors.textPrimary }]}
+          >
             {t('shared.verifyPickupTitle', { name: otpTargetPax?.name ?? '' })}
           </Text>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE_BODY} style={[typography.caption, { color: colors.textSecondary, textAlign: 'center' }]}>
+          <Text
+            maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
+            style={[typography.caption, { color: colors.textSecondary, textAlign: 'center' }]}
+          >
             {t('ride.verifySubtitle')}
           </Text>
           <OTPInput
@@ -336,7 +431,10 @@ export function ActiveTripScreen() {
             error={paxOtpError}
           />
           {process.env.EXPO_PUBLIC_DEMO_MODE !== 'false' && isDemoMode() && otpTargetPax ? (
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textMuted }]}>
+            <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+              style={[typography.caption, { color: colors.textMuted }]}
+            >
               PIN: {otpTargetPax.otp} (or 1234)
             </Text>
           ) : null}
@@ -372,3 +470,14 @@ export function ActiveTripScreen() {
     </ScreenContainer>
   );
 }
+
+const styles = StyleSheet.create({
+  hero: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 12 },
+  heroBadge: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

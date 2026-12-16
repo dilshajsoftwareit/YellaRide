@@ -91,7 +91,7 @@ describe('Phase 0 Group A — config, dates, validators', () => {
     expect(isValidVehicleReg('22BH1234AA')).toBe(true);
     expect(isValidVehicleReg('22 BH 1234 AA')).toBe(true);
     expect(isValidVehicleReg('23BH5678Z')).toBe(true);
-    expect(isValidVehicleReg('TS09EF4821')).toBe(true);
+    expect(isValidVehicleReg('AP31EF4821')).toBe(true);
     expect(isValidVehicleReg('22XY1234AA')).toBe(false);
     expect(isValidVehicleReg('22BH123AA')).toBe(false);
   });

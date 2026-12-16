@@ -1,9 +1,8 @@
-import { LinearGradient } from 'expo-linear-gradient';
+import { DriverPortrait } from './ReferenceArtwork';
 import React, { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '../hooks/useTheme';
-import { MAX_FONT_SCALE_DENSE } from '../theme';
 
 interface AvatarProps {
   name: string;
@@ -12,16 +11,9 @@ interface AvatarProps {
 }
 
 export function Avatar({ name, uri, size = 48 }: AvatarProps) {
-  const { colors, typography } = useTheme();
+  const { colors } = useTheme();
   const [failedUri, setFailedUri] = useState<string | null>(null);
   const accessibleName = name.trim() || 'Driver';
-  const initials = name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => Array.from(part)[0]?.toLocaleUpperCase() ?? '')
-    .join('');
-
   const imageFailed = Boolean(uri && failedUri === uri);
 
   if (uri && !imageFailed) {
@@ -57,27 +49,13 @@ export function Avatar({ name, uri, size = 48 }: AvatarProps) {
           borderColor: colors.glassBorder,
           overflow: 'hidden',
           shadowColor: colors.glassShadow,
-          shadowOpacity: colors.mode === 'dark' ? 0.22 : 0.14,
+          shadowOpacity: 0,
           shadowRadius: 10,
           shadowOffset: { width: 0, height: 4 },
         },
       ]}
     >
-      <LinearGradient
-        colors={[colors.primaryGradientStart, colors.primaryGradientEnd]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
-      <Text
-        maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-        style={[
-          typography.bodyStrong,
-          { color: colors.onPrimary, fontSize: Math.round(size * 0.36), fontWeight: '700' },
-        ]}
-      >
-        {initials || 'DR'}
-      </Text>
+      <DriverPortrait size={size} />
     </View>
   );
 }

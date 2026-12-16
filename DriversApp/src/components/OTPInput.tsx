@@ -32,6 +32,7 @@ export const OTPInput = forwardRef<OTPInputHandle, OTPInputProps>(function OTPIn
 ) {
   const { colors, radii, spacing, typography } = useTheme();
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const [focused, setFocused] = React.useState(false);
   const digits = value.replace(/\D/g, '').slice(0, length);
 
   useImperativeHandle(
@@ -61,24 +62,21 @@ export const OTPInput = forwardRef<OTPInputHandle, OTPInputProps>(function OTPIn
         {Array.from({ length }).map((_, index) => {
           const char = digits[index] ?? '';
           const isActive = index === Math.min(digits.length, length - 1);
+          const showFocused = (focused && isActive) || Boolean(error);
           return (
             <View
               key={index}
               style={[
                 styles.box,
                 {
-                  borderRadius: radii.lg,
-                  borderWidth: isActive || error ? 1.5 : 1,
+                  borderRadius: radii.sm,
+                  borderWidth: showFocused ? 2 : 1,
                   borderColor: error
                     ? colors.danger
                     : isActive || char
                       ? colors.primary
-                      : colors.glassBorder,
-                  backgroundColor: char ? colors.primarySoft : colors.glassTile,
-                  shadowColor: error ? colors.danger : colors.primary,
-                  shadowOpacity: isActive || error ? 0.16 : 0.05,
-                  shadowRadius: 10,
-                  shadowOffset: { width: 0, height: 4 },
+                      : colors.inputBorder,
+                  backgroundColor: char ? colors.primarySoft : colors.inputFill,
                 },
               ]}
             >
@@ -97,6 +95,8 @@ export const OTPInput = forwardRef<OTPInputHandle, OTPInputProps>(function OTPIn
         ref={inputRef}
         value={digits}
         editable={!disabled}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         onChangeText={(txt) => onChange(txt.replace(/\D/g, '').slice(0, length))}
         keyboardType="number-pad"
         textContentType="oneTimeCode"
@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
   box: {
     flex: 1,
     maxWidth: 52,
-    height: 56,
+    height: 54,
     alignItems: 'center',
     justifyContent: 'center',
   },

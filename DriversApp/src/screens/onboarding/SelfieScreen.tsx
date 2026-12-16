@@ -1,10 +1,12 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton, Card, Icon, ScreenContainer, ScreenHeader, StatusChip } from '../../components';
+import { FadeUp, PopIn, PulseRing } from '../../components/ScreenMotion';
 import { isDemoMode } from '../../config/policy';
 import { useTheme } from '../../hooks/useTheme';
 import { OnboardingStackParamList } from '../../navigation/types';
@@ -68,12 +70,14 @@ export function SelfieScreen({ navigation }: Props) {
     try {
       const res = await verifySelfieLiveness({ selfieUri, simulateFailure });
       if (!res.verified) {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined);
         setLivenessError({
           reason: res.failureReason ?? t('onboarding.livenessFailedDefault'),
           nextStep: res.nextStep ?? t('onboarding.selfieRetakeStep'),
         });
         return;
       }
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
       if (driver?.trainingCompleted) {
         navigation.navigate('KycReviewSubmit');
       } else {
@@ -142,6 +146,7 @@ export function SelfieScreen({ navigation }: Props) {
         )
       }
     >
+      <FadeUp>
       <Card tinted style={{ gap: spacing.xs, marginBottom: spacing.md }}>
         <StatusChip
           label={
@@ -167,8 +172,10 @@ export function SelfieScreen({ navigation }: Props) {
           {t('onboarding.selfieWhyExplain')}
         </Text>
       </Card>
+      </FadeUp>
 
       {livenessError ? (
+        <FadeUp distance={10}>
         <Card
           tinted
           style={{
@@ -193,9 +200,14 @@ export function SelfieScreen({ navigation }: Props) {
             </Text>
           ) : null}
         </Card>
+        </FadeUp>
       ) : null}
 
+      <FadeUp delay={200}>
       <Card hero style={{ alignItems: 'center', paddingVertical: spacing.xl, gap: spacing.md }}>
+        <View style={styles.circleWrap}>
+          {!selfieUri ? <PulseRing size={170} color={colors.primary} /> : null}
+          <PopIn key={selfieUri ?? 'none'} delay={0}>
         <View
           style={[
             styles.circle,
@@ -219,6 +231,8 @@ export function SelfieScreen({ navigation }: Props) {
             />
           )}
         </View>
+          </PopIn>
+        </View>
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
           style={[typography.bodyStrong, { color: colors.textPrimary, textAlign: 'center' }]}
@@ -226,11 +240,13 @@ export function SelfieScreen({ navigation }: Props) {
           {selfieUri ? t('onboarding.selfieCaptured') : t('onboarding.selfieTitle')}
         </Text>
       </Card>
+      </FadeUp>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
+  circleWrap: { width: 170, height: 170 },
   circle: {
     width: 170,
     height: 170,

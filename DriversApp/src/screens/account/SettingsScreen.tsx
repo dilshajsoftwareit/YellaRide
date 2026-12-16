@@ -1,3 +1,5 @@
+import * as Haptics from 'expo-haptics';
+import { navigationRef } from '../../navigation/navigationRef';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -55,8 +57,26 @@ export function SettingsScreen({ navigation }: Props) {
 
   return (
     <ScreenContainer
-      header={<ScreenHeader title={t('account.settings')} onBack={() => safeGoBack(navigation, 'Account')} />}
+      header={
+        <ScreenHeader
+          title={t('account.settings')}
+          onBack={() => safeGoBack(navigation, 'Account')}
+        />
+      }
     >
+      <Card style={{ marginBottom: spacing.md }}>
+        <ListRow
+          title="Wallet"
+          subtitle="Balance, withdrawals and payout methods"
+          icon="Wallet"
+          onPress={() =>
+            navigationRef.navigate('Main', {
+              screen: 'EarningsTab',
+              params: { screen: 'WalletHome', initial: false },
+            })
+          }
+        />
+      </Card>
       <Card style={{ marginBottom: spacing.md }}>
         <SectionHeader title={t('account.languageSetting')} />
         <View style={[styles.chipRow, { gap: spacing.xs }]}>
@@ -67,12 +87,15 @@ export function SettingsScreen({ navigation }: Props) {
                 key={item.code}
                 accessibilityRole="radio"
                 accessibilityState={{ selected }}
-                onPress={() => void setLanguage(item.code)}
+                onPress={() => {
+                  void Haptics.selectionAsync().catch(() => undefined);
+                  void setLanguage(item.code);
+                }}
                 style={[
                   styles.chip,
                   {
                     minHeight: layout.hitTargetMin,
-                    borderRadius: radii.pill,
+                    borderRadius: radii.md,
                     backgroundColor: selected ? colors.primary : colors.surfaceTinted,
                     borderColor: selected ? colors.primary : colors.border,
                   },
@@ -103,12 +126,15 @@ export function SettingsScreen({ navigation }: Props) {
                 key={item.key}
                 accessibilityRole="radio"
                 accessibilityState={{ selected }}
-                onPress={() => setNavigationApp(item.key)}
+                onPress={() => {
+                  void Haptics.selectionAsync().catch(() => undefined);
+                  setNavigationApp(item.key);
+                }}
                 style={[
                   styles.chip,
                   {
                     minHeight: layout.hitTargetMin,
-                    borderRadius: radii.pill,
+                    borderRadius: radii.md,
                     backgroundColor: selected ? colors.primary : colors.surfaceTinted,
                     borderColor: selected ? colors.primary : colors.border,
                   },

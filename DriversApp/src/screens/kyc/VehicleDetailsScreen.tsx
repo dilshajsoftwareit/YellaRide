@@ -18,6 +18,7 @@ import { GlassPressable as Pressable } from '../../components/glass/GlassPressab
 import { GlassSegmented } from '../../components/glass/GlassSegmented';
 import { KycStepperHeader } from '../../components/kyc/KycStepperHeader';
 import { isDemoMode } from '../../config/policy';
+import { FadeUp } from '../../components/ScreenMotion';
 import { useTheme } from '../../hooks/useTheme';
 import { AccountStackParamList, OnboardingStackParamList } from '../../navigation/types';
 import { isMockKycProvider } from '../../services/kyc';
@@ -62,16 +63,12 @@ export function VehicleDetailsScreen() {
     [dlData?.allowed_classes],
   );
 
-  const [type, setType] = useState<VehicleType>(
-    kycVehicle?.type ?? kycDrafts.vehicleType ?? 'cab',
-  );
-  const [regNo, setRegNo] = useState(
-    kycVehicle?.reg_no ?? kycDrafts.vehicleRegNo ?? '',
-  );
+  const [type, setType] = useState<VehicleType>(kycVehicle?.type ?? kycDrafts.vehicleType ?? 'cab');
+  const [regNo, setRegNo] = useState(kycVehicle?.reg_no ?? kycDrafts.vehicleRegNo ?? '');
   const [make, setMake] = useState(kycVehicle?.make ?? kycDrafts.vehicleMake ?? '');
   const [model, setModel] = useState(kycVehicle?.model ?? kycDrafts.vehicleModel ?? '');
   const [year, setYear] = useState(
-    kycVehicle?.year ? String(kycVehicle.year) : kycDrafts.vehicleYear ?? '2022',
+    kycVehicle?.year ? String(kycVehicle.year) : (kycDrafts.vehicleYear ?? '2022'),
   );
   const [fuel, setFuel] = useState<KycFuelType>(
     kycVehicle?.fuel ?? kycDrafts.vehicleFuel ?? 'Petrol',
@@ -149,9 +146,7 @@ export function VehicleDetailsScreen() {
         colour: colour.trim(),
         ownership,
         owner_mobile:
-          ownership === 'BORROWED' && ownerMobile.trim()
-            ? sanitizeMobile(ownerMobile)
-            : undefined,
+          ownership === 'BORROWED' && ownerMobile.trim() ? sanitizeMobile(ownerMobile) : undefined,
         owner_consent_verified: ownership === 'BORROWED' ? ownerConsentVerified : undefined,
         declaration_accepted_at: new Date().toISOString(),
       });
@@ -188,11 +183,14 @@ export function VehicleDetailsScreen() {
         />
       }
     >
+      <FadeUp>
       <Card style={{ gap: spacing.sm }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <View
+          style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}
+        >
           <Text
             maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-            style={[typography.caption, { color: colors.textSecondary, fontWeight: '700' }]}
+            style={[typography.label, { color: colors.textPrimary }]}
           >
             {t('kyc.vehicle.typeHeading')}
           </Text>
@@ -219,9 +217,10 @@ export function VehicleDetailsScreen() {
                 style={[
                   styles.typeCard,
                   {
-                    borderRadius: radii.md,
-                    borderColor: selected ? colors.primary : colors.border,
-                    backgroundColor: selected ? colors.primarySoft : colors.surface,
+                    borderRadius: radii.sm,
+                    borderWidth: selected ? 2 : 1,
+                    borderColor: selected ? colors.primary : colors.inputBorder,
+                    backgroundColor: selected ? colors.primarySoft : colors.inputFill,
                   },
                 ]}
               >
@@ -259,7 +258,7 @@ export function VehicleDetailsScreen() {
 
         <TextField
           label={t('kyc.vehicle.regLabel')}
-          placeholder="TS09EF4821"
+          placeholder="AP31EF4821"
           autoCapitalize="characters"
           leftIcon="CreditCard"
           value={regNo}
@@ -276,6 +275,7 @@ export function VehicleDetailsScreen() {
 
         <TextField
           label={t('kyc.vehicle.makeLabel')}
+          leftIcon="Car"
           placeholder="Maruti Suzuki"
           value={make}
           error={attempted && !make.trim() ? t('kyc.rc.required') : undefined}
@@ -287,6 +287,7 @@ export function VehicleDetailsScreen() {
 
         <TextField
           label={t('kyc.vehicle.modelLabel')}
+          leftIcon="CarFront"
           placeholder="Dzire Tour S"
           value={model}
           error={attempted && !model.trim() ? t('kyc.rc.required') : undefined}
@@ -300,11 +301,14 @@ export function VehicleDetailsScreen() {
           <View style={{ flex: 1 }}>
             <TextField
               label={t('kyc.vehicle.yearLabel')}
+              leftIcon="Calendar"
               placeholder="2022"
               keyboardType="number-pad"
               maxLength={4}
               value={year}
-              error={attempted && !isValidVehicleYear(year) ? t('kyc.vehicle.yearInvalid') : undefined}
+              error={
+                attempted && !isValidVehicleYear(year) ? t('kyc.vehicle.yearInvalid') : undefined
+              }
               onChangeText={(txt) => {
                 const digits = txt.replace(/\D/g, '').slice(0, 4);
                 setYear(digits);
@@ -315,6 +319,7 @@ export function VehicleDetailsScreen() {
           <View style={{ flex: 1 }}>
             <TextField
               label={t('kyc.vehicle.colourLabel')}
+              leftIcon="Droplets"
               placeholder="White"
               value={colour}
               error={attempted && !colour.trim() ? t('kyc.rc.required') : undefined}
@@ -328,7 +333,7 @@ export function VehicleDetailsScreen() {
 
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-          style={[typography.caption, { color: colors.textSecondary, fontWeight: '700' }]}
+          style={[typography.label, { color: colors.textPrimary }]}
         >
           {t('kyc.vehicle.fuelHeading')}
         </Text>
@@ -348,9 +353,10 @@ export function VehicleDetailsScreen() {
                 style={[
                   styles.chip,
                   {
-                    borderRadius: radii.pill,
-                    borderColor: selected ? colors.primary : colors.border,
-                    backgroundColor: selected ? colors.primarySoft : colors.surface,
+                    borderRadius: radii.sm,
+                    borderWidth: selected ? 2 : 1,
+                    borderColor: selected ? colors.primary : colors.inputBorder,
+                    backgroundColor: selected ? colors.primarySoft : colors.inputFill,
                   },
                 ]}
               >
@@ -358,7 +364,7 @@ export function VehicleDetailsScreen() {
                   maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
                   style={[
                     typography.caption,
-                    { color: selected ? colors.primary : colors.textPrimary, fontWeight: '700' },
+                    { color: selected ? colors.primary : colors.textPrimary, fontWeight: selected ? '600' : '500' },
                   ]}
                 >
                   {f}
@@ -371,8 +377,8 @@ export function VehicleDetailsScreen() {
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
           style={[
-            typography.caption,
-            { color: colors.textSecondary, fontWeight: '700', marginTop: spacing.xs },
+            typography.label,
+            { color: colors.textPrimary, marginTop: spacing.xs },
           ]}
         >
           {t('kyc.vehicle.ownershipHeading')}
@@ -420,9 +426,7 @@ export function VehicleDetailsScreen() {
               <View style={{ gap: spacing.xs }}>
                 <AppButton
                   label={
-                    ownerOtpSent
-                      ? t('kyc.vehicle.resendOwnerOtp')
-                      : t('kyc.vehicle.sendOwnerOtp')
+                    ownerOtpSent ? t('kyc.vehicle.resendOwnerOtp') : t('kyc.vehicle.sendOwnerOtp')
                   }
                   variant="secondary"
                   onPress={() => setOwnerOtpSent(true)}
@@ -482,8 +486,8 @@ export function VehicleDetailsScreen() {
             style={[
               styles.checkbox,
               {
-                borderColor: declarationAccepted ? colors.primary : colors.borderStrong,
-                backgroundColor: declarationAccepted ? colors.primary : colors.surface,
+                borderColor: declarationAccepted ? colors.primary : colors.inputBorder,
+                backgroundColor: declarationAccepted ? colors.primary : colors.inputFill,
               },
             ]}
           >
@@ -519,12 +523,12 @@ export function VehicleDetailsScreen() {
             </Text>
             <View style={styles.chipRow}>
               <AppButton
-                label="Valid Cab (TS09EF4821)"
+                label="Valid Cab (AP31EF4821)"
                 variant="ghost"
                 style={styles.presetBtn}
                 onPress={() => {
                   setType('cab');
-                  setRegNo('TS09EF4821');
+                  setRegNo('AP31EF4821');
                   setMake('Maruti Suzuki');
                   setModel('Dzire Tour S');
                   setYear('2022');
@@ -554,6 +558,7 @@ export function VehicleDetailsScreen() {
           </Card>
         ) : null}
       </Card>
+      </FadeUp>
     </ScreenContainer>
   );
 }
@@ -565,7 +570,7 @@ const styles = StyleSheet.create({
   typeCard: {
     flex: 1,
     minHeight: 74,
-    borderWidth: 1.5,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 8,
@@ -591,8 +596,8 @@ const styles = StyleSheet.create({
   checkbox: {
     width: 24,
     height: 24,
-    borderRadius: 6,
-    borderWidth: 1.5,
+    borderRadius: 18,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },

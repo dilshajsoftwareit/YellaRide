@@ -1,28 +1,29 @@
 import { CompositeNavigationProp, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import * as Linking from 'expo-linking';
 import React, { useState } from 'react';
+import * as Linking from 'expo-linking';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   AppButton,
+  ScreenHeader,
   Avatar,
   BottomSheet,
   Icon,
-  IconBadge,
   IconButton,
   InnerTile,
   ListRow,
-  MapView,
   QueuedNextRideBanner,
   SeatDotsIndicator,
   SharedRideChip,
   SharedStopsPreview,
-  SideProfileCarSvg,
   StatusChip,
 } from '../../components';
+import { LiveNavMap, vehicleKindFromType } from '../../components/LiveNavMap';
+import { PulseHalo } from '../../components/motion/PulseHalo';
+import { SwipeToConfirm } from '../../components/motion/SwipeToConfirm';
 import { GlassBackdrop, GlassBackground } from '../../components/glass/GlassBackground';
 import { GlassPressable as Pressable } from '../../components/glass/GlassPressable';
 import { ScheduledReminderBanner } from '../../components/scheduled/ScheduledReminderBanner';
@@ -62,7 +63,7 @@ export function NavigateToPickupScreen() {
 
   const activeRide = useAppStore((s) => s.activeRide);
   const coords = useAppStore((s) => s.coords);
-  const driver = useAppStore((s) => s.driver);
+  const vehicleType = useAppStore((s) => s.driver?.vehicle?.type);
   const unreadChatCount = useAppStore((s) => s.unreadChatCount);
   const markArrived = useAppStore((s) => s.markArrived);
   const cancelActiveRide = useAppStore((s) => s.cancelActiveRide);
@@ -71,6 +72,7 @@ export function NavigateToPickupScreen() {
   const [cancelSheetOpen, setCancelSheetOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [recenterSignal, setRecenterSignal] = useState(0);
+  const [overviewSignal, setOverviewSignal] = useState(0);
 
   useAndroidBackGuard(true, () => {
     showToast('Complete or cancel the active ride before leaving.', 'info');
@@ -131,50 +133,49 @@ export function NavigateToPickupScreen() {
 
   if (!activeRide) return null;
 
-  const openExternalMaps = () => {
-    const { latitude, longitude } = activeRide.pickup;
-    void Linking.openURL(
-      `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`,
-    );
-  };
+  // Navigation stays inside the app: this re-centres and follows the driver.
+  const followRoute = () => setRecenterSignal((n) => n + 1);
 
   const fuelLiters = `${Math.max(0.2, activeRide.distanceKm * 0.08).toFixed(1)} L`;
-  const mapHeight = Math.min(340, Math.max(220, Math.round(height * 0.44)));
+  const mapHeight = Math.min(240, Math.max(150, Math.round(height * 0.28)));
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <GlassBackground variant="plain" />
+      <View style={{ paddingTop: insets.top }}>
+        <ScreenHeader
+          title="Navigate to pickup"
+          subtitle="Drive to the pickup location to meet your rider."
+          onBack={() => setCancelSheetOpen(true)}
+          right={
+            <IconButton
+              icon="ShieldAlert"
+              variant="danger"
+              accessibilityLabel={t('ride.sos')}
+              onPress={() => navigation.navigate('SOS', { rideId: activeRide.id })}
+            />
+          }
+        />
+      </View>
 
       {/* 1–4. Full-bleed Pale Map filling top ~45–50%, transparent status bar area */}
-      <View style={{ height: mapHeight, width: '100%' }}>
-        <MapView
+      <View
+        style={{
+          height: mapHeight,
+          marginHorizontal: spacing.md,
+          marginBottom: 12,
+          borderRadius: radii.xl,
+          overflow: 'hidden',
+        }}
+      >
+        <LiveNavMap
           driverCoords={coords}
-          pickup={activeRide.pickup}
-          isOnline
+          destination={activeRide.pickup}
+          vehicleKind={vehicleKindFromType(vehicleType as string | undefined)}
           height={mapHeight}
-          style={{ borderRadius: 0, borderWidth: 0 }}
-          mapLabel={activeRide.pickup.address.split(',')[0]}
+          style={{ borderRadius: radii.xl }}
           recenterSignal={recenterSignal}
-          topLeftOverlay={
-            <View style={{ paddingTop: insets.top }}>
-              <IconButton
-                icon="ChevronLeft"
-                variant="surface"
-                accessibilityLabel="Ride options / Cancel"
-                onPress={() => setCancelSheetOpen(true)}
-              />
-            </View>
-          }
-          topRightOverlay={
-            <View style={{ paddingTop: insets.top }}>
-              <IconButton
-                icon="ShieldAlert"
-                variant="danger"
-                accessibilityLabel={t('ride.sos')}
-                onPress={() => navigation.navigate('SOS', { rideId: activeRide.id })}
-              />
-            </View>
-          }
+          overviewSignal={overviewSignal}
           leftStackOverlay={
             <View
               style={[
@@ -182,24 +183,24 @@ export function NavigateToPickupScreen() {
                 {
                   backgroundColor: colors.glassFallback,
                   borderColor: colors.glassBorder,
-                  borderRadius: radii.pill,
+                  borderRadius: radii.md,
                   shadowColor: colors.glassShadow,
                 },
               ]}
             >
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Open navigation layers"
-                onPress={openExternalMaps}
+                accessibilityLabel="Show whole route"
+                onPress={() => setOverviewSignal((n) => n + 1)}
                 style={styles.stackedBtn}
               >
-                <Icon name="Layers" size={18} color={colors.textPrimary} strokeWidth={1.75} />
+                <Icon name="Route" size={18} color={colors.textPrimary} strokeWidth={1.75} />
               </Pressable>
               <View style={[styles.stackDivider, { backgroundColor: colors.borderStrong }]} />
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Recenter map on driver"
-                onPress={() => setRecenterSignal((s) => s + 1)}
+                onPress={followRoute}
                 style={styles.stackedBtn}
               >
                 <Icon name="LocateFixed" size={18} color={colors.textPrimary} strokeWidth={1.75} />
@@ -227,7 +228,11 @@ export function NavigateToPickupScreen() {
         <ScrollView
           bounces={false}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.sm, gap: spacing.sm }}
+          contentContainerStyle={{
+            padding: spacing.lg,
+            paddingBottom: spacing.sm,
+            gap: spacing.sm,
+          }}
         >
           <QueuedNextRideBanner />
           <ScheduledReminderBanner
@@ -242,7 +247,9 @@ export function NavigateToPickupScreen() {
           {/* a) Pickup Location Row (with shared next-stop badge when shared) */}
           {activeRide.rideMode === 'shared' && activeRide.sharedRide ? (
             <View style={{ gap: spacing.xs }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <View
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}
+              >
                 <SharedRideChip />
                 <SeatDotsIndicator
                   filled={activeRide.sharedRide.seatsFilled}
@@ -265,7 +272,10 @@ export function NavigateToPickupScreen() {
                   >
                     <Text
                       maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                      style={[typography.caption, { color: colors.sharedAccent, fontWeight: '700' }]}
+                      style={[
+                        typography.caption,
+                        { color: colors.sharedAccent, fontWeight: '700' },
+                      ]}
                     >
                       {t('shared.nextStopTitle')}: {nextStop.passengerName} ({t('ride.pickup')})
                     </Text>
@@ -283,29 +293,60 @@ export function NavigateToPickupScreen() {
             </View>
           ) : null}
 
-          <View style={styles.pickupRow}>
-            <IconBadge icon="LocateFixed" tone="neutral" size={38} />
+          {/* Pickup ETA: the one number the driver needs while driving */}
+          <View style={styles.etaHead}>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textSecondary }]}>
-                Pickup location
+              <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                style={[typography.caption, { color: colors.textSecondary }]}
+              >
+                Pickup in
               </Text>
               <Text
                 maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
                 numberOfLines={1}
-                ellipsizeMode="tail"
-                style={[typography.bodyStrong, { color: colors.textPrimary, marginTop: 1 }]}
+                style={[
+                  typography.largeNumber,
+                  {
+                    color: colors.textPrimary,
+                    fontSize: 34,
+                    lineHeight: 40,
+                    letterSpacing: -0.5,
+                    fontVariant: ['tabular-nums'],
+                  },
+                ]}
               >
-                {activeRide.pickup.address}
+                {formatMinutes(activeRide.etaMinutes)}
+              </Text>
+              <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                numberOfLines={1}
+                style={[typography.caption, { color: colors.textSecondary }]}
+              >
+                {formatDistance(activeRide.distanceKm)} away · fuel {fuelLiters}
               </Text>
             </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Navigate to pickup"
-              onPress={openExternalMaps}
-              style={[styles.darkArrowBtn, { backgroundColor: colors.textPrimary }]}
+            <PulseHalo color={colors.primary} size={56} spread={1.7}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Follow route to pickup"
+                onPress={followRoute}
+                style={[styles.navFab, { backgroundColor: colors.primary }]}
+              >
+                <Icon name="Navigation" size={24} color={colors.onPrimary} strokeWidth={2.2} />
+              </Pressable>
+            </PulseHalo>
+          </View>
+
+          <View style={[styles.pickupRow, { borderColor: colors.border }]}>
+            <View style={[styles.pickupDot, { backgroundColor: colors.online }]} />
+            <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+              numberOfLines={2}
+              style={[typography.bodyStrong, { color: colors.textPrimary, flex: 1 }]}
             >
-              <Icon name="ArrowUpRight" size={18} color={colors.onPrimary} strokeWidth={1.75} />
-            </Pressable>
+              {activeRide.pickup.address}
+            </Text>
           </View>
 
           {/* b) Rider Card with Fare Chip + Chat & Call */}
@@ -322,7 +363,10 @@ export function NavigateToPickupScreen() {
                 </Text>
                 <StatusChip label={formatINR(activeRide.fare)} tone="online" />
               </View>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textSecondary }]}>
+              <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                style={[typography.caption, { color: colors.textSecondary }]}
+              >
                 Pickup Rider
               </Text>
             </View>
@@ -346,74 +390,30 @@ export function NavigateToPickupScreen() {
               icon="Phone"
               variant="surface"
               accessibilityLabel="Call rider"
-              onPress={() =>
-                navigation.navigate('Call', {
-                  riderName: activeRide.rider.name,
-                  riderPhone: activeRide.rider.phone,
-                })
-              }
+              onPress={() => {
+                const phone = String(activeRide.rider.phone ?? '').replace(/[^\d+]/g, '');
+                if (!phone) {
+                  showToast('Rider phone number is not available.', 'warning');
+                  return;
+                }
+                // Opens the phone's own dial pad with the rider's number filled in.
+                void Linking.openURL(`tel:${phone}`).catch(() =>
+                  showToast('Could not open the phone dialer.', 'warning'),
+                );
+              }}
             />
           </InnerTile>
 
-          {/* c) Three Equal Stat Inner Tiles */}
-          <View style={[styles.statsRow, { gap: 10 }]}>
-            <InnerTile padding={10} style={styles.miniMetricTile}>
-              <Icon name="Route" size={16} color={colors.textSecondary} />
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} numberOfLines={1} style={[typography.caption, { color: colors.textSecondary }]}>
-                Distance
-              </Text>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} numberOfLines={1} style={[typography.bodyStrong, { color: colors.textPrimary }]}>
-                {formatDistance(activeRide.distanceKm)}
-              </Text>
-            </InnerTile>
-            <InnerTile padding={10} style={styles.miniMetricTile}>
-              <Icon name="Clock" size={16} color={colors.textSecondary} />
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} numberOfLines={1} style={[typography.caption, { color: colors.textSecondary }]}>
-                Est. time
-              </Text>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} numberOfLines={1} style={[typography.bodyStrong, { color: colors.textPrimary }]}>
-                {formatMinutes(activeRide.etaMinutes)}
-              </Text>
-            </InnerTile>
-            <InnerTile padding={10} style={styles.miniMetricTile}>
-              <Icon name="Fuel" size={16} color={colors.textSecondary} />
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} numberOfLines={1} style={[typography.caption, { color: colors.textSecondary }]}>
-                Fuel Estimate
-              </Text>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} numberOfLines={1} style={[typography.bodyStrong, { color: colors.textPrimary }]}>
-                {fuelLiters}
-              </Text>
-            </InnerTile>
-          </View>
-
-          {/* d) Vehicle Row (Side Sedan Left + Dashed Pickup in X min Right) */}
-          <View style={styles.carStrip}>
-            <SideProfileCarSvg width={126} height={50} />
-            <View style={styles.pickupEtaCol}>
-              <View style={styles.pickupEtaLine}>
-                <Icon name="CarFront" size={14} color={colors.textPrimary} />
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textPrimary, fontWeight: '700' }]}>
-                  Pickup in {formatMinutes(activeRide.etaMinutes)}
-                </Text>
-              </View>
-              <View style={[styles.dashedRule, { borderColor: colors.borderStrong }]} />
-              <View style={[styles.distPill, { backgroundColor: colors.glassTile, borderColor: colors.glassBorder, borderRadius: radii.pill }]}>
-                <Text style={[typography.caption, { color: colors.textSecondary, fontWeight: '600' }]}>
-                  {formatDistance(activeRide.distanceKm)} • {driver?.vehicle?.registrationNumber ?? 'On Route'}
-                </Text>
-              </View>
-            </View>
-          </View>
         </ScrollView>
 
         {/* 6. Full-width Start Navigation Pill + Compact Secondary Actions */}
         <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.xs, gap: spacing.xs }}>
           <View style={styles.primaryCtaRow}>
             <AppButton
-              label="Start Navigation"
-              variant="primary"
+              label="Start navigation"
+              variant="secondary"
               icon="Navigation"
-              onPress={openExternalMaps}
+              onPress={followRoute}
               style={{ flex: 1 }}
             />
             <IconButton
@@ -423,12 +423,13 @@ export function NavigateToPickupScreen() {
               onPress={() => setCancelSheetOpen(true)}
             />
           </View>
-          <AppButton
-            label={t('ride.arrivedAtPickup')}
-            variant="secondary"
+          <SwipeToConfirm
+            label={loading ? 'Confirming…' : 'Swipe when arrived'}
+            accessibilityLabel={t('ride.arrivedAtPickup')}
             icon="MapPin"
-            loading={loading}
-            onPress={() => void handleArrived()}
+            disabled={loading}
+            resetAfterMs={1500}
+            onConfirm={() => void handleArrived()}
           />
         </View>
       </View>
@@ -466,7 +467,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: 4,
     alignItems: 'center',
-    shadowOpacity: 0.14,
+    shadowOpacity: 0,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 6 },
     elevation: 4,
@@ -483,65 +484,43 @@ const styles = StyleSheet.create({
   },
   sheetOuter: {
     flex: 1,
-    marginTop: -24,
+    marginTop: 0,
     borderWidth: 1,
     borderBottomWidth: 0,
     shadowOpacity: 0.14,
     shadowRadius: 24,
     shadowOffset: { width: 0, height: -8 },
-    elevation: 8,
+    elevation: 0,
     overflow: 'hidden',
+  },
+  etaHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  navFab: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   pickupRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 10,
   },
-  darkArrowBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
+  pickupDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
   },
   riderTile: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-  },
-  statsRow: {
-    flexDirection: 'row',
-  },
-  miniMetricTile: {
-    flex: 1,
-    minWidth: 0,
-    gap: 3,
-  },
-  carStrip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  pickupEtaCol: {
-    flex: 1,
-    alignItems: 'flex-end',
-    gap: 5,
-  },
-  pickupEtaLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  dashedRule: {
-    width: '100%',
-    borderBottomWidth: 1.5,
-    borderStyle: 'dashed',
-  },
-  distPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderWidth: 1,
   },
   primaryCtaRow: {
     flexDirection: 'row',

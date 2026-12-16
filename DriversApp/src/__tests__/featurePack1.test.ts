@@ -21,6 +21,7 @@ import {
   getTrackedTempPhotoCountForTests,
   prepareLivePhotoForUpload,
   resolveApprovedProfilePhotoUri,
+  resolveProfilePhotoUri,
 } from '../utils/profilePhoto';
 import {
   deriveMilestoneTrackItems,
@@ -167,7 +168,7 @@ describe('Feature Pack 1 — Task 2: Edit profile & phone number change', () => 
         id: 'drv_fp1_t2',
         name: 'Ramesh',
         mobile: '9876543210',
-        city: 'Hyderabad',
+        city: 'Visakhapatnam',
         language: 'en',
         ownReferralCode: 'YR1',
         rating: 4.9,
@@ -217,7 +218,7 @@ describe('Feature Pack 1 — Task 2: Edit profile & phone number change', () => 
       id: 'drv_kyc',
       name: 'Suresh',
       mobile: '9876543210',
-      city: 'Hyderabad',
+      city: 'Visakhapatnam',
       language: 'en' as const,
       ownReferralCode: 'YR2',
       rating: 4.9,
@@ -316,7 +317,7 @@ describe('Feature Pack 1 — Task 3: Profile photo with live capture', () => {
         id: 'drv_photo_1',
         name: 'Driver One',
         mobile: '9876543210',
-        city: 'Hyderabad',
+        city: 'Visakhapatnam',
         language: 'en',
         ownReferralCode: 'YR1',
         avatarUri: 'https://cdn.yellaride.invalid/approved-old.jpg',
@@ -367,6 +368,7 @@ describe('Feature Pack 1 — Task 3: Profile photo with live capture', () => {
     const updatedDriver = useAppStore.getState().driver!;
     expect(updatedDriver.avatarStatus).toBe('PENDING_REVIEW');
     expect(updatedDriver.pendingAvatarUri).toBe('file:///tmp/valid-selfie.jpg');
+    expect(resolveProfilePhotoUri(updatedDriver)).toBe('file:///tmp/valid-selfie.jpg');
     expect(resolveApprovedProfilePhotoUri(updatedDriver)).toBe(
       'https://cdn.yellaride.invalid/approved-old.jpg',
     );
@@ -571,7 +573,7 @@ describe('Feature Pack 1 — Task 6: Driver Digital ID & token QR', () => {
       id: 'drv_did_1',
       name: 'Mahesh',
       mobile: '9876543210',
-      city: 'Hyderabad',
+      city: 'Visakhapatnam',
       language: 'en' as const,
       ownReferralCode: 'YR1',
       avatarUri: 'https://cdn.yellaride.invalid/approved-id.jpg',
@@ -629,7 +631,7 @@ describe('Feature Pack 1 — Task 6: Driver Digital ID & token QR', () => {
   test('masks sensitive document IDs, excludes raw PII from QR payload, and clears cache on logout', async () => {
     expect(maskAadhaarNumber('236712343243')).toBe('XXXX XXXX 3243');
     expect(maskPanNumber('ABCDE1234F')).toBe('•••••1234F');
-    expect(maskDlNumber('TS0920190041822')).toBe('TS09••••1822');
+    expect(maskDlNumber('AP3120190041822')).toBe('AP31••••1822');
 
     const token = await identityApi.issueVerificationToken({
       driverId: 'drv_privacy_1',
@@ -640,7 +642,7 @@ describe('Feature Pack 1 — Task 6: Driver Digital ID & token QR', () => {
       qrPayloadContainsPii(token.verificationUrl, [
         '236712343243',
         'ABCDE1234F',
-        'TS0920190041822',
+        'AP3120190041822',
         '9876543210',
       ]),
     ).toBe(false);
@@ -723,7 +725,7 @@ describe('Feature Pack 1 — Task 8: Streak milestones track, fire animation & i
         id: 'drv_ms_1',
         name: 'Vikram',
         mobile: '9876501234',
-        city: 'Hyderabad',
+        city: 'Visakhapatnam',
         language: 'en',
         ownReferralCode: 'YR8',
         rating: 4.9,

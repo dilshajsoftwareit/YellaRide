@@ -1,52 +1,145 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import * as Haptics from 'expo-haptics';
 import React, { useRef, useState } from 'react';
-import {
-  NativeScrollEvent,
-  NativeSyntheticEvent,
-  ScrollView,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native';
-import { useTranslation } from 'react-i18next';
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 
-import { AppButton, Icon, ScreenContainer } from '../../components';
-import { GlassPressable as Pressable } from '../../components/glass/GlassPressable';
+import { AppButton, Card, IconBadge, ScreenContainer } from '../../components';
+import { DriverWordmark } from '../../components/DriverWordmark';
+import { IconName } from '../../components/Icon';
+import { PageDot } from '../../components/guided/ProgressVisuals';
+import { IntroKind, IntroScene } from '../../components/intro/IntroScenes';
+import { FadeUp } from '../../components/ScreenMotion';
 import { useTheme } from '../../hooks/useTheme';
 import { AuthStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
-import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
 
-type Props = NativeStackScreenProps<AuthStackParamList, 'Welcome'>;
+type Feature = { icon: IconName; title: string; body: string };
+type SlideCopy = { title: string; body: string; features?: { title: string; body: string }[] };
+type Copy = {
+  language: string;
+  skip: string;
+  next: string;
+  start: string;
+  slides: [SlideCopy, SlideCopy, SlideCopy];
+};
 
-const INTRO_PAGES = [
-  { title: 'introWelcomeTitle', body: 'introWelcomeBody', icon: 'CarFront' as const },
-  { title: 'introEarnTitle', body: 'introEarnBody', icon: 'TrendingUp' as const },
-  { title: 'introConfidenceTitle', body: 'introConfidenceBody', icon: 'ShieldCheck' as const },
+/** What each slide shows. The words live in COPY below, one set per language. */
+const SLIDE_SETUP: { kind: IntroKind; icons?: IconName[] }[] = [
+  { kind: 'taxi' },
+  { kind: 'driver', icons: ['Clock', 'Coins', 'ShieldCheck'] },
+  { kind: 'safety', icons: ['KeyRound', 'MapPin', 'ShieldAlert'] },
 ];
 
-export function WelcomeScreen({ navigation }: Props) {
-  const { colors, layout, radii, spacing, typography } = useTheme();
-  const { t } = useTranslation();
-  const language = useAppStore((s) => s.language);
+const COPY: Record<'en' | 'hi' | 'te', Copy> = {
+  en: {
+    language: 'English',
+    skip: 'Skip',
+    next: 'Continue',
+    start: 'Get started',
+    slides: [
+      { title: 'Drive more.\nEarn more.', body: 'Join drivers earning better with every ride.' },
+      {
+        title: 'Welcome,\ndriver.',
+        body: 'Take control of your time and earn on your own terms.',
+        features: [
+          { title: 'Flexible hours', body: 'Drive whenever you want.' },
+          { title: 'Great earnings', body: 'More rides, more earnings.' },
+          { title: 'Safe and secure', body: 'We have your back, always.' },
+        ],
+      },
+      {
+        title: 'Every ride.\nMore confidence.',
+        body: 'Safety and support, whenever you need them.',
+        features: [
+          { title: 'Verify the rider', body: 'Confirm their trip OTP before starting.' },
+          { title: 'Share the route', body: 'Keep a trusted contact informed.' },
+          { title: 'Get help', body: 'Open SOS during a ride for assistance.' },
+        ],
+      },
+    ],
+  },
+  hi: {
+    language: 'हिन्दी',
+    skip: 'छोड़ें',
+    next: 'आगे बढ़ें',
+    start: 'शुरू करें',
+    slides: [
+      {
+        title: 'ज़्यादा चलाएँ।\nज़्यादा कमाएँ।',
+        body: 'हर राइड के साथ बेहतर कमाने वाले ड्राइवरों से जुड़ें।',
+      },
+      {
+        title: 'स्वागत है,\nड्राइवर।',
+        body: 'अपने समय पर नियंत्रण रखें और अपनी शर्तों पर कमाएँ।',
+        features: [
+          { title: 'लचीले घंटे', body: 'जब चाहें तब चलाएँ।' },
+          { title: 'बेहतरीन कमाई', body: 'ज़्यादा राइड, ज़्यादा कमाई।' },
+          { title: 'सुरक्षित और भरोसेमंद', body: 'हम हमेशा आपके साथ हैं।' },
+        ],
+      },
+      {
+        title: 'हर राइड।\nज़्यादा भरोसा।',
+        body: 'सुरक्षा और सहायता, जब भी ज़रूरत हो।',
+        features: [
+          { title: 'राइडर की पुष्टि करें', body: 'ट्रिप शुरू करने से पहले उनका OTP जाँचें।' },
+          { title: 'रूट साझा करें', body: 'किसी भरोसेमंद व्यक्ति को जानकारी देते रहें।' },
+          { title: 'मदद पाएँ', body: 'राइड के दौरान सहायता के लिए SOS खोलें।' },
+        ],
+      },
+    ],
+  },
+  te: {
+    language: 'తెలుగు',
+    skip: 'దాటవేయి',
+    next: 'కొనసాగించండి',
+    start: 'ప్రారంభించండి',
+    slides: [
+      {
+        title: 'ఎక్కువ నడపండి.\nఎక్కువ సంపాదించండి.',
+        body: 'ప్రతి రైడ్‌తో మెరుగ్గా సంపాదిస్తున్న డ్రైవర్లతో చేరండి.',
+      },
+      {
+        title: 'స్వాగతం,\nడ్రైవర్.',
+        body: 'మీ సమయాన్ని మీ చేతుల్లో ఉంచుకోండి, మీ షరతులపై సంపాదించండి.',
+        features: [
+          { title: 'సౌకర్యవంతమైన సమయాలు', body: 'మీకు నచ్చినప్పుడు నడపండి.' },
+          { title: 'మంచి సంపాదన', body: 'ఎక్కువ రైడ్లు, ఎక్కువ సంపాదన.' },
+          { title: 'సురక్షితం, భద్రం', body: 'మేము ఎల్లప్పుడూ మీకు తోడుగా ఉంటాము.' },
+        ],
+      },
+      {
+        title: 'ప్రతి రైడ్.\nమరింత నమ్మకం.',
+        body: 'మీకు అవసరమైనప్పుడల్లా భద్రత, సహాయం.',
+        features: [
+          { title: 'రైడర్‌ను ధృవీకరించండి', body: 'ప్రారంభించే ముందు వారి ట్రిప్ OTP నిర్ధారించండి.' },
+          { title: 'మార్గాన్ని షేర్ చేయండి', body: 'నమ్మకమైన వ్యక్తికి తెలియజేస్తూ ఉండండి.' },
+          { title: 'సహాయం పొందండి', body: 'రైడ్ సమయంలో సహాయం కోసం SOS తెరవండి.' },
+        ],
+      },
+    ],
+  },
+};
+
+export function WelcomeScreen({
+  navigation,
+}: NativeStackScreenProps<AuthStackParamList, 'Welcome'>) {
+  const { colors, typography } = useTheme();
   const { height } = useWindowDimensions();
-  const pagerRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const [pageWidth, setPageWidth] = useState(0);
-  const [pageIndex, setPageIndex] = useState(0);
-  const languageLabel = language === 'te' ? 'తెలుగు' : language === 'hi' ? 'हिन्दी' : 'English';
-  const artworkSize = Math.min(236, Math.max(172, height * 0.31));
+  const language = useAppStore((s) => s.language);
+  const copy = COPY[language as keyof typeof COPY] ?? COPY.en;
+  const sceneHeight = Math.min(280, Math.max(210, Math.round(height * 0.3)));
+  const [width, setWidth] = useState(0);
+  const [index, setIndex] = useState(0);
+  const pager = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const lastSlide = SLIDE_SETUP.length - 1;
 
-  const goToPage = (index: number) => {
-    if (index < 0 || index >= INTRO_PAGES.length || pageWidth === 0) return;
-    pagerRef.current?.scrollTo({ x: pageWidth * index, animated: true });
-    setPageIndex(index);
+  const go = (i: number) => {
+    setIndex(i);
+    pager.current?.scrollTo({ x: i * width, animated: true });
   };
-
-  const handleMomentumEnd = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    if (!pageWidth) return;
-    setPageIndex(
-      Math.min(INTRO_PAGES.length - 1, Math.round(event.nativeEvent.contentOffset.x / pageWidth)),
-    );
+  const changeIndex = (next: number) => {
+    if (next !== index) void Haptics.selectionAsync().catch(() => undefined);
+    setIndex(next);
   };
 
   return (
@@ -56,271 +149,130 @@ export function WelcomeScreen({ navigation }: Props) {
       contentStyle={{ padding: 0 }}
       footer={
         <AppButton
-          label={pageIndex === INTRO_PAGES.length - 1 ? t('auth.getStarted') : t('common.continue')}
-          variant="primary"
-          icon={pageIndex === INTRO_PAGES.length - 1 ? 'ArrowRight' : undefined}
-          onPress={() =>
-            pageIndex === INTRO_PAGES.length - 1
-              ? navigation.navigate('Login')
-              : goToPage(pageIndex + 1)
-          }
+          label={index === lastSlide ? copy.start : copy.next}
+          onPress={() => (index === lastSlide ? navigation.navigate('Login') : go(index + 1))}
         />
       }
     >
-      <View style={{ flex: 1 }}>
-        <View
-          style={{
-            minHeight: layout.hitTargetMin,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: spacing.xs,
-            paddingHorizontal: spacing.md,
-          }}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flex: 1 }}>
-            <View
-              style={{
-                width: 38,
-                height: 38,
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: radii.md,
-                backgroundColor: colors.surface,
-                borderWidth: 1,
-                borderColor: colors.border,
-              }}
-            >
-              <Icon name="CarFront" size={20} color={colors.primary} />
-            </View>
-            <Text
-              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-              numberOfLines={1}
-              style={[typography.bodyStrong, { color: colors.textPrimary, flexShrink: 1 }]}
-            >
-              {t('common.appName')}
-            </Text>
-          </View>
-
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('auth.selectLanguage')}
-              onPress={() => navigation.navigate('Language', { nextRoute: 'Welcome' })}
-              style={({ pressed }) => ({
-                minHeight: layout.hitTargetMin,
-                paddingHorizontal: spacing.sm,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: spacing.xxs,
-                opacity: pressed ? 0.75 : 1,
-              })}
-            >
-              <Icon name="Globe" size={16} color={colors.primary} />
-              <Text
-                maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                style={[typography.caption, { color: colors.primary, fontWeight: '700' }]}
-              >
-                {languageLabel}
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('auth.skipIntro')}
-              onPress={() => navigation.navigate('Login')}
-              style={({ pressed }) => ({
-                minHeight: layout.hitTargetMin,
-                justifyContent: 'center',
-                paddingHorizontal: spacing.xs,
-                opacity: pressed ? 0.75 : 1,
-              })}
-            >
-              <Text
-                maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                style={[typography.caption, { color: colors.textSecondary, fontWeight: '700' }]}
-              >
-                {t('auth.skipIntro')}
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-
-        <View
-          style={{ flex: 1 }}
-          onLayout={(event) => setPageWidth(event.nativeEvent.layout.width)}
-        >
-          {pageWidth > 0 ? (
-            <ScrollView
-              ref={pagerRef}
-              horizontal
-              pagingEnabled
-              bounces={false}
-              showsHorizontalScrollIndicator={false}
-              onMomentumScrollEnd={handleMomentumEnd}
-              accessibilityLabel={t('auth.introPagerLabel')}
-              style={{ flex: 1 }}
-            >
-              {INTRO_PAGES.map((page) => {
-                return (
-                  <View key={page.title} style={{ width: pageWidth, flex: 1 }}>
-                    <ScrollView
-                      showsVerticalScrollIndicator={false}
-                      contentContainerStyle={{
-                        flexGrow: 1,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        paddingHorizontal: spacing.md,
-                        paddingVertical: spacing.sm,
-                      }}
-                    >
-                      <View
-                        style={{
-                          width: '100%',
-                          maxWidth: 420,
-                          alignItems: 'center',
-                          gap: spacing.md,
-                        }}
+      <View
+        style={{ paddingHorizontal: 16, flexDirection: 'row', justifyContent: 'space-between' }}
+      >
+        <AppButton
+          label={copy.language}
+          icon="Globe"
+          variant="ghost"
+          onPress={() => navigation.navigate('Language', { nextRoute: 'Welcome' })}
+        />
+        <AppButton label={copy.skip} variant="ghost" onPress={() => navigation.navigate('Login')} />
+      </View>
+      <View style={{ flex: 1 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+        {width > 0 ? (
+          <ScrollView
+            ref={pager}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            scrollEventThrottle={16}
+            onScroll={(e) => {
+              // Dots follow the swipe instead of waiting for it to settle.
+              const next = Math.round(e.nativeEvent.contentOffset.x / width);
+              if (next !== index && next >= 0 && next <= lastSlide) changeIndex(next);
+            }}
+            onMomentumScrollEnd={(e) =>
+              changeIndex(Math.round(e.nativeEvent.contentOffset.x / width))
+            }
+          >
+            {SLIDE_SETUP.map((setup, i) => {
+              const slide = copy.slides[i];
+              const features: Feature[] | undefined = slide.features?.map((f, j) => ({
+                icon: setup.icons?.[j] ?? 'ShieldCheck',
+                title: f.title,
+                body: f.body,
+              }));
+              // Changing the key when a slide becomes active replays its entrance.
+              const phase = index === i ? 'on' : 'off';
+              return (
+                <View key={setup.kind} style={{ width }}>
+                  <ScrollView
+                    contentContainerStyle={{
+                      paddingHorizontal: 20,
+                      paddingVertical: 8,
+                      flexGrow: 1,
+                      justifyContent: 'center',
+                      gap: 18,
+                    }}
+                    showsVerticalScrollIndicator={false}
+                  >
+                    {i === 0 ? (
+                      <View style={{ alignItems: 'center', paddingBottom: 4 }}>
+                        <DriverWordmark />
+                      </View>
+                    ) : null}
+                    <FadeUp key={`scene-${phase}`} distance={24}>
+                      <IntroScene kind={setup.kind} height={sceneHeight} />
+                    </FadeUp>
+                    <FadeUp key={`copy-${phase}`} delay={120} style={{ gap: 8 }}>
+                      <Text
+                        accessibilityRole="header"
+                        style={[
+                          typography.display,
+                          { color: colors.textPrimary, fontSize: 34, lineHeight: 44 },
+                        ]}
                       >
-                        <View
-                          style={{
-                            width: artworkSize,
-                            height: artworkSize,
-                            borderRadius: radii.xl,
-                            backgroundColor: colors.glassFrosted,
-                            borderColor: colors.glassBorder,
-                            borderWidth: 1,
-                            shadowColor: colors.glassShadow,
-                            shadowOpacity: 0.12,
-                            shadowRadius: 24,
-                            shadowOffset: { width: 0, height: 12 },
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            overflow: 'hidden',
-                          }}
-                        >
-                          <View
-                            style={{
-                              position: 'absolute',
-                              width: artworkSize * 0.72,
-                              height: artworkSize * 0.72,
-                              borderRadius: artworkSize,
-                              backgroundColor: colors.glassTile,
-                              borderWidth: 1,
-                              borderColor: colors.glassBorder,
-                            }}
-                          />
-                          <View
-                            style={{
-                              width: artworkSize * 0.44,
-                              height: artworkSize * 0.44,
-                              borderRadius: artworkSize,
-                              backgroundColor: colors.primary,
-                              shadowColor: colors.primary,
-                              shadowOpacity: 0.3,
-                              shadowRadius: 16,
-                              shadowOffset: { width: 0, height: 8 },
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                            }}
-                          >
-                            <Icon
-                              name={page.icon}
-                              size={artworkSize * 0.22}
-                              color={colors.onPrimary}
-                              strokeWidth={1.75}
-                            />
-                          </View>
-                          <View
-                            style={{
-                              position: 'absolute',
-                              top: '17%',
-                              right: '14%',
-                              width: 18,
-                              height: 18,
-                              borderRadius: 9,
-                              backgroundColor: colors.chartYellow,
-                            }}
-                          />
-                          <View
-                            style={{
-                              position: 'absolute',
-                              bottom: '16%',
-                              left: '15%',
-                              width: 12,
-                              height: 12,
-                              borderRadius: 6,
-                              backgroundColor: colors.accent,
-                            }}
-                          />
-                        </View>
-
-                        <View style={{ width: '100%', alignItems: 'center', gap: spacing.sm }}>
-                          <Text
-                            accessibilityRole="header"
-                            maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                            style={[
-                              typography.display,
-                              { color: colors.textPrimary, textAlign: 'center' },
-                            ]}
-                          >
-                            {t(`auth.${page.title}`)}
-                          </Text>
-                          <Text
-                            maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
-                            style={[
-                              typography.body,
-                              { color: colors.textSecondary, textAlign: 'center', maxWidth: 340 },
-                            ]}
-                          >
-                            {t(`auth.${page.body}`)}
-                          </Text>
-                        </View>
-
-                        <View
-                          accessibilityRole="tablist"
-                          accessibilityLabel={t('auth.introPagerLabel')}
-                          style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: spacing.xs,
-                            paddingVertical: spacing.xs,
-                          }}
-                        >
-                          {INTRO_PAGES.map((_, dotIndex) => (
-                            <Pressable
-                              key={dotIndex}
-                              accessibilityRole="tab"
-                              accessibilityState={{ selected: dotIndex === pageIndex }}
-                              accessibilityLabel={t('auth.introPage', { page: dotIndex + 1 })}
-                              onPress={() => goToPage(dotIndex)}
+                        {slide.title}
+                      </Text>
+                      <Text style={[typography.body, { color: colors.textSecondary, fontSize: 15, lineHeight: 22 }]}>
+                        {slide.body}
+                      </Text>
+                    </FadeUp>
+                    {features ? (
+                      <Card padding={6} style={{ gap: 0 }}>
+                        {features.map((item, j) => (
+                          <FadeUp key={`${item.icon}-${phase}`} delay={240 + j * 90} distance={12}>
+                            <View
                               style={{
-                                minWidth: layout.hitTargetMin,
-                                minHeight: layout.hitTargetMin,
+                                flexDirection: 'row',
+                                gap: 14,
                                 alignItems: 'center',
-                                justifyContent: 'center',
+                                paddingVertical: 12,
+                                paddingHorizontal: 12,
+                                borderBottomWidth: j === features.length - 1 ? 0 : 1,
+                                borderColor: colors.borderStrong,
                               }}
                             >
-                              <View
-                                style={{
-                                  width: dotIndex === pageIndex ? 24 : 8,
-                                  height: 8,
-                                  borderRadius: radii.pill,
-                                  backgroundColor:
-                                    dotIndex === pageIndex ? colors.primary : colors.borderStrong,
-                                }}
-                              />
-                            </Pressable>
-                          ))}
-                        </View>
-                      </View>
-                    </ScrollView>
-                  </View>
-                );
-              })}
-            </ScrollView>
-          ) : null}
-        </View>
+                              <IconBadge icon={item.icon} tone="primary" size={44} />
+                              <View style={{ flex: 1, gap: 2 }}>
+                                <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>
+                                  {item.title}
+                                </Text>
+                                <Text style={[typography.caption, { color: colors.textSecondary }]}>
+                                  {item.body}
+                                </Text>
+                              </View>
+                            </View>
+                          </FadeUp>
+                        ))}
+                      </Card>
+                    ) : null}
+                  </ScrollView>
+                </View>
+              );
+            })}
+          </ScrollView>
+        ) : null}
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, padding: 16 }}>
+        {SLIDE_SETUP.map((setup, i) => (
+          <Pressable
+            key={setup.kind}
+            accessibilityRole="button"
+            accessibilityLabel={`${i + 1} / ${SLIDE_SETUP.length}`}
+            hitSlop={10}
+            onPress={() => go(i)}
+          >
+            <PageDot active={index === i} />
+          </Pressable>
+        ))}
       </View>
     </ScreenContainer>
   );

@@ -21,7 +21,7 @@ export function SectionHeader({
   const { colors, spacing, typography } = useTheme();
 
   return (
-    <View style={[styles.row, { marginBottom: spacing.xs }]}>
+    <View style={[styles.row, { marginBottom: spacing.sm, marginTop: spacing.xs }]}>
       <Text
         maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
         style={[
@@ -32,10 +32,22 @@ export function SectionHeader({
         {title}
       </Text>
       {actionLabel && onAction ? (
-        <Pressable accessibilityRole="button" onPress={onAction} hitSlop={8}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={onAction}
+          hitSlop={8}
+          style={{
+            backgroundColor: colors.primarySoft,
+            borderRadius: 999,
+            paddingHorizontal: 12,
+            paddingVertical: 6,
+            minHeight: 36,
+            justifyContent: 'center',
+          }}
+        >
           <Text
             maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-            style={[typography.caption, { color: colors.primary, fontWeight: '700' }]}
+            style={[typography.caption, { color: colors.primary, fontWeight: '500' }]}
           >
             {actionLabel}
           </Text>

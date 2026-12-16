@@ -1,7 +1,9 @@
+import { PerformanceScreen } from '../screens/account/PerformanceScreen';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React from 'react';
 
 import { AboutScreen } from '../screens/account/AboutScreen';
+import { PaymentQrScreen, LegalScreen } from '../screens/account/AccountExtrasScreen';
 import { AccountScreen } from '../screens/account/AccountScreen';
 import { ChangeVehicleScreen } from '../screens/account/ChangeVehicleScreen';
 import { DigitalIdScreen } from '../screens/account/DigitalIdScreen';
@@ -26,12 +28,15 @@ export function AccountStack() {
   return (
     <Stack.Navigator initialRouteName="Account" screenOptions={{ headerShown: false }}>
       <Stack.Screen name="Account" component={AccountScreen} />
+      <Stack.Screen name="PaymentQr" component={PaymentQrScreen} />
+      <Stack.Screen name="Legal" component={LegalScreen} />
       <Stack.Screen name="EditProfile" component={EditProfileScreen} />
       <Stack.Screen name="Subscription" component={SubscriptionScreen} />
       <Stack.Screen name="DigitalId" component={DigitalIdScreen} />
       <Stack.Screen name="MyDocuments" component={MyDocumentsScreen} />
       <Stack.Screen name="ChangeVehicle" component={ChangeVehicleScreen} />
       <Stack.Screen name="Ratings" component={RatingsScreen} />
+      <Stack.Screen name="Performance" component={PerformanceScreen} />
       <Stack.Screen name="Support" component={SupportScreen} />
       <Stack.Screen name="TicketDetail" component={TicketDetailScreen} />
       <Stack.Screen name="Settings" component={SettingsScreen} />
@@ -41,7 +46,6 @@ export function AccountStack() {
       ) : null}
       <Stack.Screen name="IdentityVerification" component={DigiLockerKycScreen} />
       <Stack.Screen name="AadhaarEntry" component={LegacyIdentityRedirect} />
-      <Stack.Screen name="AadhaarOtp" component={LegacyIdentityRedirect} />
       <Stack.Screen name="AadhaarResult" component={LegacyIdentityRedirect} />
       <Stack.Screen name="PanEntry" component={LegacyIdentityRedirect} />
       <Stack.Screen name="PanResult" component={LegacyIdentityRedirect} />

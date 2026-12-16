@@ -7,8 +7,14 @@ export { GlassBackdrop } from './glass/GlassBackground';
 type Props = React.ComponentProps<typeof GlassSurface> & {
   strong?: boolean;
   hero?: boolean;
+  ink?: boolean;
 };
 
-export function GlassCard({ strong, hero, ...props }: Props) {
-  return <GlassSurface variant={hero ? 'hero' : strong ? 'solid' : 'frosted'} {...props} />;
+export function GlassCard({ strong, hero, ink, ...props }: Props) {
+  return (
+    <GlassSurface
+      variant={ink ? 'ink' : hero ? 'hero' : strong ? 'solid' : 'frosted'}
+      {...props}
+    />
+  );
 }

@@ -146,7 +146,7 @@ describe('Phase 1 — Financial Foundation', () => {
       id: 'drv_single_ledger',
       name: 'Kiran Rao',
       mobile: '9876511101',
-      city: 'Hyderabad',
+      city: 'Visakhapatnam',
       language: 'en' as const,
       ownReferralCode: 'KIRAN1',
       rating: 4.9,
@@ -241,7 +241,7 @@ describe('Phase 1 — Financial Foundation', () => {
     await useAppStore.getState().register({
       name: 'Persist Driver',
       mobile: '9876544401',
-      city: 'Hyderabad',
+      city: 'Visakhapatnam',
       language: 'en',
     });
     await useAppStore.getState().verifyOtp('9876544401', DEMO_OTP);
@@ -403,7 +403,7 @@ describe('Phase 1 — Financial Foundation', () => {
       accountNumber: '123456789012',
       ifsc: 'HDFC0001234',
       bankName: 'HDFC Bank',
-      branchName: 'Hyderabad',
+      branchName: 'Visakhapatnam',
       accountHolderName: 'Kiran Rao',
       kycDriverName: 'Kiran Rao',
       coolingHours: 24,
@@ -415,7 +415,7 @@ describe('Phase 1 — Financial Foundation', () => {
         accountNumber: '123456789012',
         ifsc: 'hdfc0001234',
         bankName: 'HDFC Bank',
-        branchName: 'Hyderabad',
+        branchName: 'Visakhapatnam',
         accountHolderName: 'Kiran Rao',
         kycDriverName: 'Kiran Rao',
         coolingHours: 24,

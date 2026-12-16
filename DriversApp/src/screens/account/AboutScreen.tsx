@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Card, IconBadge, ScreenContainer, ScreenHeader, StatusChip } from '../../components';
+import { FadeUp, PopIn, PulseRing } from '../../components/ScreenMotion';
 import { useTheme } from '../../hooks/useTheme';
 import { safeGoBack, useHardwareBackFallback } from '../../navigation/safeGoBack';
 import { AccountStackParamList } from '../../navigation/types';
@@ -23,7 +24,12 @@ export function AboutScreen({ navigation }: Props) {
     >
       <View style={{ gap: spacing.md }}>
         <Card hero style={{ alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.lg }}>
-          <IconBadge icon="CarFront" tone="primary" size={56} />
+          <View style={{ width: 56, height: 56 }}>
+            <PulseRing size={56} color={colors.primary} />
+            <PopIn>
+              <IconBadge icon="CarFront" tone="primary" size={56} />
+            </PopIn>
+          </View>
           <Text
             maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
             style={[typography.title, { color: colors.textPrimary, textAlign: 'center' }]}
@@ -37,6 +43,7 @@ export function AboutScreen({ navigation }: Props) {
           />
         </Card>
 
+        <FadeUp delay={250}>
         <Card style={{ gap: spacing.xs }}>
           <Text
             maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
@@ -51,6 +58,7 @@ export function AboutScreen({ navigation }: Props) {
             {t('auth.termsBody')}
           </Text>
         </Card>
+        </FadeUp>
       </View>
     </ScreenContainer>
   );

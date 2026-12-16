@@ -1,4 +1,5 @@
-import { useNavigation } from '@react-navigation/native';
+import { ProgressRing } from '../../components/guided/ProgressVisuals';
+import { FadeUp, PulseRing } from '../../components/ScreenMotion';import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,13 +8,12 @@ import { StyleSheet, Text, View } from 'react-native';
 import {
   AppButton,
   Card,
-  IconBadge,
   ListRow,
   ProgressBar,
   ScreenContainer,
   StatusChip,
 } from '../../components';
-import { getKycDocStatusMeta, KycStepperHeader } from '../../components/kyc/KycStepperHeader';
+import { KycStepperHeader } from '../../components/kyc/KycStepperHeader';
 import { isDemoMode } from '../../config/policy';
 import { useTheme } from '../../hooks/useTheme';
 import { OnboardingStackParamList } from '../../navigation/types';
@@ -97,37 +97,12 @@ export function KycHubScreen() {
     const doc = kycDocuments.find((d) => d.type === type);
     return !doc || !isDocCompletedForProgression(doc.status);
   });
-  const identityDocFailed = (['AADHAAR', 'PAN', 'DL'] as KycDocumentType[]).some((type) => {
-    const s = kycDocuments.find((d) => d.type === type)?.status;
-    return s === 'FAILED' || s === 'EXPIRED';
-  });
-  const stageBStepNums: Record<'VEHICLE' | 'RC' | 'PHOTOS', number> = {
-    VEHICLE: 2,
-    RC: 3,
-    PHOTOS: 4,
-  };
-
   const stageBTitle = (type: 'VEHICLE' | 'RC' | 'PHOTOS') =>
     type === 'VEHICLE'
       ? t('kyc.vehicle.title')
       : type === 'RC'
         ? t('kyc.rc.uploadTitle')
         : t('kyc.photos.title');
-
-  const identityChipLabel = (type: 'PAN' | 'AADHAAR' | 'DL') => {
-    const doc = kycDocuments.find((d) => d.type === type)!;
-    const isPendingManual =
-      doc.status === 'NEEDS_REVIEW' || (doc.status === 'RE_SUBMITTED' && !doc.verified_at);
-    const suffix =
-      doc.status === 'VERIFIED' || (doc.status === 'RE_SUBMITTED' && Boolean(doc.verified_at))
-        ? t('kyc.common.verified')
-        : isPendingManual
-          ? t('kyc.common.needsReview')
-          : doc.status === 'FAILED' || doc.status === 'EXPIRED'
-            ? t('kyc.hub.issueTag')
-            : t('kyc.common.pending');
-    return `${KYC_DOC_META[type].shortLabel}: ${suffix}`;
-  };
 
   return (
     <ScreenContainer
@@ -214,11 +189,7 @@ export function KycHubScreen() {
     >
       <Card hero animateIn style={{ gap: spacing.sm, marginBottom: spacing.md }}>
         <View style={styles.heroTop}>
-          <IconBadge
-            icon={readyToSubmit ? 'BadgeCheck' : 'ShieldCheck'}
-            tone={readyToSubmit ? 'online' : 'primary'}
-            size={48}
-          />
+          <ProgressRing completed={completedCount} total={totalCount} />
           <View style={{ flex: 1, gap: 2 }}>
             <Text
               maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
@@ -253,186 +224,106 @@ export function KycHubScreen() {
         </View>
       </Card>
 
-      <Text
-        maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-        style={[
-          typography.caption,
-          { color: colors.textSecondary, fontWeight: '700', marginBottom: spacing.xs },
-        ]}
-      >
-        {t('kyc.hub.stageAHeading')}
-      </Text>
-      <View style={{ gap: spacing.xs, marginBottom: spacing.md }}>
-        <Card style={{ gap: spacing.xs }}>
-          <ListRow
-            title={t('kyc.hub.identityRowTitle')}
-            subtitle={
-              identityCompleted
-                ? t('kyc.hub.identityDoneSub')
-                : identityDocFailed
-                  ? t('kyc.hub.identityFailedSub')
-                  : t('kyc.hub.identityPendingSub')
-            }
-            icon="ShieldCheck"
-            iconTone={identityCompleted ? 'online' : identityDocFailed ? 'danger' : 'primary'}
-            hideDivider
-            right={
-              <StatusChip
-                label={
-                  identityCompleted
-                    ? (kycDocuments.find((d) => d.type === 'PAN')?.extracted_data as
-                        | { source?: string }
-                        | undefined)?.source === 'DIGILOCKER'
-                      ? t('kyc.hub.verifiedDigilocker')
-                      : (kycDocuments.find((d) => d.type === 'PAN')?.extracted_data as
-                            | { source?: string }
-                            | undefined)?.source === 'MANUAL_UPLOAD'
-                        ? t('kyc.identity.uploadedForReviewChip')
-                        : t('kyc.hub.verifiedManual')
-                    : identityDocFailed
-                      ? t('kyc.common.retry')
-                      : t('kyc.common.start')
-                }
-                tone={
-                  identityCompleted
-                    ? (kycDocuments.find((d) => d.type === 'PAN')?.extracted_data as
-                        | { source?: string }
-                        | undefined)?.source === 'MANUAL_UPLOAD'
-                      ? 'warning'
-                      : 'online'
-                    : identityDocFailed
-                      ? 'danger'
-                      : 'info'
-                }
-              />
-            }
-            onPress={() => openDocumentStage('AADHAAR', null)}
-          />
-          <View style={styles.chipLine}>
-            {(['PAN', 'AADHAAR', 'DL'] as const).map((type) => {
-              const doc = kycDocuments.find((d) => d.type === type)!;
-              const isStrictlyVerified =
-                doc.status === 'VERIFIED' ||
-                (doc.status === 'RE_SUBMITTED' && Boolean(doc.verified_at));
-              const isPendingManual =
-                doc.status === 'NEEDS_REVIEW' ||
-                (doc.status === 'RE_SUBMITTED' && !doc.verified_at);
-              return (
-                <StatusChip
-                  key={type}
-                  label={identityChipLabel(type)}
-                  tone={
-                    isStrictlyVerified
-                      ? 'online'
-                      : isPendingManual
-                        ? 'warning'
-                        : doc.status === 'FAILED' || doc.status === 'EXPIRED'
-                          ? 'danger'
-                          : 'offline'
-                  }
-                />
-              );
-            })}
-          </View>
-        </Card>
-      </View>
-
-      <Text
-        maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-        style={[
-          typography.caption,
-          { color: colors.textSecondary, fontWeight: '700', marginBottom: spacing.xs },
-        ]}
-      >
-        {t('kyc.hub.stageBHeading')}
-      </Text>
-      <View style={{ gap: spacing.xs, marginBottom: spacing.md }}>
-        {(['VEHICLE', 'RC', 'PHOTOS'] as const).map((type) => {
-          const doc = kycDocuments.find((d) => d.type === type)!;
-          const lockedReason = getLockedDocReason(type, kycDocuments);
-          const meta = getKycDocStatusMeta(doc.status);
+      <View style={{ gap: 16 }}>
+        {(['AADHAAR', 'VEHICLE', 'RC', 'PHOTOS'] as const).map((type, index) => {
+          const doc = kycDocuments.find((d) => d.type === type);
+          const done =
+            type === 'AADHAAR'
+              ? identityCompleted
+              : Boolean(doc && isDocCompletedForProgression(doc.status));
+          const locked = type === 'AADHAAR' ? null : getLockedDocReason(type, kycDocuments);
+          const title = [
+            'Identity',
+            'Vehicle details',
+            'Registration certificate',
+            'Live vehicle photos',
+          ][index];
+          const review = doc?.status === 'NEEDS_REVIEW';
+          const failed = doc?.status === 'FAILED' || doc?.status === 'EXPIRED';
+          const current = !locked && !done;
           return (
-            <Card key={type} style={{ opacity: lockedReason ? 0.78 : 1 }}>
-              <ListRow
-                title={`${stageBStepNums[type]}. ${stageBTitle(type)}`}
-                subtitle={
-                  lockedReason ??
-                  doc.reject_reason ??
-                  (doc.masked_number
-                    ? t('kyc.hub.refPrefix', { ref: doc.masked_number })
-                    : t('kyc.hub.tapToComplete'))
-                }
-                icon={lockedReason ? 'Lock' : type === 'PHOTOS' ? 'Camera' : 'Car'}
-                iconTone={
-                  lockedReason
-                    ? 'primary'
-                    : doc.status === 'VERIFIED'
-                      ? 'online'
-                      : doc.status === 'FAILED' || doc.status === 'EXPIRED'
-                        ? 'danger'
-                        : 'primary'
-                }
-                hideDivider
-                right={
-                  <StatusChip
-                    label={lockedReason ? t('kyc.common.locked') : t(meta.labelKey)}
-                    tone={lockedReason ? 'offline' : meta.tone}
+            <FadeUp key={type} delay={150 + index * 90} style={{ flexDirection: 'row', gap: 12 }}>
+              <View style={{ width: 32, alignItems: 'center' }}>
+                {current ? <PulseRing size={32} color={colors.primary} /> : null}
+                <View
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: 16,
+                    backgroundColor: done ? colors.onlineSoft : colors.primarySoft,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Text
+                    style={{ color: done ? colors.online : colors.textPrimary, fontWeight: '600' }}
+                  >
+                    {done ? '✓' : index + 1}
+                  </Text>
+                </View>
+                {index < 3 ? (
+                  <View
+                    style={{
+                      width: 2,
+                      flex: 1,
+                      backgroundColor: colors.borderStrong,
+                      marginTop: 8,
+                    }}
                   />
-                }
-                onPress={() => openDocumentStage(type, lockedReason)}
-              />
-            </Card>
+                ) : null}
+              </View>
+              <Card
+                style={{
+                  flex: 1,
+                  gap: 8,
+                  borderColor: done && !review ? colors.online : colors.border,
+                }}
+              >
+                <Text style={[typography.title, { color: colors.textPrimary }]}>{title}</Text>
+                <StatusChip
+                  icon={
+                    locked ? 'Lock' : done ? 'CheckCircle2' : failed ? 'AlertTriangle' : 'Clock'
+                  }
+                  label={
+                    locked
+                      ? 'Locked'
+                      : review
+                        ? 'In review'
+                        : done
+                          ? 'Complete'
+                          : failed
+                            ? 'Rejected — update required'
+                            : 'Pending'
+                  }
+                  tone={failed ? 'danger' : review ? 'warning' : done ? 'online' : 'info'}
+                />
+                {current ? (
+                  <>
+                    <Text style={[typography.body, { color: colors.textSecondary }]}>
+                      {doc?.reject_reason ||
+                        [
+                          'Aadhaar, PAN and driving licence. About 5 min.',
+                          'Your vehicle and ownership. About 2 min.',
+                          'Enter details and compare records. About 3 min.',
+                          'Capture four angles. About 2 min.',
+                        ][index]}
+                    </Text>
+                  </>
+                ) : null}
+              </Card>
+            </FadeUp>
           );
         })}
-      </View>
-
-      <Text
-        maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-        style={[
-          typography.caption,
-          { color: colors.textSecondary, fontWeight: '700', marginBottom: spacing.xs },
-        ]}
-      >
-        {t('kyc.hub.stageCHeading')}
-      </Text>
-      <View style={{ gap: spacing.xs, marginBottom: spacing.md }}>
-        <Card>
-          <ListRow
-            title={t('onboarding.selfieTitle')}
-            subtitle={
-              kycDrafts.selfieLivenessReason ??
-              (selfieVerified ? t('onboarding.livenessVerifiedChip') : t('onboarding.selfieWhyExplain'))
-            }
-            icon="Camera"
-            iconTone={selfieVerified ? 'online' : kycDrafts.selfieLivenessReason ? 'danger' : 'primary'}
-            hideDivider
-            right={
-              <StatusChip
-                label={selfieVerified ? t('kyc.common.verified') : t('kyc.common.pending')}
-                tone={selfieVerified ? 'online' : 'info'}
-              />
-            }
-            onPress={() => navigation.navigate('Selfie')}
-          />
-        </Card>
-        <Card>
-          <ListRow
-            title={t('onboarding.trainingTitle')}
-            subtitle={
-              trainingDone ? t('kyc.common.completed') : t('onboarding.trainingSubtitle')
-            }
-            icon="ShieldCheck"
-            iconTone={trainingDone ? 'online' : 'primary'}
-            hideDivider
-            right={
-              <StatusChip
-                label={trainingDone ? t('kyc.common.completed') : t('kyc.common.pending')}
-                tone={trainingDone ? 'online' : 'offline'}
-              />
-            }
-            onPress={() => navigation.navigate('Training')}
-          />
-        </Card>
+        {readyToSubmit ? (
+          <Card>
+            <ListRow
+              title="Selfie & training"
+              subtitle="Finish your driver readiness checks"
+              icon="ShieldCheck"
+              onPress={() => navigation.navigate(selfieVerified ? 'Training' : 'Selfie')}
+            />
+          </Card>
+        ) : null}
       </View>
     </ScreenContainer>
   );

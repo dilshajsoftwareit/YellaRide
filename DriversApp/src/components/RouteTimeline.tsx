@@ -34,10 +34,10 @@ export function RouteTimeline({
           <View
             style={[
               styles.pinCircle,
-              { backgroundColor: colors.glassTile, borderColor: colors.borderStrong },
+              { backgroundColor: colors.onlineSoft, borderColor: colors.online },
             ]}
           >
-            <Icon name="MapPin" size={13} color={colors.textSecondary} strokeWidth={1.75} />
+            <Icon name="MapPin" size={13} color={colors.online} strokeWidth={1.75} />
           </View>
           <View style={[styles.connector, { borderColor: colors.borderStrong }]} />
         </View>
@@ -45,12 +45,18 @@ export function RouteTimeline({
           {pickupLabel || pickupMeta ? (
             <View style={styles.headRow}>
               {pickupLabel ? (
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textSecondary }]}>
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                  style={[typography.caption, { color: colors.textSecondary }]}
+                >
                   {pickupLabel}
                 </Text>
               ) : null}
               {pickupMeta ? (
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.primary, fontWeight: '600' }]}>
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                  style={[typography.caption, { color: colors.textSecondary, fontWeight: '600' }]}
+                >
                   {pickupMeta}
                 </Text>
               ) : null}
@@ -72,22 +78,28 @@ export function RouteTimeline({
           <View
             style={[
               styles.pinCircle,
-              { backgroundColor: colors.glassTile, borderColor: colors.borderStrong },
+              { backgroundColor: colors.dangerSoft, borderColor: colors.danger },
             ]}
           >
-            <Icon name="MapPin" size={13} color={colors.textPrimary} strokeWidth={1.75} />
+            <Icon name="MapPin" size={13} color={colors.danger} strokeWidth={1.75} />
           </View>
         </View>
         <View style={styles.textCol}>
           {dropLabel || dropMeta ? (
             <View style={styles.headRow}>
               {dropLabel ? (
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textSecondary }]}>
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                  style={[typography.caption, { color: colors.textSecondary }]}
+                >
                   {dropLabel}
                 </Text>
               ) : null}
               {dropMeta ? (
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textSecondary }]}>
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                  style={[typography.caption, { color: colors.textSecondary }]}
+                >
                   {dropMeta}
                 </Text>
               ) : null}

@@ -1,20 +1,16 @@
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useState } from 'react';
+import * as Haptics from 'expo-haptics';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 
-import {
-  AppButton,
-  Card,
-  IconBadge,
-  ListRow,
-  ScreenContainer,
-  StatusChip,
-} from '../../components';
+import { AppButton, Card, Icon, ListRow, ScreenContainer } from '../../components';
 import { KycStepperHeader } from '../../components/kyc/KycStepperHeader';
+import { Confetti, FadeUp, PopIn, PulseRing } from '../../components/ScreenMotion';
 import { useTheme } from '../../hooks/useTheme';
 import { OnboardingStackParamList } from '../../navigation/types';
+import { navigationRef } from '../../navigation/navigationRef';
 import { useAppStore } from '../../store/useAppStore';
 import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
 
@@ -27,8 +23,13 @@ export function KycApprovedScreen() {
   const driver = useAppStore((s) => s.driver);
   const kycVehicle = useAppStore((s) => s.kycVehicle);
   const activateApprovedDriver = useAppStore((s) => s.activateApprovedDriver);
+  const showToast = useAppStore((s) => s.showToast);
   const [loading, setLoading] = useState(false);
   const trainingDone = Boolean(driver?.trainingCompleted);
+
+  useEffect(() => {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+  }, []);
 
   const handleContinue = async () => {
     setLoading(true);
@@ -36,7 +37,9 @@ export function KycApprovedScreen() {
       await activateApprovedDriver();
       if (!trainingDone) {
         navigation.navigate('Training');
-      }
+      } else navigationRef.navigate('Main', { screen: 'HomeTab', params: { screen: 'Home' } });
+    } catch {
+      showToast(t('system.genericErrorBody'), 'warning');
     } finally {
       setLoading(false);
     }
@@ -48,20 +51,44 @@ export function KycApprovedScreen() {
       footer={
         <AppButton
           label={trainingDone ? t('kyc.approved.goHomeCta') : t('kyc.approved.startTrainingCta')}
-          variant="online"
+          variant="primary"
           icon={trainingDone ? 'Navigation' : 'ArrowRight'}
           loading={loading}
           onPress={() => void handleContinue()}
         />
       }
     >
-      <Card
-        hero
-        animateIn
-        style={{ alignItems: 'center', gap: spacing.md, marginBottom: spacing.md }}
-      >
-        <IconBadge icon="BadgeCheck" tone="online" size={68} />
-        <StatusChip label={t('kyc.approved.badge')} tone="online" />
+      <View style={{ alignItems: 'center', gap: 16, paddingVertical: 24 }}>
+        <Confetti />
+        <View style={{ width: 124, height: 124, alignItems: 'center', justifyContent: 'center' }}>
+          <PulseRing size={124} color={colors.goldOnInk} />
+          <PopIn>
+        <View
+          style={{
+            width: 124,
+            height: 124,
+            borderRadius: 62,
+            borderWidth: 4,
+            borderColor: colors.goldOnInk,
+            backgroundColor: colors.inkMid,
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 6,
+          }}
+        >
+          <Icon name="BadgeCheck" size={40} color={colors.goldOnInk} />
+          <Text
+            style={[
+              typography.caption,
+              { color: colors.onInk, fontWeight: '600', textAlign: 'center' },
+            ]}
+          >
+            {t('kyc.approved.badge')}
+          </Text>
+        </View>
+          </PopIn>
+        </View>
+        <FadeUp delay={350} style={{ alignItems: 'center', gap: 16 }}>
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
           style={[typography.display, { color: colors.textPrimary, textAlign: 'center' }]}
@@ -76,9 +103,11 @@ export function KycApprovedScreen() {
         >
           {t('kyc.approved.body')}
         </Text>
-      </Card>
+        </FadeUp>
+      </View>
 
-      <Card style={{ gap: spacing.xs }}>
+      <FadeUp delay={600}>
+      <Card tinted style={{ gap: spacing.xs }}>
         <ListRow
           title={t('kyc.approved.accountStatusTitle')}
           subtitle={t('kyc.approved.accountStatusSub')}
@@ -90,7 +119,7 @@ export function KycApprovedScreen() {
           subtitle={
             kycVehicle
               ? `${kycVehicle.make} ${kycVehicle.model} • ${kycVehicle.reg_no} (${kycVehicle.ownership})`
-              : driver?.vehicle?.registrationNumber ?? ''
+              : (driver?.vehicle?.registrationNumber ?? '')
           }
           icon="Car"
           iconTone="primary"
@@ -103,6 +132,7 @@ export function KycApprovedScreen() {
           hideDivider
         />
       </Card>
+      </FadeUp>
     </ScreenContainer>
   );
 }

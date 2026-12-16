@@ -863,7 +863,7 @@ export const useWalletPrototypeStore = create<WalletPrototypeStoreState>((set, g
       const rideId = `RD-${Math.floor(2000 + Math.random() * 7999)}-${Math.random().toString(36).slice(2, 5)}`;
       const res = get().settleCompletedRide({
         rideId,
-        routeShort: 'HITEC City -> Gachibowli',
+        routeShort: 'Madhurawada -> Rushikonda',
         paymentMode,
         farePaise,
       });

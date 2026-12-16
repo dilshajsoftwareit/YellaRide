@@ -9,7 +9,6 @@ import {
   Card,
   IconBadge,
   IconButton,
-  MapView,
   QueuedNextRideBanner,
   ScreenContainer,
   ScreenHeader,
@@ -23,6 +22,8 @@ import { RideOverlayStackParamList, RootStackParamList } from '../../navigation/
 import { useAppStore } from '../../store/useAppStore';
 import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
 import { computeArrivedWaitState } from '../../utils/arrivedTimer';
+import { LiveNavMap, vehicleKindFromType } from '../../components/LiveNavMap';
+import { callRider } from '../../utils/callRider';
 import { formatDurationSeconds } from '../../utils/format';
 import { getNextPendingSharedStop } from '../../utils/rideStateMachine';
 
@@ -37,6 +38,7 @@ export function ArrivedScreen() {
   const { t } = useTranslation();
 
   const coords = useAppStore((s) => s.coords);
+  const vehicleType = useAppStore((s) => s.driver?.vehicle?.type);
   const activeRide = useAppStore((s) => s.activeRide);
   const unreadChatCount = useAppStore((s) => s.unreadChatCount);
   const markArrived = useAppStore((s) => s.markArrived);
@@ -103,6 +105,9 @@ export function ArrivedScreen() {
       const cancelled = await cancelActiveRide('Rider no-show after wait threshold', true);
       if (cancelled) {
         navigation.replace('Cancelled', { ride: cancelled });
+      } else {
+        // Never fail silently: tell the driver the no-show could not be recorded.
+        showToast(t('system.genericErrorBody'), 'warning');
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
@@ -176,12 +181,12 @@ export function ArrivedScreen() {
       ) : null}
 
       <Card style={{ padding: 6, marginBottom: spacing.md }}>
-        <MapView
+        <LiveNavMap
           driverCoords={coords}
-          pickup={activeRide.pickup}
-          drop={activeRide.drop}
-          isOnline
-          height={156}
+          destination={activeRide.drop}
+          vehicleKind={vehicleKindFromType(vehicleType as string | undefined)}
+          height={210}
+          style={{ borderRadius: 16 }}
         />
       </Card>
 
@@ -198,7 +203,7 @@ export function ArrivedScreen() {
         <IconBadge icon="Clock" tone={canNoShow ? 'warning' : 'online'} size={56} />
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-          style={[typography.caption, { color: colors.textSecondary, textAlign: 'center' }]}
+          style={[typography.caption, { color: colors.textPrimary, opacity: 0.85, textAlign: 'center' }]}
         >
           {t('ride.waitTimer')}
         </Text>
@@ -218,7 +223,7 @@ export function ArrivedScreen() {
         />
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
-          style={[typography.caption, { color: colors.textSecondary, textAlign: 'center' }]}
+          style={[typography.caption, { color: colors.textPrimary, opacity: 0.85, textAlign: 'center' }]}
         >
           {t('ride.noShowRulePlain', {
             minutes: Math.round(waitState.thresholdSeconds / 60),
@@ -239,12 +244,7 @@ export function ArrivedScreen() {
             accessibilityLabel="Call Rider"
             variant="tinted"
             icon="Phone"
-            onPress={() =>
-              navigation.navigate('Call', {
-                riderName: activeRide.rider.name,
-                riderPhone: activeRide.rider.phone,
-              })
-            }
+            onPress={() => callRider(activeRide.rider.phone, showToast)}
           />
           <View>
             <IconButton

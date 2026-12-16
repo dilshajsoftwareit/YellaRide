@@ -65,8 +65,8 @@ interface PendingOtpSession {
 }
 
 const DEFAULT_VAHAN_RECORDS: Record<string, Omit<VahanRecord, 'synced_at'>> = {
-  TS09EF4821: {
-    reg_no: 'TS09EF4821',
+  AP31EF4821: {
+    reg_no: 'AP31EF4821',
     make: 'Maruti Suzuki',
     model: 'Dzire Tour S',
     fuel: 'Petrol',
@@ -97,8 +97,8 @@ const DEFAULT_VAHAN_RECORDS: Record<string, Omit<VahanRecord, 'synced_at'>> = {
     permit_exp: futureIsoDate(320),
     puc_exp: futureIsoDate(95),
   },
-  TS09BK2024: {
-    reg_no: 'TS09BK2024',
+  AP31BK2024: {
+    reg_no: 'AP31BK2024',
     make: 'Honda',
     model: 'Activa 6G',
     fuel: 'Petrol',
@@ -113,8 +113,8 @@ const DEFAULT_VAHAN_RECORDS: Record<string, Omit<VahanRecord, 'synced_at'>> = {
     permit_exp: futureIsoDate(900),
     puc_exp: futureIsoDate(150),
   },
-  TS09AU3311: {
-    reg_no: 'TS09AU3311',
+  AP31AU3311: {
+    reg_no: 'AP31AU3311',
     make: 'Bajaj',
     model: 'RE Compact',
     fuel: 'CNG',
@@ -129,8 +129,8 @@ const DEFAULT_VAHAN_RECORDS: Record<string, Omit<VahanRecord, 'synced_at'>> = {
     permit_exp: futureIsoDate(260),
     puc_exp: futureIsoDate(60),
   },
-  TS09MM1111: {
-    reg_no: 'TS09MM1111',
+  AP31MM1111: {
+    reg_no: 'AP31MM1111',
     make: 'Maruti Suzuki',
     model: 'WagonR LXi',
     fuel: 'CNG',
@@ -145,8 +145,8 @@ const DEFAULT_VAHAN_RECORDS: Record<string, Omit<VahanRecord, 'synced_at'>> = {
     permit_exp: futureIsoDate(300),
     puc_exp: futureIsoDate(90),
   },
-  TS09BL0000: {
-    reg_no: 'TS09BL0000',
+  AP31BL0000: {
+    reg_no: 'AP31BL0000',
     make: 'Hyundai',
     model: 'Aura S',
     fuel: 'CNG',
@@ -161,8 +161,8 @@ const DEFAULT_VAHAN_RECORDS: Record<string, Omit<VahanRecord, 'synced_at'>> = {
     permit_exp: futureIsoDate(120),
     puc_exp: futureIsoDate(45),
   },
-  TS09EI0000: {
-    reg_no: 'TS09EI0000',
+  AP31EI0000: {
+    reg_no: 'AP31EI0000',
     make: 'Tata',
     model: 'Tigor Xpres-T',
     fuel: 'Electric',
@@ -309,7 +309,7 @@ export function createMockKycAdapter(): KycProviderAdapter {
           dob: '1993-05-14',
           gender: 'Male',
           masked_aadhaar: session.maskedAadhaar,
-          address_summary: 'Madhapur, HITEC City, Hyderabad, Telangana - 500081',
+          address_summary: 'MVP Colony, Visakhapatnam, Andhra Pradesh - 530017',
           source: 'OTP',
         },
       };
@@ -414,9 +414,9 @@ export function createMockKycAdapter(): KycProviderAdapter {
       }
 
       let expiryDate = futureIsoDate(760);
-      if (cleanDl.includes('EXP') || cleanDl === 'TS09EXP20180001') {
+      if (cleanDl.includes('EXP') || cleanDl === 'AP31EXP20180001') {
         expiryDate = futureIsoDate(-45);
-      } else if (cleanDl.includes('SOON') || cleanDl === 'TS09SOON2020001') {
+      } else if (cleanDl.includes('SOON') || cleanDl === 'AP31SOON2020001') {
         expiryDate = futureIsoDate(18);
       }
 
@@ -683,7 +683,7 @@ export function createMockKycAdapter(): KycProviderAdapter {
             dob: '1993-05-14',
             gender: 'Male',
             masked_aadhaar: 'XXXX XXXX 3243',
-            address_summary: 'Madhapur, HITEC City, Hyderabad, Telangana - 500081',
+            address_summary: 'MVP Colony, Visakhapatnam, Andhra Pradesh - 530017',
             source: 'DIGILOCKER',
           },
           failureReason:
@@ -726,12 +726,12 @@ export function createMockKycAdapter(): KycProviderAdapter {
           verified: !isExpired && match.matched,
           docType: 'DL',
           providerRef: ref,
-          maskedNumber: 'TS09••••1822',
+          maskedNumber: 'AP31••••1822',
           dlData: {
-            dl_number_masked: 'TS09••••1822',
+            dl_number_masked: 'AP31••••1822',
             holder_name: holderName,
             dob: '1993-05-14',
-            issuing_rto: 'TS09 RTA Khairatabad',
+            issuing_rto: 'AP31 RTA Visakhapatnam',
             issue_date: '2019-08-14',
             expiry_date: expiryDate,
             allowed_classes: ['LMV', 'MCWG'],
@@ -750,7 +750,7 @@ export function createMockKycAdapter(): KycProviderAdapter {
       }
 
       // RC via DigiLocker
-      const reg = scenario === 'blacklisted' ? 'TS09BL0000' : 'TS09EF4821';
+      const reg = scenario === 'blacklisted' ? 'AP31BL0000' : 'AP31EF4821';
       const vahan = await this.vahanLookup({ regNo: reg });
       return {
         verified: vahan.rc_status === 'ACTIVE',
@@ -821,7 +821,7 @@ export function createMockKycAdapter(): KycProviderAdapter {
         dob,
         gender: 'Male',
         masked_aadhaar: maskedAadhaar,
-        address_summary: 'Madhapur, HITEC City, Hyderabad - 500081',
+        address_summary: 'MVP Colony, Visakhapatnam - 530017',
         source: 'DIGILOCKER' as const,
       };
 
@@ -841,10 +841,10 @@ export function createMockKycAdapter(): KycProviderAdapter {
       const isExpiredDl = scenario === 'expired_dl';
       const dlExpiry = isExpiredDl ? futureIsoDate(-45) : futureIsoDate(760);
       const dlData = {
-        dl_number_masked: 'TS09••••1822',
+        dl_number_masked: 'AP31••••1822',
         holder_name: holderName,
         dob,
-        issuing_rto: 'TS09 RTA Khairatabad',
+        issuing_rto: 'AP31 RTA Visakhapatnam',
         issue_date: '2019-08-14',
         expiry_date: dlExpiry,
         allowed_classes: ['LMV', 'MCWG'],
@@ -947,7 +947,7 @@ export function createMockKycAdapter(): KycProviderAdapter {
       if (combined.includes('crop')) issues.push('RC edges are cropped — capture full card.');
 
       const reg = normalizeVehicleReg(
-        input.regNoHint || input.enteredVehicle?.reg_no || 'TS09EF4821',
+        input.regNoHint || input.enteredVehicle?.reg_no || 'AP31EF4821',
       );
       const preset = DEFAULT_VAHAN_RECORDS[reg];
 

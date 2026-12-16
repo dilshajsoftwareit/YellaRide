@@ -10,7 +10,7 @@ import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
 import { formatINR } from '../../utils/format';
 import { buildUpiPaymentUri, generateQrMatrix } from '../../utils/qrGenerator';
 import { AppButton } from '../AppButton';
-import { GlassBackdrop, useReducedEffects } from '../glass/GlassBackground';
+import { useReducedEffects } from '../glass/GlassBackground';
 import { GlassCard } from '../GlassCard';
 import { Icon } from '../Icon';
 import { IconButton } from '../IconButton';
@@ -158,13 +158,12 @@ export function UpiQrCard({
         style={[
           styles.vpaBar,
           {
-            backgroundColor: colors.glassTile,
-            borderColor: colors.glassBorder,
-            borderRadius: radii.lg,
+            backgroundColor: colors.inputFill,
+            borderColor: colors.border,
+            borderRadius: radii.sm,
           },
         ]}
       >
-        <GlassBackdrop intensity={16} radius={radii.lg} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textMuted }]}>
             UPI ID

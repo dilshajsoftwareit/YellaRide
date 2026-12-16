@@ -1,8 +1,7 @@
 import React from 'react';
-import { StyleSheet, ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, ViewStyle } from 'react-native';
 
 import { useTheme } from '../hooks/useTheme';
-import { GlassPressable as Pressable } from './glass/GlassPressable';
 import { Icon, IconName } from './Icon';
 
 interface IconButtonProps {
@@ -16,7 +15,7 @@ interface IconButtonProps {
   testID?: string;
 }
 
-/** Circular 40px Drivio frosted glass button with >= 44px accessible hit target. */
+/** Circular 44px button with >= 48px accessible hit target. */
 export function IconButton({
   icon,
   onPress,
@@ -27,13 +26,13 @@ export function IconButton({
   style,
   testID,
 }: IconButtonProps) {
-  const { colors, layout, radii } = useTheme();
+  const { colors, elevation, layout, radii } = useTheme();
   const bg =
     variant === 'danger'
       ? colors.dangerSoft
       : variant === 'tinted'
-        ? colors.glassTile
-        : colors.glassFrosted;
+        ? colors.inputFill
+        : colors.surface;
   const fg = variant === 'danger' ? colors.danger : colors.textPrimary;
 
   return (
@@ -47,17 +46,14 @@ export function IconButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.btn,
+        elevation.sm,
         {
           width: layout.iconButtonSize,
           height: layout.iconButtonSize,
           borderRadius: radii.pill,
-          opacity: disabled ? 0.45 : 1,
-          backgroundColor: pressed ? colors.glassFallback : bg,
-          borderColor: colors.glassBorder,
-          shadowColor: colors.glassShadow,
-          shadowOpacity: colors.mode === 'dark' ? 0.2 : 0.1,
-          shadowRadius: 12,
-          shadowOffset: { width: 0, height: 6 },
+          opacity: disabled ? 0.5 : 1,
+          backgroundColor: pressed ? colors.primarySoft : bg,
+          borderColor: variant === 'danger' ? colors.danger : colors.border,
         },
         style,
       ]}

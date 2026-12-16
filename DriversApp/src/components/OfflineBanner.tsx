@@ -36,7 +36,7 @@ export function OfflineBanner() {
       <Icon name="WifiOff" size={16} color={colors.warning} />
       <Text
         maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-        style={[typography.caption, { color: colors.warning, flex: 1, fontWeight: '600' }]}
+        style={[typography.caption, { color: colors.warning, flex: 1, fontWeight: '500' }]}
       >
         {t('common.offlineBanner')}
       </Text>

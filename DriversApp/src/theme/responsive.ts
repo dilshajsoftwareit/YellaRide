@@ -2,7 +2,7 @@ import { Dimensions } from 'react-native';
 
 export const BASELINE_WIDTH = 390;
 export const BASELINE_HEIGHT = 844;
-export const CONTENT_MAX_WIDTH = 560;
+export const CONTENT_MAX_WIDTH = 480;
 const MAX_TABLET_SCALE = 1.28;
 const MIN_PHONE_SCALE = 0.86;
 

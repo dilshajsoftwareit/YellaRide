@@ -130,7 +130,7 @@ export function ExpenseHistoryScreen({ navigation }: Props) {
         data={dateGroups}
         keyExtractor={(g) => g.dateKey}
         renderItem={renderGroup}
-        contentContainerStyle={{ paddingBottom: 108 }}
+        contentContainerStyle={{ paddingBottom: spacing.lg }}
         ListHeaderComponent={
           <View style={{ marginBottom: spacing.sm }}>
             <Pressable
@@ -141,7 +141,7 @@ export function ExpenseHistoryScreen({ navigation }: Props) {
                 styles.filterBtn,
                 {
                   minHeight: 44,
-                  borderRadius: radii.pill,
+                  borderRadius: radii.md,
                   backgroundColor: colors.glassTile,
                   borderColor: colors.glassBorder,
                 },

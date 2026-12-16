@@ -466,7 +466,7 @@ export function PaymentScreen({ navigation: _navigation }: Props) {
         <QueuedNextRideBanner />
         <Card
           hero
-          style={{ gap: spacing.xs, marginBottom: spacing.md, borderColor: colors.sharedBorder, borderWidth: 1.5 }}
+          style={{ gap: spacing.xs, marginBottom: spacing.md, borderColor: colors.sharedBorder, borderWidth: 1 }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
             <SharedRideChip />

@@ -3,6 +3,7 @@ import { NativeStackNavigationProp, NativeStackScreenProps } from '@react-naviga
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
+import { Icon } from '../../components/Icon';
 
 import {
   AppButton,
@@ -10,20 +11,20 @@ import {
   AvatarFrame,
   BottomSheet,
   Card,
+  IconBadge,
   ListRow,
   ScreenContainer,
   ScreenHeader,
-  StatusChip,
 } from '../../components';
+
 import { isDemoMode } from '../../config/policy';
-import { SUBSCRIPTION_PLANS } from '../../config/subscriptionPlans';
-import { LiveProfilePhotoModal } from '../../components/profile/LiveProfilePhotoModal';
+import { FadeUp } from '../../components/ScreenMotion';
 import { useTheme } from '../../hooks/useTheme';
 import { pushScreen } from '../../navigation/safeGoBack';
 import { AccountStackParamList, MainTabsParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
-import { resolveApprovedProfilePhotoUri } from '../../utils/profilePhoto';
+import { resolveProfilePhotoUri } from '../../utils/profilePhoto';
 import { evaluateSubscriptionStatus } from '../../utils/subscriptionHelpers';
 
 type Props = NativeStackScreenProps<AccountStackParamList, 'Account'>;
@@ -31,6 +32,34 @@ type AccountNav = CompositeNavigationProp<
   NativeStackNavigationProp<AccountStackParamList, 'Account'>,
   NativeStackNavigationProp<MainTabsParamList>
 >;
+
+/** High-contrast chip for use on the dark/blue profile card. */
+function OnInkChip({ label, icon }: { label: string; icon: 'Star' | 'Clock' | 'CheckCircle2' }) {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 5,
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        borderRadius: 999,
+        backgroundColor: 'rgba(255,255,255,0.22)',
+        borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.45)',
+      }}
+    >
+      <Icon name={icon} size={13} color={colors.onInk} strokeWidth={2.2} />
+      <Text
+        maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+        style={{ color: colors.onInk, fontSize: 12, fontWeight: '700' }}
+      >
+        {label}
+      </Text>
+    </View>
+  );
+}
 
 export function AccountScreen({ navigation }: { navigation: AccountNav } & Pick<Props, 'route'>) {
   const { colors, spacing, typography } = useTheme();
@@ -43,24 +72,22 @@ export function AccountScreen({ navigation }: { navigation: AccountNav } & Pick<
   const deleteAccount = useAppStore((s) => s.deleteAccount);
 
   const [confirmMode, setConfirmMode] = useState<'logout' | 'delete' | null>(null);
-  const [photoModalOpen, setPhotoModalOpen] = useState(false);
 
   const verifiedCount = kycDocuments.filter((d) => d.status === 'VERIFIED').length;
   const totalDocsCount = kycDocuments.length;
-  const approvedAvatarUri = resolveApprovedProfilePhotoUri(driver);
+  const approvedAvatarUri = resolveProfilePhotoUri(driver);
   const subEval = evaluateSubscriptionStatus(subscription);
-  const activePlan =
-    subEval.effectiveTier !== 'none' ? SUBSCRIPTION_PLANS[subEval.effectiveTier] : null;
 
   return (
     <ScreenContainer
       edges={['top']}
-      contentStyle={{ paddingBottom: 108 }}
+      contentStyle={{ paddingBottom: spacing.lg }}
       header={<ScreenHeader title={t('account.title')} />}
     >
       <Card
-        hero
+        ink
         animateIn
+        padding={20}
         style={{
           flexDirection: 'row',
           alignItems: 'center',
@@ -74,146 +101,274 @@ export function AccountScreen({ navigation }: { navigation: AccountNav } & Pick<
         <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
           <Text
             maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-            style={[typography.title, { color: colors.textPrimary }]}
+            style={[typography.sectionTitle, { color: colors.onInk, fontSize: 21, lineHeight: 27 }]}
           >
             {driver?.name ?? 'Driver Partner'}
           </Text>
           <Text
             maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-            style={[typography.caption, { color: colors.textSecondary }]}
+            style={[typography.caption, { color: colors.onInkMuted }]}
           >
             {driver?.vehicle?.model ?? 'Cab'} •{' '}
-            {driver?.vehicle?.registrationNumber ?? 'TS09EF4821'}
+            {driver?.vehicle?.registrationNumber ?? 'AP31EF4821'}
           </Text>
           <View style={{ flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap', marginTop: 2 }}>
-            <StatusChip
-              label={`${(driver?.rating ?? 4.86).toFixed(2)} ★`}
-              tone="accent"
-              icon="Star"
+            <OnInkChip label={`${(driver?.rating ?? 4.86).toFixed(2)} ★`} icon="Star" />
+            <OnInkChip
+              label={`${verifiedCount}/${totalDocsCount} Docs`}
+              icon={totalDocsCount > 0 && verifiedCount === totalDocsCount ? 'CheckCircle2' : 'Clock'}
             />
-            <StatusChip label={`${verifiedCount}/${totalDocsCount} Docs`} tone="online" />
             {driver?.avatarStatus === 'PENDING_REVIEW' ? (
-              <StatusChip label={t('account.photo.pendingChip')} tone="warning" icon="Clock" />
+              <OnInkChip label={t('account.photo.pendingChip')} icon="Clock" />
             ) : null}
           </View>
-          <AppButton
-            label={t('account.photo.changeCta')}
-            variant="secondary"
-            icon="Camera"
-            onPress={() => setPhotoModalOpen(true)}
-            style={{ marginTop: 6, minHeight: 48 }}
-          />
         </View>
       </Card>
 
-      {/* Prominent Subscription Banner Card in Profile Header Area */}
-      <Card
-        onPress={() => pushScreen(navigation, 'Subscription')}
-        tinted
-        style={{
-          marginBottom: spacing.md,
-          borderWidth: 1,
-          borderColor: activePlan ? colors.primary : colors.glassBorder,
-          gap: spacing.xs,
-        }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.subtitle, { color: colors.textPrimary }]}>
-              {activePlan ? t(activePlan.nameKey) : t('subscription.accountPromoTitle')}
+      <FadeUp delay={100}>
+      <Card style={{ flexDirection: 'row', marginBottom: 24 }}>
+        {[
+          { icon: 'Route' as const, label: 'Total trips', value: String(driver?.totalTrips ?? 0) },
+          {
+            icon: 'Star' as const,
+            label: 'Driver rating',
+            value: (driver?.rating ?? 0).toFixed(2),
+          },
+          {
+            icon: 'Clock' as const,
+            label: 'Online hours',
+            value: String(driver?.onlineHoursToday ?? 0),
+          },
+        ].map((item, i) => (
+          <View
+            key={item.label}
+            style={{
+              flex: 1,
+              alignItems: 'center',
+              gap: 8,
+              borderLeftWidth: i ? 1 : 0,
+              borderColor: colors.border,
+              paddingHorizontal: 8,
+            }}
+          >
+            <IconBadge icon={item.icon} tone={i === 1 ? 'gold' : i === 2 ? 'online' : 'primary'} size={38} />
+            <Text style={[typography.mediumNumber, { color: colors.textPrimary, fontSize: 24 }]}>
+              {item.value}
             </Text>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_BODY} style={[typography.caption, { color: colors.textSecondary }]}>
-              {activePlan
-                ? subEval.isExpiringSoon
-                  ? t('subscription.renewBannerTitle', { days: subEval.daysRemaining })
-                  : t('subscription.activeCommissionBadge', { pct: activePlan.commissionDiscountPct })
-                : t('subscription.accountPromoBody')}
+            <Text
+              style={[typography.caption, { color: colors.textSecondary, textAlign: 'center' }]}
+            >
+              {item.label}
             </Text>
           </View>
-          <StatusChip
-            label={activePlan ? t('subscription.manageChip') : t('subscription.upgradeChip')}
-            tone={activePlan ? activePlan.id : 'accent'}
-            icon={activePlan ? activePlan.badgeIcon : 'Crown'}
-          />
-        </View>
+        ))}
       </Card>
+      </FadeUp>
 
-      <Card style={{ marginBottom: spacing.md }}>
-        <ListRow
-          title={t('account.editProfile.menuTitle')}
-          subtitle={t('account.editProfile.menuSubtitle')}
-          icon="User"
-          onPress={() => pushScreen(navigation, 'EditProfile')}
-        />
-        <ListRow
-          title={t('expenses.menuTitle')}
-          subtitle={t('expenses.menuSubtitle')}
-          icon="Receipt"
-          iconTone="primary"
-          onPress={() =>
-            navigation.navigate('EarningsTab', {
-              screen: 'ExpensesHome',
-              params: { fromAccount: true },
-              initial: false,
-            })
-          }
-        />
-        <ListRow
-          title={t('account.digitalId.menuTitle')}
-          subtitle={t('account.digitalId.menuSubtitle')}
-          icon="BadgeCheck"
-          iconTone="online"
-          onPress={() => pushScreen(navigation, 'DigitalId')}
-        />
-        <ListRow
-          title={t('account.myDocuments')}
-          subtitle={`${verifiedCount} of ${totalDocsCount} verified`}
-          icon="FileText"
-          onPress={() => pushScreen(navigation, 'MyDocuments')}
-        />
-        <ListRow
-          title={t('account.changeVehicle.menuTitle')}
-          subtitle={
-            driver?.vehicle
-              ? `${driver.vehicle.model} • ${driver.vehicle.registrationNumber}`
-              : t('account.changeVehicle.menuSubtitle')
-          }
-          icon="Car"
-          onPress={() => pushScreen(navigation, 'ChangeVehicle')}
-        />
-        <ListRow
-          title={t('account.ratings')}
-          subtitle={`${driver?.totalTrips ?? 412} total trips`}
-          icon="Star"
-          iconTone="accent"
-          onPress={() => pushScreen(navigation, 'Ratings')}
-        />
-        <ListRow
-          title={t('account.support')}
-          icon="HelpCircle"
-          onPress={() => pushScreen(navigation, 'Support')}
-        />
-        <ListRow
-          title={t('account.settings')}
-          icon="Settings"
-          onPress={() => pushScreen(navigation, 'Settings')}
-        />
-        <ListRow
-          title={t('account.about')}
-          icon="Info"
-          hideDivider={!isDemoMode()}
-          onPress={() => pushScreen(navigation, 'About')}
-        />
-        {isDemoMode() ? (
-          <ListRow
-            title={t('account.systemDemos')}
-            icon="AlertTriangle"
-            iconTone="warning"
-            hideDivider
-            onPress={() => pushScreen(navigation, 'SystemStatesPreview')}
-          />
-        ) : null}
-      </Card>
+      {[
+        {
+          title: 'Account',
+          rows: [
+            {
+              title: 'Profile',
+              subtitle: 'Name, photo and contact details',
+              icon: 'User' as const,
+              action: () => pushScreen(navigation, 'EditProfile'),
+            },
+            {
+              title: 'Documents & KYC',
+              subtitle: 'Identity and vehicle verification',
+              icon: 'FileText' as const,
+              action: () => pushScreen(navigation, 'MyDocuments'),
+            },
+            {
+              title: 'Bank details',
+              subtitle: 'Manage payout accounts and UPI',
+              icon: 'Landmark' as const,
+              action: () =>
+                navigation.navigate('EarningsTab', {
+                  screen: 'WalletPayoutMethods',
+                  initial: false,
+                }),
+            },
+            {
+              title: 'Vehicle',
+              subtitle: 'Update your active vehicle',
+              icon: 'Car' as const,
+              action: () => pushScreen(navigation, 'ChangeVehicle'),
+            },
+            {
+              title: 'Subscription',
+              subtitle: 'Your plan and benefits',
+              icon: 'Crown' as const,
+              action: () => pushScreen(navigation, 'Subscription'),
+            },
+          ],
+        },
+        {
+          title: 'Earnings & Payments',
+          rows: [
+            {
+              title: 'Performance',
+              subtitle: 'Your driving statistics and ratings',
+              icon: 'BarChart2' as const,
+              action: () => pushScreen(navigation, 'Performance'),
+            },
+            {
+              title: 'Wallet',
+              subtitle: 'Balance and recent transactions',
+              icon: 'Wallet' as const,
+              action: () =>
+                navigation.navigate('EarningsTab', { screen: 'WalletHome', initial: false }),
+            },
+            {
+              title: 'Payout history',
+              subtitle: 'Track money sent to your bank',
+              icon: 'Clock' as const,
+              action: () =>
+                navigation.navigate('EarningsTab', { screen: 'PayoutHistory', initial: false }),
+            },
+            {
+              title: 'Tax / Invoices',
+              subtitle: 'Statements and tax documents',
+              icon: 'FileText' as const,
+              action: () =>
+                navigation.navigate('EarningsTab', { screen: 'WalletStatements', initial: false }),
+            },
+            {
+              title: 'Wallet PIN',
+              subtitle: 'Set or change your security PIN',
+              icon: 'KeyRound' as const,
+              action: () =>
+                navigation.navigate('EarningsTab', { screen: 'WalletPinManage', initial: false }),
+            },
+            {
+              title: 'Expenses',
+              subtitle: 'Track your driving costs',
+              icon: 'Receipt' as const,
+              action: () =>
+                navigation.navigate('EarningsTab', { screen: 'ExpensesHome', initial: false }),
+            },
+            {
+              title: 'My UPI QR',
+              subtitle: 'Receive payments with your QR code',
+              icon: 'QrCode' as const,
+              action: () => pushScreen(navigation, 'PaymentQr'),
+            },
+          ],
+        },
+        {
+          title: 'Safety & Support',
+          rows: [
+            {
+              title: 'Emergency contacts',
+              subtitle: 'People you trust when you need help',
+              icon: 'ShieldCheck' as const,
+              action: () =>
+                navigation.navigate('HomeTab', { screen: 'EmergencyContacts', initial: false }),
+            },
+            {
+              title: 'Help',
+              subtitle: 'Answers and driver support',
+              icon: 'HelpCircle' as const,
+              action: () => pushScreen(navigation, 'Support'),
+            },
+            {
+              title: 'Report an issue',
+              subtitle: 'Payment disputes and trip concerns',
+              icon: 'MessageSquare' as const,
+              action: () =>
+                navigation.navigate('EarningsTab', { screen: 'WalletDisputes', initial: false }),
+            },
+          ],
+        },
+        {
+          title: 'Preferences',
+          rows: [
+            {
+              title: 'Language',
+              subtitle: 'English, Hindi and Telugu',
+              icon: 'Globe' as const,
+              action: () => pushScreen(navigation, 'Settings'),
+            },
+            {
+              title: 'Notifications',
+              subtitle: 'Choose your alerts',
+              icon: 'Bell' as const,
+              action: () => pushScreen(navigation, 'Settings'),
+            },
+            {
+              title: 'Theme',
+              subtitle: 'Light and dark appearance',
+              icon: 'Moon' as const,
+              action: () => pushScreen(navigation, 'Settings'),
+            },
+          ],
+        },
+        {
+          title: 'Legal & About',
+          rows: [
+            {
+              title: 'Terms',
+              subtitle: 'Driver terms of service',
+              icon: 'FileText' as const,
+              action: () => pushScreen(navigation, 'Legal', { section: 'terms' }),
+            },
+            {
+              title: 'Privacy',
+              subtitle: 'How your information is handled',
+              icon: 'ShieldCheck' as const,
+              action: () => pushScreen(navigation, 'Legal', { section: 'privacy' }),
+            },
+            {
+              title: 'App version',
+              subtitle: 'YellaRide Driver 1.0.0',
+              icon: 'Info' as const,
+              action: () => pushScreen(navigation, 'About'),
+            },
+            ...(isDemoMode()
+              ? [
+                  {
+                    title: t('account.systemDemos'),
+                    subtitle: 'Preview loading, offline and error screens',
+                    icon: 'AlertTriangle' as const,
+                    action: () => pushScreen(navigation, 'SystemStatesPreview'),
+                  },
+                ]
+              : []),
+          ],
+        },
+      ].map((section, si) => (
+        <FadeUp key={section.title} delay={180 + si * 90} style={{ gap: 8, marginBottom: 24 }}>
+          <Text
+            style={[
+              typography.caption,
+              {
+                color: colors.textPrimary,
+                fontWeight: '800',
+                fontSize: 13,
+                letterSpacing: 0.6,
+                textTransform: 'uppercase',
+                paddingHorizontal: 4,
+              },
+            ]}
+          >
+            {section.title}
+          </Text>
+          <Card padding={16}>
+            {section.rows.map((row, i) => (
+              <ListRow
+                key={row.title}
+                title={row.title}
+                subtitle={row.subtitle}
+                icon={row.icon}
+                onPress={row.action}
+                hideDivider={i === section.rows.length - 1}
+              />
+            ))}
+          </Card>
+        </FadeUp>
+      ))}
 
       <View style={{ gap: spacing.sm }}>
         <AppButton
@@ -272,10 +427,6 @@ export function AccountScreen({ navigation }: { navigation: AccountNav } & Pick<
           />
         </View>
       </BottomSheet>
-      <LiveProfilePhotoModal
-        visible={photoModalOpen}
-        onClose={() => setPhotoModalOpen(false)}
-      />
     </ScreenContainer>
   );
 }

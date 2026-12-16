@@ -1,7 +1,8 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import * as Haptics from 'expo-haptics';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 
 import {
   AppButton,
@@ -13,11 +14,14 @@ import {
   ScreenHeader,
   StatusChip,
 } from '../../components';
+import { ReadyPulse, useErrorShake } from '../../components/auth/AuthMotion';
+import { PopIn } from '../../components/ScreenMotion';
 import { isDemoMode } from '../../config/policy';
 import { useCountdown } from '../../hooks/useCountdown';
 import { useTheme } from '../../hooks/useTheme';
 import { AuthStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
+import { SecureStorageUnavailableError } from '../../services/storage/secureStorage';
 import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
 import { createOtpAttemptState, evaluateOtpAttempt } from '../../utils/otpAuth';
 
@@ -41,6 +45,8 @@ export function OTPScreen({ navigation, route }: Props) {
   const [attemptState, setAttemptState] = useState(() => createOtpAttemptState());
   const [nowMs, setNowMs] = useState(() => Date.now());
   const { secondsLeft, restart } = useCountdown(30, true);
+  // Wrong or locked code: error vibration and a short side-to-side shake of the boxes.
+  const shake = useErrorShake(error);
 
   const locked = attemptState.lockedUntilMs !== null && nowMs < attemptState.lockedUntilMs;
   const lockedRemainingSec = locked
@@ -68,8 +74,15 @@ export function OTPScreen({ navigation, route }: Props) {
       setResendStatus(null);
       try {
         await verifyOtp(mobile, code);
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
+          () => undefined,
+        );
         setAttemptState(createOtpAttemptState());
       } catch (err) {
+        if (err instanceof SecureStorageUnavailableError) {
+          setError(t('auth.secureStorageRequired'));
+          return;
+        }
         const message = err instanceof Error ? err.message : '';
         const now = Date.now();
         setNowMs(now);
@@ -121,18 +134,22 @@ export function OTPScreen({ navigation, route }: Props) {
       sceneVariant="welcome"
       header={<ScreenHeader title={t('auth.otpTitle')} onBack={() => navigation.goBack()} />}
       footer={
-        <AppButton
-          label={t('common.continue')}
-          variant="primary"
-          loading={loading}
-          disabled={otp.length !== 6 || locked}
-          onPress={() => void submitCode(otp)}
-        />
+        <ReadyPulse active={otp.length === 6 && !locked && !loading}>
+          <AppButton
+            label={t('common.continue')}
+            variant="primary"
+            loading={loading}
+            disabled={otp.length !== 6 || locked}
+            onPress={() => void submitCode(otp)}
+          />
+        </ReadyPulse>
       }
     >
       <Card hero animateIn style={{ gap: spacing.lg }}>
         <View style={{ alignItems: 'center', gap: spacing.xs }}>
-          <IconBadge icon={locked ? 'Lock' : 'KeyRound'} tone={locked ? 'danger' : 'primary'} size={56} />
+          <PopIn key={locked ? 'locked' : 'open'}>
+            <IconBadge icon={locked ? 'Lock' : 'KeyRound'} tone={locked ? 'danger' : 'primary'} size={56} />
+          </PopIn>
           <Text
             maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
             style={[typography.body, { color: colors.textSecondary, textAlign: 'center' }]}
@@ -147,6 +164,7 @@ export function OTPScreen({ navigation, route }: Props) {
           ) : null}
         </View>
 
+        <Animated.View style={{ transform: [{ translateX: shake }] }}>
         <OTPInput
           ref={otpRef}
           value={otp}
@@ -160,6 +178,7 @@ export function OTPScreen({ navigation, route }: Props) {
           }}
           error={error}
         />
+        </Animated.View>
 
         {resendStatus ? (
           <Card tinted>

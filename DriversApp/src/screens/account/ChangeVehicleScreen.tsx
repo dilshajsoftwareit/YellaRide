@@ -15,6 +15,7 @@ import {
 } from '../../components';
 import { getKycDocStatusMeta } from '../../components/kyc/KycStepperHeader';
 import { isDemoMode } from '../../config/policy';
+import { FadeUp } from '../../components/ScreenMotion';
 import { useTheme } from '../../hooks/useTheme';
 import {
   pushScreen,
@@ -125,6 +126,7 @@ export function ChangeVehicleScreen({ navigation }: Props) {
       }
     >
       {/* Current Registered Vehicle Card */}
+      <FadeUp>
       <Card hero style={{ gap: spacing.sm, marginBottom: spacing.md }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
           <View
@@ -186,6 +188,7 @@ export function ChangeVehicleScreen({ navigation }: Props) {
           }
         />
       </Card>
+      </FadeUp>
 
       {changePending ? (
         <Card
@@ -216,6 +219,7 @@ export function ChangeVehicleScreen({ navigation }: Props) {
       )}
 
       {/* Stage B Steps */}
+      <FadeUp delay={200}>
       <Card style={{ gap: spacing.xs }}>
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.sectionTitle, { color: colors.textPrimary }]}>
           {t('account.changeVehicle.stepsTitle')}
@@ -236,6 +240,7 @@ export function ChangeVehicleScreen({ navigation }: Props) {
           );
         })}
       </Card>
+      </FadeUp>
 
       <BottomSheet visible={confirmVisible} onClose={() => setConfirmVisible(false)}>
         <View style={{ gap: spacing.sm }}>

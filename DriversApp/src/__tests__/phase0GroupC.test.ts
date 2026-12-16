@@ -74,7 +74,7 @@ describe('Phase 0 Group C — account isolation & token/secret hygiene', () => {
     await useAppStore.getState().register({
       name: 'Driver Alpha',
       mobile: '9876500111',
-      city: 'Hyderabad',
+      city: 'Visakhapatnam',
       language: 'en',
     });
     await useAppStore.getState().verifyOtp('9876500111', DEMO_OTP);
@@ -117,7 +117,7 @@ describe('Phase 0 Group C — account isolation & token/secret hygiene', () => {
     await useAppStore.getState().register({
       name: 'Driver Beta',
       mobile: '9876500222',
-      city: 'Hyderabad',
+      city: 'Visakhapatnam',
       language: 'en',
     });
     await useAppStore.getState().verifyOtp('9876500222', DEMO_OTP);

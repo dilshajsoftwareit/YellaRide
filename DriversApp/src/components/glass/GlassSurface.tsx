@@ -13,9 +13,18 @@ import {
 } from 'react-native';
 
 import { useTheme } from '../../hooks/useTheme';
+import { pressScale, spring } from '../../theme';
 import { useReducedEffects } from './GlassBackground';
 
-export type GlassVariant = 'clear' | 'frosted' | 'strong' | 'solid' | 'tinted' | 'hero' | 'tile';
+export type GlassVariant =
+  | 'clear'
+  | 'frosted'
+  | 'strong'
+  | 'solid'
+  | 'tinted'
+  | 'hero'
+  | 'tile'
+  | 'ink';
 
 interface Props {
   children: React.ReactNode;
@@ -68,7 +77,7 @@ function splitLayoutStyle(style?: StyleProp<ViewStyle>): {
   return { outerStyle, innerStyle };
 }
 
-/** Shared Drivio frosted-glass surface with clipped inner layers and no sharp Android elevation/blur rect. */
+/** Frosted-glass card surface with translucent iOS/web blur, crisp Android fallback, and thin highlight. */
 export function GlassSurface({
   children,
   variant = 'frosted',
@@ -81,7 +90,7 @@ export function GlassSurface({
   animateIn = false,
   delayMs = 0,
 }: Props) {
-  const { colors, layout } = useTheme();
+  const { colors, elevation, layout } = useTheme();
   const reduced = useReducedEffects();
   const [enterAnim] = useState(() => new Animated.Value(animateIn && !reduced ? 0 : 1));
   const [pressAnim] = useState(() => new Animated.Value(1));
@@ -93,83 +102,89 @@ export function GlassSurface({
     }
     Animated.timing(enterAnim, {
       toValue: 1,
-      duration: 240,
+      duration: 280,
       delay: delayMs,
-      easing: Easing.out(Easing.cubic),
+      easing: Easing.bezier(0.22, 1, 0.36, 1),
       useNativeDriver: true,
     }).start();
   }, [animateIn, delayMs, enterAnim, reduced]);
 
   const { outerStyle, innerStyle } = splitLayoutStyle(style);
-  const isTile = variant === 'tile' || variant === 'tinted';
+  const isTile = variant === 'tile' || variant === 'tinted' || variant === 'clear';
   const isHero = variant === 'hero';
+  const isInk = variant === 'ink';
   const isSolid = variant === 'solid' || variant === 'strong';
   const cardRadius =
     typeof innerStyle.borderRadius === 'number'
       ? innerStyle.borderRadius
-      : (radius ?? (isTile ? layout.tileRadius : layout.cardRadius));
+      : (radius ?? (isTile ? layout.tileRadius : isHero || isInk ? layout.heroRadius : layout.cardRadius));
   const dark = colors.mode === 'dark';
 
-  const bgColor = reduced
-    ? colors.glassFallback
-    : isSolid
-      ? colors.glassStrong
-      : isTile
-        ? colors.glassTile
-        : isHero
-          ? colors.heroGradientStart
-          : colors.glassFrosted;
+  const bgColor = isInk
+    ? colors.inkMid
+    : reduced
+      ? colors.glassFallback
+      : isSolid
+        ? colors.glassStrong
+        : isTile
+          ? colors.surfaceTinted
+          : isHero
+            ? colors.heroGradientStart
+            : colors.glassFrosted;
 
   const webGlassStyle =
-    Platform.OS === 'web' && blur && !reduced
+    Platform.OS === 'web' && blur && !reduced && !isInk
       ? ({
-          backdropFilter: 'blur(24px) saturate(140%)',
-          WebkitBackdropFilter: 'blur(24px) saturate(140%)',
+          backdropFilter: 'blur(20px) saturate(135%)',
+          WebkitBackdropFilter: 'blur(20px) saturate(135%)',
         } as unknown as ViewStyle)
       : null;
 
-  const outerShadow: ViewStyle =
-    Platform.OS === 'android'
-      ? {
-          borderRadius: cardRadius,
-        }
-      : {
-          borderRadius: cardRadius,
-          shadowColor: colors.glassShadow,
-          shadowRadius: isTile ? 12 : isHero ? 26 : 20,
-          shadowOffset: { width: 0, height: isTile ? 6 : 12 },
-          shadowOpacity: dark ? 0.24 : isTile ? 0.06 : 0.1,
-        };
+  const borderColor = isInk ? colors.inkBorder : colors.border;
+  const sheenColors = (
+    isInk
+      ? ['rgba(255,255,255,0.24)', 'rgba(255,255,255,0.05)', 'rgba(255,255,255,0)']
+      : dark
+        ? ['rgba(255,255,255,0.09)', 'rgba(255,255,255,0)', 'rgba(0,0,0,0.14)']
+        : ['rgba(255,255,255,0.9)', 'rgba(255,255,255,0)', 'rgba(18,100,232,0.07)']
+  ) as readonly [string, string, string];
+  // Small tiles get a gentler sheen than cards, so their text stays easy to read.
+  const tileSheenColors = (
+    dark
+      ? ['rgba(255,255,255,0.07)', 'rgba(255,255,255,0)', 'rgba(0,0,0,0.08)']
+      : ['rgba(255,255,255,0.75)', 'rgba(255,255,255,0)', 'rgba(18,100,232,0.05)']
+  ) as readonly [string, string, string];
+  const isGlossyTile = variant === 'tile' || variant === 'tinted';
+  // Tiles sit flat; standard cards get a soft lift; hero/ink surfaces get more depth (ink glows blue).
+  const shadowStyle = isTile
+    ? elevation.none
+    : isInk
+      ? elevation.glow
+      : isHero
+        ? elevation.md
+        : elevation.sm;
+
+  const stretchesOuter =
+    outerStyle.flex !== undefined ||
+    outerStyle.flexGrow !== undefined ||
+    outerStyle.width !== undefined;
+
+  const handlePressIn = () => {
+    if (reduced) return;
+    Animated.spring(pressAnim, { toValue: pressScale.card, ...spring.press }).start();
+  };
+
+  const handlePressOut = () => {
+    Animated.spring(pressAnim, { toValue: 1, ...spring.release }).start();
+  };
 
   const surfaceBox: ViewStyle = {
     borderRadius: cardRadius,
     padding,
-    backgroundColor: Platform.OS === 'android' ? colors.transparent : bgColor,
+    backgroundColor: bgColor,
     borderWidth: 1,
-    borderColor: isTile ? colors.glassBorderLight : colors.glassBorder,
+    borderColor,
     overflow: 'hidden',
-  };
-
-  const stretchesOuter =
-    outerStyle.flex !== undefined || outerStyle.flexGrow !== undefined || outerStyle.width !== undefined;
-
-  const handlePressIn = () => {
-    if (reduced) return;
-    Animated.timing(pressAnim, {
-      toValue: 0.97,
-      duration: 140,
-      easing: Easing.out(Easing.quad),
-      useNativeDriver: true,
-    }).start();
-  };
-
-  const handlePressOut = () => {
-    Animated.timing(pressAnim, {
-      toValue: 1,
-      duration: 200,
-      easing: Easing.out(Easing.quad),
-      useNativeDriver: true,
-    }).start();
   };
 
   const innerContent = (
@@ -182,13 +197,13 @@ export function GlassSurface({
         { borderRadius: cardRadius, overflow: 'hidden' },
       ]}
     >
-      {Platform.OS === 'android' ? (
+      {isInk ? (
         <LinearGradient
           pointerEvents="none"
-          colors={[reduced ? colors.glassFallback : colors.glassStrong, bgColor]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 0.4, y: 1 }}
-          style={[StyleSheet.absoluteFill, { borderRadius: cardRadius }]}
+          colors={[colors.inkStart, colors.inkMid, colors.inkEnd]}
+          start={{ x: 0.1, y: 0 }}
+          end={{ x: 0.9, y: 1 }}
+          style={StyleSheet.absoluteFill}
         />
       ) : blur && !reduced && Platform.OS === 'ios' ? (
         <View
@@ -196,18 +211,44 @@ export function GlassSurface({
           style={[StyleSheet.absoluteFill, { borderRadius: cardRadius, overflow: 'hidden' }]}
         >
           <BlurView
-            intensity={isTile ? 18 : 24}
+            intensity={isTile ? 16 : 22}
             tint={dark ? 'dark' : 'light'}
             style={StyleSheet.absoluteFill}
           />
         </View>
+      ) : null}
+
+      {/* Glossy finish: a diagonal light sheen and soft shading make cards feel polished. */}
+      {(!isTile || isGlossyTile) && !reduced ? (
+        <LinearGradient
+          pointerEvents="none"
+          colors={isGlossyTile ? tileSheenColors : sheenColors}
+          start={{ x: 0.1, y: 0 }}
+          end={{ x: 0.9, y: 1 }}
+          style={StyleSheet.absoluteFill}
+        />
+      ) : null}
+
+      {!isInk && (!isTile || isGlossyTile) && !reduced ? (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: cardRadius * 0.6,
+            right: cardRadius * 0.6,
+            height: 1,
+            backgroundColor: colors.hairlineTop,
+          }}
+        />
       ) : null}
       {children}
     </View>
   );
 
   const animatedContainerStyle = [
-    outerShadow,
+    { borderRadius: cardRadius },
+    shadowStyle,
     outerStyle,
     {
       opacity: enterAnim,
@@ -216,7 +257,7 @@ export function GlassSurface({
         {
           translateY: enterAnim.interpolate({
             inputRange: [0, 1],
-            outputRange: [8, 0],
+            outputRange: [12, 0],
           }),
         },
       ],

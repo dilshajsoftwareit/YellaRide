@@ -12,6 +12,7 @@ import {
   Skeleton,
   StatusChip,
 } from '../../components';
+import { FadeUp } from '../../components/ScreenMotion';
 import { HomeStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import { formatShortDate } from '../../utils/format';
@@ -47,16 +48,18 @@ export function NotificationsScreen({ navigation }: Props) {
           <Skeleton height={72} />
         </View>
       ) : notifications.length === 0 ? (
-        <EmptyState
-          icon="Bell"
-          title={t('home.noNotifications')}
-          body="Ride alerts and payout updates appear here."
-        />
+        <FadeUp distance={24}>
+          <EmptyState
+            icon="Bell"
+            title={t('home.noNotifications')}
+            body="Ride alerts and payout updates appear here."
+          />
+        </FadeUp>
       ) : (
         <Card>
-          {notifications.map((item) => (
+          {notifications.map((item, index) => (
+            <FadeUp key={item.id} delay={Math.min(index, 8) * 60} distance={12}>
             <ListRow
-                key={item.id}
                 onPress={() => void markNotificationRead(item.id)}
                 title={item.title}
                 subtitle={`${item.body} • ${formatShortDate(item.createdAt)}`}
@@ -64,7 +67,7 @@ export function NotificationsScreen({ navigation }: Props) {
                 iconTone={item.read ? 'neutral' : 'accent'}
                 right={!item.read ? <StatusChip label="New" tone="accent" /> : undefined}
               />
-
+            </FadeUp>
           ))}
         </Card>
       )}

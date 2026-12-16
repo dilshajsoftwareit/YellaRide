@@ -1,11 +1,8 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
 
-import { ProgressBar, ScreenHeader } from '../index';
+import { StepHeader } from '../guided/StepWizard';
 import { StatusTone } from '../StatusChip';
-import { useTheme } from '../../hooks/useTheme';
-import { MAX_FONT_SCALE_DENSE } from '../../theme';
 import { KycDocumentStatus, KycDocumentType, KycOverallStatus } from '../../types';
 
 export function getKycDocStatusMeta(status: KycDocumentStatus): {
@@ -69,88 +66,40 @@ export function KycStepperHeader({
   onBack,
   right,
 }: KycStepperHeaderProps) {
-  const { colors, spacing, typography } = useTheme();
   const { t } = useTranslation();
 
-  const normalizedStep: (typeof VISIBLE_STEPS)[number] | 'REVIEW' | 'STATUS' | 'APPROVED' | undefined =
+  const normalizedStep:
+    (typeof VISIBLE_STEPS)[number] | 'REVIEW' | 'STATUS' | 'APPROVED' | undefined =
     currentStep === 'AADHAAR' || currentStep === 'PAN' || currentStep === 'DL'
       ? 'IDENTITY'
       : currentStep;
 
-  const stepIndex =
-    normalizedStep === 'REVIEW' || normalizedStep === 'STATUS' || normalizedStep === 'APPROVED'
-      ? VISIBLE_STEPS.length
-      : normalizedStep
-        ? VISIBLE_STEPS.indexOf(normalizedStep) + 1
-        : 0;
+  const isPostSteps =
+    normalizedStep === 'REVIEW' || normalizedStep === 'STATUS' || normalizedStep === 'APPROVED';
 
-  const stageLabel =
-    normalizedStep === 'IDENTITY'
-      ? t('kyc.common.stageALabel', { total: VISIBLE_STEPS.length })
-      : normalizedStep && normalizedStep !== 'REVIEW' && normalizedStep !== 'STATUS' && normalizedStep !== 'APPROVED'
-        ? t('kyc.common.stageBLabel', { step: stepIndex, total: VISIBLE_STEPS.length })
-        : normalizedStep === 'REVIEW'
-          ? t('kyc.common.finalReviewLabel')
-          : undefined;
+  const stepIndex = isPostSteps
+    ? VISIBLE_STEPS.length
+    : normalizedStep
+      ? VISIBLE_STEPS.indexOf(normalizedStep) + 1
+      : 0;
+
+  const stepCaption =
+    stepIndex > 0
+      ? normalizedStep === 'REVIEW'
+        ? `${t('auth.stepOf', { step: VISIBLE_STEPS.length, total: VISIBLE_STEPS.length })} · ${t('kyc.common.finalReviewLabel')}`
+        : t('auth.stepOf', { step: stepIndex, total: VISIBLE_STEPS.length })
+      : undefined;
 
   return (
-    <View>
-      <ScreenHeader title={title} subtitle={subtitle} onBack={onBack} right={right} />
-      {stepIndex > 0 ? (
-        <View style={[styles.stepperWrap, { paddingHorizontal: spacing.lg, paddingBottom: spacing.xs }]}>
-          <View style={styles.stepperMeta}>
-            <Text
-              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-              style={[typography.caption, { color: colors.textSecondary, fontWeight: '700' }]}
-            >
-              {stageLabel}
-            </Text>
-            <View style={styles.dots}>
-              {VISIBLE_STEPS.map((docType, idx) => {
-                const active = idx + 1 === stepIndex;
-                const passed = idx + 1 < stepIndex;
-                return (
-                  <View
-                    key={docType}
-                    style={[
-                      styles.dot,
-                      {
-                        backgroundColor: active
-                          ? colors.primary
-                          : passed
-                            ? colors.online
-                            : colors.borderStrong,
-                        width: active ? 18 : 7,
-                      },
-                    ]}
-                  />
-                );
-              })}
-            </View>
-          </View>
-          <ProgressBar progress={stepIndex / VISIBLE_STEPS.length} height={5} tone="primary" />
-        </View>
-      ) : null}
-    </View>
+    <StepHeader
+      title={title}
+      subtitle={subtitle}
+      step={isPostSteps ? VISIBLE_STEPS.length + 1 : stepIndex}
+      total={VISIBLE_STEPS.length}
+      showStepper={stepIndex > 0 && normalizedStep !== 'STATUS'}
+      stepCaption={stepCaption}
+      onBack={onBack}
+      right={right}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  stepperWrap: {
-    gap: 5,
-  },
-  stepperMeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  dots: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  dot: {
-    height: 7,
-    borderRadius: 4,
-  },
-});

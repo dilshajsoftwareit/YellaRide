@@ -169,7 +169,7 @@ export function W15DisputesScreen() {
                   style={[
                     styles.chip,
                     {
-                      borderRadius: radii.pill,
+                      borderRadius: radii.md,
                       borderColor: active ? colors.primary : colors.glassBorder,
                       backgroundColor: active ? colors.primarySoft : colors.glassTile,
                     },

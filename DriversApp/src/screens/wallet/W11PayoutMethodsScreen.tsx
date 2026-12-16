@@ -4,7 +4,14 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
-import { AppButton, BottomSheet, Card, EmptyState, ListRow, ScreenContainer } from '../../components';
+import {
+  AppButton,
+  BottomSheet,
+  Card,
+  EmptyState,
+  ListRow,
+  ScreenContainer,
+} from '../../components';
 import { OtpPinSheet } from '../../components/wallet/OtpPinSheet';
 import { WalletHeader } from '../../components/wallet/WalletHeader';
 import { WalletStatusChip } from '../../components/wallet/WalletStatusChip';
@@ -29,6 +36,7 @@ export function W11PayoutMethodsScreen() {
   const { t } = useTranslation();
   const showToast = useAppStore((s) => s.showToast);
 
+  const signupBank = useAppStore((s) => s.driver?.bankAccount);
   const payoutMethods = useWalletPrototypeStore((s) => s.payoutMethods);
   const kycApproved = useWalletPrototypeStore((s) => s.demoControls.kycApproved);
   const emptyState = useWalletPrototypeStore((s) => s.demoControls.emptyState);
@@ -64,6 +72,16 @@ export function W11PayoutMethodsScreen() {
       }
     >
       <View style={{ gap: spacing.md }}>
+        {signupBank && !signupBank.verified ? (
+          <Card>
+            <ListRow
+              title="Bank details saved during signup"
+              subtitle={`${signupBank.accountHolder ?? ''} · ${signupBank.ifscCode ?? ''} · Verification required`}
+              icon="Landmark"
+              onPress={() => navigation.navigate('WalletAddPayoutMethod', { initialKind: 'BANK' })}
+            />
+          </Card>
+        ) : null}
         {!kycApproved ? (
           <Card tinted style={{ borderWidth: 1, borderColor: colors.danger, gap: spacing.xs }}>
             <Text style={[typography.bodyStrong, { color: colors.danger }]}>
@@ -136,7 +154,10 @@ export function W11PayoutMethodsScreen() {
                     style={{ flex: 1 }}
                     onPress={() => {
                       setDefaultPayoutMethod(method.id);
-                      showToast(t('wallet.payout.setDefaultToast', { label: method.label }), 'success');
+                      showToast(
+                        t('wallet.payout.setDefaultToast', { label: method.label }),
+                        'success',
+                      );
                     }}
                   />
                 ) : null}

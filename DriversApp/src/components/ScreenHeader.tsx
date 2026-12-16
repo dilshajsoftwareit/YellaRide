@@ -1,9 +1,8 @@
 import React from 'react';
-import { I18nManager, StyleSheet, Text, View } from 'react-native';
+import { I18nManager, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '../hooks/useTheme';
 import { MAX_FONT_SCALE_DENSE } from '../theme';
-import { GlassPressable as Pressable } from './glass/GlassPressable';
 import { Icon } from './Icon';
 
 interface ScreenHeaderProps {
@@ -14,7 +13,7 @@ interface ScreenHeaderProps {
   align?: 'center' | 'start';
 }
 
-/** Airy Drivio floating header: circular 40px frosted glass back button + 17/600 title directly on canvas. */
+/** Calm powder-blue header with accessible back button and wrapping subtitle. */
 export function ScreenHeader({
   title,
   subtitle,
@@ -22,7 +21,7 @@ export function ScreenHeader({
   right,
   align = 'center',
 }: ScreenHeaderProps) {
-  const { colors, layout, radii, spacing, typography } = useTheme();
+  const { colors, elevation, layout, radii, spacing, typography } = useTheme();
   const isCentered = align === 'center';
 
   return (
@@ -41,17 +40,17 @@ export function ScreenHeader({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Go back"
-          hitSlop={8}
+          hitSlop={6}
           onPress={onBack}
-          style={[
+          style={({ pressed }) => [
             styles.backBtn,
+            elevation.sm,
             {
               width: layout.iconButtonSize,
               height: layout.iconButtonSize,
               borderRadius: radii.pill,
-              backgroundColor: colors.glassTile,
-              borderColor: colors.glassBorder,
-              shadowColor: colors.glassShadow,
+              backgroundColor: pressed ? colors.primarySoft : colors.surface,
+              borderColor: colors.border,
             },
           ]}
         >
@@ -69,10 +68,13 @@ export function ScreenHeader({
       <View style={[styles.titleWrap, { alignItems: isCentered ? 'center' : 'flex-start' }]}>
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-          numberOfLines={1}
           style={[
             typography.title,
-            { color: colors.textPrimary, textAlign: isCentered ? 'center' : 'auto' },
+            {
+              color: colors.textPrimary,
+              textAlign: isCentered ? 'center' : 'auto',
+              fontSize: 18,
+            },
           ]}
         >
           {title}
@@ -80,13 +82,15 @@ export function ScreenHeader({
         {subtitle ? (
           <Text
             maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-            numberOfLines={1}
             style={[
               typography.caption,
               {
-                color: colors.textSecondary,
+                // Main text colour so the subtitle stays readable over the blue background.
+                color: colors.textPrimary,
+                opacity: 0.8,
+                fontWeight: '600',
                 textAlign: isCentered ? 'center' : 'auto',
-                marginTop: 1,
+                marginTop: 2,
               },
             ]}
           >
@@ -111,13 +115,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
   },
   sideSpacer: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
   },
   titleWrap: {
     flex: 1,

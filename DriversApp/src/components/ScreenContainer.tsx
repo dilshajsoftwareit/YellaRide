@@ -6,15 +6,14 @@ import {
   ScrollView,
   StyleSheet,
   View,
-  useWindowDimensions,
   ViewStyle,
 } from 'react-native';
 import { Edge, SafeAreaView } from 'react-native-safe-area-context';
 
 import { useTheme } from '../hooks/useTheme';
-import { CONTENT_MAX_WIDTH, isTabletViewport } from '../theme';
+import { CONTENT_MAX_WIDTH } from '../theme';
 import { OfflineBanner } from './OfflineBanner';
-import { GlassBackdrop, GlassBackground, SceneProvider } from './glass/GlassBackground';
+import { GlassBackground, SceneProvider } from './glass/GlassBackground';
 
 interface ScreenContainerProps {
   children: React.ReactNode;
@@ -41,10 +40,8 @@ export function ScreenContainer({
   refreshing = false,
   onRefresh,
 }: ScreenContainerProps) {
-  const { colors, radii, spacing } = useTheme();
-  const { width, height } = useWindowDimensions();
-  const isLandscape = width > height;
-  const pad = noPadding ? 0 : isTabletViewport(width) || isLandscape ? spacing.xl : spacing.lg;
+  const { colors, layout, spacing } = useTheme();
+  const pad = noPadding ? 0 : layout.screenPadding;
 
   const inner = scroll ? (
     <ScrollView
@@ -81,7 +78,7 @@ export function ScreenContainer({
         {header ? <View style={styles.centeredBox}>{header}</View> : null}
         <OfflineBanner />
         <KeyboardAvoidingView
-          style={styles.flex}
+          style={[styles.centeredBox, styles.flex]}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           keyboardVerticalOffset={0}
         >
@@ -89,25 +86,20 @@ export function ScreenContainer({
           {footer ? (
             <View style={styles.centeredBox}>
               <View
-                style={[
-                  styles.footerOuter,
-                  {
-                    backgroundColor: colors.glassFrosted,
-                    borderColor: colors.glassBorder,
-                    borderRadius: radii.xl,
-                    shadowColor: colors.glassShadow,
-                    shadowOpacity: colors.mode === 'dark' ? 0.24 : 0.1,
-                    shadowRadius: 20,
-                    shadowOffset: { width: 0, height: 10 },
-                    marginHorizontal: spacing.lg,
-                    marginBottom: spacing.xs,
-                    paddingHorizontal: spacing.md,
-                    paddingVertical: spacing.sm,
-                    overflow: 'hidden',
-                  },
-                ]}
+                style={{
+                  paddingHorizontal: layout.screenPadding,
+                  paddingVertical: spacing.sm,
+                  // Solid backing so the action button never blends into the screen background.
+                  backgroundColor: colors.surface,
+                  borderTopWidth: 1,
+                  borderTopColor: colors.border,
+                  shadowColor: colors.shadowTint,
+                  shadowOpacity: 0.08,
+                  shadowRadius: 10,
+                  shadowOffset: { width: 0, height: -3 },
+                  elevation: 8,
+                }}
               >
-                <GlassBackdrop intensity={24} radius={radii.xl} />
                 {footer}
               </View>
             </View>
@@ -130,9 +122,5 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: CONTENT_MAX_WIDTH,
     alignSelf: 'center',
-  },
-  footerOuter: {
-    borderWidth: 1,
-    overflow: 'hidden',
   },
 });

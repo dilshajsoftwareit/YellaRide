@@ -227,7 +227,7 @@ describe('Phase 3: Driver Journey, Safety, Onboarding & Communication', () => {
     await store.register({
       name: 'Kiran Rao',
       mobile: '9876500111',
-      city: 'Hyderabad',
+      city: 'Visakhapatnam',
       language: 'en',
     });
     await store.verifyOtp('9876500111', DEMO_OTP);

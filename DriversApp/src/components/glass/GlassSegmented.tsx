@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { Animated, I18nManager, Text, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, I18nManager, Pressable, Text, View } from 'react-native';
 
 import { useTheme } from '../../hooks/useTheme';
 import { MAX_FONT_SCALE_DENSE } from '../../theme';
 import { useReducedEffects } from './GlassBackground';
-import { GlassPressable as Pressable } from './GlassPressable';
 
 export function GlassSegmented<T extends string>({
   options,
@@ -15,9 +15,10 @@ export function GlassSegmented<T extends string>({
   value: T;
   onChange: (v: T) => void;
 }) {
-  const { colors, layout, typography } = useTheme();
+  const { colors, layout, radii, typography } = useTheme();
   const [width, setWidth] = useState(0);
   const [offset] = useState(() => new Animated.Value(0));
+  const placed = useRef(false);
   const reduced = useReducedEffects();
   const PAD = 3;
   const cell = Math.max(0, width - PAD * 2) / Math.max(1, options.length);
@@ -28,26 +29,40 @@ export function GlassSegmented<T extends string>({
     const toValue = I18nManager.isRTL
       ? Math.max(0, width - PAD * 2 - cell - selectedIndex * cell)
       : selectedIndex * cell;
-    if (reduced) {
+    // First layout: snap into place so the pill doesn't slide in on mount.
+    if (reduced || !placed.current) {
       offset.setValue(toValue);
+      if (width > 0) placed.current = true;
       return;
     }
-    const a = Animated.spring(offset, { toValue, useNativeDriver: true });
+    const a = Animated.spring(offset, {
+      toValue,
+      damping: 16,
+      stiffness: 220,
+      mass: 0.8,
+      useNativeDriver: true,
+    });
     a.start();
     return () => a.stop();
   }, [offset, index, cell, width, reduced]);
+
+  const select = (v: T) => {
+    if (v === value) return;
+    Haptics.selectionAsync().catch(() => {});
+    onChange(v);
+  };
 
   return (
     <View
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={{
         flexDirection: 'row',
-        borderRadius: 999,
+        borderRadius: radii.pill,
         padding: PAD,
         borderWidth: 1,
-        borderColor: colors.border,
-        backgroundColor: colors.surfaceTinted,
-        marginVertical: 8,
+        borderColor: colors.inputBorder,
+        backgroundColor: colors.inputFill,
+        marginVertical: 10,
       }}
     >
       <Animated.View
@@ -58,12 +73,8 @@ export function GlassSegmented<T extends string>({
           bottom: PAD,
           left: PAD,
           width: cell,
-          borderRadius: 999,
+          borderRadius: radii.pill,
           backgroundColor: colors.primary,
-          shadowColor: colors.primary,
-          shadowOpacity: 0.14,
-          shadowRadius: 6,
-          shadowOffset: { width: 0, height: 2 },
           transform: [{ translateX: offset }],
         }}
       />
@@ -75,14 +86,16 @@ export function GlassSegmented<T extends string>({
             accessibilityRole="tab"
             accessibilityLabel={o.label}
             accessibilityState={{ selected }}
-            onPress={() => onChange(o.value)}
-            style={{
+            onPress={() => select(o.value)}
+            style={({ pressed }) => ({
               flex: 1,
               minHeight: layout.hitTargetMin,
               alignItems: 'center',
               justifyContent: 'center',
               paddingHorizontal: 6,
-            }}
+              opacity: pressed && !selected ? 0.6 : 1,
+              transform: [{ scale: pressed ? 0.96 : 1 }],
+            })}
           >
             <Text
               maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
@@ -90,8 +103,8 @@ export function GlassSegmented<T extends string>({
               style={[
                 typography.caption,
                 {
-                  color: selected ? colors.onPrimary : colors.textPrimary,
-                  fontWeight: selected ? '700' : '600',
+                  color: selected ? colors.onPrimary : colors.textSecondary,
+                  fontWeight: selected ? '600' : '500',
                   textAlign: 'center',
                 },
               ]}

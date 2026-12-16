@@ -136,7 +136,7 @@ export function ReferralScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   codeBox: {
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderStyle: 'dashed',
   },
 });

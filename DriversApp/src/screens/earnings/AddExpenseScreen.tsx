@@ -220,7 +220,7 @@ export function AddExpenseScreen({ navigation, route }: Props) {
                     styles.catChip,
                     {
                       minHeight: layout.hitTargetMin,
-                      borderRadius: radii.pill,
+                      borderRadius: radii.md,
                       backgroundColor: selected ? colors.primarySoft : colors.glassTile,
                       borderColor: selected ? colors.primary : colors.glassBorder,
                     },
@@ -273,7 +273,7 @@ export function AddExpenseScreen({ navigation, route }: Props) {
                     styles.pillBtn,
                     {
                       minHeight: layout.hitTargetMin,
-                      borderRadius: radii.pill,
+                      borderRadius: radii.md,
                       backgroundColor: selected ? colors.primary : colors.glassTile,
                       borderColor: selected ? colors.primary : colors.glassBorder,
                     },
@@ -342,7 +342,7 @@ export function AddExpenseScreen({ navigation, route }: Props) {
                         styles.pillBtn,
                         {
                           minHeight: layout.hitTargetMin,
-                          borderRadius: radii.pill,
+                          borderRadius: radii.md,
                           backgroundColor: selected ? colors.primary : colors.glassTile,
                           borderColor: selected ? colors.primary : colors.glassBorder,
                         },
@@ -372,7 +372,7 @@ export function AddExpenseScreen({ navigation, route }: Props) {
                         styles.pillBtn,
                         {
                           minHeight: layout.hitTargetMin,
-                          borderRadius: radii.pill,
+                          borderRadius: radii.md,
                           backgroundColor: selected ? colors.primary : colors.glassTile,
                           borderColor: selected ? colors.primary : colors.glassBorder,
                         },

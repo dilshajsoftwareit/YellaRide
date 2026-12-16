@@ -1,104 +1,116 @@
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
-import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
-
+import { Text, View } from 'react-native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   Card,
   Icon,
+  ListRow,
   ProgressBar,
   ScreenContainer,
   ScreenHeader,
+  SectionHeader,
 } from '../../components';
-import { ArcDial } from '../../components/glass/ArcDial';
+import { FadeUp } from '../../components/ScreenMotion';
 import { useTheme } from '../../hooks/useTheme';
-import { safeGoBack, useHardwareBackFallback } from '../../navigation/safeGoBack';
 import { AccountStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
-import { MAX_FONT_SCALE_DENSE } from '../../theme';
-
-type Props = NativeStackScreenProps<AccountStackParamList, 'Ratings'>;
-
-const DISTRIBUTION = [
+const distribution = [
   { stars: 5, pct: 0.88 },
   { stars: 4, pct: 0.09 },
   { stars: 3, pct: 0.02 },
   { stars: 2, pct: 0.01 },
   { stars: 1, pct: 0 },
 ];
-
-export function RatingsScreen({ navigation }: Props) {
-  const { colors, spacing, typography } = useTheme();
-  useHardwareBackFallback(navigation, 'Account');
-  const { t } = useTranslation();
+export function RatingsScreen({
+  navigation,
+}: NativeStackScreenProps<AccountStackParamList, 'Ratings'>) {
+  const { colors, typography } = useTheme();
   const driver = useAppStore((s) => s.driver);
-
   return (
     <ScreenContainer
-      header={
-        <ScreenHeader title={t('account.ratings')} onBack={() => safeGoBack(navigation, 'Account')} />
-      }
+      header={<ScreenHeader title="Ratings & feedback" onBack={() => navigation.goBack()} />}
     >
-      <Card
-        hero
-        style={{
-          alignItems: 'center',
-          marginBottom: spacing.md,
-          gap: spacing.xs,
-          paddingVertical: spacing.lg,
-        }}
-      >
-        <ArcDial size={156} progress={(driver?.rating ?? 4.86) / 5}>
-          <Text
-            maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-            style={[typography.largeNumber, { color: colors.textPrimary, textAlign: 'center' }]}
-          >
-            {(driver?.rating ?? 4.86).toFixed(2)}
-          </Text>
-        </ArcDial>
-        <View style={[styles.distRow, { gap: 4, marginTop: 4 }]}>
-          {[1, 2, 3, 4, 5].map((star) => (
-            <Icon key={star} name="Star" size={22} color={colors.accent} />
-          ))}
-        </View>
-        <Text
-          maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-          style={[
-            typography.caption,
-            { color: colors.textSecondary, marginBottom: spacing.xs, textAlign: 'center' },
-          ]}
-        >
-          Based on {driver?.totalTrips ?? 412} completed rides
-        </Text>
-      </Card>
-
-      <Card style={{ gap: spacing.sm }}>
-        {DISTRIBUTION.map((row) => (
-          <View key={row.stars} style={[styles.distRow, { gap: spacing.xs }]}>
-            <Text style={[typography.caption, { color: colors.textPrimary, width: 32 }]}>
-              {row.stars} ★
+      <FadeUp>
+      <Card style={{ flexDirection: 'row', gap: 24, marginBottom: 24 }}>
+        <View style={{ gap: 8, justifyContent: 'center', flex: 1 }}>
+          <Text style={[typography.caption, { color: colors.textPrimary }]}>RIDER RATING</Text>
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+            <Text style={[typography.largeNumber, { color: colors.textPrimary }]}>
+              {(driver?.rating ?? 0).toFixed(2)}
             </Text>
-            <View style={{ flex: 1 }}>
-              <ProgressBar progress={row.pct} tone="accent" height={8} />
-            </View>
-            <Text
-              style={[
-                typography.caption,
-                { color: colors.textMuted, width: 38, textAlign: 'right' },
-              ]}
-            >
-              {Math.round(row.pct * 100)}%
-            </Text>
+            <Icon name="Star" color={colors.primary} size={24} />
           </View>
+          <Text style={[typography.caption, { color: colors.online }]}>Driver partner</Text>
+        </View>
+        <View style={{ flex: 1.4, gap: 12 }}>
+          {distribution.map((r) => (
+            <View key={r.stars} style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+              <Text style={{ color: colors.textSecondary, fontSize: 11 }}>{r.stars}</Text>
+              <Icon name="Star" size={10} color={colors.primary} />
+              <View style={{ flex: 1 }}>
+                <ProgressBar progress={r.pct} height={4} />
+              </View>
+              <Text
+                style={{ color: colors.textSecondary, fontSize: 10, width: 28, textAlign: 'right' }}
+              >
+                {Math.round(r.pct * 100)}%
+              </Text>
+            </View>
+          ))}
+          <Text style={[typography.caption, { color: colors.textSecondary }]}>
+            Rating distribution
+          </Text>
+        </View>
+      </Card>
+      </FadeUp>
+      <SectionHeader title="Your driving record" />
+      <FadeUp delay={150}>
+      <Card style={{ marginBottom: 24 }}>
+        <ListRow
+          title={`${driver?.totalTrips ?? 0} completed trips`}
+          subtitle="Your total completed journeys"
+          icon="Car"
+          hideDivider
+        />
+        <ListRow
+          title={`${driver?.acceptanceRate ?? 0}% acceptance rate`}
+          subtitle="Keep accepting trips you can complete safely"
+          icon="CheckCircle2"
+          hideDivider
+        />
+      </Card>
+      </FadeUp>
+      <SectionHeader title="Tips to improve" />
+      <FadeUp delay={300}>
+      <Card>
+        {[
+          {
+            title: 'Maintain a high acceptance rate',
+            body: 'Accept the trips you are ready to complete.',
+            icon: 'Clock' as const,
+          },
+          {
+            title: 'Avoid trip cancellations',
+            body: 'Check pickup details before accepting a trip.',
+            icon: 'ShieldCheck' as const,
+          },
+          {
+            title: 'Provide excellent service',
+            body: 'A clean car and courteous driving matter.',
+            icon: 'Star' as const,
+          },
+        ].map((item, i) => (
+          <ListRow
+            key={item.title}
+            title={item.title}
+            subtitle={item.body}
+            icon={item.icon}
+            hideDivider={i === 2}
+            onPress={() => navigation.navigate('Support')}
+          />
         ))}
       </Card>
+      </FadeUp>
     </ScreenContainer>
   );
 }
-
-const styles = StyleSheet.create({
-  distRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-});
