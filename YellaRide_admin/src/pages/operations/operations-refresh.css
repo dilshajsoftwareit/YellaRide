@@ -1,0 +1,60 @@
+/* YellaRide Operations visual refresh — scoped to Operations only. */
+.operations-workspace { --ops-blue:#0866ee; --ops-navy:#0c2042; --ops-ink:#102545; --ops-line:#dce6f2; --ops-soft:#f4f8ff; font-family:Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif; }
+.operations-workspace .workspace-sidebar { background:#0b1e3e; color:#f7faff; border-right:1px solid #213d63; }
+.operations-workspace .workspace-brand { padding:18px 16px; border-bottom:1px solid #233d60 !important; }
+.operations-workspace .workspace-brand h2 { color:#fff; font-weight:900; letter-spacing:-.5px; }
+.operations-workspace .workspace-brand span { color:#b6cbea; font-weight:700; }
+.operations-workspace .workspace-section-label { color:#a9c6ed; font-weight:900; letter-spacing:1px; font-size:10px; }
+.operations-workspace .workspace-menu-item { color:#e1eafa; font-weight:750; border-radius:9px; margin:2px 8px; transition:background .15s; }
+.operations-workspace .workspace-menu-item:hover { background:#193c70; color:white; }
+.operations-workspace .workspace-menu-item.active { background:#1769ed; color:#fff; box-shadow:0 3px 12px #071b3860; }
+.operations-workspace .workspace-main { background:#f4f7fc; }
+.operations-workspace .workspace-header { background:#fff; border-bottom:1px solid #e0e9f5; box-shadow:0 1px 6px #132f4b08; }
+.operations-workspace .workspace-header h3 { color:var(--ops-ink); font-weight:900; }
+.operations-workspace .workspace-header p { color:#526784; font-weight:650; }
+.operations-workspace .workspace-content { padding:22px 24px 28px; }
+.operations-workspace .ops-page { gap:18px; color:var(--ops-ink); }
+.operations-workspace .welcome-row { align-items:center; }
+.operations-workspace .welcome-row h2 { font-size:clamp(21px,2vw,28px); font-weight:900; color:#102545; letter-spacing:-.6px; }
+.operations-workspace .welcome-row p { color:#506581; font-weight:650; }
+.operations-workspace .ops-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+.operations-workspace .ops-stat { position:relative; border:1px solid transparent; border-radius:14px; padding:18px; min-height:122px; box-shadow:0 4px 15px #18395d0b; font-weight:800; background:#dfedff; color:#0a458e; }
+.operations-workspace .ops-stat:nth-child(4n+2) { background:#d8f9e7; color:#08613d; }
+.operations-workspace .ops-stat:nth-child(4n+3) { background:#fff0d8; color:#8b4409; }
+.operations-workspace .ops-stat:nth-child(4n+4) { background:#ffe2e5; color:#941b30; }
+.operations-workspace .ops-stat.good { background:#d8f9e7; color:#08613d; }
+.operations-workspace .ops-stat.warn { background:#fff0d8; color:#8b4409; box-shadow:0 4px 15px #18395d0b; }
+.operations-workspace .ops-stat.bad { background:#ffe2e5; color:#941b30; box-shadow:0 4px 15px #18395d0b; }
+.operations-workspace .ops-stat.progress { background:#e8e5ff; color:#4939a5; }
+.operations-workspace .ops-stat h2 { font-size:30px; line-height:1.1; font-weight:950; letter-spacing:-.7px; color:inherit; }
+.operations-workspace .ops-stat .stat-title { font-size:13px; font-weight:850; color:inherit; }
+.operations-workspace .ops-stat .stat-note { font-size:11px; font-weight:700; color:inherit; opacity:.85; }
+.operations-workspace .ops-panel,.operations-workspace .panel { border:1px solid var(--ops-line); border-radius:15px; background:#fff; box-shadow:0 4px 18px #102a4910; padding:18px; }
+.operations-workspace .ops-panel h3,.operations-workspace .panel h3 { color:#102545; font-size:16px; font-weight:900; }
+.operations-workspace .ops-panel p { color:#526783; }
+.operations-workspace .table-wrapper { overflow:auto; border-radius:10px; border:1px solid #e5ecf5; }
+.operations-workspace .table-wrapper table { width:100%; border-collapse:collapse; }
+.operations-workspace .table-wrapper thead { background:#eef5ff; }
+.operations-workspace .table-wrapper th { color:#15345e; font-size:12px; font-weight:900; padding:13px 12px; white-space:nowrap; }
+.operations-workspace .table-wrapper td { color:#193454; font-size:12px; font-weight:750; padding:12px; border-bottom:1px solid #e9eef6; }
+.operations-workspace .table-wrapper tbody tr:hover { background:#f5f9ff; }
+.operations-workspace .ops-badge { font-weight:850; border-radius:7px; padding:5px 9px; }
+.operations-workspace .driver-action,.operations-workspace .view-action,.operations-workspace .ops-page button:not(.ops-stat):not(.ops-pick) { font-weight:800; }
+.operations-workspace .view-action { background:#eaf3ff; border:1px solid #bed4f4; color:#0751ad; border-radius:8px; padding:8px 12px; }
+.operations-workspace .ops-input,.operations-workspace .driver-search input,.operations-workspace .chart-select { background:#fff; color:#173557; border:1px solid #cddbec; border-radius:9px; font-weight:700; }
+.operations-workspace .ops-list li { border-bottom:1px solid #e6edf7; }
+.operations-workspace .ops-list li.selected { background:#eaf3ff; box-shadow:inset 3px 0 0 #1769ed; }
+.operations-workspace .ops-list small,.operations-workspace .ops-muted { color:#516984; font-weight:650; }
+.operations-workspace .ops-map { border:1px solid #cbdcf0; box-shadow:0 4px 12px #18395d12; }
+.operations-workspace .ops-overlay { justify-content:flex-end; padding:0; z-index:2500; }
+.operations-workspace .ops-modal { width:min(740px,100vw); height:100dvh; max-height:100dvh; overflow:auto; border-radius:18px 0 0 18px; background:#fff; box-shadow:-16px 0 45px #071b3840; padding:22px; }
+.operations-workspace .ops-modal h3 { color:#102545; font-weight:900; }
+@media(max-width:1100px){.operations-workspace .ops-stats{grid-template-columns:repeat(2,minmax(0,1fr));}.operations-workspace .workspace-content{padding:16px;}}
+@media(max-width:600px){.operations-workspace .ops-stats{grid-template-columns:1fr 1fr;gap:9px}.operations-workspace .ops-stat{min-height:104px;padding:12px}.operations-workspace .ops-stat h2{font-size:25px}.operations-workspace .ops-modal{width:100vw;border-radius:0}.operations-workspace .workspace-content{padding:12px}}
+/* The legacy dark-mode override must not make Operations text unreadable. */
+[data-theme="dark"] .operations-workspace .workspace-main,.dark .operations-workspace .workspace-main { background:#080d16; }
+[data-theme="dark"] .operations-workspace .ops-panel,[data-theme="dark"] .operations-workspace .panel,.dark .operations-workspace .ops-panel { background:#111b2c; border-color:#2c4262; color:#f4f8ff; }
+[data-theme="dark"] .operations-workspace .ops-panel h3,[data-theme="dark"] .operations-workspace .welcome-row h2,[data-theme="dark"] .operations-workspace .table-wrapper td,.dark .operations-workspace .ops-panel h3 { color:#f4f8ff; }
+[data-theme="dark"] .operations-workspace .table-wrapper thead { background:#1d3454; }
+[data-theme="dark"] .operations-workspace .table-wrapper th { color:#fff; }
+[data-theme="dark"] .operations-workspace .table-wrapper tbody tr:hover { background:#1b2e49; }

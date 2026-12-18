@@ -1,0 +1,309 @@
+/* ===== opsExtras.css ===== */
+/* src/pages/operations/opsExtras.css
+   Styles for ETA Tracking, Auto Dispatch and Document Expiry.
+   All class names start with ox- so they never clash with your other CSS. */
+
+/* ---------- Page layout ---------- */
+.ox-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+/* ---------- Stat cards ---------- */
+.ox-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 14px;
+}
+
+.ox-stat,
+.ox-card {
+  background: var(--card-bg, #ffffff);
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.ox-stat strong {
+  display: block;
+  font-size: 26px;
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+
+.ox-stat span {
+  font-size: 13px;
+  color: var(--text-muted, #6b7280);
+}
+
+.ox-stat.bad strong { color: #dc2626; }
+.ox-stat.warn strong { color: #d97706; }
+.ox-stat.good strong { color: #16a34a; }
+
+/* ---------- Toolbar, inputs, buttons ---------- */
+.ox-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ox-toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.ox-input,
+.ox-select {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  border: 1px solid var(--border-color, #d1d5db);
+  background: var(--card-bg, #ffffff);
+  color: inherit;
+}
+
+.ox-input { min-width: 220px; }
+
+.ox-btn {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border-color, #d1d5db);
+  background: var(--card-bg, #ffffff);
+  color: inherit;
+}
+
+.ox-btn:hover:not(:disabled) { background: #f3f4f6; }
+
+.ox-btn.primary {
+  background: var(--primary, #f5b301);
+  border-color: var(--primary, #f5b301);
+  color: #111111;
+}
+
+.ox-btn.primary:hover:not(:disabled) { filter: brightness(0.95); }
+
+.ox-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.ox-btn:focus-visible,
+.ox-input:focus-visible,
+.ox-select:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* ---------- Tables ---------- */
+.ox-table-wrap { overflow-x: auto; padding: 6px 8px; }
+
+.ox-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.ox-table th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--text-muted, #6b7280);
+  padding: 12px;
+  border-bottom: 1px solid var(--border-color, #e5e7eb);
+  white-space: nowrap;
+}
+
+.ox-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--border-color, #f0f0f0);
+  white-space: nowrap;
+}
+
+.ox-table tr:last-child td { border-bottom: none; }
+.ox-table tbody tr:hover { background: rgba(0, 0, 0, 0.02); }
+
+/* ---------- Badges ---------- */
+.ox-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ox-badge.good { background: #dcfce7; color: #166534; }
+.ox-badge.warn { background: #fef3c7; color: #92400e; }
+.ox-badge.bad  { background: #fee2e2; color: #991b1b; }
+.ox-badge.info { background: #dbeafe; color: #1e40af; }
+
+/* ---------- Progress bar ---------- */
+.ox-bar {
+  height: 6px;
+  border-radius: 6px;
+  background: var(--border-color, #e5e7eb);
+  overflow: hidden;
+  min-width: 90px;
+}
+.ox-bar > i { display: block; height: 100%; background: #16a34a; }
+.ox-bar.warn > i { background: #d97706; }
+.ox-bar.bad > i { background: #dc2626; }
+
+/* ---------- Auto Dispatch settings ---------- */
+.ox-settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+}
+
+.ox-field label {
+  display: block;
+  font-size: 13px;
+  color: var(--text-muted, #6b7280);
+  margin-bottom: 6px;
+}
+
+.ox-field .ox-input { width: 100%; min-width: 0; }
+
+.ox-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.ox-switch input { width: 18px; height: 18px; cursor: pointer; }
+
+/* ---------- Empty state and notes ---------- */
+.ox-empty {
+  padding: 28px;
+  text-align: center;
+  color: var(--text-muted, #6b7280);
+}
+
+.ox-note {
+  font-size: 13px;
+  color: var(--text-muted, #6b7280);
+}
+
+/* ---------- ETA Tracking: map and ride list ---------- */
+.ox-eta-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: 16px;
+}
+
+.ox-map {
+  position: relative;
+  height: 540px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border-color, #e5e7eb);
+}
+
+.ox-map .leaflet-container {
+  height: 100%;
+  width: 100%;
+}
+
+.ox-legend {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 500;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #111111;
+  font-size: 12px;
+}
+
+.ox-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ox-legend .ox-pin,
+.ox-legend .ox-dot { display: inline-block; }
+
+.ox-pin {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 3px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  background: #16a34a;
+  transition: transform 0.2s;
+}
+.ox-pin.warn { background: #d97706; }
+.ox-pin.bad { background: #dc2626; }
+.ox-pin.sel { transform: scale(1.4); }
+.ox-legend .ox-pin { width: 12px; height: 12px; border-width: 2px; }
+
+.ox-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+.ox-dot.pickup { background: #2563eb; }
+.ox-dot.drop { background: #111111; }
+
+.ox-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 540px;
+  overflow-y: auto;
+}
+
+.ox-ride {
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--card-bg, #ffffff);
+  border: 1px solid var(--border-color, #e5e7eb);
+}
+.ox-ride:hover { border-color: #94a3b8; }
+.ox-ride.active { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2); }
+.ox-ride:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+.ox-ride-top { display: flex; justify-content: space-between; align-items: center; }
+.ox-ride-time { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; }
+
+/* ---------- Mobile ---------- */
+@media (max-width: 900px) {
+  .ox-eta-grid { grid-template-columns: 1fr; }
+  .ox-map { height: 380px; }
+  .ox-list { max-height: none; }
+}
+
+@media (max-width: 640px) {
+  .ox-toolbar { flex-direction: column; align-items: stretch; }
+  .ox-input { min-width: 0; width: 100%; }
+}
+
+
+

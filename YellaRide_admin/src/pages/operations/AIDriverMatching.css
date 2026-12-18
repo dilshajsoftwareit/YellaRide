@@ -1,0 +1,157 @@
+/* AIDriverMatching — Planned AI module styled to match Admin cards & typography */
+
+.yr-ai-matching-page {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 26px;
+  background: var(--card-bg, #ffffff);
+  border: 1px solid var(--border-color, #dce4ef);
+  border-radius: 15px;
+  box-shadow: var(--shadow-card, 0 2px 10px rgba(18, 42, 82, 0.04));
+  color: var(--dashboard-text, #14243d);
+}
+
+.yr-ai-matching-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border-color, #dce4ef);
+}
+
+.yr-ai-matching-icon {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: var(--kpi-purple-bg, #ede6ff);
+  color: var(--kpi-purple-text, #35206b);
+}
+
+.yr-ai-matching-header h1 {
+  margin: 0 0 4px;
+  font-size: clamp(21px, 2vw, 26px);
+  font-weight: 800;
+}
+
+.yr-ai-matching-header p {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dashboard-muted, #475569);
+}
+
+.yr-ai-coming-badge {
+  margin-left: auto;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--tag-bg, #e9e8ff);
+  color: var(--tag-text, #29215e);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.yr-ai-matching-intro {
+  margin: 20px 0;
+  padding: 18px 20px;
+  border-radius: 12px;
+  background: var(--kpi-blue-bg, #e3efff);
+  border: 1px solid var(--kpi-blue-border, #c7dbff);
+  color: var(--kpi-blue-text, #102b57);
+}
+
+.yr-ai-matching-intro h2 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.yr-ai-matching-intro p {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.55;
+}
+
+.yr-ai-section-title {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.yr-ai-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.yr-ai-feature-card {
+  padding: 18px;
+  border-radius: 12px;
+  background: var(--surface-secondary, #f3f7fd);
+  border: 1px solid var(--border-color, #dce4ef);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.yr-ai-feature-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--card-bg, #ffffff);
+  border: 1px solid var(--border-color, #dce4ef);
+  color: var(--primary-action, #2563eb);
+}
+
+.yr-ai-feature-card h4 {
+  margin: 2px 0 0;
+  font-size: 14.5px;
+  font-weight: 800;
+}
+
+.yr-ai-feature-card p {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--dashboard-muted, #475569);
+}
+
+.yr-ai-matching-footer {
+  margin-top: 20px;
+  padding: 15px 18px;
+  border-radius: 11px;
+  background: var(--surface-subtle, #f8fafd);
+  border: 1px solid var(--border-color, #dce4ef);
+}
+
+.yr-ai-matching-footer strong {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.yr-ai-matching-footer p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--dashboard-muted, #475569);
+  line-height: 1.55;
+}
+
+@media (max-width: 720px) {
+  .yr-ai-feature-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .yr-ai-coming-badge {
+    margin-left: 0;
+  }
+}

@@ -1,0 +1,103 @@
+/* YellaRide Design System Tokens
+ * Exact visual palette from Admin Dashboard so Admin, Operations, and Support
+ * share one consistent typography, surface, border, KPI, and status language.
+ * Future theme switching (Default / Dark) only needs to override these tokens.
+ */
+
+:root {
+  /* Core surfaces & typography */
+  --page-bg: #f5f7fb;
+  --card-bg: #ffffff;
+  --surface: #ffffff;
+  --surface-card: #ffffff;
+  --surface-secondary: #f3f7fd;
+  --surface-subtle: #f8fafd;
+  --topbar-bg: #ffffff;
+  --control-bg: #ffffff;
+
+  /* Text hierarchy */
+  --text-primary: #17233d;
+  --dashboard-text: #14243d;
+  --text-secondary: #52627a;
+  --dashboard-muted: #475569;
+  --muted: #52627a;
+  --text-muted: #52627a;
+
+  /* Borders & dividers */
+  --border-color: #dce4ef;
+  --dashboard-border: #dce4ef;
+  --line: #dce4ef;
+  --dashboard-chart-grid: #dce4ef;
+  --chart-grid: #dce4ef;
+  --table-header-bg: #edf2f9;
+
+  /* Brand & interactive accents */
+  --primary-action: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-soft-bg: #edf5ff;
+  --primary-soft-border: #c7dbff;
+  --link-color: #075dc5;
+
+  /* Navigation sidebar (exact Admin navy shell) */
+  --sidebar-bg: #142b4f;
+  --sidebar-text: #ffffff;
+  --sidebar-muted: rgba(255, 255, 255, 0.72);
+  --sidebar-border: rgba(255, 255, 255, 0.12);
+  --sidebar-hover: rgba(255, 255, 255, 0.12);
+  --sidebar-active-bg: #2563eb;
+  --sidebar-active-text: #ffffff;
+  --brand-logo-bg: #ffffff;
+  --brand-logo-text: #173a64;
+  --avatar-bg: #dceaff;
+  --avatar-text: #164c9c;
+  --notification-color: #ef4444;
+
+  /* Admin pastel KPI card tones */
+  --kpi-blue-bg: #e3efff;
+  --kpi-blue-border: #c7dbff;
+  --kpi-blue-text: #102b57;
+
+  --kpi-green-bg: #e1f8e9;
+  --kpi-green-border: #b8eaca;
+  --kpi-green-text: #123d2a;
+
+  --kpi-purple-bg: #ede6ff;
+  --kpi-purple-border: #d5c6ff;
+  --kpi-purple-text: #35206b;
+
+  --kpi-teal-bg: #dcf8f5;
+  --kpi-teal-border: #b2ece4;
+  --kpi-teal-text: #114d4b;
+
+  --kpi-orange-bg: #fff0df;
+  --kpi-orange-border: #f8d7a8;
+  --kpi-orange-text: #693510;
+
+  --kpi-red-bg: #ffe5e8;
+  --kpi-red-border: #ffc9d1;
+  --kpi-red-text: #9f1239;
+
+  /* Semantic status pills */
+  --success-bg: #d9f7e2;
+  --success-text: #11632e;
+  --info-bg: #deedff;
+  --info-text: #134e9b;
+  --warning-bg: #ffedd5;
+  --warning-text: #9a3412;
+  --danger-bg: #ffe2e6;
+  --danger-text: #9b162c;
+  --neutral-bg: #e2e8f0;
+  --neutral-text: #475569;
+
+  /* Alerts & tags */
+  --alert-neutral-bg: #edf2f9;
+  --alert-critical-bg: #ffebee;
+  --alert-warning-bg: #fff3e0;
+  --alert-info-bg: #e8f2ff;
+  --tag-bg: #e9e8ff;
+  --tag-text: #29215e;
+
+  /* Elevation */
+  --shadow-card: 0 2px 10px rgba(18, 42, 82, 0.04);
+  --shadow-popover: 0 16px 48px rgba(8, 27, 59, 0.18);
+}

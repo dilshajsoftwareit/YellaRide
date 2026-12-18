@@ -1,0 +1,54 @@
+
+/* Operations product-level UI refinements. Scoped to Operations, no Admin/Support overrides. */
+.yr-ops-shell .yr-ops-main {font-size:14px!important;line-height:1.55;color:#173252!important}
+.yr-ops-shell .ops-page {gap:22px!important}
+.yr-ops-shell .welcome-row h2 {font-size:25px!important;letter-spacing:-.4px!important}
+.yr-ops-shell .welcome-row p {font-size:14px!important;color:#5d7190!important}
+.yr-ops-shell .ops-stat {min-height:132px!important;transition:transform .18s,box-shadow .18s}
+.yr-ops-shell .ops-stat .stat-title {font-size:14px!important;line-height:1.45!important}
+.yr-ops-shell .ops-stat h2 {font-size:36px!important;letter-spacing:-.7px!important}
+.yr-ops-shell .ops-stat .ops-metric-icon {flex-shrink:0}
+.yr-ops-shell .ops-stats {align-items:stretch!important}
+.yr-ops-shell .ops-panel {padding:22px 24px!important;overflow:hidden}
+.yr-ops-shell .ops-panel-heading h3 {font-size:19px!important}
+.yr-ops-shell .ops-panel-heading p {font-size:13px!important;color:#64748b!important}
+.yr-ops-shell .table-wrapper {border:1px solid #dbe5f1!important;border-radius:11px!important;overflow-x:auto!important}
+.yr-ops-shell .table-wrapper table {font-size:13px!important;min-width:740px}
+.yr-ops-shell .table-wrapper th {padding:15px 14px!important;font-size:12px!important;letter-spacing:.15px!important;background:#eaf2fc!important;color:#183a68!important}
+.yr-ops-shell .table-wrapper td {padding:14px!important;font-size:13px!important;color:#203a5d!important;line-height:1.55!important;font-weight:750!important;white-space:normal!important;min-width:85px}
+.yr-ops-shell .table-wrapper td small {font-size:11px!important;color:#657b97!important;font-weight:700!important}
+.yr-ops-shell .table-wrapper tbody tr:nth-child(even){background:#f8faff}
+.yr-ops-shell .table-wrapper tbody tr:hover {background:#eaf3ff!important}
+.yr-ops-shell .driver-toolbar {display:flex;align-items:center;flex-wrap:wrap;gap:12px!important;margin:14px 0 18px!important}
+.yr-ops-shell .driver-toolbar input,.yr-ops-shell .driver-toolbar select,.yr-ops-shell .chart-select,.yr-ops-shell .search-box input {font-size:13px!important;min-height:39px!important;font-weight:750!important}
+.yr-ops-shell .driver-action {padding:9px 13px!important;font-size:12px!important;border-radius:9px!important}
+.yr-ops-shell .ops-pagination {padding:16px 2px 2px!important;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;color:#657995;font-size:12px;font-weight:800}
+.yr-ops-shell .ops-pagination nav {display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.yr-ops-shell .ops-pagination nav button {min-width:34px;min-height:34px;padding:7px 11px;border-radius:8px;border:1px solid #cdddf2;background:#fff;color:#1e4d88;font-size:12px;font-weight:850;cursor:pointer}
+.yr-ops-shell .ops-pagination nav button.active {background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}
+.yr-ops-shell .ops-pagination nav button:disabled {opacity:.45;cursor:not-allowed}
+.yr-ops-shell .ops-badge {font-size:11px!important;font-weight:850!important;padding:5px 9px!important}
+.yr-ops-shell .ops-grid {gap:20px!important}
+.yr-ops-shell .ops-scroll {max-height:470px}
+.yr-ops-shell .ops-list li {padding:14px 10px!important;gap:14px}
+.yr-ops-shell .ops-list li small {font-size:12px!important;line-height:1.5}
+.yr-ops-shell .ops-schedule-switch {display:flex;gap:10px;flex-wrap:wrap;padding:6px;background:#eaf1fb;border-radius:12px;align-self:flex-start}
+.yr-ops-shell .ops-schedule-switch .om-tab {border:0!important;border-radius:9px!important;padding:11px 18px!important;background:transparent!important;color:#25486e!important;font-weight:850!important;font-size:13px!important;cursor:pointer}
+.yr-ops-shell .ops-schedule-switch .om-tab.on {background:#2563eb!important;color:white!important;box-shadow:0 3px 9px #1c4b9a24}
+.yr-ops-shell .ops-scheduling-sections {display:flex;flex-direction:column;gap:22px}
+.yr-ops-shell .ops-scheduling-sections .om-cards {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:18px!important}
+.yr-ops-shell .ops-scheduling-sections .om-card {padding:20px!important;background:#f8fbff!important;border:1px solid #d9e6f5!important;border-radius:14px!important;box-shadow:0 2px 10px #193e7110}
+.yr-ops-shell .ops-scheduling-sections .om-card h4 {font-size:16px!important;color:#143866!important;margin:0!important}
+.yr-ops-shell .ops-scheduling-sections .om-card strong {font-size:14px!important;color:#173b67!important}
+.yr-ops-shell .ops-scheduling-sections .om-card small {font-size:12px!important;color:#64748b!important;font-weight:750!important}
+.yr-ops-shell .yr-shared-seat-summary {display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.yr-ops-shell .yr-shared-seat-summary span {padding:11px 8px;background:white;border:1px solid #e1eaf6;border-radius:9px;font-size:12px;text-align:center;display:flex;flex-direction:column;gap:5px}
+.yr-ops-shell .yr-shared-seat-summary strong {font-size:22px!important;color:#176bd1!important}
+.yr-ops-shell .yr-future-placeholder {display:flex;align-items:center;justify-content:center;min-height:65vh;padding:30px}
+.yr-ops-shell .yr-future-card {width:min(680px,100%);background:white;border:1px solid #dce7f5;border-radius:20px;box-shadow:0 12px 34px #193e7110;padding:55px 45px;text-align:center}
+.yr-ops-shell .yr-future-card svg {color:#2563eb;width:56px;height:56px;margin:0 auto 16px}
+.yr-ops-shell .yr-future-card h1 {font-size:27px!important;font-weight:900!important;margin:0 0 8px}
+.yr-ops-shell .yr-future-card h2 {font-size:15px!important;color:#1466d8!important;background:#eaf3ff;border-radius:30px;padding:8px 16px;display:inline-block;margin:0 0 14px}
+.yr-ops-shell .yr-future-card p {font-size:14px!important;line-height:1.75;color:#5a708d;font-weight:700}
+@media(max-width:1050px){.yr-ops-shell .ops-scheduling-sections .om-cards{grid-template-columns:1fr!important}}
+@media(max-width:650px){.yr-ops-shell .ops-panel{padding:16px!important}.yr-ops-shell .ops-pagination{flex-direction:column;align-items:flex-start}}

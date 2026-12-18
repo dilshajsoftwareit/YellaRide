@@ -1,0 +1,1039 @@
+/* ==========================================================================
+   YellaRide Dark Theme — Google / Material Charcoal-Slate Shade
+   Strictly scoped to [data-theme="dark"] on each independent workspace shell
+   (.admin-shell, .ops-shell, .sp-shell).
+   ZERO effect on Light theme, and changing one dashboard never affects others.
+   Loaded AFTER App.jsx in main.jsx so dark overrides cleanly win the cascade.
+   ========================================================================== */
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --date-color-scheme: dark;
+
+  /* Core Material-Charcoal surfaces (matching reference dark shade) */
+  --page-bg: #13161d;
+  --card-bg: #1c202a;
+  --surface: #1c202a;
+  --surface-card: #1c202a;
+  --surface-secondary: #242936;
+  --surface-subtle: #202532;
+  --topbar-bg: #181c25;
+  --control-bg: #232836;
+
+  /* Crisp high-contrast dark text hierarchy */
+  --text-primary: #f1f5f9;
+  --dashboard-text: #f1f5f9;
+  --text-secondary: #a8b4c7;
+  --dashboard-muted: #a8b4c7;
+  --muted: #a8b4c7;
+  --text-muted: #a8b4c7;
+
+  /* Borders & dividers */
+  --border-color: #2f3749;
+  --dashboard-border: #2f3749;
+  --line: #2f3749;
+  --dashboard-chart-grid: #2a3242;
+  --chart-grid: #2a3242;
+  --table-header-bg: #232938;
+
+  /* Accents */
+  --primary-action: #3b82f6;
+  --primary-hover: #2563eb;
+  --primary-soft-bg: #1b2a44;
+  --primary-soft-border: #2c4775;
+  --link-color: #60a5fa;
+
+  /* Deep Charcoal Sidebar */
+  --sidebar-bg: #0f1219;
+  --sidebar-text: #f1f5f9;
+  --sidebar-muted: #94a3b8;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-hover: rgba(255, 255, 255, 0.09);
+  --sidebar-active-bg: #2563eb;
+  --sidebar-active-text: #ffffff;
+  --brand-logo-bg: #2563eb;
+  --brand-logo-text: #ffffff;
+  --avatar-bg: #1e3357;
+  --avatar-text: #93c5fd;
+
+  /* Dark-adapted rich KPI cards (luminous, zero harsh glare) */
+  --kpi-default-bg: #1c2434;
+  --kpi-default-text: #e2e8f0;
+
+  --kpi-blue-bg: #18253d;
+  --kpi-blue-border: #28426e;
+  --kpi-blue-text: #93c5fd;
+  --kpi-rides-bg: #18253d;
+  --kpi-rides-text: #93c5fd;
+
+  --kpi-green-bg: #142a22;
+  --kpi-green-border: #21523f;
+  --kpi-green-text: #86efac;
+  --kpi-drivers-bg: #142a22;
+  --kpi-drivers-text: #86efac;
+
+  --kpi-purple-bg: #241e38;
+  --kpi-purple-border: #43336e;
+  --kpi-purple-text: #c4b5fd;
+  --kpi-passengers-bg: #241e38;
+  --kpi-passengers-text: #c4b5fd;
+
+  --kpi-teal-bg: #132a2c;
+  --kpi-teal-border: #225458;
+  --kpi-teal-text: #5eead4;
+  --kpi-revenue-bg: #132a2c;
+  --kpi-revenue-text: #5eead4;
+
+  --kpi-orange-bg: #2e2215;
+  --kpi-orange-border: #5c401d;
+  --kpi-orange-text: #fdba74;
+  --kpi-activity-bg: #2e2215;
+  --kpi-activity-text: #fdba74;
+
+  --kpi-red-bg: #311a22;
+  --kpi-red-border: #61293a;
+  --kpi-red-text: #fda4af;
+
+  /* Semantic dark status pills */
+  --success-bg: #143326;
+  --success-text: #86efac;
+  --info-bg: #192d4d;
+  --info-text: #93c5fd;
+  --warning-bg: #382714;
+  --warning-text: #fdba74;
+  --danger-bg: #3b1c26;
+  --danger-text: #fda4af;
+  --neutral-bg: #293040;
+  --neutral-text: #cbd5e1;
+
+  --alert-neutral-bg: #222836;
+  --alert-critical-bg: #351b23;
+  --alert-warning-bg: #332515;
+  --alert-info-bg: #192b45;
+  --tag-bg: #282342;
+  --tag-text: #c4b5fd;
+  --map-placeholder-bg: #1b2230;
+  --map-placeholder-text: #cbd5e1;
+
+  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.32);
+  --shadow-popover: 0 18px 50px rgba(0, 0, 0, 0.55);
+}
+
+/* ==========================================================================
+   1. SHELLS, POPOVERS & TOPBAR CONTROLS (Admin, Operations, Support)
+   ========================================================================== */
+
+[data-theme='dark'] .admin-notification-popover,
+[data-theme='dark'] .ops-notification-popover,
+[data-theme='dark'] .sp-notification-popover,
+[data-theme='dark'] .yr-theme-menu,
+[data-theme='dark'] .yr-lang-menu {
+  background: #1c202a;
+  color: #f1f5f9;
+  border-color: #2f3749;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme='dark'] .admin-notification-header,
+[data-theme='dark'] .admin-notification-tabs,
+[data-theme='dark'] .admin-notification-item {
+  border-color: #2f3749;
+}
+
+[data-theme='dark'] .admin-notification-header button {
+  color: #e2e8f0;
+}
+
+[data-theme='dark'] .admin-notification-tabs button {
+  background: #242936;
+  border-color: #343d52;
+  color: #cbd5e1;
+}
+
+[data-theme='dark'] .admin-notification-tabs button.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+[data-theme='dark'] .admin-notification-item {
+  background: #222734;
+  color: #f1f5f9;
+}
+
+[data-theme='dark'] .admin-notification-item.unread {
+  background: #1b2b46;
+  border-color: #2f4d7e;
+}
+
+[data-theme='dark'] .admin-notification-item p,
+[data-theme='dark'] .admin-notification-item small {
+  color: #b5c1d4;
+}
+
+[data-theme='dark'] .admin-notification-form select,
+[data-theme='dark'] .admin-notification-form textarea {
+  background: #242936;
+  border-color: #343d52;
+  color: #f1f5f9;
+}
+
+[data-theme='dark'] .admin-workspace-switch button,
+[data-theme='dark'] .ops-workspace-switch button,
+[data-theme='dark'] .sp-workspace-switch button {
+  background: #1a2232;
+  border-color: #2f3c56;
+}
+
+[data-theme='dark'] .admin-workspace-switch button:hover,
+[data-theme='dark'] .ops-workspace-switch button:hover,
+[data-theme='dark'] .sp-workspace-switch button:hover {
+  background: #2563eb;
+  border-color: #2563eb;
+}
+
+/* ==========================================================================
+   2. ADMIN WORKSPACE DARK MODE (All 11 Admin Pages — Complete Coverage)
+   ========================================================================== */
+
+/* Shared Admin Page Canvases & Local Custom Properties */
+.admin-shell[data-theme='dark'] .yra,
+.admin-shell[data-theme='dark'] .ys-page,
+.admin-shell[data-theme='dark'] .yw2-page,
+.admin-shell[data-theme='dark'] .pe-page,
+.admin-shell[data-theme='dark'] .pc-page,
+.admin-shell[data-theme='dark'] .kyc2-page,
+.admin-shell[data-theme='dark'] .afr-page,
+.admin-shell[data-theme='dark'] .yrp,
+.admin-shell[data-theme='dark'] .drivers-page,
+.admin-shell[data-theme='dark'] .passengers-page {
+  --k2-text: #f1f5f9;
+  --k2-muted: #a8b4c7;
+  --k2-border: #2f3749;
+  --k2-surface: #1c202a;
+  --k2-soft: #242936;
+  --afr-text: #f1f5f9;
+  --afr-muted: #a8b4c7;
+  --afr-border: #2f3749;
+  --pc-ink: #f1f5f9;
+  --pc-muted: #a8b4c7;
+  --pc-line: #2f3749;
+  --pe-navy: #f1f5f9;
+  --pe-text: #f1f5f9;
+  --pe-muted: #a8b4c7;
+  --pe-border: #2f3749;
+  --text: #f1f5f9;
+  --navy: #f1f5f9;
+  --muted: #a8b4c7;
+  --border: #2f3749;
+  background: #13161d;
+  color: #f1f5f9;
+}
+
+/* Primary Admin Cards, Panels, Filters, Tables, Drawers & Modals */
+.admin-shell[data-theme='dark'] :is(
+  .ys-card, .yra-panel, .yra-filters, .yra-drawer,
+  .yw2-card, .yw2-table-card, .yw2-drawer, .yw2-modal,
+  .pe-panel, .pe-history-panel, .pe-drawer, .pe-modal, .pe-detail-card,
+  .pc-panel,
+  .kyc2-main-card, .kyc2-summary-main, .kyc2-doc-card, .kyc2-drawer, .kyc2-modal,
+  .kyc3-selected-document, .kyc3-tab-panel,
+  .afr-panel, .afr-review-card, .afr-drawer, .afr-modal, .afr-detail-section,
+  .yrp-card, .yrp-modal,
+  .passengers-table-card, .passengers-filters, .passenger-modal, .yr-passenger-drawer,
+  .drivers-table-card, .drivers-filters, .driver-details-drawer, .driver-edit-modal
+) {
+  background: #1c202a;
+  border-color: #2f3749;
+  color: #f1f5f9;
+}
+
+/* Elevated Secondary Surfaces Inside Admin Pages & Drawers */
+.admin-shell[data-theme='dark'] :is(
+  .yr-drawer-person, .yr-drawer-metrics > div, .yr-drawer-section,
+  .driver-profile-summary, .driver-drawer-metrics > div, .driver-drawer-section,
+  .kyc2-profile, .kyc2-info-grid > div, .kyc2-history,
+  .kyc3-profile, .kyc3-summary, .kyc3-document-meta, .kyc3-history-item, .kyc3-no-upload, .kyc-preview-item,
+  .afr-profile-card, .afr-detail-grid > div, .afr-reply-item,
+  .pe-insight, .pe-detail-hero, .pe-modal-amount, .pe-chart-switch,
+  .yw2-insight-grid > div, .yw2-detail-amount, .yw2-detail-section,
+  .yw2-balance-preview > div, .yw2-reconcile-grid > div,
+  .pc-vehicle, .pc-night-preview-row
+) {
+  background: #242936;
+  border-color: #333d52;
+  color: #f1f5f9;
+}
+
+/* Global Admin Headings & Crisp Secondary Text */
+.admin-shell[data-theme='dark'] :is(
+  .ys-page, .yra, .yw2-page, .pe-page, .pc-page, .kyc2-page, .afr-page, .yrp, .drivers-page, .passengers-page, .overview-page
+) :is(h1, h2, h3, h4, strong, b) {
+  color: #f1f5f9;
+}
+
+.admin-shell[data-theme='dark'] :is(
+  .ys-heading p, .ys-card > p, .ys-profile small, .ys-note, .ys-setting-line small, .ys-photo-edit small,
+  .yra p, .yra-person small, .yra-pagination, .yra-detail span,
+  .yw2-page small, .yw2-page p, .yw2-side-row span, .yw2-detail-row span, .yw2-detail-amount > span:first-child,
+  .yw2-insight-grid span, .yw2-pagination, .yw2-chart-group > span, .yw2-flow-legend span,
+  .pe-page small, .pe-page p, .pe-detail-line span, .pe-detail-hero > span:first-child,
+  .pe-insight span, .pe-pagination, .pe-chart-column > span, .pe-chart-total span, .pe-legend span, .pe-method-top span, .pe-payout-footer span,
+  .pc-page small, .pc-page p, .pc-footer > span, .pc-demo, .pc-input-row > span,
+  .kyc2-page small, .kyc2-page p, .kyc2-card-heading > span, .kyc2-progress-stats span, .kyc2-pagination,
+  .afr-page small, .afr-page p, .afr-pagination, .afr-detail-section > p,
+  .yrp p, .yrp small,
+  .passengers-page p, .passengers-page small
+) {
+  color: #a8b4c7;
+}
+
+/* Admin Title Icon Boxes */
+.admin-shell[data-theme='dark'] :is(
+  .pc-title-icon, .afr-title-icon, .pe-title-icon, .yw2-heading-icon,
+  .kyc2-vehicle > span, .kyc2-fallback, .yra-avatar, .yrp-avatar, .pe-avatar
+) {
+  background: #1b2c48;
+  color: #93c5fd;
+}
+
+.admin-shell[data-theme='dark'] .yra-title > svg {
+  color: #60a5fa;
+}
+
+/* Admin Tables — Universal Dark Table System (Fixes white headers & alternating rows) */
+.admin-shell[data-theme='dark'] table thead,
+.admin-shell[data-theme='dark'] table thead tr,
+.admin-shell[data-theme='dark'] table th {
+  background: #232938;
+  color: #f1f5f9;
+  border-color: #2f3749;
+}
+
+.admin-shell[data-theme='dark'] table tbody tr {
+  background: #1c202a;
+}
+
+.admin-shell[data-theme='dark'] table tbody tr:nth-child(even) {
+  background: #202532;
+}
+
+.admin-shell[data-theme='dark'] table tbody tr:hover {
+  background: #272e3f;
+}
+
+.admin-shell[data-theme='dark'] table td {
+  color: #e2e8f0;
+  border-color: #2b3345;
+}
+
+.admin-shell[data-theme='dark'] table td small {
+  color: #9fb0c7;
+}
+
+/* Admin Inputs, Selects, Search Bars, Textareas */
+.admin-shell[data-theme='dark'] :is(
+  .ys-row input, .ys-row select, .ys-password input,
+  .yra-search div, .yra-filters select,
+  .yw2-search, .yw2-filters > select, .yw2-header-actions select, .yw2-modal input, .yw2-modal select, .yw2-modal textarea,
+  .pe-search, .pe-filter-row select, .pe-header-actions select, .pe-modal textarea,
+  .pc-input-row input, .pc-table-wrap input, .pc-city-header select, .pc-form select, .pc-form input, .pc-time-grid input,
+  .kyc2-search, .kyc2-filters select, .kyc2-modal textarea,
+  .afr-search-row, .afr-selects label, .afr-detail-section textarea, .afr-modal input, .afr-modal select, .afr-modal textarea,
+  .yrp-controls label, .yrp-controls select, .yrp-form input, .yrp-form select,
+  .passengers-search, .passengers-filters > select, .passengers-date-filter, .passenger-modal input, .passenger-modal select,
+  .drivers-search, .drivers-filters > select, .driver-edit-modal input, .driver-edit-modal select
+) {
+  background: #242936;
+  border-color: #343d52;
+  color: #f1f5f9;
+}
+
+.admin-shell[data-theme='dark'] :is(
+  .yra-search input, .yw2-search input, .pe-search input, .kyc2-search input,
+  .afr-search-row input, .afr-selects select, .yrp-controls input,
+  .passengers-search input, .drivers-search input
+) {
+  background: transparent;
+  color: #f1f5f9;
+}
+
+.admin-shell[data-theme='dark'] :is(input, textarea)::placeholder {
+  color: #8f9eb5;
+}
+
+.admin-shell[data-theme='dark'] select option {
+  background: #1c202a;
+  color: #f1f5f9;
+}
+
+/* Admin Tabs, Outline Buttons, Secondary Buttons, Pagination, Close Buttons */
+.admin-shell[data-theme='dark'] :is(
+  .ys-nav button:not(.active), .ys-profile > button, .ys-theme button:not(.active), .ys-cancel,
+  .yra button:not(.yra-primary):not(.active),
+  .yrp button:not(.yrp-primary):not(.active), .yrp-tabs button:not(.active),
+  .pc-header-actions button, .pc-secondary, .pc-tabs button:not(.active), .pc-rate-card button,
+  .kyc2-outline, .kyc2-tabs button:not(.active), .kyc2-pagination button:not(.active),
+  .kyc3-main-tabs button:not(.active), .kyc3-document-box:not(.active),
+  .kyc2-drawer-head button, .kyc2-modal-head button, .kyc2-doc-buttons .history,
+  .afr-btn-outline, .afr-tabs button:not(.active), .afr-pagination button:not(.active),
+  .afr-drawer-head button, .afr-modal-title button,
+  .pe-header-actions button:not(.pe-export), .pe-tabs button:not(.active), .pe-reset,
+  .pe-pagination button:not(.active), .pe-drawer-heading button, .pe-modal-heading button,
+  .pe-modal-actions button:not(:last-child),
+  .yw2-header-actions button:not(.yw2-primary), .yw2-tabs button:not(.active), .yw2-filters > button,
+  .yw2-pagination button:not(.active), .yw2-drawer-header button, .yw2-modal-header button,
+  .yw2-modal-actions button:not(:last-child)
+) {
+  background: #242936;
+  border-color: #364057;
+  color: #e2e8f0;
+}
+
+.admin-shell[data-theme='dark'] :is(
+  .pc-tabs button:not(.active), .yrp-tabs button:not(.active), .kyc2-tabs button:not(.active),
+  .afr-tabs button:not(.active), .pe-tabs button:not(.active), .yw2-tabs button:not(.active)
+):hover {
+  background: #2c3345;
+  border-color: #465370;
+}
+
+/* Soft-blue accent action buttons */
+.admin-shell[data-theme='dark'] :is(
+  .ys-photo-edit .ys-upload, .ys-photo-edit button,
+  .kyc2-actions button, .kyc2-bulk button, .kyc2-doc-buttons .resubmit, .kyc3-resubmit, .kyc3-simulate, .kyc-preview-zoom,
+  .pe-eye, .pe-payout-footer button,
+  .yw2-eye, .yw2-outline,
+  .driver-row-actions > button, .driver-more-wrap > button, .passenger-icon-btn
+) {
+  background: #1b2b46;
+  border-color: #2f4d7e;
+  color: #93c5fd;
+}
+
+.admin-shell[data-theme='dark'] .kyc3-reject {
+  background: #351b23;
+  border-color: #7c2d43;
+  color: #fda4af;
+}
+
+/* --- Pricing & Configuration Specific Dark Rules --- */
+.admin-shell[data-theme='dark'] .pc-kpi.blue { background: #18253d; border-color: #28426e; color: #93c5fd; }
+.admin-shell[data-theme='dark'] .pc-kpi.green { background: #142a22; border-color: #21523f; color: #86efac; }
+.admin-shell[data-theme='dark'] .pc-kpi.purple { background: #241e38; border-color: #43336e; color: #c4b5fd; }
+.admin-shell[data-theme='dark'] .pc-kpi.teal { background: #132a2c; border-color: #225458; color: #5eead4; }
+.admin-shell[data-theme='dark'] .pc-kpi > svg { background: rgba(255, 255, 255, 0.1); }
+.admin-shell[data-theme='dark'] .pc-kpi span,
+.admin-shell[data-theme='dark'] .pc-kpi strong { color: #f1f5f9; }
+.admin-shell[data-theme='dark'] .pc-kpi small { color: #b6c4d8; }
+
+.admin-shell[data-theme='dark'] .pc-vehicle:hover {
+  background: #2a3142;
+  border-color: #3b82f6;
+}
+.admin-shell[data-theme='dark'] .pc-vehicle.selected {
+  background: #1b2d4d;
+  border-color: #3b82f6;
+}
+.admin-shell[data-theme='dark'] .pc-vehicle-icon { background: #182a47; color: #93c5fd; }
+.admin-shell[data-theme='dark'] .pc-vehicle-icon.auto { background: #143026; color: #86efac; }
+.admin-shell[data-theme='dark'] .pc-vehicle-icon.cab { background: #282045; color: #c4b5fd; }
+.admin-shell[data-theme='dark'] .pc-vehicle em { background: #1a2d4c; color: #93c5fd; }
+.admin-shell[data-theme='dark'] .pc-vehicle-arrow { color: #60a5fa; }
+
+.admin-shell[data-theme='dark'] .pc-toggle-row,
+.admin-shell[data-theme='dark'] .pc-input-row,
+.admin-shell[data-theme='dark'] .pc-rate-card,
+.admin-shell[data-theme='dark'] .pc-history,
+.admin-shell[data-theme='dark'] .pc-split {
+  border-color: #2b3345;
+  color: #e2e8f0;
+}
+.admin-shell[data-theme='dark'] .pc-input-row label,
+.admin-shell[data-theme='dark'] .pc-subtitle,
+.admin-shell[data-theme='dark'] .pc-checks label,
+.admin-shell[data-theme='dark'] .pc-time-grid label,
+.admin-shell[data-theme='dark'] .pc-split span,
+.admin-shell[data-theme='dark'] .pc-city-header > label,
+.admin-shell[data-theme='dark'] .pc-form label {
+  color: #e2e8f0;
+}
+.admin-shell[data-theme='dark'] .pc-switch { background: #3b465e; }
+.admin-shell[data-theme='dark'] .pc-highlight { background: #1b2c48; }
+.admin-shell[data-theme='dark'] .pc-night-times,
+.admin-shell[data-theme='dark'] .pc-alert.info { background: #182945; border-color: #2c4a7a; color: #93c5fd; }
+.admin-shell[data-theme='dark'] .pc-night-note { background: #332414; color: #fdba74; }
+.admin-shell[data-theme='dark'] .pc-alert.success { background: #143326; border-color: #22543f; color: #86efac; }
+.admin-shell[data-theme='dark'] .pc-alert.error { background: #351b23; border-color: #61293a; color: #fda4af; }
+
+/* --- Permissions Specific Dark Rules --- */
+.admin-shell[data-theme='dark'] .yrp-kpi.blue { background: #18253d; border-color: #28426e; color: #93c5fd; }
+.admin-shell[data-theme='dark'] .yrp-kpi.green { background: #142a22; border-color: #21523f; color: #86efac; }
+.admin-shell[data-theme='dark'] .yrp-kpi.orange { background: #2e2215; border-color: #5c401d; color: #fdba74; }
+.admin-shell[data-theme='dark'] .yrp-kpi.purple { background: #241e38; border-color: #43336e; color: #c4b5fd; }
+.admin-shell[data-theme='dark'] .yrp-kpi-icon { background: rgba(255, 255, 255, 0.1); }
+.admin-shell[data-theme='dark'] .yrp-kpi small,
+.admin-shell[data-theme='dark'] .yrp-kpi span:not(.yrp-kpi-icon) { color: #cbd5e1; }
+.admin-shell[data-theme='dark'] .yrp-kpi strong { color: #f1f5f9; }
+.admin-shell[data-theme='dark'] .yrp-rule { border-color: #2b3345; }
+
+.admin-shell[data-theme='dark'] .yrp-role.admin,
+.admin-shell[data-theme='dark'] .yrp-access.view { background: #192d4d; color: #93c5fd; }
+.admin-shell[data-theme='dark'] .yrp-role.operationsmanager,
+.admin-shell[data-theme='dark'] .yrp-status.active,
+.admin-shell[data-theme='dark'] .yrp-access.manage { background: #143326; color: #86efac; }
+.admin-shell[data-theme='dark'] .yrp-role.supportagent { background: #291f42; color: #c4b5fd; }
+.admin-shell[data-theme='dark'] .yrp-status.inactive,
+.admin-shell[data-theme='dark'] .yrp-access.none { background: #3b1c26; color: #fda4af; }
+.admin-shell[data-theme='dark'] .yrp-link {
+  background: #1b2c48 !important;
+  color: #93c5fd !important;
+}
+
+/* --- Activity Log Specific Dark Rules --- */
+.admin-shell[data-theme='dark'] .yra-kpi.blue { background: #18253d; border-color: #28426e; color: #93c5fd; }
+.admin-shell[data-theme='dark'] .yra-kpi.green { background: #142a22; border-color: #21523f; color: #86efac; }
+.admin-shell[data-theme='dark'] .yra-kpi.orange { background: #2e2215; border-color: #5c401d; color: #fdba74; }
+.admin-shell[data-theme='dark'] .yra-kpi.red { background: #311a22; border-color: #61293a; color: #fda4af; }
+.admin-shell[data-theme='dark'] .yra-kpi.purple { background: #241e38; border-color: #43336e; color: #c4b5fd; }
+.admin-shell[data-theme='dark'] .yra-kpi small { color: #cbd5e1; }
+.admin-shell[data-theme='dark'] .yra-kpi strong { color: #f1f5f9; }
+.admin-shell[data-theme='dark'] .yra-filters label { color: #cbd5e1; }
+.admin-shell[data-theme='dark'] .yra-detail { border-color: #2b3345; }
+.admin-shell[data-theme='dark'] .yra-status.success { background: #143326; color: #86efac; }
+.admin-shell[data-theme='dark'] .yra-status.warning { background: #382714; color: #fdba74; }
+.admin-shell[data-theme='dark'] .yra-status.failed { background: #3b1c26; color: #fda4af; }
+
+/* --- Driver KYC & Review Drawer Specific Dark Rules --- */
+.admin-shell[data-theme='dark'] .kyc2-kpi.blue { background: #18253d; border-color: #28426e; color: #93c5fd; }
+.admin-shell[data-theme='dark'] .kyc2-kpi.green { background: #142a22; border-color: #21523f; color: #86efac; }
+.admin-shell[data-theme='dark'] .kyc2-kpi.orange { background: #2e2215; border-color: #5c401d; color: #fdba74; }
+.admin-shell[data-theme='dark'] .kyc2-kpi.red { background: #311a22; border-color: #61293a; color: #fda4af; }
+.admin-shell[data-theme='dark'] .kyc2-kpi > strong { color: #f1f5f9; }
+.admin-shell[data-theme='dark'] .kyc2-kpi > small { color: #cbd5e1; }
+
+.admin-shell[data-theme='dark'] .kyc2-overall-track,
+.admin-shell[data-theme='dark'] .kyc2-mini-track { background: #2c3547; }
+
+.admin-shell[data-theme='dark'] .kyc2-alert-card { background: #18253d; border-color: #28426e; color: #f1f5f9; }
+.admin-shell[data-theme='dark'] .kyc2-alert-card.expiry { background: #311a22; border-color: #61293a; color: #f1f5f9; }
+.admin-shell[data-theme='dark'] .kyc2-alert-icon { background: #20375e; color: #93c5fd; }
+.admin-shell[data-theme='dark'] .kyc2-alert-card.expiry .kyc2-alert-icon { background: #4a202d; color: #fda4af; }
+
+.admin-shell[data-theme='dark'] .kyc2-filters,
+.admin-shell[data-theme='dark'] .kyc2-pagination,
+.admin-shell[data-theme='dark'] .kyc2-drawer-head,
+.admin-shell[data-theme='dark'] .kyc3-summary > div,
+.admin-shell[data-theme='dark'] .kyc3-document-meta > div,
+.admin-shell[data-theme='dark'] .kyc2-history > div {
+  border-color: #2f3749;
+}
+.admin-shell[data-theme='dark'] .kyc2-bulk { background: #182945; color: #93c5fd; }
+.admin-shell[data-theme='dark'] .kyc2-id { background: #1b2c48; color: #93c5fd; }
+.admin-shell[data-theme='dark'] .kyc2-badge { background: #2a3244; color: #cbd5e1; }
+.admin-shell[data-theme='dark'] .kyc2-verified,
+.admin-shell[data-theme='dark'] .kyc2-approved { background: #143326; color: #86efac; }
+.admin-shell[data-theme='dark'] .kyc2-pending-review,
+.admin-shell[data-theme='dark'] .kyc2-pending,
+.admin-shell[data-theme='dark'] .kyc2-expiring-soon { background: #382714; color: #fdba74; }
+.admin-shell[data-theme='dark'] .kyc2-rejected,
+.admin-shell[data-theme='dark'] .kyc2-expired { background: #3b1c26; color: #fda4af; }
+.admin-shell[data-theme='dark'] .kyc2-awaiting-upload,
+.admin-shell[data-theme='dark'] .kyc2-missing { background: #2c3446; color: #cbd5e1; }
+.admin-shell[data-theme='dark'] .kyc2-live-demo,
+.admin-shell[data-theme='dark'] .kyc3-required,
+.admin-shell[data-theme='dark'] .kyc2-doc-head .mandatory { background: #192d4d; color: #93c5fd; }
+.admin-shell[data-theme='dark'] .kyc2-doc-head .optional { background: #293040; color: #cbd5e1; }
+.admin-shell[data-theme='dark'] .kyc2-issue-count { color: #fbbf24; }
+.admin-shell[data-theme='dark'] .kyc2-no-issues { color: #4ade80; }
+
+.admin-shell[data-theme='dark'] .kyc3-summary svg { color: #60a5fa; }
+.admin-shell[data-theme='dark'] .kyc3-document-box.active,
+.admin-shell[data-theme='dark'] .kyc-preview-item.selected {
+  background: #1b2e4f;
+  border-color: #3b82f6;
+  color: #93c5fd;
+}
+.admin-shell[data-theme='dark'] .kyc3-checklist {
+  background: #142a22;
+  border-color: #21523f;
+}
+.admin-shell[data-theme='dark'] .kyc3-checklist h4,
+.admin-shell[data-theme='dark'] .kyc3-checklist label {
+  color: #86efac;
+}
+.admin-shell[data-theme='dark'] .kyc2-warning {
+  background: #332414;
+  border-color: #61411d;
+  color: #fdba74;
+}
+.admin-shell[data-theme='dark'] .kyc2-expiry-warning,
+.admin-shell[data-theme='dark'] .kyc2-reason {
+  background: #351b23;
+  color: #fda4af;
+}
+.admin-shell[data-theme='dark'] .kyc2-notification-history > div {
+  background: #1c283d;
+  border-color: #2e456d;
+}
+.admin-shell[data-theme='dark'] .kyc2-notification-history strong { color: #93c5fd; }
+.admin-shell[data-theme='dark'] .kyc2-notification-history p { color: #cbd5e1; }
+.admin-shell[data-theme='dark'] .kyc-preview-lightbox-content { background: #1c202a; }
+
+/* --- App Feedback & Reviews Specific Dark Rules --- */
+.admin-shell[data-theme='dark'] .afr-kpi {
+  background: #1c202a;
+  border-color: #2f3749;
+}
+.admin-shell[data-theme='dark'] .afr-kpi-icon.blue { background: #182a47; color: #60a5fa; }
+.admin-shell[data-theme='dark'] .afr-kpi-icon.green { background: #143026; color: #4ade80; }
+.admin-shell[data-theme='dark'] .afr-kpi-icon.orange { background: #362514; color: #fbbf24; }
+.admin-shell[data-theme='dark'] .afr-kpi-icon.red { background: #381b25; color: #fb7185; }
+.admin-shell[data-theme='dark'] .afr-rating-score,
+.admin-shell[data-theme='dark'] .afr-drawer-head { border-color: #2f3749; }
+.admin-shell[data-theme='dark'] .afr-track { background: #2c3547; }
+.admin-shell[data-theme='dark'] .afr-type.passenger { background: #182a47; color: #93c5fd; }
+.admin-shell[data-theme='dark'] .afr-type.driver { background: #143026; color: #86efac; }
+.admin-shell[data-theme='dark'] .afr-sentiment.positive { background: #143326; color: #86efac; }
+.admin-shell[data-theme='dark'] .afr-sentiment.neutral { background: #382714; color: #fdba74; }
+.admin-shell[data-theme='dark'] .afr-sentiment.negative { background: #3b1c26; color: #fda4af; }
+.admin-shell[data-theme='dark'] .afr-row-actions button { color: #60a5fa; }
+.admin-shell[data-theme='dark'] .afr-row-actions button:nth-child(2) { color: #4ade80; }
+.admin-shell[data-theme='dark'] .afr-row-actions button:nth-child(3) { color: #fb7185; }
+.admin-shell[data-theme='dark'] .afr-row-actions button:hover { background: #273247; }
+.admin-shell[data-theme='dark'] .afr-feedback-text { color: #e2e8f0; }
+
+/* --- Payments & Earnings Specific Dark Rules --- */
+.admin-shell[data-theme='dark'] .pe-kpi.blue { background: #18253d; border-color: #28426e; }
+.admin-shell[data-theme='dark'] .pe-kpi.green { background: #142a22; border-color: #21523f; }
+.admin-shell[data-theme='dark'] .pe-kpi.purple { background: #241e38; border-color: #43336e; }
+.admin-shell[data-theme='dark'] .pe-kpi.orange { background: #2e2215; border-color: #5c401d; }
+.admin-shell[data-theme='dark'] .pe-kpi-icon { background: rgba(255, 255, 255, 0.1); }
+.admin-shell[data-theme='dark'] .pe-kpi-body span { color: #cbd5e1; }
+.admin-shell[data-theme='dark'] .pe-kpi-body strong { color: #f1f5f9; }
+.admin-shell[data-theme='dark'] .pe-kpi-body small { color: #a8b4c7; }
+
+.admin-shell[data-theme='dark'] .pe-chart-switch button:not(.active) { color: #cbd5e1; }
+.admin-shell[data-theme='dark'] .pe-chart-area {
+  border-bottom-color: #2f3749;
+  background: repeating-linear-gradient(to top, #283042 0, #283042 1px, transparent 1px, transparent 40px);
+}
+.admin-shell[data-theme='dark'] .pe-donut > div { background: #1c202a; }
+.admin-shell[data-theme='dark'] .pe-progress { background: #2c3547; }
+.admin-shell[data-theme='dark'] .pe-alert.orange { background: #2e2215; border-color: #5c401d; color: #fdba74; }
+.admin-shell[data-theme='dark'] .pe-alert.purple { background: #241e38; border-color: #43336e; color: #c4b5fd; }
+.admin-shell[data-theme='dark'] .pe-alert.red { background: #311a22; border-color: #61293a; color: #fda4af; }
+.admin-shell[data-theme='dark'] .pe-alert strong { color: #f1f5f9; }
+.admin-shell[data-theme='dark'] .pe-alert small { color: #b5c1d4; }
+
+.admin-shell[data-theme='dark'] .pe-link { color: #60a5fa !important; }
+.admin-shell[data-theme='dark'] .pe-money { color: #f1f5f9 !important; }
+.admin-shell[data-theme='dark'] .pe-positive { color: #4ade80 !important; }
+.admin-shell[data-theme='dark'] .pe-negative { color: #fb7185 !important; }
+.admin-shell[data-theme='dark'] .pe-status.success { background: #143326; color: #86efac; }
+.admin-shell[data-theme='dark'] .pe-status.warning { background: #382714; color: #fdba74; }
+.admin-shell[data-theme='dark'] .pe-status.danger { background: #3b1c26; color: #fda4af; }
+.admin-shell[data-theme='dark'] .pe-status.purple { background: #282045; color: #c4b5fd; }
+.admin-shell[data-theme='dark'] .pe-status.neutral { background: #293040; color: #cbd5e1; }
+.admin-shell[data-theme='dark'] .pe-payout-footer { background: #181c25; border-top-color: #2f3749; }
+.admin-shell[data-theme='dark'] .pe-payout-footer strong { color: #fbbf24; }
+.admin-shell[data-theme='dark'] .pe-drawer-heading,
+.admin-shell[data-theme='dark'] .pe-detail-line { border-color: #2f3749; }
+.admin-shell[data-theme='dark'] .pe-product-note { background: #1b2a44; color: #bfdbfe; }
+.admin-shell[data-theme='dark'] .pe-message { background: #143326; border-color: #22543f; color: #86efac; }
+.admin-shell[data-theme='dark'] .pe-modal label { color: #e2e8f0; }
+
+/* --- Wallet & Transactions Specific Dark Rules --- */
+.admin-shell[data-theme='dark'] .yw2-kpi.green { background: #142a22; border-color: #21523f; }
+.admin-shell[data-theme='dark'] .yw2-kpi.blue { background: #18253d; border-color: #28426e; }
+.admin-shell[data-theme='dark'] .yw2-kpi.orange { background: #2e2215; border-color: #5c401d; }
+.admin-shell[data-theme='dark'] .yw2-kpi.red { background: #311a22; border-color: #61293a; }
+.admin-shell[data-theme='dark'] .yw2-kpi.purple { background: #241e38; border-color: #43336e; }
+.admin-shell[data-theme='dark'] .yw2-kpi-icon { background: rgba(255, 255, 255, 0.1); }
+.admin-shell[data-theme='dark'] .yw2-kpi span { color: #cbd5e1; }
+.admin-shell[data-theme='dark'] .yw2-kpi strong { color: #f1f5f9; }
+.admin-shell[data-theme='dark'] .yw2-kpi small { color: #a8b4c7; }
+
+.admin-shell[data-theme='dark'] .yw2-chart-plot {
+  border-bottom-color: #2f3749;
+  background: repeating-linear-gradient(to top, #283042 0, #283042 1px, transparent 1px, transparent 36px);
+}
+.admin-shell[data-theme='dark'] .yw2-chart-empty { background: rgba(28, 32, 42, 0.96); border-color: #343d52; color: #cbd5e1; }
+.admin-shell[data-theme='dark'] .yw2-donut > div { background: #1c202a; }
+.admin-shell[data-theme='dark'] .yw2-flow-legend > div {
+  background: #242936;
+  border-color: #323c52;
+}
+.admin-shell[data-theme='dark'] .yw2-flow-legend strong { color: #f1f5f9; }
+.admin-shell[data-theme='dark'] .yw2-alerts { background: #211920; border-color: #4f2532; }
+.admin-shell[data-theme='dark'] .yw2-alerts h3,
+.admin-shell[data-theme='dark'] .yw2-alerts h3 svg { color: #fda4af; }
+.admin-shell[data-theme='dark'] .yw2-alert-grid button { background: #311a22; border-color: #61293a; color: #fda4af; }
+.admin-shell[data-theme='dark'] .yw2-alert-grid button:nth-child(2) { background: #2e2215; border-color: #5c401d; color: #fdba74; }
+.admin-shell[data-theme='dark'] .yw2-alert-grid button:nth-child(3) { background: #241e38; border-color: #43336e; color: #c4b5fd; }
+.admin-shell[data-theme='dark'] .yw2-alert-grid strong { color: #f1f5f9; }
+.admin-shell[data-theme='dark'] .yw2-alert-grid small { color: #b5c1d4; }
+
+.admin-shell[data-theme='dark'] .yw2-side-row,
+.admin-shell[data-theme='dark'] .yw2-settlement,
+.admin-shell[data-theme='dark'] .yw2-drawer-header,
+.admin-shell[data-theme='dark'] .yw2-detail-row { border-color: #2f3749; }
+.admin-shell[data-theme='dark'] .yw2-health-heading span { background: #143326; color: #86efac; }
+.admin-shell[data-theme='dark'] .yw2-health-bar { background: #2c3547; }
+.admin-shell[data-theme='dark'] .yw2-health-list p { color: #cbd5e1; }
+
+.admin-shell[data-theme='dark'] .yw2-transaction-id { color: #60a5fa !important; }
+.admin-shell[data-theme='dark'] .yw2-positive { color: #4ade80 !important; }
+.admin-shell[data-theme='dark'] .yw2-negative { color: #fb7185 !important; }
+.admin-shell[data-theme='dark'] .yw2-type.deposit,
+.admin-shell[data-theme='dark'] .yw2-type.earning,
+.admin-shell[data-theme='dark'] .yw2-status.completed { background: #143326; color: #86efac; }
+.admin-shell[data-theme='dark'] .yw2-type.payout { background: #192d4d; color: #93c5fd; }
+.admin-shell[data-theme='dark'] .yw2-type.refund { background: #282045; color: #c4b5fd; }
+.admin-shell[data-theme='dark'] .yw2-type.withdrawal,
+.admin-shell[data-theme='dark'] .yw2-status.pending,
+.admin-shell[data-theme='dark'] .yw2-status.processing,
+.admin-shell[data-theme='dark'] .yw2-status.pending-approval,
+.admin-shell[data-theme='dark'] .yw2-status.approved { background: #382714; color: #fdba74; }
+.admin-shell[data-theme='dark'] .yw2-status.failed,
+.admin-shell[data-theme='dark'] .yw2-status.rejected { background: #3b1c26; color: #fda4af; }
+.admin-shell[data-theme='dark'] .yw2-drawer-note,
+.admin-shell[data-theme='dark'] .yw2-reconcile-warning {
+  background: #1b2a44;
+  border-color: #2c4a7a;
+  color: #bfdbfe !important;
+}
+.admin-shell[data-theme='dark'] .yw2-balance-preview .yw2-projected {
+  background: #182945;
+  border-color: #2e4d80;
+}
+.admin-shell[data-theme='dark'] .yw2-balance-preview .yw2-projected strong { color: #93c5fd; }
+.admin-shell[data-theme='dark'] .yw2-modal label { color: #e2e8f0; }
+
+/* --- Drivers, Passengers & Settings Specific Dark Rules --- */
+.admin-shell[data-theme='dark'] .drivers-kpi-total,
+.admin-shell[data-theme='dark'] .passengers-kpi-total { background: #18253d; border-color: #28426e; color: #93c5fd; }
+.admin-shell[data-theme='dark'] .drivers-kpi-available,
+.admin-shell[data-theme='dark'] .passengers-kpi-active { background: #142a22; border-color: #21523f; color: #86efac; }
+.admin-shell[data-theme='dark'] .drivers-kpi-busy { background: #2e2215; border-color: #5c401d; color: #fdba74; }
+.admin-shell[data-theme='dark'] .passengers-kpi-new { background: #241e38; border-color: #43336e; color: #c4b5fd; }
+.admin-shell[data-theme='dark'] .drivers-kpi-blocked,
+.admin-shell[data-theme='dark'] .passengers-kpi-blocked { background: #311a22; border-color: #61293a; color: #fda4af; }
+
+.admin-shell[data-theme='dark'] .driver-id,
+.admin-shell[data-theme='dark'] .yr-drawer-id { background: #1b2c48; color: #93c5fd; }
+.admin-shell[data-theme='dark'] .driver-rating { color: #fbbf24; }
+.admin-shell[data-theme='dark'] .driver-badge-available,
+.admin-shell[data-theme='dark'] .driver-badge-verified,
+.admin-shell[data-theme='dark'] .passenger-status-active,
+.admin-shell[data-theme='dark'] .yr-drawer-status.is-active { background: #143326; color: #86efac; }
+.admin-shell[data-theme='dark'] .driver-badge-busy,
+.admin-shell[data-theme='dark'] .driver-badge-pending,
+.admin-shell[data-theme='dark'] .passenger-status-inactive,
+.admin-shell[data-theme='dark'] .yr-drawer-status.is-inactive { background: #382714; color: #fdba74; }
+.admin-shell[data-theme='dark'] .driver-badge-blocked,
+.admin-shell[data-theme='dark'] .driver-badge-rejected,
+.admin-shell[data-theme='dark'] .passenger-status-blocked,
+.admin-shell[data-theme='dark'] .yr-drawer-status.is-blocked { background: #3b1c26; color: #fda4af; }
+.admin-shell[data-theme='dark'] .driver-badge-offline { background: #2a3142; color: #cbd5e1; }
+.admin-shell[data-theme='dark'] .driver-block-btn { color: #fda4af; border-color: #be123c; }
+
+.admin-shell[data-theme='dark'] .ys-row input:disabled { background: #171b24; color: #8b98ad; }
+.admin-shell[data-theme='dark'] .ys-setting-line { border-color: #2b3242; color: #e2e8f0; }
+.admin-shell[data-theme='dark'] .ys-toggle:not(.on) { background: #3a4459; }
+.admin-shell[data-theme='dark'] .ys-role { background: #143326; color: #86efac; }
+.admin-shell[data-theme='dark'] .ys-password button { background: #1b2a44; border-color: #2e4a77; color: #93c5fd; }
+
+/* --- Admin Live Map Preview & Modal Dark Rules --- */
+.admin-shell[data-theme='dark'] .alm-preview-badge,
+.admin-shell[data-theme='dark'] .alm-legend {
+  background: rgba(28, 32, 42, 0.94);
+  border-color: #343d52;
+  color: #f1f5f9;
+}
+.admin-shell[data-theme='dark'] .alm-preview-badge > span { color: #86efac; }
+.admin-shell[data-theme='dark'] .alm-preview-badge > strong { color: #f1f5f9; }
+.admin-shell[data-theme='dark'] .alm-modal-icon { background: #1b2c48; color: #93c5fd; }
+.admin-shell[data-theme='dark'] .alm-stat-chip.blue { background: #18253d; border-color: #28426e; color: #93c5fd; }
+.admin-shell[data-theme='dark'] .alm-stat-chip.green { background: #142a22; border-color: #21523f; color: #86efac; }
+.admin-shell[data-theme='dark'] .alm-stat-chip.indigo { background: #241e38; border-color: #43336e; color: #c4b5fd; }
+.admin-shell[data-theme='dark'] .alm-stat-chip.orange { background: #2e2215; border-color: #5c401d; color: #fdba74; }
+.admin-shell[data-theme='dark'] .alm-stat-chip.red { background: #311a22; border-color: #61293a; color: #fda4af; }
+.admin-shell[data-theme='dark'] .alm-feed-list li.selected button {
+  background: #1b2d4d;
+  border-color: #3b82f6;
+}
+.admin-shell[data-theme='dark'] .alm-pill { background: #2a3244; color: #cbd5e1; }
+.admin-shell[data-theme='dark'] .alm-pill.available,
+.admin-shell[data-theme='dark'] .alm-pill.ongoing { background: #143326; color: #86efac; }
+.admin-shell[data-theme='dark'] .alm-pill.busy { background: #192d4d; color: #93c5fd; }
+.admin-shell[data-theme='dark'] .alm-pill.pending,
+.admin-shell[data-theme='dark'] .alm-pill.break { background: #382714; color: #fdba74; }
+
+/* ==========================================================================
+   3. OPERATIONS WORKSPACE DARK MODE (All 20 Operations pages)
+   ========================================================================== */
+
+[data-theme='dark'] .ops-page,
+[data-theme='dark'] .ops-ov-page,
+[data-theme='dark'] .ox-page,
+[data-theme='dark'] .performance-page {
+  --ops-ink: #f1f5f9;
+  --ops-sub: #a8b4c7;
+  color: #f1f5f9;
+}
+
+[data-theme='dark'] .ops-ov-welcome h1,
+[data-theme='dark'] .ops-ov-panel-title h2,
+[data-theme='dark'] .ops-ov-eta-head strong,
+[data-theme='dark'] .ops-ov-vtile-nums strong,
+[data-theme='dark'] .ops-ov-donut-center strong,
+[data-theme='dark'] .ops-ov-legend > div,
+[data-theme='dark'] .ops-ov-dispatch-grid strong,
+[data-theme='dark'] .ops-ov-alert-row strong,
+[data-theme='dark'] .performance-page .page-heading h2,
+[data-theme='dark'] .performance-table-wrapper th,
+[data-theme='dark'] .performance-table-wrapper td,
+[data-theme='dark'] .ox-table th,
+[data-theme='dark'] .ox-table td {
+  color: #f1f5f9;
+}
+
+[data-theme='dark'] .ops-ov-welcome p,
+[data-theme='dark'] .ops-ov-eta-copy small,
+[data-theme='dark'] .ops-ov-vtile-nums small,
+[data-theme='dark'] .ops-ov-donut-center span,
+[data-theme='dark'] .ops-ov-dispatch-grid small,
+[data-theme='dark'] .ops-ov-alert-row small,
+[data-theme='dark'] .ops-ov-empty,
+[data-theme='dark'] .performance-page .page-heading p,
+[data-theme='dark'] .ox-note,
+[data-theme='dark'] .ox-empty {
+  color: #a8b4c7;
+}
+
+[data-theme='dark'] :is(
+  .ops-ov-panel, .ops-panel, .ops-page .panel, .ops-table-shell,
+  .ops-page .driver-toolbar, .performance-panel, .performance-modal,
+  .ox-card, .ox-toolbar, .yr-ai-matching-page, .yr-live-eta-toolbar, .ops-modal
+) {
+  background: #1c202a;
+  border-color: #2f3749;
+  color: #f1f5f9;
+}
+
+[data-theme='dark'] :is(
+  .ops-ov-chip, .ops-ov-eta-row, .ops-ov-vtile, .ops-ov-dispatch-grid > div,
+  .ops-modal-people, .ops-modal .driver-profile-grid > div, .om-kv > div,
+  .yr-ai-feature-card, .yr-ai-matching-footer, .yr-live-rides-metrics > span,
+  .yr-live-eta-metrics > div, .yr-live-eta-route, .performance-details p,
+  .yr-shared-seat-summary span, .ops-schedule-switch, .om-card
+) {
+  background: #242936;
+  border-color: #323b4e;
+  color: #f1f5f9;
+}
+
+[data-theme='dark'] .ops-ov-chip-live {
+  background: #142a22;
+  border-color: #21523f;
+  color: #86efac;
+}
+
+[data-theme='dark'] .ops-ov-reset-btn {
+  background: #351b23;
+  border-color: #61293a;
+  color: #fda4af;
+}
+
+[data-theme='dark'] .ops-ov-kpi {
+  background: #18253d;
+  border-color: #28426e;
+  color: #93c5fd;
+}
+[data-theme='dark'] .ops-ov-kpi.tone-green { background: #142a22; border-color: #21523f; color: #86efac; }
+[data-theme='dark'] .ops-ov-kpi.tone-orange { background: #2e2215; border-color: #5c401d; color: #fdba74; }
+[data-theme='dark'] .ops-ov-kpi.tone-red { background: #311a22; border-color: #61293a; color: #fda4af; }
+[data-theme='dark'] .ops-ov-kpi.tone-purple { background: #241e38; border-color: #43336e; color: #c4b5fd; }
+[data-theme='dark'] .ops-ov-kpi-icon,
+[data-theme='dark'] .ops-stat-icon { background: rgba(255, 255, 255, 0.1); }
+
+[data-theme='dark'] .ops-ov-table-wrap,
+[data-theme='dark'] .performance-table-wrapper {
+  border-color: #2f3749;
+}
+
+[data-theme='dark'] .ops-ov-table th,
+[data-theme='dark'] .ops-page .table-wrapper th,
+[data-theme='dark'] .performance-table-wrapper th,
+[data-theme='dark'] .ox-table th {
+  background: #232938;
+  color: #f1f5f9;
+  border-color: #2f3749;
+}
+
+[data-theme='dark'] .ops-ov-table td,
+[data-theme='dark'] .ops-page .table-wrapper td,
+[data-theme='dark'] .performance-table-wrapper td,
+[data-theme='dark'] .ox-table td {
+  color: #e2e8f0;
+  border-color: #2a3242;
+}
+
+[data-theme='dark'] .ops-ov-table tbody tr:hover,
+[data-theme='dark'] .ops-page .table-wrapper tbody tr:hover,
+[data-theme='dark'] .performance-table-wrapper tbody tr:hover,
+[data-theme='dark'] .ox-table tbody tr:hover {
+  background: #262d3d;
+}
+
+[data-theme='dark'] .ops-ov-ride-id,
+[data-theme='dark'] .ops-page .table-wrapper td.ride-id,
+[data-theme='dark'] .ops-ov-link,
+[data-theme='dark'] .ops-ov-eta-cta {
+  color: #60a5fa;
+}
+
+[data-theme='dark'] .ops-ov-fare,
+[data-theme='dark'] .ops-page .table-wrapper td.fare-cell {
+  color: #86efac;
+}
+
+[data-theme='dark'] .ops-pagination {
+  background: #181c25;
+  border-color: #2f3749;
+  color: #a8b4c7;
+}
+
+[data-theme='dark'] .ops-pagination-nav button:not(.selected) {
+  background: #242936;
+  border-color: #343d52;
+  color: #e2e8f0;
+}
+
+[data-theme='dark'] .ops-page .search-box,
+[data-theme='dark'] .ops-page .chart-select,
+[data-theme='dark'] .ops-page .ops-input,
+[data-theme='dark'] .ops-page textarea,
+[data-theme='dark'] .performance-search,
+[data-theme='dark'] .ox-input,
+[data-theme='dark'] .ox-select {
+  background: #242936;
+  border-color: #353f54;
+  color: #f1f5f9;
+}
+
+[data-theme='dark'] .ops-page .search-box input::placeholder,
+[data-theme='dark'] .ops-page .ops-input::placeholder,
+[data-theme='dark'] .performance-search input {
+  color: #cbd5e1;
+}
+
+[data-theme='dark'] .ops-page .driver-action:not(.approve-action):not(.block-action),
+[data-theme='dark'] .ops-ov-quick-bar button,
+[data-theme='dark'] .ox-btn:not(.primary),
+[data-theme='dark'] .performance-view-btn {
+  background: #1b2a44;
+  border-color: #2e4a77;
+  color: #93c5fd;
+}
+
+[data-theme='dark'] .ops-vehicle-pill.vehicle-bike { background: #182a47; border-color: #2b4a7c; color: #93c5fd; }
+[data-theme='dark'] .ops-vehicle-pill.vehicle-auto { background: #362714; border-color: #66471f; color: #fdba74; }
+[data-theme='dark'] .ops-vehicle-pill.vehicle-cab { background: #143026; border-color: #235943; color: #86efac; }
+
+[data-theme='dark'] .ops-ov-alert-row {
+  background: #311a22;
+  border-color: #61293a;
+}
+
+[data-theme='dark'] .ops-ov-alert-icon {
+  background: #47212e;
+  color: #fda4af;
+}
+
+[data-theme='dark'] .ops-ov-alert-row em {
+  color: #fda4af;
+}
+
+[data-theme='dark'] .ops-list li.selected {
+  background: #1b2b46;
+}
+
+[data-theme='dark'] .ops-map-legend {
+  background: #1c202a;
+  border-color: #343d52;
+  color: #f1f5f9;
+}
+
+/* ==========================================================================
+   4. SUPPORT WORKSPACE DARK MODE (All 12 Support pages)
+   ========================================================================== */
+
+[data-theme='dark'] .yr-sp-page,
+[data-theme='dark'] .sw-page {
+  color: #f1f5f9;
+}
+
+[data-theme='dark'] .sp-ov-chip:not(.sp-ov-chip-live),
+[data-theme='dark'] .sp-cmp-view-toggle,
+[data-theme='dark'] .sp-cmp-card,
+[data-theme='dark'] .sp-inv-item,
+[data-theme='dark'] .sp-inv-step:not(.checked),
+[data-theme='dark'] .sp-res-row,
+[data-theme='dark'] .sp-ref-ev-card,
+[data-theme='dark'] .sp-ref-form,
+[data-theme='dark'] .sp-ref-followup,
+[data-theme='dark'] .sw-profile,
+[data-theme='dark'] .sw-article,
+[data-theme='dark'] .sw-feedback,
+[data-theme='dark'] .sw-pager button:not(.active) {
+  background: #1c202a;
+  border-color: #2f3749;
+  color: #f1f5f9;
+}
+
+[data-theme='dark'] .sp-inv-item.active,
+[data-theme='dark'] .sp-res-row.active {
+  background: #1b2b46;
+  border-color: #31538a;
+}
+
+[data-theme='dark'] .sp-cmp-ratio-passenger {
+  background: #182a47;
+  color: #93c5fd;
+  border-right-color: #1c202a;
+}
+
+[data-theme='dark'] .sp-cmp-ratio-driver {
+  background: #132d2f;
+  color: #5eead4;
+}
+
+[data-theme='dark'] .sp-cmp-chips button:not(.active),
+[data-theme='dark'] .sp-res-step:not(.done):not(.current) {
+  background: #242936;
+  border-color: #343d52;
+  color: #cbd5e1;
+}
+
+[data-theme='dark'] .sp-res-step:not(.done):not(.current) span {
+  background: #333c50;
+  color: #f1f5f9;
+}
+
+[data-theme='dark'] .yr-sp-table tbody tr:hover,
+[data-theme='dark'] .sp-ov-mini-table tbody tr:hover {
+  background: #252b3b;
+}
+
+/* Recharts dark axis labels */
+[data-theme='dark'] .recharts-cartesian-axis-tick-value {
+  fill: #cbd5e1;
+}
+
+[data-theme='dark'] .recharts-default-tooltip {
+  background-color: #1c202a;
+  border-color: #343d52;
+  color: #f1f5f9;
+}

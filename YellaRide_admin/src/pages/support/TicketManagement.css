@@ -1,0 +1,176 @@
+/* TicketManagement — Dedicated Queue & Action Drawer Styles */
+
+.sp-tk-issue {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sp-tk-issue strong {
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--dashboard-text, #14243d);
+}
+
+.sp-tk-issue small {
+  font-size: 11px;
+  color: var(--dashboard-muted, #475569);
+  font-weight: 600;
+}
+
+.sp-tk-sla {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--surface-secondary, #f3f7fd);
+  border: 1px solid var(--border-color, #dce4ef);
+  font-size: 11px;
+  font-weight: 750;
+  color: var(--dashboard-muted, #475569);
+}
+
+.sp-tk-create-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sp-tk-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 6px;
+}
+
+.sp-tk-drawer-section {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.sp-tk-divider {
+  height: 1px;
+  background: var(--border-color, #dce4ef);
+  margin: 4px 0;
+}
+
+.sp-tk-drawer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sp-tk-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.sp-tk-bubble {
+  padding: 12px 14px;
+  border-radius: 11px;
+  background: var(--primary-soft-bg, #edf5ff);
+  border: 1px solid var(--primary-soft-border, #c7dbff);
+}
+
+.sp-tk-bubble strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--kpi-blue-text, #102b57);
+}
+
+.sp-tk-bubble p {
+  margin: 5px 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sp-tk-bubble small {
+  font-size: 11px;
+  color: var(--dashboard-muted, #475569);
+}
+
+.sp-tk-muted {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--dashboard-muted, #475569);
+}
+
+.sp-tk-evidence-list {
+  display: grid;
+  gap: 10px;
+}
+
+.sp-tk-evidence-item {
+  padding: 11px;
+  border: 1px solid var(--border-color, #dce4ef);
+  border-radius: 10px;
+  background: var(--surface-secondary, #f3f7fd);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sp-tk-evidence-item img {
+  max-width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.sp-tk-upload {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 14px;
+  border: 1.5px dashed var(--primary-soft-border, #93c5fd);
+  border-radius: 10px;
+  background: var(--primary-soft-bg, #edf5ff);
+  color: var(--primary-action, #2563eb);
+  font-size: 12.5px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.sp-tk-upload input {
+  display: none;
+}
+
+.sp-tk-notes-box {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface-secondary, #f3f7fd);
+  border: 1px solid var(--border-color, #dce4ef);
+}
+
+.sp-tk-notes-box h4 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.sp-tk-notes-box p {
+  margin: 6px 0;
+  font-size: 12.5px;
+}
+
+.sp-tk-timeline {
+  border-left: 2px solid var(--primary-soft-border, #c7dbff);
+  padding-left: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sp-tk-timeline strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 750;
+}
+
+.sp-tk-timeline small {
+  font-size: 11px;
+  color: var(--dashboard-muted, #475569);
+}

@@ -1,0 +1,12 @@
+// Clearly labelled, illustrative receipts for seeded frontend demo records.
+// Never represent these as verified bank or customer-uploaded documents.
+const xml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+export function refundDemoEvidence(refund) {
+  if (!refund || !/^RF-/.test(refund.id || '')) return [];
+  const types = ['UPI PAYMENT RECEIPT','BANK DEBIT HISTORY','SECOND PAYMENT RECORD'];
+  return types.map((heading, i) => {
+    const amount = Number(refund.amount || 0);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="620" viewBox="0 0 480 620"><rect width="480" height="620" fill="#eaf1fb"/><rect x="28" y="28" width="424" height="564" rx="22" fill="white"/><rect x="28" y="28" width="424" height="108" rx="22" fill="#102c55"/><text x="52" y="75" fill="white" font-family="Arial" font-size="21" font-weight="bold">${heading}</text><text x="52" y="106" fill="#cde3ff" font-family="Arial" font-size="15">YellaRide · SAMPLE ONLY</text><circle cx="240" cy="211" r="43" fill="#dcfce7"/><text x="224" y="226" fill="#047857" font-size="42" font-family="Arial">✓</text><text x="240" y="305" text-anchor="middle" fill="#102747" font-size="43" font-weight="bold" font-family="Arial">INR ${xml(amount)}</text><text x="240" y="343" text-anchor="middle" fill="#49617e" font-size="17" font-family="Arial">Illustrative transaction ${i+1}</text><line x1="58" y1="376" x2="422" y2="376" stroke="#d9e4f0"/><text x="58" y="416" fill="#526681" font-family="Arial" font-size="17">Refund request</text><text x="422" y="416" text-anchor="end" fill="#122b4e" font-family="Arial" font-size="17" font-weight="bold">${xml(refund.id)}</text><text x="58" y="462" fill="#526681" font-family="Arial" font-size="17">Ticket</text><text x="422" y="462" text-anchor="end" fill="#122b4e" font-family="Arial" font-size="17" font-weight="bold">${xml(refund.ticketId)}</text><rect x="56" y="501" width="368" height="61" rx="10" fill="#fff1d6"/><text x="240" y="526" text-anchor="middle" fill="#8a4700" font-family="Arial" font-size="17" font-weight="bold">DEMO EVIDENCE — NOT VERIFIED</text><text x="240" y="546" text-anchor="middle" fill="#8a4700" font-family="Arial" font-size="13">No actual payment is represented</text></svg>`;
+    return {name:`Sample ${['UPI receipt','bank debit','second payment'][i]}.svg`,dataUrl:`data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,origin:'Illustrative demo proof',isDemo:true};
+  });
+}

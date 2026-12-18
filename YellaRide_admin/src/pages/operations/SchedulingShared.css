@@ -1,0 +1,57 @@
+/* SchedulingShared — Clean pill switcher and shared-ride seat grid */
+
+.ops-schedule-switch {
+  display: inline-flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 5px;
+  background: var(--table-header-bg, #edf2f9);
+  border-radius: 11px;
+  align-self: flex-start;
+}
+
+.ops-schedule-switch .om-tab {
+  border: 0;
+  border-radius: 8px;
+  padding: 9px 15px;
+  margin-bottom: 0;
+  color: var(--dashboard-text, #14243d);
+}
+
+.ops-schedule-switch .om-tab.on {
+  background: var(--primary-action, #2563eb);
+  color: #ffffff;
+}
+
+.ops-scheduling-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.yr-shared-seat-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.yr-shared-seat-summary span {
+  padding: 10px 8px;
+  background: var(--surface-secondary, #f3f7fd);
+  border: 1px solid var(--border-color, #dce4ef);
+  border-radius: 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--dashboard-muted, #475569);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.yr-shared-seat-summary strong {
+  font-size: 19px;
+  font-weight: 850;
+  color: var(--primary-action, #2563eb);
+}

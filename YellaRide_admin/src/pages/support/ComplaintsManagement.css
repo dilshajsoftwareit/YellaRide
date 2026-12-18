@@ -1,0 +1,264 @@
+/* ComplaintsManagement — Passenger vs Driver Grievance Hub Styles */
+
+.sp-cmp-view-toggle {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid var(--border-color, #dce4ef);
+  background: var(--card-bg, #ffffff);
+  gap: 3px;
+}
+
+.sp-cmp-view-toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--dashboard-muted, #475569);
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.sp-cmp-view-toggle button.active {
+  background: var(--primary-action, #2563eb);
+  color: #ffffff;
+}
+
+.sp-cmp-split-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sp-cmp-split-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.sp-cmp-split-top h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.sp-cmp-split-top p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--dashboard-muted, #475569);
+  font-weight: 600;
+}
+
+.sp-cmp-ratio-bar {
+  display: flex;
+  width: 100%;
+  height: 30px;
+  border-radius: 9px;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.sp-cmp-ratio-passenger {
+  background: var(--kpi-blue-bg, #e3efff);
+  color: var(--kpi-blue-text, #102b57);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 2px solid #ffffff;
+  white-space: nowrap;
+  padding: 0 10px;
+}
+
+.sp-cmp-ratio-driver {
+  background: var(--kpi-teal-bg, #dcf8f5);
+  color: var(--kpi-teal-text, #114d4b);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  padding: 0 10px;
+}
+
+.sp-cmp-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sp-cmp-chips button {
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color, #dce4ef);
+  background: var(--surface-secondary, #f3f7fd);
+  color: var(--dashboard-text, #14243d);
+  font-size: 11.5px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.sp-cmp-chips button.active {
+  background: var(--primary-action, #2563eb);
+  border-color: var(--primary-action, #2563eb);
+  color: #ffffff;
+}
+
+.sp-cmp-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.sp-cmp-card {
+  background: var(--card-bg, #ffffff);
+  border: 1px solid var(--border-color, #dce4ef);
+  border-top: 3px solid var(--primary-action, #2563eb);
+  border-radius: 13px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: var(--shadow-card, 0 2px 10px rgba(18, 42, 82, 0.04));
+}
+
+.sp-cmp-card.severity-critical { border-top-color: #dc2626; }
+.sp-cmp-card.severity-high { border-top-color: #f59e0b; }
+.sp-cmp-card.severity-medium { border-top-color: #2563eb; }
+.sp-cmp-card.severity-low { border-top-color: #10b981; }
+
+.sp-cmp-card-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.sp-cmp-card-top > :last-child {
+  margin-left: auto;
+}
+
+.sp-cmp-role-tag {
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.sp-cmp-role-tag.passenger {
+  background: var(--kpi-purple-bg, #ede6ff);
+  color: var(--kpi-purple-text, #35206b);
+}
+
+.sp-cmp-role-tag.driver {
+  background: var(--kpi-teal-bg, #dcf8f5);
+  color: var(--kpi-teal-text, #114d4b);
+}
+
+.sp-cmp-card h3 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--dashboard-text, #14243d);
+}
+
+.sp-cmp-card-person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 11px;
+  border-radius: 9px;
+  background: var(--surface-secondary, #f3f7fd);
+}
+
+.sp-cmp-card-person strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 750;
+}
+
+.sp-cmp-card-person small {
+  font-size: 11px;
+  color: var(--dashboard-muted, #475569);
+  font-weight: 600;
+}
+
+.sp-cmp-card-footer {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color, #dce4ef);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sp-cmp-card-footer > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sp-cmp-card-footer small {
+  font-size: 11px;
+  color: var(--dashboard-muted, #475569);
+  font-weight: 650;
+}
+
+.sp-cmp-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 13px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--dashboard-muted, #475569);
+}
+
+.sp-cmp-pager button {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border-color, #dce4ef);
+  border-radius: 7px;
+  background: var(--card-bg, #ffffff);
+  color: var(--dashboard-text, #14243d);
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.sp-cmp-pager button.active {
+  background: var(--primary-action, #2563eb);
+  border-color: var(--primary-action, #2563eb);
+  color: #ffffff;
+}
+
+.sp-cmp-pager button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (max-width: 1150px) {
+  .sp-cmp-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .sp-cmp-grid {
+    grid-template-columns: 1fr;
+  }
+}
