@@ -1,0 +1,101 @@
+{
+  "expo": {
+    "name": "YellaRide",
+    "slug": "YellaRide",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#0A5BD8",
+    "androidStatusBar": {
+      "barStyle": "light-content",
+      "backgroundColor": "#0A5BD8",
+      "translucent": true
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "backgroundColor": "#0A5BD8"
+        }
+      ],
+      "expo-system-ui",
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "reminders"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow YellaRide to select a profile photo.",
+          "cameraPermission": "Allow YellaRide to take a profile photo.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Allow YellaRide to read details from the contact you select."
+        }
+      ],
+      [
+        "expo-navigation-bar",
+        {
+          "enforceContrast": false,
+          "style": "dark"
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow YellaRide to find your pickup point and nearby drivers."
+        }
+      ],
+      [
+        "expo-localization",
+        {
+          "supportedLocales": [
+            "en",
+            "te",
+            "hi"
+          ]
+        }
+      ],
+      "./withStandaloneDebug"
+    ],
+    "ios": {
+      "backgroundColor": "#0A5BD8",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.yellaride.passenger",
+      "versionCode": 1,
+      "userInterfaceStyle": "automatic",
+      "backgroundColor": "#0A5BD8",
+      "softwareKeyboardLayoutMode": "resize",
+      "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.POST_NOTIFICATIONS"
+      ],
+      "blockedPermissions": [
+        "android.permission.WRITE_CONTACTS"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "allowBackup": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}

@@ -1,0 +1,86 @@
+# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+
+# unused native platform
+/ios
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+
+# secrets and local env files
+.env
+.env.*
+!.env.example
+google-services.json
+GoogleService-Info.plist
+
+# editor
+.vscode/
+
+# typescript
+*.tsbuildinfo
+.tsupgrader/
+/android-preview/
+/lint-result.txt
+/export-result.txt
+
+# Android and local build output
+.gradle/
+build/
+.cxx/
+.idea/
+coverage/
+*.log
+*.tmp
+*.zip
+*.apk
+*.aab
+*.apks
+*.pfx
+*.cer
+*.der
+*.crt
+*.kdbx
+*.db
+*.sqlite*
+*.hprof
+*.iml
+*.class
+local.properties
+key.properties
+keystore.properties
+*service-account*.json
+*firebase-adminsdk*.json
+Thumbs.db
+__pycache__/
+.venv/
+venv/
+FINAL_ANDROID_BUILD/
+inspect.png
