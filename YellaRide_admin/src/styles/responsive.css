@@ -1,25 +1,44 @@
 /* ==========================================================================
-   YellaRide App-Wide Responsive System
-   Optimizes layout proportion and eliminates horizontal overflow / clutter
-   across:
+   YellaRide Complete Responsive & iOS / Mobile System
+   Loaded LAST in main.jsx so every breakpoint cleanly overrides desktop rules
+   without changing desktop visuals.
+   Covers:
      - Large Desktops (1440px – 1920px+)
-     - Standard & Small Laptops (1280x720, 1366x768)
-     - Tablets (768px – 1024px)
-     - Mobile & iOS Devices (360px – 640px, with safe-area-inset & 100dvh)
+     - Small & Medium Laptops (1280x720, 1366x768)
+     - Tablets & iPads (768px – 1024px)
+     - Mobile & iOS iPhones (320px – 640px, Safari dvh + safe-area-inset)
    ========================================================================== */
 
-html,
+html {
+  max-width: 100%;
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body,
 #root {
   max-width: 100%;
   overflow-x: hidden;
-  -webkit-text-size-adjust: 100%;
+  min-height: 100vh;
+  min-height: -webkit-fill-available;
+  min-height: 100dvh;
+}
+
+button,
+a,
+select,
+input {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 .admin-shell,
 .ops-shell,
 .sp-shell {
   max-width: 100vw;
+  height: 100vh;
+  height: -webkit-fill-available;
   height: 100dvh;
 }
 
@@ -33,11 +52,15 @@ body,
 
 .admin-content,
 .ops-content,
-.sp-content {
+.sp-content,
+.admin-sidebar-nav,
+.ops-sidebar-nav,
+.sp-sidebar-nav {
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
 }
 
-/* Smooth horizontal scroll for wide data tables on every screen */
+/* Smooth horizontal scrolling for ALL data tables across Admin, Ops & Support */
 .overview-table-scroll,
 .drivers-table-scroll,
 .passengers-table-scroll,
@@ -51,7 +74,9 @@ body,
 .ops-ov-table-wrap,
 .table-wrapper,
 .performance-table-wrapper,
-.yr-sp-table-wrap {
+.ox-table-wrap,
+.yr-sp-table-wrap,
+.sw-table-wrap {
   max-width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
@@ -59,7 +84,6 @@ body,
 
 /* ==========================================================================
    1. SMALL & MEDIUM LAPTOPS (1025px – 1380px, e.g. 1280x720 & 1366x768)
-   Prevents cramped KPI cards, clipped sidebars, and awkward text wrapping
    ========================================================================== */
 @media (max-width: 1380px) {
   .admin-shell {
@@ -96,12 +120,10 @@ body,
     padding: 14px 16px 22px;
   }
 
-  /* Prevent 5-col KPI rows from squishing numbers on 1280px–1366px laptops */
-  .overview-kpi-grid {
-    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
-  }
-
-  .yw2-kpis {
+  .overview-kpi-grid,
+  .yw2-kpis,
+  .ops-ov-kpi-grid,
+  .sp-ov-kpi-grid {
     grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
   }
 
@@ -109,12 +131,6 @@ body,
     grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
   }
 
-  .ops-ov-kpi-grid,
-  .sp-ov-kpi-grid {
-    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
-  }
-
-  /* Keep Admin Analytics & Split panels balanced on 1280px–1366px laptops */
   .overview-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -172,11 +188,21 @@ body,
   .afr-kpis,
   .pe-kpis,
   .pc-kpis,
-  .yrp-kpis {
+  .yrp-kpis,
+  .yr-sp-kpi-grid,
+  .sw-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .afr-analytics {
+  .afr-analytics,
+  .ops-ov-grid,
+  .sp-ov-grid,
+  .sp-inv-split,
+  .sp-res-split,
+  .sw-split,
+  .sw-profiles,
+  .om-maplayout,
+  .yr-live-eta-grid {
     grid-template-columns: 1fr;
   }
 
@@ -184,39 +210,73 @@ body,
     grid-column: auto;
   }
 
-  .ops-ov-grid,
-  .sp-ov-grid,
-  .sp-inv-split,
-  .sp-res-split {
-    grid-template-columns: 1fr;
-  }
-
   .drivers-heading,
   .passengers-heading,
-  .afr-heading {
+  .afr-heading,
+  .kyc2-heading,
+  .pe-header,
+  .yw2-header,
+  .pc-header,
+  .yrp-heading,
+  .yra-head,
+  .ops-ov-welcome,
+  .yr-sp-header,
+  .sw-toolbar {
     flex-wrap: wrap;
-    gap: 12px;
+    gap: 10px;
   }
 }
 
 /* ==========================================================================
-   3. MOBILE & iOS SCREENS (<= 768px & <= 480px)
+   3. SMALL TABLETS & LARGE PHONES (<= 768px)
    ========================================================================== */
 @media (max-width: 768px) {
+  /* Safe-area aware shell & sidebar for iOS notch / Dynamic Island */
   .admin-topbar,
   .ops-topbar,
   .sp-topbar {
+    padding-top: env(safe-area-inset-top, 0px);
     padding-left: calc(12px + env(safe-area-inset-left, 0px));
     padding-right: calc(12px + env(safe-area-inset-right, 0px));
+    min-height: calc(58px + env(safe-area-inset-top, 0px));
+    height: auto;
+    flex-basis: auto;
+  }
+
+  .admin-sidebar,
+  .ops-sidebar,
+  .sp-sidebar {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
   .admin-content,
   .ops-content,
   .sp-content {
-    padding: 12px calc(12px + env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));
+    padding: 12px calc(12px + env(safe-area-inset-right, 0px)) calc(22px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));
   }
 
-  /* Full-width comfortable drawers & modals on phones/tablets */
+  /* Fix notification & theme/language popovers clipping off-screen on mobile */
+  .admin-notification-popover,
+  .ops-notification-popover,
+  .sp-notification-popover {
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    top: calc(64px + env(safe-area-inset-top, 0px));
+    width: auto;
+    max-height: calc(100dvh - 84px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  }
+
+  .yr-theme-menu,
+  .yr-lang-menu {
+    position: fixed;
+    right: 10px;
+    top: calc(62px + env(safe-area-inset-top, 0px));
+    max-width: calc(100vw - 20px);
+  }
+
+  /* Full-screen touch-friendly drawers & modals on phones/tablets */
   .kyc2-drawer,
   .kyc3-drawer,
   .afr-drawer,
@@ -224,9 +284,12 @@ body,
   .yw2-drawer,
   .yra-drawer,
   .driver-details-drawer,
-  .yr-passenger-drawer {
+  .yr-passenger-drawer,
+  .yr-sp-drawer {
     width: 100%;
     max-width: 100vw;
+    height: 100dvh;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
   .kyc2-modal,
@@ -236,49 +299,84 @@ body,
   .yrp-modal,
   .driver-edit-modal,
   .passenger-modal,
-  .ops-modal {
-    width: calc(100vw - 24px);
+  .ops-modal,
+  .performance-modal,
+  .yr-sp-modal,
+  .sw-modal {
+    width: calc(100vw - 20px);
+    max-width: 100%;
     max-height: 90dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
-  .driver-form-grid {
+  /* Operations maps: prevent 640px map from trapping touch scrolling on phones */
+  .om-mapbox {
+    height: 360px !important;
+  }
+
+  .yr-live-rides-map {
+    height: 270px;
+  }
+
+  .ops-map-legend {
+    font-size: 10px;
+    gap: 6px;
+    padding: 6px 8px;
+  }
+
+  /* Operations grids & cards */
+  .ops-page .split-grid,
+  .ops-page .two-col-grid,
+  .ops-page .ops-cards,
+  .ops-page .ops-form-grid,
+  .ops-page .driver-profile-grid,
+  .ops-modal-people,
+  .om-kv,
+  .driver-form-grid,
+  .yr-ai-features-grid {
     grid-template-columns: 1fr;
   }
 
-  .kyc3-summary {
+  /* Driver KYC Review Drawer mobile layout */
+  .kyc3-profile {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .kyc3-vehicle {
+    align-items: flex-start;
+    text-align: left;
+    max-width: none;
+  }
+
+  .kyc3-summary,
+  .kyc3-document-meta {
     grid-template-columns: 1fr;
     gap: 8px;
   }
 
-  .kyc3-summary > div {
+  .kyc3-summary > div,
+  .kyc3-document-meta > div {
     border-right: 0;
     border-bottom: 1px solid var(--border-color, #e1e7f0);
     padding: 6px 8px;
   }
 
-  .kyc3-summary > div:last-child {
+  .kyc3-summary > div:last-child,
+  .kyc3-document-meta > div:last-child {
     border-bottom: 0;
+  }
+
+  .kyc3-main-tabs {
+    grid-template-columns: 1fr;
   }
 
   .kyc3-document-nav {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .kyc3-document-meta {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-
-  .kyc3-document-meta > div {
-    border-right: 0;
-    border-bottom: 1px solid var(--border-color, #dbe5f4);
-    padding: 4px 6px;
-  }
-
-  .kyc3-document-meta > div:last-child {
-    border-bottom: 0;
-  }
-
+  /* App Feedback rating summary */
   .afr-rating-body {
     grid-template-columns: 1fr;
   }
@@ -288,10 +386,29 @@ body,
     border-bottom: 1px solid var(--border-color, #e2e8f0);
     padding: 0 0 12px;
   }
+
+  /* Support multi-step & card layouts */
+  .sp-inv-stepper,
+  .sp-res-stepper,
+  .sp-cmp-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sw-profile {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .overview-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
+/* ==========================================================================
+   4. MOBILE PHONES & iOS iPHONES (<= 600px)
+   ========================================================================== */
 @media (max-width: 600px) {
-  /* Prevent iOS Safari auto-zoom when focusing inputs/selects */
+  /* Prevent iOS Safari auto-zoom when focusing inputs/selects/textareas */
   .admin-shell input,
   .admin-shell select,
   .admin-shell textarea,
@@ -304,6 +421,58 @@ body,
     font-size: 16px;
   }
 
+  /* Compact, non-cramped topbar on 360px–430px iPhones */
+  .admin-topbar,
+  .ops-topbar,
+  .sp-topbar {
+    gap: 6px;
+  }
+
+  .admin-topbar-left,
+  .admin-topbar-right,
+  .ops-topbar-left,
+  .ops-topbar-right,
+  .sp-topbar-left,
+  .sp-topbar-right {
+    gap: 5px;
+  }
+
+  .admin-icon-button,
+  .ops-icon-button,
+  .sp-icon-button,
+  .yr-ctrl-btn,
+  .yr-theme-btn,
+  .admin-logout,
+  .ops-logout,
+  .sp-logout,
+  .ops-back-btn,
+  .sp-back-btn {
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0;
+  }
+
+  .yr-ctrl-btn span {
+    display: none;
+  }
+
+  .admin-page-identity > strong,
+  .ops-page-identity > strong,
+  .sp-page-identity > strong {
+    font-size: 14px;
+  }
+
+  .ops-avatar,
+  .sp-avatar,
+  .admin-avatar {
+    width: 30px;
+    height: 30px;
+    font-size: 11px;
+  }
+
+  /* Trim page paddings cleanly on phones */
   .drivers-page,
   .passengers-page,
   .kyc2-page,
@@ -313,10 +482,158 @@ body,
   .pc-page,
   .ys-page,
   .yrp,
-  .yra {
-    padding: 10px 8px 18px;
+  .yra,
+  .ops-page,
+  .ops-ov-page,
+  .ox-page,
+  .performance-page,
+  .yr-sp-page,
+  .sw-page {
+    padding: 8px 4px 18px;
   }
 
+  /* Stack all search bars, filter toolbars, selects & buttons cleanly with zero overflow */
+  .drivers-filters,
+  .passengers-filters,
+  .kyc2-filters,
+  .yra-filters,
+  .yw2-filters,
+  .pe-filter-row,
+  .yrp-controls,
+  .afr-toolbar,
+  .ops-page .driver-toolbar,
+  .ox-toolbar,
+  .yr-sp-toolbar,
+  .sw-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .drivers-search,
+  .drivers-filters > select,
+  .passengers-search,
+  .passengers-filters > select,
+  .passengers-date-filter,
+  .kyc2-search,
+  .kyc2-filters select,
+  .kyc2-filters button,
+  .yra-filters label,
+  .yra-filters .yra-search,
+  .yra-filters > button,
+  .yw2-search,
+  .yw2-filters > select,
+  .yw2-filters > button,
+  .pe-search,
+  .pe-filter-row select,
+  .pe-filter-row .pe-reset,
+  .yrp-controls label,
+  .yrp-controls input,
+  .yrp-controls select,
+  .ops-page .search-box,
+  .ops-page .chart-select,
+  .ops-page .ops-input,
+  .performance-search,
+  .ox-input,
+  .ox-select,
+  .yr-sp-search,
+  .yr-sp-select,
+  .sw-search {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 auto;
+  }
+
+  /* App Feedback selects in neat 2-column grid */
+  .afr-selects {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .afr-selects label,
+  .afr-selects select {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* Fix Pricing & Configuration tabs and vehicle cards overflowing 360px phones */
+  .pc-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pc-tabs button {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+    padding: 8px 6px;
+    font-size: 11px;
+  }
+
+  .pc-vehicle {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .pc-header-actions,
+  .pe-header-actions,
+  .yw2-header-actions,
+  .afr-heading-actions,
+  .kyc2-heading-actions,
+  .drivers-heading-actions,
+  .passengers-heading-actions,
+  .yr-sp-header-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .pe-tabs,
+  .yw2-tabs,
+  .kyc2-tabs,
+  .afr-tabs,
+  .yrp-tabs {
+    flex-wrap: wrap;
+  }
+
+  /* Wallet & Payments donuts stack cleanly with centered ring + full-width legend */
+  .yw2-flow,
+  .pe-distribution,
+  .sp-ov-donut-wrap,
+  .ops-ov-vehicle-layout {
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .yw2-flow-legend,
+  .pe-legend {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .yw2-wallet-card {
+    min-height: auto;
+  }
+
+  /* Settings lines wrap nicely on narrow screens (especially Telugu/Hindi) */
+  .ys-setting-line {
+    flex-wrap: wrap;
+    padding: 8px 0;
+  }
+
+  .ys-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .ys-footer button {
+    justify-content: center;
+    width: 100%;
+  }
+
+  /* Clean 2-column compact KPIs or 1-column where values are wide */
   .drivers-kpis,
   .passengers-kpis,
   .kyc2-kpis,
@@ -325,10 +642,22 @@ body,
   .pc-kpis,
   .yrp-kpis,
   .yra-kpis,
-  .overview-kpi-grid {
+  .yw2-kpis,
+  .overview-kpi-grid,
+  .ops-ov-kpi-grid,
+  .sp-ov-kpi-grid,
+  .yr-sp-kpi-grid,
+  .sw-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .pe-kpis,
+  .yw2-kpis {
     grid-template-columns: 1fr;
   }
 
+  /* Center all pagination controls cleanly on phones */
   .drivers-pagination,
   .passengers-pagination,
   .kyc2-pagination,
@@ -336,19 +665,56 @@ body,
   .pe-pagination,
   .yw2-pagination,
   .yra-pagination,
-  .ops-pagination {
+  .ops-pagination,
+  .yr-sp-pagination,
+  .sw-pager {
     flex-direction: column;
     align-items: center;
     gap: 8px;
     text-align: center;
   }
 
+  /* Stack drawer detail rows & footers */
   .driver-drawer-metrics,
-  .yr-drawer-metrics {
+  .yr-drawer-metrics,
+  .driver-drawer-footer,
+  .sp-cmp-grid,
+  .sp-inv-stepper,
+  .sp-res-stepper,
+  .yr-live-rides-metrics,
+  .yr-shared-seat-summary {
     grid-template-columns: 1fr;
   }
 
-  .driver-drawer-footer {
+  .driver-drawer-section dl > div,
+  .yr-drawer-section dl > div {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+}
+
+/* Very small phones (<= 400px, e.g. iPhone SE / mini) */
+@media (max-width: 400px) {
+  .drivers-kpis,
+  .passengers-kpis,
+  .kyc2-kpis,
+  .afr-kpis,
+  .pc-kpis,
+  .yrp-kpis,
+  .yra-kpis,
+  .overview-kpi-grid,
+  .ops-ov-kpi-grid,
+  .sp-ov-kpi-grid,
+  .yr-sp-kpi-grid,
+  .sw-kpis {
+    grid-template-columns: 1fr;
+  }
+
+  .kyc3-document-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .afr-selects {
     grid-template-columns: 1fr;
   }
 }

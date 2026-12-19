@@ -1,4 +1,5 @@
 import './DocumentExpiry.css';
+import { exportTablePdf } from '../../utils/exportPdf';
 // src/pages/operations/DocumentExpiry.jsx
 import { useMemo, useState } from 'react';
 import { Download, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -36,16 +37,25 @@ export default function DocumentExpiry() {
   const pagedRows = rows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   const exportCsv = () => {
-    const head = 'Driver,Document,Expires,Days left\n';
-    const body = rows
-      .map((r) => `${r.driver},${r.type},${new Date(r.expiresAt).toISOString().slice(0, 10)},${r.days}`)
-      .join('\n');
-    const url = URL.createObjectURL(new Blob([head + body], { type: 'text/csv' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'document-expiry.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+    exportTablePdf({
+      filename: 'YellaRide_Document_Expiry.pdf',
+      title: 'Driver Document Expiry Report',
+      subtitle: 'Compliance tracker for expired and soon-expiring driver documents',
+      summary: [
+        { label: 'Already Expired', value: expired },
+        { label: 'Within 7 Days', value: soon },
+        { label: '8 to 30 Days', value: month },
+        { label: 'Total Listed', value: rows.length }
+      ],
+      headers: ['Driver', 'Document Type', 'Expiry Date', 'Days Remaining'],
+      rows: rows.map(r => [
+        r.driver,
+        r.type,
+        new Date(r.expiresAt).toISOString().slice(0, 10),
+        r.days < 0 ? `Expired (${Math.abs(r.days)}d ago)` : `${r.days} days`
+      ]),
+      landscape: false
+    });
   };
 
   return (
@@ -66,7 +76,7 @@ export default function DocumentExpiry() {
             <option value="all">All documents</option>
           </select>
         </div>
-        <button className="ox-btn" onClick={exportCsv}><Download size={15} /> Export CSV</button>
+        <button className="ox-btn" onClick={exportCsv}><Download size={15} /> Export PDF</button>
       </div>
 
       <div className="ox-card ox-table-wrap">

@@ -10,6 +10,7 @@ import {
   CheckCheck, ClipboardList
 } from "lucide-react";
 import "./DriverKYC.css";
+import { exportTablePdf } from "../../utils/exportPdf";
 
 const STORAGE_KEY = "yellaride_kyc_advanced_v1";
 const PAGE_SIZE = 6;
@@ -516,28 +517,28 @@ const [verificationChecks, setVerificationChecks] = useState({});
   const exportCSV = () => {
     const header = [
       "Driver ID", "Driver", "Phone", "City", "Vehicle",
-      "KYC Status", "Missing Documents", "Joined",
-      "Last Submission", "Notifications"
+      "KYC Status", "Missing Documents", "Joined", "Submitted"
     ];
     const rows = filtered.map(d => [
       d.id, d.name, d.phone, d.city, d.model,
-      getOverall(d), getMissing(d).map(t => t.label).join("; "),
-      d.joined, d.submitted, (d.notifications || []).length
+      getOverall(d), getMissing(d).map(t => t.label).join(", ") || "None",
+      d.joined, d.submitted || "-"
     ]);
 
-    const csv = [header, ...rows].map(row =>
-      row.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")
-    ).join("\r\n");
-
-    const blob = new Blob(["\uFEFF" + csv], {
-      type: "text/csv;charset=utf-8"
+    exportTablePdf({
+      filename: "YellaRide_Driver_KYC_Report.pdf",
+      title: "Driver KYC Verification Report",
+      subtitle: "Driver document compliance, verification progress, and pending uploads",
+      summary: [
+        { label: "Total Applications", value: stats.total },
+        { label: "Verified Drivers", value: stats.verified },
+        { label: "Pending Review", value: stats.pending },
+        { label: "Rejected / Expired", value: stats.rejected }
+      ],
+      headers: header,
+      rows,
+      landscape: true
     });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "yellaride-kyc-report.csv";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const toggleSelection = id => {

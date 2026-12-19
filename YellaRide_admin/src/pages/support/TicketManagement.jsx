@@ -186,7 +186,7 @@ export default function TicketManagement({ readOnly = false, actor = 'Support Ag
               )
             }
           >
-            <Download size={15} /> Export CSV
+            <Download size={15} /> Export PDF
           </button>
         </div>
       </div>

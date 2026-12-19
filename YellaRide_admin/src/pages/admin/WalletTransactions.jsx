@@ -9,6 +9,7 @@ import {
   History, Receipt, CircleDollarSign, Filter
 } from "lucide-react";
 import "./WalletTransactions.css";
+import { exportTablePdf } from "../../utils/exportPdf";
 
 /*
   YELLARIDE WALLET — FRONTEND INTEGRATION READY
@@ -540,36 +541,34 @@ export default function WalletTransactions() {
   };
 
   const exportCSV = () => {
-    const rows = [
-      [
-        "Transaction ID", "Date", "Type", "Sender",
-        "Receiver", "Amount", "Status", "Method",
-        "Reference", "Balance Before", "Balance After"
-      ],
-      ...filtered.map(t => [
-        t.id, t.date, t.type, t.from, t.to,
-        t.amount, t.status, t.method, t.reference,
-        ledger[t.id]?.before,
-        ledger[t.id]?.after
-      ])
+    const headers = [
+      "Txn ID", "Date", "Type", "Sender",
+      "Receiver", "Amount", "Status", "Method",
+      "Reference", "Before", "After"
     ];
 
-    const csv = rows.map(row =>
-      row.map(value =>
-        `"${String(value ?? "").replace(/"/g, '""')}"`
-      ).join(",")
-    ).join("\r\n");
+    const rows = filtered.map(t => [
+      t.id, t.date, t.type, t.from, t.to,
+      `Rs. ${Number(t.amount || 0).toLocaleString("en-IN")}`,
+      t.status, t.method, t.reference,
+      ledger[t.id]?.before != null ? `Rs. ${Number(ledger[t.id].before).toLocaleString("en-IN")}` : "-",
+      ledger[t.id]?.after != null ? `Rs. ${Number(ledger[t.id].after).toLocaleString("en-IN")}` : "-"
+    ]);
 
-    const blob = new Blob(["\uFEFF", csv], {
-      type: "text/csv;charset=utf-8"
+    exportTablePdf({
+      filename: "YellaRide_Wallet_Transactions.pdf",
+      title: "Wallet & Transactions Ledger",
+      subtitle: "Platform wallet credits, debits, settlements, and balance reconciliation history",
+      summary: [
+        { label: "Available Balance", value: `Rs. ${Number(available || 0).toLocaleString("en-IN")}` },
+        { label: "Transactions", value: filtered.length },
+        { label: "Pending", value: pending.length },
+        { label: "Failed", value: failed.length }
+      ],
+      headers,
+      rows,
+      landscape: true
     });
-
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "YellaRide_Wallet_Transactions.csv";
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
   const tabs = [

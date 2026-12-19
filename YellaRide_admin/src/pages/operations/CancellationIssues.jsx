@@ -34,7 +34,7 @@ export default function CancellationIssues({ data, openRide }) {
       <PageTitle title="Cancellation Management" text="Investigate who cancelled, why and how late. Ride problems are tracked in Incident Management.">
         <button type="button" className="driver-action approve-action" disabled={!shown.length}
           onClick={() => downloadCsv('cancellations', shown.map(r => ({ 'Ride ID': r.id, Date: r.date, Passenger: r.passenger, Driver: r.driver, 'Cancelled by': r.by, Reason: r.cancellationReason || '', Fee: r.cancellationFee || 0 })))}>
-          Export CSV
+          Export PDF
         </button>
       </PageTitle>
 

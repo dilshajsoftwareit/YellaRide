@@ -7,6 +7,7 @@ import {
   CalendarDays, Clock3
 } from "lucide-react";
 import "./Drivers.css";
+import { exportTablePdf } from "../../utils/exportPdf";
 
 // DEMO DRIVER DATA
 
@@ -682,41 +683,32 @@ export default function Drivers() {
 
   const exportCSV = () => {
     const headers = [
-      "Driver ID", "Name", "Email", "Phone", "City",
-      "Vehicle Type", "Vehicle Model", "Vehicle Number",
-      "Joined On", "Rides", "Earnings", "Rating",
-      "KYC", "Status"
+      "Driver ID", "Name", "Phone", "City",
+      "Vehicle", "Plate No", "Rides", "Earnings",
+      "Rating", "KYC", "Status"
     ];
 
     const rows = filtered.map(d => [
-      d.id, d.name, d.email, d.phone, d.city,
-      d.vehicle, d.vehicleModel, d.vehicleNumber,
-      d.joined, d.rides, d.earnings,
-      d.rating ?? "", d.kyc, d.status
+      d.id, d.name, d.phone, d.city,
+      `${d.vehicle} - ${d.vehicleModel}`, d.vehicleNumber,
+      d.rides, `Rs. ${Number(d.earnings || 0).toLocaleString("en-IN")}`,
+      d.rating ?? "-", d.kyc, d.status
     ]);
 
-    const csv = [headers, ...rows]
-      .map(row =>
-        row.map(value =>
-          `"${String(value ?? "").replace(/"/g, '""')}"`
-        ).join(",")
-      )
-      .join("\r\n");
-
-    const blob = new Blob(["\uFEFF" + csv], {
-      type: "text/csv;charset=utf-8;"
+    exportTablePdf({
+      filename: "YellaRide_Drivers_Report.pdf",
+      title: "Drivers Directory & Performance Report",
+      subtitle: "Registered driver fleet details, KYC status, ratings, and earnings summary",
+      summary: [
+        { label: "Total Drivers", value: filtered.length },
+        { label: "Available", value: filtered.filter(d => d.status === "Available").length },
+        { label: "Busy", value: filtered.filter(d => d.status === "Busy").length },
+        { label: "Blocked", value: filtered.filter(d => d.status === "Blocked").length }
+      ],
+      headers,
+      rows,
+      landscape: true
     });
-
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = "yellaride-drivers.csv";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const cards = [

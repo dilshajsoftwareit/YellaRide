@@ -38,7 +38,7 @@ export default function OperationalReports({ data }) {
       <PageTitle title="Operational Reports & Analytics" text="Ride performance by date, area, vehicle or driver.">
         <button type="button" className="driver-action approve-action" disabled={!rows.length}
           onClick={() => downloadCsv(`report-by-${groupBy.toLowerCase().replace(' ', '-')}`, rows.map(r => ({ [groupBy]: r.name, Requested: r.requested, Completed: r.completed, Cancelled: r.cancelled, Open: r.open, 'Revenue (INR)': r.revenue })))}>
-          Export CSV
+          Export PDF
         </button>
         <button type="button" className="driver-action view-action" onClick={() => window.print()}>Print / Save PDF</button>
       </PageTitle>

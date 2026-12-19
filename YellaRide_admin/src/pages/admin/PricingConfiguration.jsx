@@ -1,6 +1,7 @@
 import React, {useMemo, useState} from 'react';
 import {Layers,CarFront,IndianRupee,Coins,TrendingUp, Bike, Zap, MapPin, SlidersHorizontal, Tag, Save, RotateCcw, Pencil, Trash2, Plus, Check, X, Clock3, ShieldCheck, History, Download, AlertCircle} from 'lucide-react';
 import './PricingConfiguration.css';
+import { exportSectionsPdf } from '../../utils/exportPdf';
 
 const KEY='yellaride_pricing_configuration_v2';
 const VEHICLES=['Bike','Auto','Cab'];
@@ -36,7 +37,48 @@ export default function PricingConfiguration(){
  const save=()=>{const issue=validate();if(issue){setError(issue);return;}const at=new Date().toLocaleString('en-IN');const next={...clone(draft),history:[{id:Date.now(),at,action:'Pricing configuration updated',actor:'Admin User',details:`Updated ${tab} for ${draft.city}`},...draft.history].slice(0,100)};try{localStorage.setItem(KEY,JSON.stringify(next));setSaved(next);setDraft(clone(next));setError('');setNotice(`Saved successfully at ${at}.`)}catch{setError('Could not save pricing. Check browser storage.')}};
  const reset=()=>{setDraft(clone(saved));setError('');setNotice('Unsaved changes discarded.')};
  const addCard=()=>{if(!cardForm.name.trim()||!Number.isFinite(Number(cardForm.discount))||Number(cardForm.discount)<=0||Number(cardForm.discount)>100){setError('Enter a rate-card name and discount between 1% and 100%.');return;}setDraft(p=>({...p,rateCards:[...p.rateCards,{...cardForm,id:Date.now(),active:true}]}));setCardForm({name:'',vehicle:'Bike',discount:5,validUntil:''});setError('');setNotice('Rate card added. Click Save Changes to keep it.')};
- const exportJson=()=>{const blob=new Blob([JSON.stringify(saved,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='yellaride-pricing-config.json';a.click();URL.revokeObjectURL(url)};
+ const exportJson=()=>{
+  const vehicleRows=VEHICLES.map(v=>[v,`Rs. ${saved.vehicles[v].base}`,`Rs. ${saved.vehicles[v].km}`,`Rs. ${saved.vehicles[v].minute}`,`Rs. ${saved.vehicles[v].min}`,`Rs. ${saved.vehicles[v].cancel}`,`${saved.vehicles[v].commission}%`]);
+  const surgeRows=[
+    ['Surge Pricing Enabled',saved.surge.enabled?'Enabled':'Disabled'],
+    ['Min / Max Multiplier',`${saved.surge.min}x - ${saved.surge.max}x`],
+    ['Apply During',[saved.surge.peak?'Peak Hours':'',saved.surge.demand?'High Demand':'',saved.surge.events?'Special Events':''].filter(Boolean).join(', ')||'None'],
+    ['Night Pricing Enabled',saved.night.enabled?'Enabled':'Disabled'],
+    ['Night Window',`${saved.night.start} - ${saved.night.end} (Local City Time)`],
+    ['Night Multipliers',VEHICLES.map(v=>`${v}: ${saved.night.multipliers[v]}x`).join(' | ')],
+    ['Stack Night & Surge',saved.night.stackWithSurge?'Yes':'No']
+  ];
+  const serviceRows=[
+    ['Default City',saved.city||'Visakhapatnam'],
+    ['Dynamic Pricing (Demand Based)',saved.other.dynamic?'Enabled':'Disabled'],
+    ['Allow Scheduled Rides',saved.other.scheduled?'Enabled':'Disabled'],
+    ['Allow Shared Rides',saved.other.shared?'Enabled':'Disabled'],
+    ['GST Tax Rate',`${saved.other.gst}%`],
+    ['Other Services Commission',`${saved.servicesCommission}%`]
+  ];
+  const sections=[
+    {heading:'Vehicle Fare & Commission Schedule',headers:['Vehicle','Base Fare','Per km','Per min','Min Fare','Cancel Fee','Commission'],rows:vehicleRows},
+    {heading:'Surge & Night Pricing Rules',headers:['Rule','Configuration'],rows:surgeRows},
+    {heading:'Service & Tax Configuration',headers:['Setting','Value'],rows:serviceRows}
+  ];
+  if(saved.rateCards?.length){
+    sections.push({heading:'Promotional Rate Cards',headers:['Card Name','Vehicle','Discount','Valid Until','Status'],rows:saved.rateCards.map(c=>[c.name,c.vehicle,`${c.discount}%`,c.validUntil||'No expiry',c.active?'Active':'Inactive'])});
+  }
+  exportSectionsPdf({
+    filename:'YellaRide_Pricing_Configuration.pdf',
+    title:'Pricing & Configuration Report',
+    subtitle:'Official fare schedule, commissions, surge multipliers, night pricing, and tax rules',
+    summary:[
+      {label:'Vehicle Types',value:VEHICLES.length},
+      {label:'Lowest Base Fare',value:`Rs. ${Math.min(...VEHICLES.map(v=>Number(saved.vehicles[v].base)||0))}`},
+      {label:'Avg Commission',value:`${(VEHICLES.reduce((s,v)=>s+Number(saved.vehicles[v].commission||0),0)/VEHICLES.length).toFixed(1)}%`},
+      {label:'Max Surge',value:`${saved.surge.max}x`},
+      {label:'GST Tax',value:`${saved.other.gst}%`}
+    ],
+    sections,
+    landscape:false
+  });
+ };
  const toggle=(label,value,onChange)=><label className="pc-toggle-row"><span>{label}</span><input type="checkbox" checked={!!value} onChange={e=>onChange(e.target.checked)}/><span className="pc-switch" aria-hidden="true"/></label>;
  const number=(value,onChange,extra={})=><input type="number" min={extra.min??0} max={extra.max} step={extra.step??0.5} value={value} onChange={e=>onChange(e.target.value===''?'':Number(e.target.value))} aria-label={extra.label||'Pricing value'}/>;
  return <div className="pc-page">

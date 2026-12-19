@@ -8,6 +8,7 @@ import {
   Receipt, Banknote, Send, CalendarDays, Layers
 } from "lucide-react";
 import "./PaymentsEarnings.css";
+import { exportTablePdf } from "../../utils/exportPdf";
 
 const STORAGE_KEY = "yellaride_payments_final_v1";
 const PAGE_SIZE = 6;
@@ -531,32 +532,41 @@ export default function PaymentsEarnings() {
   const exportCSV = () => {
     const header = [
       "Transaction ID", "Ride ID", "Date", "Passenger",
-      "Driver", "City", "Payment Method", "Fare",
-      "Tax", "Commission", "Driver Earnings",
-      "Payment Status", "Payout Status"
+      "Driver", "City", "Method", "Fare",
+      "Tax", "Commission", "Earnings",
+      "Payment", "Payout"
     ];
 
     const rows = filteredTransactions.map(r => [
       r.id, r.rideId, r.date, r.passenger, r.driver,
-      r.city, r.method, r.fare, r.tax, r.commission,
-      r.earnings, r.paymentStatus, r.payoutStatus
+      r.city, r.method, `Rs. ${r.fare}`, `Rs. ${r.tax}`, `Rs. ${r.commission}`,
+      `Rs. ${r.earnings}`, r.paymentStatus, r.payoutStatus
     ]);
 
-    const csv = [header, ...rows]
-      .map(row => row.map(v =>
-        `"${String(v ?? "").replace(/"/g, '""')}"`
-      ).join(","))
-      .join("\r\n");
+    const totalRev = filteredTransactions
+      .filter(r => r.paymentStatus === "Completed")
+      .reduce((sum, r) => sum + Number(r.fare || 0), 0);
+    const totalComm = filteredTransactions
+      .filter(r => r.paymentStatus === "Completed")
+      .reduce((sum, r) => sum + Number(r.commission || 0), 0);
+    const totalPayout = filteredTransactions
+      .filter(r => r.payoutStatus === "Settled" || r.payoutStatus === "Completed")
+      .reduce((sum, r) => sum + Number(r.earnings || 0), 0);
 
-    const blob = new Blob(["\uFEFF", csv], {
-      type: "text/csv;charset=utf-8"
+    exportTablePdf({
+      filename: "YellaRide_Payments_Earnings.pdf",
+      title: "Payments & Earnings Report",
+      subtitle: "Platform revenue, commissions, driver payouts, and payment transaction ledger",
+      summary: [
+        { label: "Total Revenue", value: `Rs. ${totalRev.toLocaleString("en-IN")}` },
+        { label: "Platform Earnings", value: `Rs. ${totalComm.toLocaleString("en-IN")}` },
+        { label: "Settled Payouts", value: `Rs. ${totalPayout.toLocaleString("en-IN")}` },
+        { label: "Transactions", value: filteredTransactions.length }
+      ],
+      headers: header,
+      rows,
+      landscape: true
     });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "YellaRide_Payments_Earnings.csv";
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
   const requestSettlement = () => {

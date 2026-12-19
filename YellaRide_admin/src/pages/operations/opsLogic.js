@@ -1,6 +1,7 @@
 // Shared rules and sample data for the Operations pages.
 import { useEffect, useState } from 'react';
 import { ZONES, zoneOfPlace, DEMAND_HISTORY, SLOTS } from '../../data/opsModules';
+import { exportTablePdf } from '../../utils/exportPdf';
 
 // Sample coordinates. Replace with real GPS data from the backend.
 export const PLACES = {
@@ -102,18 +103,18 @@ export function buildAlerts(rides, drivers, ops, now) {
 
 export function downloadCsv(name, rows) {
   if (!rows.length) return;
-  const cell = value => {
-    let text = String(value ?? '');
-    if (/^[=+\-@]/.test(text)) text = `'${text}`;
-    return `"${text.replace(/"/g, '""')}"`;
-  };
   const keys = Object.keys(rows[0]);
-  const csv = [keys.map(cell).join(','), ...rows.map(r => keys.map(k => cell(r[k])).join(','))].join('\r\n');
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
-  link.download = `${name}.csv`;
-  link.click();
-  URL.revokeObjectURL(link.href);
+  const title = String(name || 'Operations Report')
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b\w/g, c => c.toUpperCase());
+  exportTablePdf({
+    filename: `YellaRide_${name}.pdf`,
+    title: `Operations - ${title}`,
+    subtitle: 'YellaRide Operations Workspace Report',
+    headers: keys,
+    rows: rows.map(r => keys.map(k => r[k] ?? '-')),
+    landscape: keys.length >= 6
+  });
 }
 
 // State that survives a page refresh.

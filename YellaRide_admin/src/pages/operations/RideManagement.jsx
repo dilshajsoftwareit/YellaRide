@@ -31,7 +31,7 @@ export default function RideManagement({ data, openRide }) {
       <PageTitle title="Ride Management" text="Search, investigate and manage every ride record.">
         <button type="button" className="driver-action approve-action" disabled={!rides.length}
           onClick={() => downloadCsv('rides', rides.map(r => ({ 'Ride ID': r.id, Date: r.date, Time: r.time, Passenger: r.passenger, Driver: r.driver, Pickup: r.pickup, Drop: r.drop, Vehicle: r.vehicle, Fare: r.fare, Payment: r.payment, Status: r.status })))}>
-          Export CSV
+          Export PDF
         </button>
       </PageTitle>
 

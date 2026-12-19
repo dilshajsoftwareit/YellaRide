@@ -661,6 +661,7 @@ const DICTIONARY = {
   'Track': { te: 'ట్రాక్ చేయండి', hi: 'ट्रैक करें' },
   'Track Ride': { te: 'రైడ్ ట్రాక్ చేయండి', hi: 'राइड ट्रैक करें' },
   'Export CSV': { te: 'CSV ఎగుమతి', hi: 'CSV निर्यात' },
+  'Export PDF': { te: 'PDF ఎగుమతి', hi: 'PDF निर्यात' },
   'Export': { te: 'ఎగుమతి', hi: 'निर्यात' },
   'Create Ticket': { te: 'టికెట్ సృష్టించండి', hi: 'टिकट बनाएं' },
   'Details': { te: 'వివరాలు', hi: 'विवरण' },

@@ -8,6 +8,7 @@ import {
   Clock3
 } from "lucide-react";
 import "./AppFeedback.css";
+import { exportTablePdf } from "../../utils/exportPdf";
 
 const KEY = "yellaride_app_feedback_v1";
 const PER_PAGE = 5;
@@ -242,25 +243,27 @@ export default function AppFeedback() {
     ));
 
   const exportCSV = () => {
-    const rows = [
-      ["Review ID", "User Type", "Name", "Ride ID", "Rating",
-        "Topic", "Feedback", "Date", "Time", "Status"],
-      ...filtered.map(r => [
-        r.id, r.userType, r.name, r.rideId, r.rating,
-        r.topic, r.feedback, r.date, r.time, r.status
-      ])
+    const headers = [
+      "Review ID", "User Type", "Name", "Ride ID", "Rating",
+      "Topic", "Feedback", "Date", "Status"
     ];
-    const csv = rows.map(row => row.map(value =>
-      `"${String(value ?? "").replace(/"/g, '""')}"`
-    ).join(",")).join("\r\n");
-    const url = URL.createObjectURL(new Blob(["\uFEFF", csv], {
-      type: "text/csv;charset=utf-8"
-    }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "YellaRide_App_Feedback.csv";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const rows = filtered.map(r => [
+      r.id, r.userType, r.name, r.rideId || "-", `${r.rating}/5`,
+      r.topic, r.feedback, r.date, r.status
+    ]);
+    exportTablePdf({
+      filename: "YellaRide_App_Feedback.pdf",
+      title: "App Feedback & Reviews Report",
+      subtitle: "Passenger and driver ratings, review comments, and resolution status",
+      summary: [
+        { label: "Exported Reviews", value: filtered.length },
+        { label: "Positive (4-5 Star)", value: filtered.filter(r => Number(r.rating) >= 4).length },
+        { label: "Negative (1-2 Star)", value: filtered.filter(r => Number(r.rating) <= 2).length }
+      ],
+      headers,
+      rows,
+      landscape: true
+    });
   };
 
   const addFeedback = e => {

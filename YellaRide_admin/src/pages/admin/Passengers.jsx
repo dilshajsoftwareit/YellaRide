@@ -1,6 +1,7 @@
 
 import React, { useMemo, useState, useEffect } from "react";
 import "./Passengers.css";
+import { exportTablePdf } from "../../utils/exportPdf";
 import {
   X,
   Users,
@@ -226,15 +227,24 @@ setPage(1);
   };
 
   const exportCSV = () => {
-    const headers = ["Passenger ID","Name","Email","Phone","City","Trips","Wallet","Status","Joined"];
-    const rows = filtered.map(p => [p.id,p.name,p.email,p.phone,p.city,p.trips,p.wallet,p.status,p.joined]);
-    const csv = [headers,...rows].map(row =>
-      row.map(v => `"${String(v).replace(/"/g,'""')}"`).join(",")
-    ).join("\r\n");
-    const url = URL.createObjectURL(new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"}));
-    const a = document.createElement("a");
-    a.href=url;a.download="yellaride-passengers.csv";a.click();
-    URL.revokeObjectURL(url);
+    const headers = ["Passenger ID", "Name", "Email", "Phone", "City", "Trips", "Wallet", "Status", "Joined"];
+    const rows = filtered.map(p => [
+      p.id, p.name, p.email, p.phone, p.city,
+      p.trips, `Rs. ${Number(p.wallet || 0).toLocaleString("en-IN")}`, p.status, p.joined
+    ]);
+    exportTablePdf({
+      filename: "YellaRide_Passengers_Report.pdf",
+      title: "Passengers Directory Report",
+      subtitle: "Registered passenger accounts, trip activity, wallet balance, and account status",
+      summary: [
+        { label: "Exported Passengers", value: filtered.length },
+        { label: "Active", value: filtered.filter(p => p.status === "Active").length },
+        { label: "Blocked", value: filtered.filter(p => p.status === "Blocked").length }
+      ],
+      headers,
+      rows,
+      landscape: true
+    });
   };
 
   const cards = [
