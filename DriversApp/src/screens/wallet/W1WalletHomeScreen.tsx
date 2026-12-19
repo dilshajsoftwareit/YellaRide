@@ -345,75 +345,6 @@ export function W1WalletHomeScreen() {
             ) : null}
           </View>
 
-          {/* Today's Earnings + Recent 3 Transactions */}
-          <Card style={{ gap: spacing.xs }}>
-            <View style={styles.rowBetween}>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text
-                  maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                  style={[typography.subtitle, { color: colors.textPrimary }]}
-                >
-                  {t('wallet.home.todaySection')}
-                </Text>
-                <Text
-                  maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
-                  style={[typography.caption, { color: colors.textSecondary }]}
-                >
-                  {t('wallet.home.todayEarnedLabel')}: {formatPaise(todayMetrics.netPaise)}
-                </Text>
-              </View>
-              <AppButton
-                label={t('wallet.home.viewAll')}
-                variant="ghost"
-                accessibilityLabel={t('wallet.home.viewAll')}
-                onPress={() => navigation.navigate('WalletHistory')}
-              />
-            </View>
-
-            <GlassSegmented
-              value={activityFilter}
-              onChange={setActivityFilter}
-              options={[
-                { value: 'ALL', label: 'All' },
-                { value: 'IN', label: 'Credits' },
-                { value: 'OUT', label: 'Debits' },
-              ]}
-            />
-            {recentEntries.length === 0 ? (
-              <EmptyState
-                icon="Wallet"
-                title={t('wallet.home.noActivityTitle')}
-                body={t('wallet.home.noActivityBody')}
-              />
-            ) : (
-              recentEntries.map((entry, idx) => (
-                <ListRow
-                  key={entry.id}
-                  title={getFriendlyEntryLabel(entry, t)}
-                  subtitle={`${getDateGroupLabel(entry.createdAt)} • ${formatIstTime(entry.createdAt)}`}
-                  icon={entry.overallDeltaPaise >= 0 ? 'ArrowDownLeft' : 'ArrowUpRight'}
-                  iconTone={entry.overallDeltaPaise >= 0 ? 'online' : 'danger'}
-                  hideDivider={idx === recentEntries.length - 1}
-                  right={
-                    <View style={{ alignItems: 'flex-end', gap: 3 }}>
-                      <Text
-                        maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                        style={[
-                          typography.bodyStrong,
-                          { color: entry.overallDeltaPaise >= 0 ? colors.online : colors.danger },
-                        ]}
-                      >
-                        {formatPaise(entry.overallDeltaPaise, { signed: true })}
-                      </Text>
-                      <WalletStatusChip status={entry.status} />
-                    </View>
-                  }
-                  onPress={() => navigation.navigate('WalletHistory', { entryId: entry.id })}
-                />
-              ))
-            )}
-          </Card>
-
           {/* Earnings Summary & Policy-Driven Chart */}
           <Card style={{ gap: spacing.sm }}>
             <Text
@@ -481,6 +412,75 @@ export function W1WalletHomeScreen() {
               ))}
             </View>
             <EarningsChart data={chartData} />
+          </Card>
+
+          {/* Today's Earnings + Recent 3 Transactions */}
+          <Card style={{ gap: spacing.xs }}>
+            <View style={styles.rowBetween}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                  style={[typography.subtitle, { color: colors.textPrimary }]}
+                >
+                  {t('wallet.home.todaySection')}
+                </Text>
+                <Text
+                  maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
+                  style={[typography.caption, { color: colors.textSecondary }]}
+                >
+                  {t('wallet.home.todayEarnedLabel')}: {formatPaise(todayMetrics.netPaise)}
+                </Text>
+              </View>
+              <AppButton
+                label={t('wallet.home.viewAll')}
+                variant="ghost"
+                accessibilityLabel={t('wallet.home.viewAll')}
+                onPress={() => navigation.navigate('WalletHistory')}
+              />
+            </View>
+
+            <GlassSegmented
+              value={activityFilter}
+              onChange={setActivityFilter}
+              options={[
+                { value: 'ALL', label: 'All' },
+                { value: 'IN', label: 'Credits' },
+                { value: 'OUT', label: 'Debits' },
+              ]}
+            />
+            {recentEntries.length === 0 ? (
+              <EmptyState
+                icon="Wallet"
+                title={t('wallet.home.noActivityTitle')}
+                body={t('wallet.home.noActivityBody')}
+              />
+            ) : (
+              recentEntries.map((entry, idx) => (
+                <ListRow
+                  key={entry.id}
+                  title={getFriendlyEntryLabel(entry, t)}
+                  subtitle={`${getDateGroupLabel(entry.createdAt)} • ${formatIstTime(entry.createdAt)}`}
+                  icon={entry.overallDeltaPaise >= 0 ? 'ArrowDownLeft' : 'ArrowUpRight'}
+                  iconTone={entry.overallDeltaPaise >= 0 ? 'online' : 'danger'}
+                  hideDivider={idx === recentEntries.length - 1}
+                  right={
+                    <View style={{ alignItems: 'flex-end', gap: 3 }}>
+                      <Text
+                        maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
+                        style={[
+                          typography.bodyStrong,
+                          { color: entry.overallDeltaPaise >= 0 ? colors.online : colors.danger },
+                        ]}
+                      >
+                        {formatPaise(entry.overallDeltaPaise, { signed: true })}
+                      </Text>
+                      <WalletStatusChip status={entry.status} />
+                    </View>
+                  }
+                  onPress={() => navigation.navigate('WalletHistory', { entryId: entry.id })}
+                />
+              ))
+            )}
           </Card>
         </View>
       )}

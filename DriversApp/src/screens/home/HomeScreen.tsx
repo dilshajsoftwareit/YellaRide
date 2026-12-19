@@ -23,7 +23,6 @@ import {
   SectionTitle,
   SideProfileCarSvg,
   StatTile,
-  Toggle,
 } from '../../components';
 import { useReducedEffects } from '../../components/glass/GlassBackground';
 import { BentoRow } from '../../components/glass/GlassControls';
@@ -149,7 +148,6 @@ export function HomeScreen() {
   const triggerSimulatedRequest = useAppStore((s) => s.triggerSimulatedRequest);
   const triggerSimulatedSharedRequest = useAppStore((s) => s.triggerSimulatedSharedRequest);
   const acceptSharedRides = useAppStore((s) => s.acceptSharedRides);
-  const setAcceptSharedRides = useAppStore((s) => s.setAcceptSharedRides);
   const subscription = useAppStore((s) => s.subscription);
   const showToast = useAppStore((s) => s.showToast);
   const walletBalances = useWalletPrototypeStore((s) => s.balances);
@@ -620,43 +618,6 @@ export function HomeScreen() {
             icon="Radio"
             onPress={() => navigation.navigate('OnlineRides')}
           />
-        ) : null}
-
-        {sharedEligible ? (
-          <InnerTile
-            padding={12}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: spacing.sm,
-              borderColor: acceptSharedRides ? colors.sharedBorder : colors.glassBorder,
-              borderWidth: 1,
-            }}
-          >
-            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Icon name="Users" size={16} color={colors.sharedAccent} />
-                <Text
-                  maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                  style={[typography.bodyStrong, { color: colors.textPrimary }]}
-                >
-                  {t('shared.acceptToggleTitle')}
-                </Text>
-              </View>
-              <Text
-                maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                style={[typography.caption, { color: colors.textSecondary }]}
-              >
-                {t('shared.acceptToggleSubtitle')}
-              </Text>
-            </View>
-            <Toggle
-              value={acceptSharedRides}
-              onValueChange={setAcceptSharedRides}
-              accessibilityLabel={t('shared.acceptToggleTitle')}
-            />
-          </InnerTile>
         ) : null}
 
         {!kycAlert.blocked && kycAlert.reminderText ? (
