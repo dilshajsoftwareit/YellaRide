@@ -5,6 +5,7 @@ import AdminLayout from './layouts/AdminLayout';
 import OperationsLayout from './layouts/OperationsLayout';
 import SupportLayout from './layouts/SupportLayout';
 import { OPERATIONS_MENU, SUPPORT_MENU } from './config/navigation';
+import { authApi, clearAuthToken } from './services/api';
 
 // ADMIN PAGES (untouched from admin_perfect)
 import Overview from './pages/admin/Overview';
@@ -220,6 +221,8 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    authApi.logout().catch(() => {});
+    clearAuthToken();
     localStorage.removeItem(SESSION_KEY);
     sessionStorage.removeItem(SESSION_KEY);
     setUser(null);
@@ -229,6 +232,18 @@ export default function App() {
     setSupportPage('overview');
     window.location.hash = '';
   };
+
+  useEffect(() => {
+    const onUnauthorized = () => {
+      clearAuthToken();
+      localStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem(SESSION_KEY);
+      setUser(null);
+      window.location.hash = '';
+    };
+    window.addEventListener('yellaride:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('yellaride:unauthorized', onUnauthorized);
+  }, []);
 
   const navigateAdmin = page => {
     if (isAdminRole(user?.role) && Object.prototype.hasOwnProperty.call(ADMIN_PAGES, page)) {

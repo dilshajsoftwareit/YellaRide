@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   LayoutDashboard, Users, CarFront, FileCheck2,
   MessageSquare, Wallet, Coins, SlidersHorizontal,
@@ -34,11 +34,13 @@ export default function AdminLayout({
   onWorkspace
 }) {
   const shellRef = useRef(null);
+  const contentRef = useRef(null);
+  const navRef = useRef(null);
   const { resolved: adminTheme } = useWorkspaceTheme("admin");
   const { lang: adminLang } = useWorkspaceLanguage("admin");
   useDomTranslator(shellRef, adminLang);
   const [profile, setProfile] = useState(() => {try{return JSON.parse(localStorage.getItem('yellaride_admin_settings_v1')||'{}')}catch{return {}}});
-  useEffect(()=>{const sync=()=>{try{setProfile(JSON.parse(localStorage.getItem('yellaride_admin_settings_v1')||'{}'))}catch{}};window.addEventListener('yellaride-settings-changed',sync);window.addEventListener('storage',sync);return ()=>{window.removeEventListener('yellaride-settings-changed',sync);window.removeEventListener('storage',sync)}},[]);
+  useEffect(()=>{const sync=()=>{try{setProfile(JSON.parse(localStorage.getItem('yellaride_admin_settings_v1')||'{}'))}catch{return;}};window.addEventListener('yellaride-settings-changed',sync);window.addEventListener('storage',sync);return ()=>{window.removeEventListener('yellaride-settings-changed',sync);window.removeEventListener('storage',sync)}},[]);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -78,17 +80,27 @@ export default function AdminLayout({
     adminPages.find((page) => page.id === activePage) || adminPages[0];
 
  
-useEffect(() => {
-  setMobileOpen(false);
+  const scrollToTop = (smooth = false) => {
+    const content = contentRef.current || document.getElementById("admin-content");
+    if (content) {
+      if (smooth && typeof content.scrollTo === "function") {
+        content.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        content.scrollTop = 0;
+      }
+    }
+    if (typeof window.scrollTo === "function") {
+      window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
+    }
+    if (!smooth) {
+      if (document.documentElement) document.documentElement.scrollTop = 0;
+      if (document.body) document.body.scrollTop = 0;
+    }
+  };
 
-  const content = document.getElementById("admin-content");
-
-  if (content) {
-    content.scrollTop = 0;
-  }
-
-  window.scrollTo(0, 0);
-}, [activePage]);
+  useEffect(() => {
+    scrollToTop(false);
+  }, [activePage]);
 
 
   useEffect(() => {
@@ -99,9 +111,14 @@ useEffect(() => {
     };
   }, [mobileOpen]);
 
-  const navigate = (pageId) => {
+  const navigate = (pageId, fromBrand = false) => {
+    const samePage = pageId === activePage;
     onNavigate?.(pageId);
     setMobileOpen(false);
+    scrollToTop(samePage);
+    if (fromBrand && navRef.current) {
+      navRef.current.scrollTo?.({ top: 0, behavior: "smooth" });
+    }
   };
 
   return (
@@ -120,7 +137,7 @@ useEffect(() => {
           <button
             type="button"
             className="admin-brand-link"
-            onClick={() => navigate("overview")}
+            onClick={() => navigate("overview", true)}
             title="Go to Overview"
           >
             <span className="admin-brand-logo">Y</span>
@@ -141,7 +158,7 @@ useEffect(() => {
           </button>
         </div>
 
-        <nav className="admin-sidebar-nav" aria-label="Admin navigation">
+        <nav ref={navRef} className="admin-sidebar-nav" aria-label="Admin navigation">
           <div className="admin-nav-heading">Administration</div>
 
           {adminPages.map((page) => {
@@ -246,7 +263,7 @@ useEffect(() => {
             <button type="submit"><Send size={15}/> Send Notification</button>
           </form> : <div className="admin-notification-list">{(notificationTab === "Received" ? incoming : outgoing).length === 0 && <p>No {notificationTab.toLowerCase()} notifications yet.</p>}{(notificationTab === "Received" ? incoming : outgoing).map(n => <div key={n.id} className={`admin-notification-item ${!n.read && notificationTab === "Received" ? "unread" : ""}`}><strong>{n.title}</strong><small>{notificationTab === "Received" ? `From ${n.from}` : `To ${n.to}`} · {n.at}</small><p>{n.body}</p><div>{notificationTab === "Received" && !n.read ? <button onClick={() => markRead(n.id)}>Mark as read</button> : <span>{notificationTab === "Sent" ? (["DRIVER","PASSENGER"].includes(n.to) ? "Simulated sent" : "Sent") : "Read"}</span>}</div></div>)}</div>}
         </div>}
-        <main className="admin-content" id="admin-content">
+        <main ref={contentRef} className="admin-content" id="admin-content">
           {children}
         </main>
       </div>

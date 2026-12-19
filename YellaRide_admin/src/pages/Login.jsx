@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import loginScene from "../assets/login-mobility-scene.png";
+import { authApi, isLiveApiEnabled, setAuthToken } from "../services/api";
 import "./Login.css";
 
 const roles = [
@@ -61,6 +62,8 @@ export default function Login({ onLogin }) {
   const [showPassword, setShowPassword] = useState(false);
   const [keepSignedIn, setKeepSignedIn] = useState(false);
   const [pendingAccount, setPendingAccount] = useState(null);
+  const [challengeId, setChallengeId] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   // OTP state
   const [otpDigits, setOtpDigits] = useState(["", "", "", "", "", ""]);
@@ -85,7 +88,7 @@ export default function Login({ onLogin }) {
     setError("");
   };
 
-  const handleCredentialsSubmit = (event) => {
+  const handleCredentialsSubmit = async (event) => {
     event.preventDefault();
 
     if (!username.trim() || !password) {
@@ -93,7 +96,38 @@ export default function Login({ onLogin }) {
       return;
     }
 
-    // Strict role-bound credential verification: each account can only sign in under its assigned role.
+    if (isLiveApiEnabled()) {
+      setSubmitting(true);
+      setError("");
+      try {
+        const res = await authApi.login({
+          role,
+          identifier: username.trim(),
+          password,
+        });
+        setChallengeId(res?.challengeId || "");
+        setPendingAccount({
+          username: username.trim(),
+          name: res?.name || roles.find((r) => r.id === role)?.label || "Staff User",
+          role: res?.role || role,
+        });
+        setOtpDigits(["", "", "", "", "", ""]);
+        setResendTimer(30);
+        setOtpNotice(
+          res?.message ||
+            "A 6-digit verification code has been sent to your registered staff device."
+        );
+        setStep("otp");
+        window.setTimeout(() => otpRefs.current[0]?.focus(), 40);
+      } catch (err) {
+        setError(err?.message || "Invalid username or password for the selected role.");
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
+    // Demo mode fallback: strict role-bound credential verification
     const account = demoAccounts.find(
       (item) =>
         item.role === role &&
@@ -172,9 +206,24 @@ export default function Login({ onLogin }) {
     }
   };
 
-  const handleResendOtp = () => {
-    if (resendTimer > 0) return;
-    // BACKEND: POST /api/auth/resend-otp
+  const handleResendOtp = async () => {
+    if (resendTimer > 0 || submitting) return;
+    if (isLiveApiEnabled()) {
+      setSubmitting(true);
+      try {
+        await authApi.resendOtp({ challengeId });
+        setOtpDigits(["", "", "", "", "", ""]);
+        setResendTimer(30);
+        setError("");
+        setOtpNotice("A fresh 6-digit OTP has been sent to your registered device.");
+        otpRefs.current[0]?.focus();
+      } catch (err) {
+        setError(err?.message || "Could not resend OTP right now.");
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
     setActiveOtpCode(DEMO_OTP);
     setOtpDigits(["", "", "", "", "", ""]);
     setResendTimer(30);
@@ -183,7 +232,7 @@ export default function Login({ onLogin }) {
     otpRefs.current[0]?.focus();
   };
 
-  const handleVerifyOtp = (event) => {
+  const handleVerifyOtp = async (event) => {
     event.preventDefault();
     const entered = otpDigits.join("");
     if (entered.length < 6) {
@@ -191,7 +240,34 @@ export default function Login({ onLogin }) {
       return;
     }
 
-    // BACKEND: POST /api/auth/verify-otp { username, role, otp }
+    if (isLiveApiEnabled()) {
+      setSubmitting(true);
+      setError("");
+      try {
+        const res = await authApi.verifyOtp({
+          challengeId,
+          otp: entered,
+          keepSignedIn,
+        });
+        if (res?.token) {
+          setAuthToken(res.token, keepSignedIn);
+        }
+        const userObj = res?.user || pendingAccount;
+        onLogin({
+          id: userObj?.id,
+          username: userObj?.username || pendingAccount.username,
+          name: userObj?.name || pendingAccount.name,
+          role: userObj?.role || pendingAccount.role,
+          keepSignedIn,
+        });
+      } catch (err) {
+        setError(err?.message || "Incorrect or expired OTP code. Please try again.");
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     if (entered !== activeOtpCode) {
       setError("Incorrect OTP code. Please check your code and try again.");
       return;

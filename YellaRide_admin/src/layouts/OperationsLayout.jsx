@@ -19,6 +19,8 @@ export default function OperationsLayout({
   readOnly = false
 }) {
   const shellRef = useRef(null);
+  const contentRef = useRef(null);
+  const navRef = useRef(null);
   const { preference: themePref, resolved: opsTheme, setPreference: setThemePref } = useWorkspaceTheme('operations');
   const { lang: opsLang, setLanguage: setOpsLang } = useWorkspaceLanguage('operations');
   useDomTranslator(shellRef, opsLang);
@@ -41,10 +43,26 @@ export default function OperationsLayout({
     };
   }, []);
 
+  const scrollToTop = (smooth = false) => {
+    const content = contentRef.current || document.getElementById('operations-content');
+    if (content) {
+      if (smooth && typeof content.scrollTo === 'function') {
+        content.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        content.scrollTop = 0;
+      }
+    }
+    if (typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
+    }
+    if (!smooth) {
+      if (document.documentElement) document.documentElement.scrollTop = 0;
+      if (document.body) document.body.scrollTop = 0;
+    }
+  };
+
   useEffect(() => {
-    const content = document.getElementById('operations-content');
-    if (content) content.scrollTop = 0;
-    window.scrollTo(0, 0);
+    scrollToTop(false);
   }, [activePage]);
 
   useEffect(() => {
@@ -95,9 +113,14 @@ export default function OperationsLayout({
   const displayTitle = currentItem.name === 'DemandRadar' ? 'Demand Radar' : currentItem.name;
   const actorName = user?.name || (readOnly ? 'Admin (Read-Only)' : 'Operations Manager');
 
-  const navigate = page => {
+  const navigate = (page, fromBrand = false) => {
+    const samePage = page === activePage;
     setActivePage?.(page);
     setMobileOpen(false);
+    scrollToTop(samePage);
+    if (fromBrand && navRef.current) {
+      navRef.current.scrollTo?.({ top: 0, behavior: 'smooth' });
+    }
   };
 
   return (
@@ -116,7 +139,7 @@ export default function OperationsLayout({
           <button
             type="button"
             className="ops-brand-link"
-            onClick={() => navigate('Operations Overview')}
+            onClick={() => navigate('Operations Overview', true)}
             title="Go to Operations Overview"
           >
             <span className="ops-brand-logo">Y</span>
@@ -136,7 +159,7 @@ export default function OperationsLayout({
           </button>
         </div>
 
-        <nav className="ops-sidebar-nav" aria-label="Operations navigation">
+        <nav ref={navRef} className="ops-sidebar-nav" aria-label="Operations navigation">
           {OPERATIONS_MENU.map((item, idx) => {
             const Icon = item.icon;
             const showGroup = item.section && item.section !== OPERATIONS_MENU[idx - 1]?.section;
@@ -330,7 +353,7 @@ export default function OperationsLayout({
           </div>
         )}
 
-        <main className="ops-content" id="operations-content">
+        <main ref={contentRef} className="ops-content" id="operations-content">
           {readOnly && (
             <div className="ops-readonly-banner">
               <Eye size={16} />

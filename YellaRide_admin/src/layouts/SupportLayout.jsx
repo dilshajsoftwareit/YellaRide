@@ -19,6 +19,8 @@ export default function SupportLayout({
   actor = 'Support Agent'
 }) {
   const shellRef = useRef(null);
+  const contentRef = useRef(null);
+  const navRef = useRef(null);
   const { preference: themePref, resolved: spTheme, setPreference: setThemePref } = useWorkspaceTheme('support');
   const { lang: spLang, setLanguage: setSpLang } = useWorkspaceLanguage('support');
   useDomTranslator(shellRef, spLang);
@@ -40,10 +42,26 @@ export default function SupportLayout({
     };
   }, []);
 
+  const scrollToTop = (smooth = false) => {
+    const content = contentRef.current || document.getElementById('support-content');
+    if (content) {
+      if (smooth && typeof content.scrollTo === 'function') {
+        content.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        content.scrollTop = 0;
+      }
+    }
+    if (typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
+    }
+    if (!smooth) {
+      if (document.documentElement) document.documentElement.scrollTop = 0;
+      if (document.body) document.body.scrollTop = 0;
+    }
+  };
+
   useEffect(() => {
-    const content = document.getElementById('support-content');
-    if (content) content.scrollTop = 0;
-    window.scrollTo(0, 0);
+    scrollToTop(false);
   }, [activePage]);
 
   useEffect(() => {
@@ -58,9 +76,14 @@ export default function SupportLayout({
   const outgoing = (data.notifications || []).filter(n => n.from === 'SUPPORT');
   const unread = incoming.filter(n => !n.read).length;
 
-  const navigate = pageId => {
+  const navigate = (pageId, fromBrand = false) => {
+    const samePage = pageId === activePage;
     onNavigate?.(pageId);
     setMobileOpen(false);
+    scrollToTop(samePage);
+    if (fromBrand && navRef.current) {
+      navRef.current.scrollTo?.({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const handleSendAdmin = e => {
@@ -87,7 +110,7 @@ export default function SupportLayout({
           <button
             type="button"
             className="sp-brand-link"
-            onClick={() => navigate('overview')}
+            onClick={() => navigate('overview', true)}
             title="Go to Support Overview"
           >
             <span className="sp-brand-logo">Y</span>
@@ -107,7 +130,7 @@ export default function SupportLayout({
           </button>
         </div>
 
-        <nav className="sp-sidebar-nav" aria-label="Support navigation">
+        <nav ref={navRef} className="sp-sidebar-nav" aria-label="Support navigation">
           {SUPPORT_MENU.map((item, idx) => {
             const Icon = item.icon;
             const showGroup = item.section && item.section !== SUPPORT_MENU[idx - 1]?.section;
@@ -300,7 +323,7 @@ export default function SupportLayout({
           </div>
         )}
 
-        <main className="sp-content" id="support-content">
+        <main ref={contentRef} className="sp-content" id="support-content">
           {children}
         </main>
       </div>
