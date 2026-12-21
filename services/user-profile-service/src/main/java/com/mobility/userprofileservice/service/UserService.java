@@ -3,351 +3,314 @@ package com.mobility.userprofileservice.service;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.NoSuchElementException;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.mobility.userprofileservice.entity.User;
-import com.mobility.userprofileservice.entity.PassengerProfile;
-import com.mobility.userprofileservice.entity.UserPreference;
-import com.mobility.userprofileservice.entity.UserAddress;
-
-import com.mobility.userprofileservice.repository.UserRepository;
-import com.mobility.userprofileservice.repository.PassengerProfileRepository;
-import com.mobility.userprofileservice.repository.UserPreferenceRepository;
-import com.mobility.userprofileservice.repository.UserAddressRepository;
-
+import com.mobility.userprofileservice.dto.PassengerProfileRequest;
+import com.mobility.userprofileservice.dto.PassengerProfileResponse;
+import com.mobility.userprofileservice.dto.RegistrationRequest;
 import com.mobility.userprofileservice.dto.UserAddressRequest;
 import com.mobility.userprofileservice.dto.UserAddressResponse;
-import com.mobility.userprofileservice.dto.UserPreferenceUpdateRequest;
 import com.mobility.userprofileservice.dto.UserPreferenceResponse;
-
+import com.mobility.userprofileservice.dto.UserPreferenceUpdateRequest;
+import com.mobility.userprofileservice.dto.UserResponse;
+import com.mobility.userprofileservice.dto.UserUpdateRequest;
+import com.mobility.userprofileservice.entity.PassengerProfile;
+import com.mobility.userprofileservice.entity.User;
+import com.mobility.userprofileservice.entity.UserAddress;
+import com.mobility.userprofileservice.entity.UserPreference;
 import com.mobility.userprofileservice.mapper.UserAddressMapper;
+import com.mobility.userprofileservice.mapper.UserMapper;
+import com.mobility.userprofileservice.repository.PassengerProfileRepository;
+import com.mobility.userprofileservice.repository.UserAddressRepository;
+import com.mobility.userprofileservice.repository.UserPreferenceRepository;
+import com.mobility.userprofileservice.repository.UserRepository;
 
 @Service
 public class UserService {
 
-    private final UserRepository userRepository;
-    private final PassengerProfileRepository passengerProfileRepository;
-    private final UserPreferenceRepository userPreferenceRepository;
-    private final UserAddressRepository userAddressRepository;
-    private final UserAddressMapper userAddressMapper;
-    private final PasswordEncoder passwordEncoder;
+    private final UserRepository users;
+    private final PassengerProfileRepository profiles;
+    private final UserPreferenceRepository preferences;
+    private final UserAddressRepository addresses;
+    private final UserMapper userMapper;
+    private final UserAddressMapper addressMapper;
 
     public UserService(
-            UserRepository userRepository,
-            PassengerProfileRepository passengerProfileRepository,
-            UserPreferenceRepository userPreferenceRepository,
-            UserAddressRepository userAddressRepository,
-            UserAddressMapper userAddressMapper,
-            PasswordEncoder passwordEncoder) {
+            UserRepository users,
+            PassengerProfileRepository profiles,
+            UserPreferenceRepository preferences,
+            UserAddressRepository addresses,
+            UserMapper userMapper,
+            UserAddressMapper addressMapper) {
 
-        this.userRepository = userRepository;
-        this.passengerProfileRepository = passengerProfileRepository;
-        this.userPreferenceRepository = userPreferenceRepository;
-        this.userAddressRepository = userAddressRepository;
-        this.userAddressMapper = userAddressMapper;
-        this.passwordEncoder = passwordEncoder;
+        this.users = users;
+        this.profiles = profiles;
+        this.preferences = preferences;
+        this.addresses = addresses;
+        this.userMapper = userMapper;
+        this.addressMapper = addressMapper;
     }
 
-    // 1. Passenger Registration
-
     @Transactional
-    public User registerPassenger(
-            String fullName,
-            String email,
-            String phoneNumber,
-            String rawPassword) {
+    public UserResponse registerPassenger(RegistrationRequest request) {
 
-        if (fullName == null || fullName.isBlank()) {
-            throw new IllegalArgumentException("Full name is required");
+        String phone = normalizePhoneNumber(request.phoneNumber());
+
+        String email = request.email() == null || request.email().isBlank()
+                ? null
+                : request.email().trim().toLowerCase(Locale.ROOT);
+
+        if (users.existsByPhoneNumber(phone)) {
+            throw new IllegalArgumentException("Phone number is already registered");
         }
 
-        if (phoneNumber == null || phoneNumber.isBlank()) {
-            throw new IllegalArgumentException("Mobile number is required");
-        }
-
-        if (rawPassword == null || rawPassword.isBlank()) {
-            throw new IllegalArgumentException("Password is required");
-        }
-
-        if (rawPassword.length() < 8) {
-            throw new IllegalArgumentException(
-                    "Password must contain at least 8 characters");
-        }
-
-        String normalizedEmail = (email == null || email.isBlank())
-                ? null : email.trim().toLowerCase(Locale.ROOT);
-
-        String normalizedPhone = phoneNumber.trim();
-
-        if (normalizedEmail != null
-&& userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
+        if (email != null && users.existsByEmailIgnoreCase(email)) {
             throw new IllegalArgumentException("Email is already registered");
-        }
-
-        if (userRepository.existsByPhoneNumber(normalizedPhone)) {
-            throw new IllegalArgumentException(
-                    "Phone number is already registered");
         }
 
         User user = new User();
+        user.setFullName(request.fullName().trim());
+        user.setEmail(email);
+        user.setPhoneNumber(phone);
 
-        user.setFullName(fullName.trim());
-        user.setEmail(normalizedEmail);
-        user.setPhoneNumber(normalizedPhone);
-        user.setPasswordHash(passwordEncoder.encode(rawPassword));
+        // OTP verification remains the responsibility of the authentication workflow.
         user.setAccountStatus("ACTIVE");
+        user.setPhoneVerified(false);
 
-        User savedUser = userRepository.save(user);
+        // Flush INSERT so Hibernate populates timestamp fields before mapping.
+        User savedUser = users.saveAndFlush(user);
 
-        PassengerProfile passengerProfile = new PassengerProfile();
-        passengerProfile.setUser(savedUser);
+        PassengerProfile profile = new PassengerProfile();
+        profile.setUser(savedUser);
+        profiles.save(profile);
 
-        passengerProfileRepository.save(passengerProfile);
+        UserPreference preference = new UserPreference();
+        preference.setUser(savedUser);
+        preferences.save(preference);
 
-        UserPreference userPreference = new UserPreference();
-        userPreference.setUser(savedUser);
-
-        userPreferenceRepository.save(userPreference);
-
-        return savedUser;
+        return userMapper.toResponse(savedUser);
     }
-
-    // 2. Get User by ID
 
     @Transactional(readOnly = true)
-    public User getUserById(UUID userId) {
-
-        return userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "User not found with ID: " + userId));
+    public UserResponse getUser(UUID id) {
+        return userMapper.toResponse(requireUser(id));
     }
 
-    // 3. Update User Profile
-    // Mobile number cannot be changed after registration.
+    @Transactional(readOnly = true)
+    public Optional<UserResponse> findByPhone(String phone) {
+
+        String normalizedPhone = normalizePhoneNumber(phone);
+
+        return users.findByPhoneNumber(normalizedPhone)
+                .map(userMapper::toResponse);
+    }
 
     @Transactional
-    public User updateUser(
-            UUID userId,
-            String fullName,
-            String email) {
+    public UserResponse updateUser(UUID id, UserUpdateRequest request) {
 
-        User user = getUserById(userId);
+        User user = requireUser(id);
 
-        if (fullName == null || fullName.isBlank()) {
-            throw new IllegalArgumentException("Full name is required");
-        }
+        String email = request.email() == null || request.email().isBlank()
+                ? null
+                : request.email().trim().toLowerCase(Locale.ROOT);
 
-        String normalizedEmail = (email == null || email.isBlank())
-                ? null : email.trim().toLowerCase(Locale.ROOT);
-
-        if (normalizedEmail != null
-&& userRepository.existsByEmailIgnoreCaseAndIdNot(
-                        normalizedEmail, userId)) {
+        if (email != null && users.existsByEmailIgnoreCaseAndIdNot(email, id)) {
             throw new IllegalArgumentException("Email is already registered");
         }
 
-        user.setFullName(fullName.trim());
-        user.setEmail(normalizedEmail);
+        user.setFullName(request.fullName().trim());
+        user.setEmail(email);
 
-        // Do not update the registered phone number.
+        // Flush UPDATE before mapping the response.
+        User updatedUser = users.saveAndFlush(user);
 
-        return userRepository.save(user);
+        return userMapper.toResponse(updatedUser);
     }
-
-    // 4. Get Passenger Profile
 
     @Transactional(readOnly = true)
-    public PassengerProfile getPassengerProfile(UUID userId) {
+    public PassengerProfileResponse getProfile(UUID id) {
 
-        getUserById(userId);
+        requireUser(id);
 
-        return passengerProfileRepository.findByUserId(userId)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Passenger profile not found for User ID: " + userId));
+        PassengerProfile profile = profiles.findByUserId(id)
+                .orElseThrow(() -> new NoSuchElementException(
+                        "Passenger profile not found for User ID: " + id));
+
+        return profileResponse(profile);
     }
 
-    // 5. Update Passenger Profile
-
     @Transactional
-    public PassengerProfile updatePassengerProfile(
-            UUID userId,
-            String profilePhotoUrl,
-            java.time.LocalDate dateOfBirth,
-            String gender) {
+    public PassengerProfileResponse updateProfile(
+            UUID id,
+            PassengerProfileRequest request) {
 
-        PassengerProfile profile = getPassengerProfile(userId);
+        requireUser(id);
 
-        profile.setProfilePhotoUrl(profilePhotoUrl);
-        profile.setDateOfBirth(dateOfBirth);
-        profile.setGender(gender);
+        PassengerProfile profile = profiles.findByUserId(id)
+                .orElseThrow(() -> new NoSuchElementException(
+                        "Passenger profile not found for User ID: " + id));
 
-        return passengerProfileRepository.save(profile);
+        profile.setProfilePhotoUrl(request.profilePhotoUrl());
+        profile.setDateOfBirth(request.dateOfBirth());
+        profile.setGender(request.gender());
+
+        return profileResponse(profiles.save(profile));
     }
 
-    // 6. Add User Address
-
     @Transactional
-    public UserAddressResponse addAddress(
-            UUID userId,
-            UserAddressRequest request) {
+    public UserAddressResponse addAddress(UUID id, UserAddressRequest request) {
 
-        User user = getUserById(userId);
+        User user = requireUser(id);
 
-        validateAddressType(request.getAddressType());
+        validateAddressType(request.addressType());
 
         UserAddress address = new UserAddress();
-
         address.setUser(user);
 
-        userAddressMapper.updateEntity(address, request);
+        addressMapper.updateEntity(address, request);
 
-        if (request.getCountry() == null || request.getCountry().isBlank()) {
-            address.setCountry("India");
-        }
+        UserAddress savedAddress = addresses.saveAndFlush(address);
 
-        UserAddress savedAddress = userAddressRepository.save(address);
-
-        return userAddressMapper.toResponse(savedAddress);
+        return addressMapper.toResponse(savedAddress);
     }
 
-    // 7. Get All User Addresses
-
     @Transactional(readOnly = true)
-    public List<UserAddressResponse> getAddresses(UUID userId) {
+    public List<UserAddressResponse> getAddresses(UUID id) {
 
-        getUserById(userId);
+        requireUser(id);
 
-        return userAddressRepository.findByUserId(userId)
+        return addresses.findByUserIdOrderByCreatedAtDesc(id)
                 .stream()
-                .map(userAddressMapper::toResponse)
+                .map(addressMapper::toResponse)
                 .collect(Collectors.toList());
     }
 
-    // 8. Update User Address
-
     @Transactional
     public UserAddressResponse updateAddress(
-            UUID userId,
+            UUID id,
             UUID addressId,
             UserAddressRequest request) {
 
-        validateAddressType(request.getAddressType());
+        validateAddressType(request.addressType());
 
-        UserAddress address = userAddressRepository
-                .findByIdAndUserId(addressId, userId)
-                .orElseThrow(() -> new IllegalArgumentException(
+        UserAddress address = addresses.findByIdAndUserId(addressId, id)
+                .orElseThrow(() -> new NoSuchElementException(
                         "Address not found for this user"));
 
-        userAddressMapper.updateEntity(address, request);
+        addressMapper.updateEntity(address, request);
 
-        if (request.getCountry() == null || request.getCountry().isBlank()) {
-            address.setCountry("India");
-        }
+        UserAddress updatedAddress = addresses.saveAndFlush(address);
 
-        UserAddress updatedAddress = userAddressRepository.save(address);
-
-        return userAddressMapper.toResponse(updatedAddress);
+        return addressMapper.toResponse(updatedAddress);
     }
-
-    // 9. Delete User Address
 
     @Transactional
-    public void deleteAddress(UUID userId, UUID addressId) {
+    public void deleteAddress(UUID id, UUID addressId) {
 
-        UserAddress address = userAddressRepository
-                .findByIdAndUserId(addressId, userId)
-                .orElseThrow(() -> new IllegalArgumentException(
+        UserAddress address = addresses.findByIdAndUserId(addressId, id)
+                .orElseThrow(() -> new NoSuchElementException(
                         "Address not found for this user"));
 
-        userAddressRepository.delete(address);
+        addresses.delete(address);
     }
-
-    // 10. Get User Preferences
 
     @Transactional(readOnly = true)
-    public UserPreferenceResponse getUserPreferences(UUID userId) {
+    public UserPreferenceResponse getPreferences(UUID id) {
 
-        getUserById(userId);
+        requireUser(id);
 
-        UserPreference preference = userPreferenceRepository.findByUserId(userId)
-                .orElseThrow(() -> new IllegalArgumentException(
+        UserPreference preference = preferences.findByUserId(id)
+                .orElseThrow(() -> new NoSuchElementException(
                         "User preferences not found"));
 
-        return mapPreference(preference);
+        return preferenceResponse(preference);
     }
-
-    // 11. Update User Preferences
 
     @Transactional
-    public UserPreferenceResponse updateUserPreferences(
-            UUID userId,
+    public UserPreferenceResponse updatePreferences(
+            UUID id,
             UserPreferenceUpdateRequest request) {
 
-        getUserById(userId);
+        requireUser(id);
 
-        UserPreference preference = userPreferenceRepository.findByUserId(userId)
-                .orElseThrow(() -> new IllegalArgumentException(
+        UserPreference preference = preferences.findByUserId(id)
+                .orElseThrow(() -> new NoSuchElementException(
                         "User preferences not found"));
 
-        preference.setPreferredLanguage(request.getPreferredLanguage());
+        preference.setPreferredLanguage(request.preferredLanguage());
+        preference.setPushNotificationsEnabled(request.pushNotificationsEnabled());
+        preference.setEmailNotificationsEnabled(request.emailNotificationsEnabled());
+        preference.setSmsNotificationsEnabled(request.smsNotificationsEnabled());
 
-        preference.setPushNotificationsEnabled(
-                request.isPushNotificationsEnabled());
+        // Flush UPDATE before mapping the response.
+        UserPreference updatedPreference = preferences.saveAndFlush(preference);
 
-        preference.setEmailNotificationsEnabled(
-                request.isEmailNotificationsEnabled());
-
-        preference.setSmsNotificationsEnabled(
-                request.isSmsNotificationsEnabled());
-
-        UserPreference updatedPreference =
-                userPreferenceRepository.save(preference);
-
-        return mapPreference(updatedPreference);
+        return preferenceResponse(updatedPreference);
     }
 
-    // Map User Preference Entity to Response DTO
+    private String normalizePhoneNumber(String phoneNumber) {
 
-    private UserPreferenceResponse mapPreference(
-            UserPreference preference) {
+        if (phoneNumber == null || phoneNumber.isBlank()) {
+            throw new IllegalArgumentException("Phone number is required");
+        }
 
-        UserPreferenceResponse response = new UserPreferenceResponse();
+        String normalized = phoneNumber.strip()
+                .replaceAll("[\\s-]", "");
 
-        response.setId(preference.getId());
-        response.setUserId(preference.getUser().getId());
-        response.setPreferredLanguage(preference.getPreferredLanguage());
+        boolean valid = normalized.matches("(\\+[0-9]{7,19}|[0-9]{8,20})");
 
-        response.setPushNotificationsEnabled(
-                preference.isPushNotificationsEnabled());
+        if (!valid) {
+            throw new IllegalArgumentException("Invalid phone number format");
+        }
 
-        response.setEmailNotificationsEnabled(
-                preference.isEmailNotificationsEnabled());
-
-        response.setSmsNotificationsEnabled(
-                preference.isSmsNotificationsEnabled());
-
-        response.setCreatedAt(preference.getCreatedAt());
-        response.setUpdatedAt(preference.getUpdatedAt());
-
-        return response;
+        return normalized;
     }
 
-    // Validate Address Type
+    private User requireUser(UUID id) {
 
-    private void validateAddressType(String addressType) {
+        return users.findById(id)
+                .orElseThrow(() -> new NoSuchElementException(
+                        "User not found with ID: " + id));
+    }
 
-        if (addressType == null
+    private void validateAddressType(String type) {
+
+        if (type == null
                 || !Set.of("HOME", "WORK", "OTHER")
-                        .contains(addressType.trim().toUpperCase(Locale.ROOT))) {
+                        .contains(type.trim().toUpperCase(Locale.ROOT))) {
 
             throw new IllegalArgumentException(
                     "Address type must be HOME, WORK or OTHER");
         }
+    }
+
+    private PassengerProfileResponse profileResponse(PassengerProfile profile) {
+
+        return new PassengerProfileResponse(
+                profile.getId(),
+                profile.getUser().getId(),
+                profile.getProfilePhotoUrl(),
+                profile.getDateOfBirth(),
+                profile.getGender());
+    }
+
+    private UserPreferenceResponse preferenceResponse(UserPreference preference) {
+
+        return new UserPreferenceResponse(
+                preference.getId(),
+                preference.getUser().getId(),
+                preference.getPreferredLanguage(),
+                preference.isPushNotificationsEnabled(),
+                preference.isEmailNotificationsEnabled(),
+                preference.isSmsNotificationsEnabled(),
+                preference.getCreatedAt(),
+                preference.getUpdatedAt());
     }
 }

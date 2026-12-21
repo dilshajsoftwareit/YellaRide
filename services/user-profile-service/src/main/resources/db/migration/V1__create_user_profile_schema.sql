@@ -1,0 +1,48 @@
+CREATE TABLE users (
+ id UUID PRIMARY KEY,
+ full_name VARCHAR(120) NOT NULL,
+ email VARCHAR(254),
+ phone_number VARCHAR(20) NOT NULL,
+ account_status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+ phone_verified BOOLEAN NOT NULL DEFAULT FALSE,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE UNIQUE INDEX uk_users_phone ON users(phone_number);
+CREATE UNIQUE INDEX uk_users_email_lower ON users(LOWER(email)) WHERE email IS NOT NULL;
+CREATE TABLE passenger_profiles (
+ id UUID PRIMARY KEY,
+ user_id UUID NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+ profile_photo_url VARCHAR(1000),
+ date_of_birth DATE,
+ gender VARCHAR(30),
+ created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE user_preferences (
+ id UUID PRIMARY KEY,
+ user_id UUID NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+ preferred_language VARCHAR(20) NOT NULL DEFAULT 'en',
+ push_notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+ email_notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+ sms_notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE user_addresses (
+ id UUID PRIMARY KEY,
+ user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ address_type VARCHAR(10) NOT NULL CHECK (address_type IN ('HOME','WORK','OTHER')),
+ address_line1 VARCHAR(200) NOT NULL,
+ address_line2 VARCHAR(200),
+ landmark VARCHAR(100),
+ city VARCHAR(100) NOT NULL,
+ state VARCHAR(100),
+ postal_code VARCHAR(12),
+ country VARCHAR(80) NOT NULL DEFAULT 'India',
+ latitude NUMERIC(10,7),
+ longitude NUMERIC(10,7),
+ created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX idx_user_addresses_user ON user_addresses(user_id);

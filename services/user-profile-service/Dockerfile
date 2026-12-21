@@ -1,10 +1,10 @@
 FROM maven:3.9.9-eclipse-temurin-21 AS build
-WORKDIR /workspace
+WORKDIR /app
 COPY pom.xml .
 COPY src ./src
-RUN mvn -B -DskipTests package
+RUN mvn -q -DskipTests package
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-COPY --from=build /workspace/target/user-profile-service-0.0.1-SNAPSHOT.jar app.jar
-EXPOSE 8081
-ENTRYPOINT ["java","-jar","/app/app.jar"]
+COPY --from=build /app/target/user-profile-service-1.0.0.jar app.jar
+EXPOSE 8083
+ENTRYPOINT ["java","-jar","app.jar"]

@@ -1,81 +1,10 @@
-
-
 package com.mobility.userprofileservice.mapper;
-
-import org.springframework.stereotype.Component;
-
-import com.mobility.userprofileservice.dto.UserAddressRequest;
-
-import com.mobility.userprofileservice.dto.UserAddressResponse;
-
-import com.mobility.userprofileservice.entity.UserAddress;
-
-@Component
-
-public class UserAddressMapper {
-
-    public UserAddressResponse toResponse(UserAddress address) {
-
-        UserAddressResponse response = new UserAddressResponse();
-
-        response.setId(address.getId());
-
-        response.setUserId(address.getUser().getId());
-
-        response.setAddressLabel(address.getAddressLabel());
-
-        response.setAddressType(address.getAddressType());
-
-        response.setAddressLine(address.getAddressLine());
-
-        response.setCity(address.getCity());
-
-        response.setState(address.getState());
-
-        response.setPostalCode(address.getPostalCode());
-
-        response.setCountry(address.getCountry());
-
-        response.setLatitude(address.getLatitude());
-
-        response.setLongitude(address.getLongitude());
-
-        response.setDefaultAddress(address.isDefaultAddress());
-
-        response.setCreatedAt(address.getCreatedAt());
-
-        response.setUpdatedAt(address.getUpdatedAt());
-
-        return response;
-
-    }
-
-    public void updateEntity(
-
-            UserAddress address,
-
-            UserAddressRequest request) {
-
-        address.setAddressLabel(request.getAddressLabel());
-
-        address.setAddressType(request.getAddressType());
-
-        address.setAddressLine(request.getAddressLine());
-
-        address.setCity(request.getCity());
-
-        address.setState(request.getState());
-
-        address.setPostalCode(request.getPostalCode());
-
-        address.setCountry(request.getCountry());
-
-        address.setLatitude(request.getLatitude());
-
-        address.setLongitude(request.getLongitude());
-
-        address.setDefaultAddress(request.isDefaultAddress());
-
-    }
-
+import org.springframework.stereotype.Component; import com.mobility.userprofileservice.entity.UserAddress; import com.mobility.userprofileservice.dto.*;
+@Component public class UserAddressMapper {
+ public void updateEntity(UserAddress a,UserAddressRequest r){
+  a.setAddressType(r.addressType().toUpperCase()); a.setAddressLine1(r.addressLine1().trim()); a.setAddressLine2(r.addressLine2());
+  a.setLandmark(r.landmark()); a.setCity(r.city().trim()); a.setState(r.state()); a.setPostalCode(r.postalCode());
+  a.setCountry(r.country()==null||r.country().isBlank()?"India":r.country().trim()); a.setLatitude(r.latitude()); a.setLongitude(r.longitude());
+ }
+ public UserAddressResponse toResponse(UserAddress a){return new UserAddressResponse(a.getId(),a.getUser().getId(),a.getAddressType(),a.getAddressLine1(),a.getAddressLine2(),a.getLandmark(),a.getCity(),a.getState(),a.getPostalCode(),a.getCountry(),a.getLatitude(),a.getLongitude(),a.getCreatedAt(),a.getUpdatedAt());}
 }

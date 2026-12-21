@@ -1,0 +1,30 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: yellaride-user-profile-db
+    environment:
+      POSTGRES_DB: mobility
+      POSTGRES_USER: mobility
+      POSTGRES_PASSWORD: mobility
+    ports: ["5432:5432"]
+    volumes: ["user_profile_pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mobility -d mobility"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  user-profile-service:
+    build: .
+    container_name: yellaride-user-profile-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8083
+      DB_URL: jdbc:postgresql://postgres:5432/mobility
+      DB_USERNAME: mobility
+      DB_PASSWORD: mobility
+      CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:5173,http://localhost:8081
+    ports: ["8083:8083"]
+volumes:
+  user_profile_pgdata:
