@@ -15,6 +15,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { getEmergencyContacts, type EmergencyContact } from '../../services/emergency';
 import { getProfile } from '../../services/userProfile';
+import { notify } from '../../services/notifications';
 import { colors, spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
@@ -65,7 +66,7 @@ function askToSendWithoutLocation(): Promise<boolean> {
 
 export default function ShareTripScreen({ navigation, route }: Props) {
   useAppTheme();
-  const { ride, driver } = route.params;
+  const { ride, rideId, driver } = route.params;
   const insets = useSafeAreaInsets();
   const [contacts, setContacts] = useState<EmergencyContact[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
@@ -108,7 +109,18 @@ export default function ShareTripScreen({ navigation, route }: Props) {
     try {
       const link = await getLocationLink();
       if (!link && !(await askToSendWithoutLocation())) return;
-      await open(buildMessage(link));
+      const res = (await open(buildMessage(link))) as { action?: string; result?: string } | undefined;
+      const cancelled = !!res && (res.action === 'dismissedAction' || res.result === 'cancelled');
+      if (!cancelled) {
+        // In-app notification. Every share is a new one, so the key is unique.
+        const via = key === 'sms' ? 'SMS' : key === 'other' ? 'another app' : 'WhatsApp';
+        void notify({
+          key: 'trip-shared:' + rideId + ':' + Date.now(),
+          title: '📤 Trip shared',
+          body: 'Trip details to ' + ride.destination.name + ' were shared by ' + via + '.',
+          target: { type: 'none' },
+        });
+      }
     } catch (e) {
       console.log('Sharing failed:', e);
       localizedAlert('Could not share', 'Please try another option.');
@@ -120,7 +132,7 @@ export default function ShareTripScreen({ navigation, route }: Props) {
   const sendSms = () =>
     send('sms', async (text) => {
       if (!(await SMS.isAvailableAsync())) throw new Error('SMS is not available');
-      await SMS.sendSMSAsync(selected.map((p) => '+91' + p), text);
+      return SMS.sendSMSAsync(selected.map((p) => '+91' + p), text);
     });
 
   const sendWhatsApp = (phone: string) =>

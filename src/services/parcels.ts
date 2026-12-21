@@ -1,6 +1,7 @@
 import { distanceKm, type Coord } from '../utils/distance';
 import type { Place } from '../data/places';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { ParcelVehicleId } from '../types/parcelDraft';
  
 export const PARCEL_TYPES = ['Documents', 'Food', 'Clothes', 'Electronics', 'Other'];
  
@@ -31,9 +32,19 @@ export type Parcel = {
   receiverName: string;
   receiverPhone: string;
   fare: number;
+  vehicleId?: ParcelVehicleId;
+  vehicleName?: string;
+  paymentMethod?: string;
+  payAt?: 'pickup' | 'drop';
+  cancelReason?: string;
+  cancelFee?: number;
+  cancelledAt?: number;
   pickupOtp: string;
   deliveryOtp: string;
-  rider: { name: string; phoneMasked: string; phone?: string; start: Coord };
+  rider: {
+    name: string; phoneMasked: string; phone?: string; start: Coord;
+    vehicleType?: string; vehicleBrand?: string; plate?: string; rating?: number; trips?: number;
+  };
 };
 
 export type ParcelStatus = 'scheduled' | 'finding' | 'picked-up' | 'in-transit' | 'delivered';
@@ -42,10 +53,10 @@ const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export type ParcelPickupSlot = { startAt: number; endAt: number };
 
-// Parcel pickup rules. Any minute can be chosen inside these limits.
-export const PARCEL_FIRST_MINUTE = 9 * 60; // earliest pickup: 9:00 am
-export const PARCEL_LAST_MINUTE = 17 * 60 + 30; // latest pickup: 5:30 pm
-export const PARCEL_LEAD_MINUTES = 15; // pickup must be at least this far ahead (set 0 to allow right now)
+// Parcel pickup rules. Any minute of the day can be chosen, as long as that time has not already passed.
+export const PARCEL_FIRST_MINUTE = 0; // earliest pickup: 12:00 am
+export const PARCEL_LAST_MINUTE = 23 * 60 + 59; // latest pickup: 11:59 pm
+export const PARCEL_LEAD_MINUTES = 0; // pickup must be at least this far ahead (0 = any time that is not already over)
 export const PARCEL_MAX_DAYS = 30; // how many days ahead can be booked
 // The rider's pickup window starts at the chosen minute and lasts this long.
 export const PARCEL_WINDOW_MS = 30 * 60 * 1000;
@@ -53,12 +64,14 @@ export const PARCEL_WINDOW_MS = 30 * 60 * 1000;
 // Why a pickup minute cannot be booked, or an empty string when it can.
 export function parcelPickupProblem(startAt: number): string {
   if (startAt < Date.now() + PARCEL_LEAD_MINUTES * 60 * 1000) {
-    return 'Pickup must be at least ' + PARCEL_LEAD_MINUTES + ' minutes from now.';
+    return PARCEL_LEAD_MINUTES > 0
+      ? 'Pickup must be at least ' + PARCEL_LEAD_MINUTES + ' minutes from now.'
+      : 'This time has already passed. Choose a later time.';
   }
   const d = new Date(startAt);
   const minutes = d.getHours() * 60 + d.getMinutes();
   if (minutes < PARCEL_FIRST_MINUTE || minutes > PARCEL_LAST_MINUTE) {
-    return 'Parcel pickup is available from 9:00 am to 5:30 pm.';
+    return 'Parcel pickup is not available at this time.';
   }
   const lastDay = new Date();
   lastDay.setDate(lastDay.getDate() + PARCEL_MAX_DAYS);
@@ -115,11 +128,67 @@ function randomDigits(n: number) {
   return s;
 }
  
+// Vehicles for parcels. Mock prices. Later: from the API.
+export const PARCEL_VEHICLES: {
+  id: ParcelVehicleId; name: string; subtitle: string; base: number; perKm: number; etaMin: number; speedKmh: number;
+}[] = [
+  { id: 'bike', name: 'Parcel on Bike', subtitle: 'Send up to 10 kg', base: 25, perKm: 8, etaMin: 2, speedKmh: 25 },
+  { id: 'scooty', name: 'Parcel on Scooty', subtitle: 'Send up to 10 kg', base: 32, perKm: 10, etaMin: 3, speedKmh: 25 },
+  { id: 'threeWheeler', name: 'Parcel on 3-wheeler', subtitle: 'Bigger parcels', base: 60, perKm: 18, etaMin: 2, speedKmh: 22 },
+];
+
+export function parcelVehicle(id: ParcelVehicleId | undefined) {
+  return PARCEL_VEHICLES.find((v) => v.id === id) ?? PARCEL_VEHICLES[0];
+}
+
+// Mock rider vehicles. Later: the backend sends the real vehicle with the rider.
+const RIDER_VEHICLES: Record<string, { vehicleType: string; vehicleBrand: string; plate: string }> = {
+  bike: { vehicleType: 'Bike', vehicleBrand: 'Honda Shine', plate: 'AP 31 AB 1234' },
+  scooty: { vehicleType: 'Scooty', vehicleBrand: 'TVS Jupiter', plate: 'AP 31 CD 5678' },
+  threeWheeler: { vehicleType: 'Auto', vehicleBrand: 'Bajaj Maxima', plate: 'AP 31 TA 9012' },
+};
+
+// The rider's details with every field filled. Parcels saved before these fields existed still work.
+export function riderDetails(parcel: Parcel) {
+  const fallback = RIDER_VEHICLES[parcel.vehicleId ?? 'bike'] ?? RIDER_VEHICLES.bike;
+  const r = parcel.rider;
+  return {
+    name: r.name,
+    phone: r.phone,
+    vehicleType: r.vehicleType ?? fallback.vehicleType,
+    vehicleBrand: r.vehicleBrand ?? fallback.vehicleBrand,
+    plate: r.plate ?? fallback.plate,
+    rating: r.rating ?? 4.8,
+    trips: r.trips ?? 1240,
+  };
+}
+
+// The rider in the shape the Chat screen uses for ride drivers.
+export function chatDriver(parcel: Parcel) {
+  const r = riderDetails(parcel);
+  return {
+    id: parcel.id,
+    name: r.name,
+    phone: r.phone ?? '',
+    rating: r.rating,
+    trips: r.trips,
+    plate: r.plate,
+    vehicleModel: r.vehicleType + ' ' + r.vehicleBrand,
+    otp: parcel.pickupOtp,
+    etaMin: 0,
+    start: parcel.rider.start,
+  };
+}
+
 // Mock fare. Later: POST /fares/estimate.
-export function parcelFare(pickup: Coord, drop: Place, weightIndex: number) {
+// weightIndex -1 means the weight is not chosen yet (no weight charge).
+export function parcelFare(pickup: Coord, drop: Place, weightIndex: number, vehicleId: ParcelVehicleId = 'bike') {
+  const vehicle = parcelVehicle(vehicleId);
   const km = Math.round(Math.max(1, distanceKm(pickup, drop) * 1.3) * 10) / 10;
-  const fare = Math.round(25 + 8 * km + WEIGHTS[weightIndex].extra);
-  return { km, fare };
+  const extra = WEIGHTS[weightIndex]?.extra ?? 0;
+  const fare = Math.round(vehicle.base + vehicle.perKm * km + extra);
+  const travelMin = Math.max(5, Math.round((km / vehicle.speedKmh) * 60));
+  return { km, fare, travelMin, etaMin: vehicle.etaMin };
 }
  
 // Mock. Later: POST /parcels (Java API).
@@ -140,6 +209,9 @@ export async function createParcel(
       name: 'Ravi Kumar',
       phoneMasked: '+91 98XXX XX123',
       phone: '9800000123',
+      ...(RIDER_VEHICLES[input.vehicleId ?? 'bike'] ?? RIDER_VEHICLES.bike),
+      rating: 4.8,
+      trips: 1240,
       start: {
         latitude: input.pickup.latitude + 0.01,
         longitude: input.pickup.longitude + 0.008,
@@ -156,6 +228,17 @@ export async function createParcel(
 async function parcelStorageKey() {
   const phone = (await AsyncStorage.getItem('userPhone')) ?? 'guest';
   return 'parcels:' + phone;
+}
+
+// Saves why the parcel was cancelled. Later: POST /parcels/{id}/cancel with the reason.
+export async function cancelParcel(id: string, reason: string, fee: number): Promise<void> {
+  await delay(400);
+  const key = await parcelStorageKey();
+  const raw = await AsyncStorage.getItem(key);
+  const parcels = raw ? JSON.parse(raw) as Parcel[] : [];
+  await AsyncStorage.setItem(key, JSON.stringify(parcels.map((parcel) => (
+    parcel.id === id ? { ...parcel, cancelReason: reason, cancelFee: fee, cancelledAt: Date.now() } : parcel
+  ))));
 }
 
 export async function updateParcelStatus(id: string, status: ParcelStatus): Promise<void> {

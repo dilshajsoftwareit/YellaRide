@@ -5,9 +5,9 @@ import {
   localizedAlert,
 } from '../../i18n/Localized';
 import { useAppTheme } from '../../theme/ThemeProvider';
-import { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, ActivityIndicator, ScrollView, Keyboard } from 'react-native';
-import MapView, { type Region } from 'react-native-maps';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { View, StyleSheet, ActivityIndicator, ScrollView, Keyboard, Image, useWindowDimensions } from 'react-native';
+import MapView, { type Region } from '../../components/maps/AppMap';
 import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,13 +18,25 @@ import type { Place } from '../../data/places';
 import { searchPlaces } from '../../services/places';
 import { colors, spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
+import { usePickup } from '../../context/PickupContext';
+import { useRidePlan } from '../../context/RidePlanContext';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MapPin'>;
 
+// Same footer picture as the other screens.
+const footerImage = require('../../../assets/plan/footer-wave.png');
+const footerImageDark = require('../../../assets/plan/footer-wave-dark.png');
+
 export default function MapPinScreen({ navigation, route }: Props) {
   useAppTheme();
+  const { resolveAddress } = usePickup();
+  const { setPlan } = useRidePlan();
   const { start, destination, target, field = 'pickup', parcelDraft } = route.params;
   const insets = useSafeAreaInsets();
+  const { width: screenW } = useWindowDimensions();
+  const footerH = Math.round(screenW * 0.30);     // visible footer height (above the system bar)
+  const footerImgH = Math.round(screenW / 1.988); // footer-wave.png is 815x410
+  const [cardHeight, setCardHeight] = useState(0); // keeps the locate button just above the card
   const mapRef = useRef<MapView>(null);
   const requestId = useRef(0);
 
@@ -35,36 +47,33 @@ export default function MapPinScreen({ navigation, route }: Props) {
   const [results, setResults] = useState<Place[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const pickerField = target === 'search' || target === 'parcel' || target === 'parcelStep' ? field : 'pickup';
-  const title = pickerField === 'pickup'
+  const title = target === 'ride-stop'
+    ? 'Choose stop location'
+    : pickerField === 'pickup'
     ? 'Choose pickup location'
     : pickerField === 'delivery'
       ? 'Choose delivery location'
       : 'Choose drop location';
 
   // Turn the pin position into an address. Later: reverse geocode on the Java API.
-  const lookup = async (c: Coord) => {
+  const lookup = useCallback(async (c: Coord) => {
     const id = ++requestId.current;
-    let text = `${c.latitude.toFixed(5)}, ${c.longitude.toFixed(5)}`;
+    let text = '';
     try {
-      const res = await Location.reverseGeocodeAsync(c);
-      const a = res[0];
-      if (a) {
-        const parts = [a.name, a.street, a.district, a.city].filter(Boolean) as string[];
-        const unique = Array.from(new Set(parts));
-        if (unique.length > 0) text = unique.join(', ');
-      }
-      } catch {
-      // keep the default text
+      const result = await resolveAddress(c.latitude, c.longitude);
+      text = result.address;
+    } catch (error) {
+      console.warn('Resolving the map pickup address failed:', error);
     }
     if (id === requestId.current) {
       setAddress(text);
       setLoading(false);
     }
-  };
+  }, [resolveAddress]);
 
   useEffect(() => {
-    lookup(start);
-  }, [start]);
+    void lookup(start);
+  }, [lookup, start]);
 
   useEffect(() => {
     const q = query.trim();
@@ -113,13 +122,13 @@ export default function MapPinScreen({ navigation, route }: Props) {
     localizedAlert('Location is off', 'Drag the map to place the pin instead.');
   };
 
-  const onConfirm = () => {
+  const onConfirm = async () => {
     if (target === 'search') {
       if (field === 'delivery') return;
       const place: Place = {
         id: `map-${Date.now()}`,
-        name: address || `${center.latitude.toFixed(5)}, ${center.longitude.toFixed(5)}`,
-        address: address || `${center.latitude.toFixed(5)}, ${center.longitude.toFixed(5)}`,
+        name: address || 'Pickup point selected',
+        address,
         latitude: center.latitude,
         longitude: center.longitude,
       };
@@ -162,7 +171,54 @@ export default function MapPinScreen({ navigation, route }: Props) {
       });
       return;
     }
+    if (target === 'ride-stop') {
+      setLoading(true);
+      let selectedPoint = center;
+      try {
+        const camera = await mapRef.current?.getCamera();
+        if (camera?.center) {
+          selectedPoint = {
+            latitude: camera.center.latitude,
+            longitude: camera.center.longitude,
+          };
+        }
+      } catch (error) {
+        console.warn('Reading the selected stop map coordinate failed:', error);
+      }
+
+      let selectedAddress = '';
+      try {
+        const result = await resolveAddress(selectedPoint.latitude, selectedPoint.longitude);
+        selectedAddress = result.address;
+      } catch (error) {
+        console.warn('Resolving the selected stop address failed:', error);
+      }
+      if (!selectedAddress) {
+        selectedAddress = `${selectedPoint.latitude.toFixed(5)}, ${selectedPoint.longitude.toFixed(5)}`;
+      }
+      const place: Place = {
+        id: `map-stop-${Date.now()}`,
+        name: selectedAddress.split(',')[0].trim(),
+        address: selectedAddress,
+        latitude: selectedPoint.latitude,
+        longitude: selectedPoint.longitude,
+      };
+      const stopIndex = route.params.stopIndex ?? 0;
+      console.debug('[RideStops] MapPin -> AddStops via context, then goBack', {
+        stopIndex,
+        stateCenter: center,
+        selectedPoint,
+        place,
+      });
+      setPlan((current) => ({
+        ...current,
+        pendingStopSelection: { stopIndex, place },
+      }));
+      navigation.goBack();
+      return;
+    }
     if (!destination) return;
+    console.debug('[MapPin] generic confirmation -> RideSelection', { target, destination: destination.id });
     navigation.navigate({
       name: 'RideSelection',
       params: {
@@ -170,8 +226,9 @@ export default function MapPinScreen({ navigation, route }: Props) {
         pickupPick: {
           latitude: center.latitude,
           longitude: center.longitude,
-        name: address || `${center.latitude.toFixed(5)}, ${center.longitude.toFixed(5)}`,
-        address,
+          name: address || 'Pickup point selected',
+          address,
+          source: 'map',
         },
       },
       merge: true,
@@ -232,25 +289,30 @@ export default function MapPinScreen({ navigation, route }: Props) {
 
       <Pressable
         style={[styles().back, { top: insets.top + 10 }]}
-        onPress={() => navigation.goBack()}
+        onPress={() => {
+          if (target === 'ride-stop') console.debug('[RideStops] MapPin cancelled; pop back to AddStops');
+          navigation.goBack();
+        }}
         accessibilityRole="button"
         accessibilityLabel="Cancel map selection"
       >
         <Ionicons name="arrow-back" size={22} color={colors.ink} />
       </Pressable>
 
-      <Pressable style={styles().locate} onPress={onLocateMe} accessibilityRole="button" accessibilityLabel="Center map on my current location">
+      <Pressable style={[styles().locate, { bottom: cardHeight > 0 ? cardHeight + spacing.md : 250 }]} onPress={onLocateMe} accessibilityRole="button" accessibilityLabel="Center map on my current location">
         <Ionicons name="locate" size={24} color={colors.power} />
       </Pressable>
 
-      <View style={[styles().card, { paddingBottom: insets.bottom + 12 }]}>
+      <View style={styles().card} onLayout={(e) => setCardHeight(e.nativeEvent.layout.height)}>
         <Text style={styles().cardTitle}>{title}</Text>
         <View style={styles().addressRow}>
           <View style={styles().dot} />
           {loading ? (
             <ActivityIndicator color={colors.power} />
           ) : (
-            <Text style={styles().address} numberOfLines={2} accessibilityLiveRegion="polite" accessibilityLabel={`${title}: ${address}`} translate={false}>{address}</Text>
+            <Text style={styles().address} numberOfLines={2} accessibilityLiveRegion="polite" accessibilityLabel={`${title}: ${address || 'Address unavailable; coordinates will be saved.'}`} translate={false}>
+              {address || 'Address unavailable; coordinates will be saved.'}
+            </Text>
           )}
         </View>
         <Text style={styles().hint}>Drag the map to move the pin</Text>
@@ -261,8 +323,23 @@ export default function MapPinScreen({ navigation, route }: Props) {
           accessibilityRole="button"
           accessibilityLabel={`${title}: ${address}`}
         >
-          <Text style={styles().buttonText}>{target === 'search' || target === 'parcel' ? 'Confirm location' : 'Confirm pickup'}</Text>
+          <Text style={styles().buttonText}>
+            {target === 'ride-stop'
+              ? 'Confirm stop'
+              : target === 'search' || target === 'parcel'
+                ? 'Confirm location'
+                : 'Confirm pickup'}
+          </Text>
         </Pressable>
+
+        {/* Footer picture */}
+        <View style={[styles().footerWrap, { height: footerH + insets.bottom }]} pointerEvents="none">
+          <Image
+            source={colors.scheme === 'dark' ? footerImageDark : footerImage}
+            style={[styles().footerImage, { width: screenW, height: footerImgH }]}
+            resizeMode="cover"
+          />
+        </View>
       </View>
     </View>
   );
@@ -303,10 +380,11 @@ const styles = themedStyles(() => StyleSheet.create({
   searchBox: {
     position: 'absolute', left: spacing.md, right: spacing.md, minHeight: 50, zIndex: 2,
     flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, gap: spacing.sm,
-    borderRadius: radius.card, backgroundColor: colors.surface, elevation: 8,
+    borderRadius: 22, backgroundColor: colors.surface, elevation: 8,
+    shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 3 },
   },
   searchInput: { flex: 1, color: colors.ink, fontSize: 15, paddingVertical: 10 },
-  results: { position: 'absolute', left: spacing.md, right: spacing.md, maxHeight: 230, zIndex: 3, backgroundColor: colors.surface, borderRadius: radius.card, elevation: 10 },
+  results: { position: 'absolute', left: spacing.md, right: spacing.md, maxHeight: 230, zIndex: 3, backgroundColor: colors.surface, borderRadius: 22, elevation: 10 },
   result: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.divider },
   resultName: { color: colors.ink, fontWeight: '700', fontSize: 15 },
   resultAddress: { color: colors.muted, fontSize: 12, marginTop: 3 },
@@ -316,11 +394,15 @@ const styles = themedStyles(() => StyleSheet.create({
     right: 0,
     bottom: 0,
     backgroundColor: colors.surface,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: spacing.md,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+    overflow: 'hidden',
     elevation: 14,
   },
+  footerWrap: { marginHorizontal: -spacing.md, marginTop: spacing.md, overflow: 'hidden' },
+  footerImage: { position: 'absolute', left: 0, bottom: 0 },
   cardTitle: { fontSize: 18, fontWeight: '800', color: colors.ink },
   addressRow: {
     flexDirection: 'row',
@@ -328,7 +410,7 @@ const styles = themedStyles(() => StyleSheet.create({
     minHeight: 48,
     marginTop: spacing.sm,
     padding: spacing.sm,
-    borderRadius: radius.card,
+    borderRadius: 22,
     backgroundColor: colors.powerLight,
   },
   dot: {

@@ -4,7 +4,7 @@ import {
   LocalizedPressable as Pressable
 } from '../../i18n/Localized';
 import { useAppTheme } from '../../theme/ThemeProvider';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, ScrollView, Animated, Easing, Vibration, BackHandler, ActivityIndicator, Linking } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import * as Location from 'expo-location';
@@ -19,6 +19,7 @@ import {
   buildSosMessage, callEmergency, getLocationNow, mapLink, openWhatsApp, sendSosSms, timeNow,
   type Coords, type SosTrip,
 } from '../../services/sos';
+import { notify } from '../../services/notifications';
 import { colors, spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
@@ -52,6 +53,8 @@ export default function SosActiveScreen({ navigation, route }: Props) {
   const [smsStatus, setSmsStatus] = useState<SmsStatus>('waiting');
   const [sending, setSending] = useState(false);
   const messageRef = useRef('');
+  // One id for this SOS, so its "started" and "ended" notifications belong together.
+  const [sosId] = useState(() => String(Date.now()));
 
   const [coords, setCoords] = useState<Coords | null>(null);
   const coordsRef = useRef<Coords | null>(null);
@@ -59,23 +62,25 @@ export default function SosActiveScreen({ navigation, route }: Props) {
   const [updated, setUpdated] = useState('');
   const [locState, setLocState] = useState<'loading' | 'ok' | 'off'>('loading');
 
-  const progress = useRef(new Animated.Value(0)).current;
+  const [progress] = useState(() => new Animated.Value(0));
   const anim = useRef<Animated.CompositeAnimation | null>(null);
 
-  const trip: SosTrip | undefined =
-    ride && driver
+  const trip = useMemo<SosTrip | undefined>(
+    () => ride && driver
       ? {
           driverName: driver.name,
           vehicle: driver.vehicleModel,
           plate: driver.plate,
           destination: ride.destination.name,
         }
-      : undefined;
+      : undefined,
+    [driver, ride],
+  );
 
-  const updatePhase = (p: Phase) => {
+  const updatePhase = useCallback((p: Phase) => {
     phaseRef.current = p;
     setPhase(p);
-  };
+  }, []);
 
   // Reload contacts every time the screen is shown, so newly saved ones appear.
   useFocusEffect(
@@ -151,13 +156,13 @@ export default function SosActiveScreen({ navigation, route }: Props) {
     return () => progress.removeListener(id);
   }, [progress]);
 
-  const onCall = async () => {
+  const onCall = useCallback(async () => {
     const ok = await callEmergency();
     if (!ok) localizedAlert('Call 112', 'Could not start the call. Please dial 112 on your phone.');
-  };
+  }, []);
 
   // Sends the alert: SMS to every contact, or the share sheet if there are none.
-  const sendAlert = async () => {
+  const sendAlert = useCallback(async () => {
     setSending(true);
     const pos = coordsRef.current ?? (await getLocationNow());
     const text = buildSosMessage({ name: nameRef.current, coords: pos, trip });
@@ -167,22 +172,29 @@ export default function SosActiveScreen({ navigation, route }: Props) {
     const res = await sendSosSms(phones, text);
     setSmsStatus(res === 'cancelled' ? 'notsent' : 'sent');
     setSending(false);
-  };
+  }, [trip]);
 
   // The alert goes out, then the dialler opens with 112 (even if the SMS was not sent).
-  const runAlert = async () => {
+  const runAlert = useCallback(async () => {
     await sendAlert();
     await onCall();
-  };
+  }, [onCall, sendAlert]);
 
-  const trigger = () => {
+  const trigger = useCallback(() => {
     if (phaseRef.current === 'sent') return;
     updatePhase('sent');
     Vibration.vibrate(500);
+    // In-app notification: the SOS has started.
+    void notify({
+      key: 'sos-started:' + sosId,
+      title: '🚨 SOS started',
+      body: 'Your SOS was triggered. Your emergency contacts are being alerted and 112 is being dialled.',
+      target: { type: 'none' },
+    });
     runAlert();
-  };
+  }, [runAlert, sosId, updatePhase]);
 
-  const startCountdown = () => {
+  const startCountdown = useCallback(() => {
     if (phaseRef.current !== 'ready') return;
     updatePhase('holding');
     setSecondsLeft(HOLD_SECONDS);
@@ -197,7 +209,7 @@ export default function SosActiveScreen({ navigation, route }: Props) {
     anim.current.start(({ finished }) => {
       if (finished) trigger();
     });
-  };
+  }, [progress, trigger, updatePhase]);
 
   // From Live Tracking the countdown starts by itself. Leaving the screen stops it.
   useEffect(() => {
@@ -205,7 +217,7 @@ export default function SosActiveScreen({ navigation, route }: Props) {
     return () => {
       if (anim.current) anim.current.stop();
     };
-  }, []);
+  }, [AUTO, startCountdown]);
 
   // Hold the ring (opened from the Safety toolkit).
   const onPressIn = () => {
@@ -247,12 +259,24 @@ export default function SosActiveScreen({ navigation, route }: Props) {
     if (phaseRef.current === 'sent') {
       localizedAlert('I am safe', 'End this alert?', [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'I am safe', onPress: () => navigation.goBack() },
+        {
+          text: 'I am safe',
+          onPress: () => {
+            // In-app notification: the SOS has ended.
+            void notify({
+              key: 'sos-ended:' + sosId,
+              title: '✅ SOS ended',
+              body: 'You marked yourself safe.',
+              target: { type: 'none' },
+            });
+            navigation.goBack();
+          },
+        },
       ]);
     } else {
       navigation.goBack();
     }
-  }, [navigation]);
+  }, [navigation, sosId]);
 
   // The back button asks first once the alert has gone out.
   useEffect(() => {

@@ -10,7 +10,9 @@ export function openService(navigation: any, s: Service) {
     localizedAlert(s.name, 'This service is not available in your city yet.');
     return;
   }
-  if (s.kind === 'ride') navigation.navigate(SEARCH_ROUTE);
+  if (s.kind === 'ride') {
+    navigation.navigate(SEARCH_ROUTE, { vehicleId: s.id, initialField: 'drop' });
+  }
   else if (s.kind === 'shared') navigation.navigate('SharedAuto');
   else if (s.kind === 'travel') navigation.navigate('Travel');
   else navigation.navigate('ParcelBooking');

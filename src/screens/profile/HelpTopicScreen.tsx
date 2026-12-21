@@ -5,13 +5,15 @@ import {
 } from '../../i18n/Localized';
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { useState } from 'react';
-import { View, StyleSheet, ScrollView, Linking } from 'react-native';
+import { View, StyleSheet, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
-import { TOPICS, SUPPORT_PHONE } from '../../data/helpTopics';
+import { TOPICS } from '../../data/helpTopics';
+import HomeButton from '../../components/HomeButton';
 import { colors, spacing, radius } from '../../theme/colors';
+import PlanFooter from '../../components/ui/PlanFooter';
 import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'HelpTopic'>;
@@ -23,9 +25,7 @@ export default function HelpTopicScreen({ navigation, route }: Props) {
   const [open, setOpen] = useState<number | null>(null);
 
   const onCall = () => {
-    Linking.openURL('tel:' + SUPPORT_PHONE).catch(() =>
-      localizedAlert('Call support', 'Could not open the phone app.')
-    );
+    localizedAlert('Demo support', 'Phone support is unavailable. You can save an issue on this device.');
   };
 
   return (
@@ -35,6 +35,7 @@ export default function HelpTopicScreen({ navigation, route }: Props) {
           <Ionicons name="arrow-back" size={24} color={colors.ink} />
         </Pressable>
         <Text style={styles().headerTitle} numberOfLines={2}>{topic ? topic.title : 'Help'}</Text>
+        <HomeButton />
       </View>
 
       <ScrollView contentContainerStyle={styles().content} showsVerticalScrollIndicator={false}>
@@ -74,6 +75,7 @@ export default function HelpTopicScreen({ navigation, route }: Props) {
           <Text style={styles().outlineText}>Call support</Text>
         </Pressable>
       </ScrollView>
+      <PlanFooter />
     </View>
   );
 }

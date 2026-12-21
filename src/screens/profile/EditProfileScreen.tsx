@@ -1,3 +1,4 @@
+import { isValidPhone, isValidEmail } from '../../services/auth';
 import { localizedAlert } from '../../i18n/Localized';
 import {
   LocalizedText as Text,
@@ -17,6 +18,7 @@ import { displayDob, parseDob } from '../../utils/dob';
 import DobDatePicker from '../../components/DobDatePicker';
 import Avatar from '../../components/Avatar';
 import { colors, spacing, radius } from '../../theme/colors';
+import PlanFooter from '../../components/ui/PlanFooter';
 import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'EditProfile'>;
@@ -137,7 +139,8 @@ export default function EditProfileScreen({ navigation }: Props) {
   const onSave = async () => {
     const e: Errors = {};
     if (name.trim().length < 2) e.name = 'Please enter your name.';
-    if (email.trim() && !/^\S+@\S+\.\S+$/.test(email.trim())) {
+    if (!isValidPhone(phone)) return localizedAlert('Enter a valid 10-digit mobile number.');
+    if (!isValidEmail(email)) {
       e.email = 'That email address does not look right.';
     }
     const dobIso = parseDob(dobText);
@@ -155,7 +158,7 @@ export default function EditProfileScreen({ navigation }: Props) {
     try {
       // Later: PUT /users/me with all the fields.
       await saveProfile({
-        name: name.trim(),
+        phone, name: name.trim(),
         email: email.trim(),
         gender,
         photo,
@@ -252,17 +255,10 @@ export default function EditProfileScreen({ navigation }: Props) {
         {!!errors.name && <Text style={styles().error} translate={false}>{errors.name}</Text>}
 
         <Text style={styles().label}>Phone</Text>
-        <View style={[styles().input, styles().inputOff, styles().phoneRow]}>
-          <Text style={styles().offText}>{phone ? '+91 ' + phone : 'Not set'}</Text>
-          {!!phone && (
-            <View style={styles().verified}>
-              <Ionicons name="checkmark-circle" size={16} color={colors.success} />
-              <Text style={styles().verifiedText}>Verified</Text>
-            </View>
-          )}
-        </View>
+        <TextInput style={styles().input} value={phone} keyboardType="phone-pad"
+          maxLength={10} onChangeText={t => setPhone(t.replace(/\D/g, ''))} />
 
-        <Text style={styles().label}>Email (optional)</Text>
+        <Text style={styles().label}>Email *</Text>
         <TextInput keyboardAppearance={colors.scheme}
           style={[styles().input, !!errors.email && styles().inputError]}
           placeholder="you@example.com"
@@ -361,6 +357,8 @@ export default function EditProfileScreen({ navigation }: Props) {
         </Pressable>
       </View>
 
+      <PlanFooter />
+
       {/* Photo source options */}
       <Modal visible={sheetOpen} transparent animationType="slide" onRequestClose={() => setSheetOpen(false)}>
         <View style={styles().fill}>
@@ -382,7 +380,7 @@ export default function EditProfileScreen({ navigation }: Props) {
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.surface },
+  container: { flex: 1, backgroundColor: colors.background },
   center: { flex: 1, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
   back: { padding: 10 },

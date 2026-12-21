@@ -12,9 +12,22 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { TOPICS, LAST_RIDE } from '../../data/helpTopics';
 import { colors, spacing, radius } from '../../theme/colors';
+import PlanFooter from '../../components/ui/PlanFooter';
 import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Help'>;
+
+// Topic colours that are too dark to see on the dark theme are lightened.
+function topicColor(hex: string): string {
+  if (colors.scheme !== 'dark') return hex;
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  if (0.299 * r + 0.587 * g + 0.114 * b > 110) return hex; // already bright enough
+  const mix = (c: number) => Math.round(c + (255 - c) * 0.65);
+  return '#' + [mix(r), mix(g), mix(b)].map((c) => c.toString(16).padStart(2, '0')).join('');
+}
 
 export default function HelpScreen({ navigation }: Props) {
   useAppTheme();
@@ -135,8 +148,8 @@ export default function HelpScreen({ navigation }: Props) {
                 style={[styles().topicRow, i > 0 && styles().topicBorder]}
                 onPress={() => navigation.navigate('HelpTopic', { topicId: t.id })}
               >
-                <View style={[styles().badge, { backgroundColor: t.color + '22' }]}>
-                  <MaterialCommunityIcons name={t.icon} size={26} color={t.color} />
+                <View style={[styles().badge, { backgroundColor: topicColor(t.color) + '22' }]}>
+                  <MaterialCommunityIcons name={t.icon} size={26} color={topicColor(t.color)} />
                 </View>
                 <Text style={styles().topicText}>{t.title}</Text>
                 <Ionicons name="chevron-forward" size={20} color={colors.ink} />
@@ -145,6 +158,7 @@ export default function HelpScreen({ navigation }: Props) {
           )}
         </View>
       </ScrollView>
+      <PlanFooter />
     </View>
   );
 }

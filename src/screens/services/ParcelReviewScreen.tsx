@@ -1,12 +1,15 @@
 import { LocalizedText as Text, LocalizedPressable as Pressable } from '../../i18n/Localized';
 import { useAppTheme } from '../../theme/ThemeProvider';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
-import { createParcel, formatParcelPickup, getParcelPickupSlots, parcelFare, WEIGHTS } from '../../services/parcels';
+import { createParcel, formatParcelPickup, getParcelPickupSlots, parcelFare, parcelVehicle, WEIGHTS } from '../../services/parcels';
+import { couponDiscount, getPaymentPrefs } from '../../services/paymentPrefs';
 import { colors, radius, spacing } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 import type { ParcelDraft } from '../../types/parcelDraft';
@@ -14,8 +17,13 @@ import { emptyParcelDraft } from '../../types/parcelDraft';
 import { useParcelDraft } from '../../context/ParcelDraftContext';
 import { useLanguage } from '../../i18n/LanguageProvider';
 import { addScheduledRide } from '../../services/scheduled';
+import { notify } from '../../services/notifications';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ParcelReview'>;
+const FOOTER = require('../../../assets/plan/footer-wave.png');
+const FOOTER_DARK = require('../../../assets/plan/footer-wave-dark.png');
+const DARK_PAGE = '#0E121B';
+
 function phone(value: string) {
   const digits = value.replace(/\D/g, '');
   return /^[6-9]\d{9}$/.test(digits) ? digits : '';
@@ -40,13 +48,28 @@ function validPickupSchedule(schedule: ParcelDraft['scheduledPickup']): boolean 
 export default function ParcelReviewScreen({ navigation, route }: Props) {
   useAppTheme();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const footerSource = Image.resolveAssetSource(FOOTER);
+  const footerH = footerSource?.width && footerSource?.height ? Math.round((width * footerSource.height) / footerSource.width) : Math.round(width * 0.4);
   const { language } = useLanguage();
   const { draft, setDraft } = useParcelDraft();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => { setDraft(route.params.draft); }, [route.params.draft, setDraft]);
+  const [pay, setPay] = useState('Cash');
+  const [coupon, setCoupon] = useState<string | null>(null);
+  // Payment method and offer chosen on the vehicle screen.
+  useFocusEffect(useCallback(() => {
+    getPaymentPrefs().then((prefs) => { setPay(prefs.method); setCoupon(prefs.coupon); }).catch(() => {});
+  }, []));
+  const bgGradient: [string, string, ...string[]] =
+    colors.scheme === 'dark' ? [DARK_PAGE, DARK_PAGE] : ['#E4EEFF', '#F4F8FF', '#FFFFFF'];
+  const vehicle = parcelVehicle(draft.vehicleId);
+  // Shown on the tracking, payment and rating screens, for example "Parcel · Bike".
   const weight = WEIGHTS[draft.weightIndex];
-  const estimate = draft.pickup && draft.delivery && weight?.ok ? parcelFare(draft.pickup, draft.delivery, draft.weightIndex) : null;
+  const estimate = draft.pickup && draft.delivery && weight?.ok ? parcelFare(draft.pickup, draft.delivery, draft.weightIndex, vehicle.id) : null;
+  const discount = estimate ? couponDiscount(coupon, estimate.fare) : 0;
+  const finalFare = estimate ? estimate.fare - discount : 0;
   const issue = !draft.pickup ? 'Choose a pickup address.' : !draft.delivery ? 'Choose a delivery address.'
     : !distinct(draft.pickup, draft.delivery) ? 'Choose different pickup and delivery locations.'
       : !draft.senderName.trim() || !phone(draft.senderPhone) ? 'Complete the sender details.'
@@ -69,6 +92,7 @@ export default function ParcelReviewScreen({ navigation, route }: Props) {
           return;
         }
         // A scheduled parcel is saved under Upcoming → Parcel. No rider search or tracking starts now.
+        // addScheduledRide also sends the "scheduled" notification and sets the phone reminders.
         await addScheduledRide({
           at: draft.scheduledPickup.startAt,
           repeat: 'once',
@@ -79,10 +103,10 @@ export default function ParcelReviewScreen({ navigation, route }: Props) {
           pickupAddress: draft.pickup.address,
           destination: draft.delivery,
           vehicleId: 'bike',
-          vehicleName: 'Parcel \u00B7 ' + draft.type + ' \u00B7 ' + weight.label,
+          vehicleName: vehicle.name + ' \u00B7 ' + draft.type + ' \u00B7 ' + weight.label,
           vehicleIcon: 'package-variant',
-          fare: estimate.fare,
-          paymentMethod: 'Cash',
+          fare: finalFare,
+          paymentMethod: pay,
           womenPriority: false,
           extraLuggage: false,
           rider: null,
@@ -109,13 +133,27 @@ export default function ParcelReviewScreen({ navigation, route }: Props) {
         notes: draft.notes.trim() || undefined,
         receiverName: draft.receiverName.trim(),
         receiverPhone: phone(draft.receiverPhone),
-        fare: estimate.fare,
+        fare: finalFare,
+        vehicleId: vehicle.id,
+        vehicleName: vehicle.name,
+        paymentMethod: pay,
+        payAt: draft.payAt,
+      });
+      // In-app notification. Saved once per parcel.
+      void notify({
+        key: 'parcel-booked:' + parcel.id,
+        title: '📦 Parcel booked',
+        body: 'Parcel for ' + draft.receiverName.trim() + ' \u00B7 \u20B9' + finalFare + '. Finding a rider near you.',
+        target: { type: 'ride', id: parcel.id },
       });
       setDraft(emptyParcelDraft());
       navigation.replace('ParcelTracking', { parcel });
     } catch { setError('Could not book the parcel. Please try again.'); }
     finally { setLoading(false); }
   };
+
+  // Asks for a reason first. Nothing is booked yet, so there is no fee.
+  const cancelOrder = () => navigation.navigate('ParcelCancel', { stage: 'review' });
 
   const addressSection = (field: 'pickup' | 'delivery') => {
     const place = field === 'pickup' ? draft.pickup : draft.delivery;
@@ -128,9 +166,9 @@ export default function ParcelReviewScreen({ navigation, route }: Props) {
   };
 
   return (
-    <View style={[styles().screen, { paddingTop: insets.top }]}>
+    <LinearGradient colors={bgGradient} style={[styles().screen, { paddingTop: insets.top }]}>
       <View style={styles().header}><Pressable style={styles().back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back"><Ionicons name="arrow-back" size={24} color={colors.ink} /></Pressable><Text style={styles().title}>Review parcel</Text></View>
-      <ScrollView contentContainerStyle={[styles().content, { paddingBottom: insets.bottom + 90 }]}>
+      <ScrollView contentContainerStyle={[styles().content, { paddingBottom: spacing.md }]}>
         <Text style={styles().intro}>Check your booking details</Text>
         <View style={styles().card}>
           <View style={styles().cardHead}><Text style={styles().cardTitle}>{draft.pickupType === 'scheduled' ? 'Scheduled pickup' : 'Pickup now'}</Text><Pressable onPress={() => navigation.navigate('ParcelBooking', { draft })} accessibilityRole="button" accessibilityLabel="Change pickup timing"><Text style={styles().edit}>Edit</Text></Pressable></View>
@@ -138,20 +176,29 @@ export default function ParcelReviewScreen({ navigation, route }: Props) {
             ? formatParcelPickup(draft.scheduledPickup, language === 'te' ? 'te-IN' : language === 'hi' ? 'hi-IN' : 'en-US')
             : draft.pickupType === 'scheduled' ? 'Choose a pickup date and time' : 'As soon as a rider is available'}</Text>
         </View>
+        <View style={styles().card}>
+          <View style={styles().cardHead}><Text style={styles().cardTitle}>Vehicle and payment</Text><Pressable onPress={() => navigation.navigate('ParcelVehicle', { draft })} accessibilityRole="button" accessibilityLabel="Change vehicle or payment"><Text style={styles().edit}>Edit</Text></Pressable></View>
+          <Text style={styles().value}>{vehicle.name}</Text>
+          <Text style={styles().muted}>{pay} {'\u00B7'} Pay at {draft.payAt === 'drop' ? 'drop' : 'pickup'}{coupon ? ' \u00B7 ' + coupon : ''}</Text>
+        </View>
         {addressSection('pickup')}
         {addressSection('delivery')}
         <View style={styles().card}>
-          <View style={styles().cardHead}><Text style={styles().cardTitle}>Parcel details</Text><Pressable onPress={() => navigation.navigate('ParcelDetails', { draft })} accessibilityRole="button" accessibilityLabel="Edit parcel details"><Text style={styles().edit}>Edit</Text></Pressable></View>
+          <View style={styles().cardHead}><Text style={styles().cardTitle}>Parcel details</Text><Pressable onPress={() => navigation.navigate('ParcelDetails', { draft, returnTo: 'ParcelReview' })} accessibilityRole="button" accessibilityLabel="Edit parcel details"><Text style={styles().edit}>Edit</Text></Pressable></View>
           <Text style={styles().value}>{draft.type || 'Category required'}</Text><Text style={styles().muted}>{weight?.label || 'Weight required'}</Text>{draft.notes.trim() ? <Text style={styles().muted}>{draft.notes}</Text> : null}
         </View>
-        {estimate ? <View style={styles().fare}><View><Text style={styles().cardTitle}>Estimated fare</Text><Text style={styles().muted}>{estimate.km} km · {weight.label}</Text></View><Text style={styles().fareValue}>{'₹'}{estimate.fare}</Text></View> : null}
+        {estimate ? <View style={styles().fare}><View><Text style={styles().cardTitle}>Estimated fare</Text><Text style={styles().muted}>{estimate.km} km · {weight.label}</Text></View><View style={{ alignItems: 'flex-end' }}><Text style={styles().fareValue}>{'₹'}{finalFare}</Text>{discount > 0 ? <Text style={styles().muted}>{coupon} saves {'₹'}{discount}</Text> : null}</View></View> : null}
         {!!(error || issue) ? <Text style={styles().error} accessibilityRole="alert">{error || issue}</Text> : null}
       </ScrollView>
-      <View style={[styles().footer, { paddingBottom: insets.bottom + 10 }]}><Pressable style={[styles().button, (!!issue || loading) && styles().disabled]} disabled={!!issue || loading} onPress={() => { void book(); }} accessibilityRole="button" accessibilityState={{ disabled: !!issue || loading }} accessibilityHint={issue || 'Book this parcel'}>{loading ? <ActivityIndicator color={colors.white} /> : <Text style={styles().buttonText}>Book parcel</Text>}</Pressable></View>
-    </View>
+      <View style={[styles().footer, { paddingBottom: 4 }]}><Pressable style={[styles().button, (!!issue || loading) && styles().disabled]} disabled={!!issue || loading} onPress={() => { void book(); }} accessibilityRole="button" accessibilityState={{ disabled: !!issue || loading }} accessibilityHint={issue || 'Confirm this parcel booking'}>{loading ? <ActivityIndicator color={colors.white} /> : <Text style={styles().buttonText}>Confirm booking</Text>}</Pressable>
+        <Pressable style={styles().cancelButton} disabled={loading} onPress={cancelOrder} accessibilityRole="button" accessibilityHint="Clears this parcel order and goes back home"><Text style={styles().cancelText}>Cancel order</Text></Pressable>
+      </View>
+      <Image source={colors.scheme === 'dark' ? FOOTER_DARK : FOOTER} style={{ width, height: footerH }} resizeMode="stretch" pointerEvents="none" />
+    </LinearGradient>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.surface }, header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.xs }, back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, title: { marginLeft: spacing.sm, color: colors.ink, fontSize: 20, fontWeight: '800' }, content: { padding: spacing.md }, intro: { color: colors.muted, fontSize: 15, marginBottom: spacing.md }, card: { padding: spacing.md, marginBottom: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.card, backgroundColor: colors.surface }, cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, cardTitle: { color: colors.ink, fontSize: 16, fontWeight: '800' }, edit: { color: colors.power, fontSize: 14, fontWeight: '700' }, value: { color: colors.ink, fontSize: 15, fontWeight: '700', marginTop: spacing.sm }, muted: { color: colors.muted, fontSize: 13, marginTop: 3 }, contact: { color: colors.ink, fontSize: 14, fontWeight: '600', marginTop: spacing.sm }, fare: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: spacing.md, borderRadius: radius.card, backgroundColor: colors.powerLight }, fareValue: { color: colors.ink, fontSize: 25, fontWeight: '900' }, error: { color: colors.danger, fontSize: 13, marginBottom: spacing.md }, footer: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.divider, backgroundColor: colors.surface }, button: { minHeight: 54, borderRadius: radius.button, backgroundColor: colors.power, alignItems: 'center', justifyContent: 'center' }, buttonText: { color: colors.white, fontSize: 16, fontWeight: '800' }, disabled: { backgroundColor: colors.disabledSurface },
+  screen: { flex: 1, backgroundColor: colors.surface }, header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.xs }, back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, title: { marginLeft: spacing.sm, color: colors.ink, fontSize: 20, fontWeight: '800' }, content: { padding: spacing.md }, intro: { color: colors.muted, fontSize: 15, marginBottom: spacing.md }, card: { padding: spacing.md, marginBottom: spacing.md, borderRadius: 22, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.scheme === 'dark' ? colors.border : 'transparent', elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }, cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, cardTitle: { color: colors.ink, fontSize: 16, fontWeight: '800' }, edit: { color: colors.power, fontSize: 14, fontWeight: '700' }, value: { color: colors.ink, fontSize: 15, fontWeight: '700', marginTop: spacing.sm }, muted: { color: colors.muted, fontSize: 13, marginTop: 3 }, contact: { color: colors.ink, fontSize: 14, fontWeight: '600', marginTop: spacing.sm }, fare: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: spacing.md, borderRadius: 22, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.scheme === 'dark' ? colors.border : 'transparent', elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }, fareValue: { color: colors.ink, fontSize: 25, fontWeight: '900' }, error: { color: colors.danger, fontSize: 13, marginBottom: spacing.md }, footer: { paddingHorizontal: spacing.md, paddingTop: spacing.sm }, button: { minHeight: 54, borderRadius: radius.button, backgroundColor: colors.power, alignItems: 'center', justifyContent: 'center' }, buttonText: { color: colors.white, fontSize: 16, fontWeight: '800' }, disabled: { backgroundColor: colors.disabledSurface },
+  cancelButton: { minHeight: 48, marginTop: spacing.xs, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center' }, cancelText: { color: colors.danger, fontSize: 16, fontWeight: '700' },
 }));

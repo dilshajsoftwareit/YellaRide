@@ -181,7 +181,7 @@ export default function ScheduleBar({ later, value, open, onOpen, onClose, onCha
 
   // The time on the wheels is the pickup time.
   const pickupAt = (() => {
-    const d = new Date(dayStarts[dayIdx] ?? Date.now());
+    const d = new Date(dayStarts[dayIdx] ?? dayStarts[0]);
     d.setHours(((hourIdx + 1) % 12) + 12 * pm, minIdx * MINUTE_STEP, 0, 0);
     return d.getTime();
   })();

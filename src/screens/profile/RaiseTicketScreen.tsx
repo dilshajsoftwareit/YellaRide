@@ -13,7 +13,10 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { TOPICS, LAST_RIDE } from '../../data/helpTopics';
 import { addTicket } from '../../services/tickets';
+import { notify } from '../../services/notifications';
+import HomeButton from '../../components/HomeButton';
 import { colors, spacing, radius } from '../../theme/colors';
+import PlanFooter from '../../components/ui/PlanFooter';
 import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RaiseTicket'>;
@@ -40,7 +43,14 @@ export default function RaiseTicketScreen({ navigation, route }: Props) {
         message: message.trim(),
         rideNote: withRide ? LAST_RIDE.place + ', ' + LAST_RIDE.when : null,
       });
-      localizedAlert('Ticket raised', 'Your ticket is saved. Replies will show here once support is connected.');
+      // In-app notification. Every ticket is a new one, so the key is unique.
+      void notify({
+        key: 'ticket:' + Date.now(),
+        title: '🎫 Demo ticket saved',
+        body: topic.title + ' ticket is saved. Demo only. Nothing was sent.',
+        target: { type: 'none' },
+      });
+      localizedAlert('Ticket raised', 'Your ticket is saved. Demo only. Nothing was sent.');
       navigation.replace('Tickets');
     } catch (e) {
       setSaving(false);
@@ -55,6 +65,7 @@ export default function RaiseTicketScreen({ navigation, route }: Props) {
           <Ionicons name="arrow-back" size={24} color={colors.ink} />
         </Pressable>
         <Text style={styles().headerTitle}>Raise a ticket</Text>
+        <HomeButton />
       </View>
 
       <ScrollView contentContainerStyle={styles().content} keyboardShouldPersistTaps="handled">
@@ -97,18 +108,19 @@ export default function RaiseTicketScreen({ navigation, route }: Props) {
 
       <View style={[styles().footer, { paddingBottom: insets.bottom + 12 }]}>
         <Pressable style={[styles().button, saving && styles().disabled]} onPress={onSubmit} disabled={saving}>
-          {saving ? <ActivityIndicator color={colors.white} /> : <Text style={styles().buttonText}>Submit ticket</Text>}
+          {saving ? <ActivityIndicator color={colors.white} /> : <Text style={styles().buttonText}>Save demo ticket</Text>}
         </Pressable>
       </View>
+      <PlanFooter />
     </View>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.surface },
+  container: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
   back: { padding: 10 },
-  headerTitle: { fontSize: 20, fontWeight: '700', color: colors.ink, marginLeft: 4 },
+  headerTitle: { flex: 1, fontSize: 20, fontWeight: '700', color: colors.ink, marginLeft: 4 },
   content: { padding: spacing.lg },
   label: { fontSize: 14, fontWeight: '700', color: colors.ink, marginTop: spacing.sm, marginBottom: spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap' },

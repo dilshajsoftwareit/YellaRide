@@ -5,8 +5,9 @@ import {
 } from '../../i18n/Localized';
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { useRef, useState, useEffect } from 'react';
-import { View, StyleSheet, ScrollView, Modal, ActivityIndicator } from 'react-native';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { View, StyleSheet, ScrollView, Modal, ActivityIndicator, Image, useWindowDimensions } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
@@ -24,6 +25,13 @@ import { getSavedRiders, saveRiders } from '../../services/rider';
 import { getProfile } from '../../services/userProfile';
 import { colors, spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
+
+const HEADER = require('../../../assets/plan/shared-auto-header.jpg');
+const FOOTER = require('../../../assets/plan/footer-wave.png');
+const FOOTER_DARK = require('../../../assets/plan/footer-wave-dark.png');
+const DARK_PAGE = '#0E121B';
+const edge = () => (colors.scheme === 'dark' ? colors.border : 'transparent');
+const HEADER_RATIO = 608 / 1621; // image height / width
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SharedAuto'>;
 type Picker = 'pickup' | 'drop' | 'time';
@@ -77,6 +85,12 @@ function slotProblem(t: number): string {
 export default function SharedAutoScreen({ navigation }: Props) {
   useAppTheme();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const bannerH = Math.round(width * HEADER_RATIO);
+  const footerSource = Image.resolveAssetSource(FOOTER);
+  const footerH = footerSource?.width && footerSource?.height ? Math.round((width * footerSource.height) / footerSource.width) : Math.round(width * 0.4);
+  const bgGradient: [string, string, ...string[]] =
+    colors.scheme === 'dark' ? [DARK_PAGE, DARK_PAGE] : ['#E4EEFF', '#F4F8FF', '#FFFFFF'];
   const [mode, setMode] = useState<Mode>('now');
   const [reversed, setReversed] = useState(false);
   const [pickup, setPickup] = useState<string | null>(null);
@@ -105,7 +119,8 @@ export default function SharedAutoScreen({ navigation }: Props) {
   const dropChoices = stops.slice(pickup ? stops.indexOf(pickup) + 1 : 1);
 
   const days = buildSlots();
-  const firstSlot = days[0]?.times[0] ?? Date.now();
+  const [openedAt] = useState(Date.now);
+  const firstSlot = days[0]?.times[0] ?? openedAt;
   const selectedSlotAvailable = slot !== null && slotProblem(slot) === '';
   const draftProblem = draft === null ? '' : slotProblem(draft);
 
@@ -176,6 +191,7 @@ export default function SharedAutoScreen({ navigation }: Props) {
           name: 'Shared Auto',
           subtitle: 'Shared ride on a fixed route',
           icon: 'rickshaw',
+          illustration: 'shared-auto',
           seats: 1,
           base: SHARED_FARE,
           perKm: 0,
@@ -269,19 +285,13 @@ export default function SharedAutoScreen({ navigation }: Props) {
   const stopChoices = picker === 'pickup' ? pickupChoices : dropChoices;
 
   return (
-    <View style={styles().container}>
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }} showsVerticalScrollIndicator={false}>
-        <View style={[styles().banner, { paddingTop: insets.top + 8 }]}>
-          <Pressable style={styles().back} onPress={() => navigation.goBack()}>
+    <LinearGradient colors={bgGradient} style={styles().container}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 0 }} showsVerticalScrollIndicator={false}>
+        <View style={[styles().banner, { height: insets.top + bannerH }]}>
+          <Image source={HEADER} style={{ position: 'absolute', left: 0, bottom: 0, width, height: bannerH }} resizeMode="cover" accessibilityLabel="Join the ride, enjoy the savings" />
+          <Pressable style={[styles().back, { top: insets.top + 8 }]} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back">
             <Ionicons name="arrow-back" size={24} color={colors.ink} />
           </Pressable>
-          <View style={styles().bannerRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles().bannerTitle}>Flat fare {'\u20B9'}{SHARED_FARE}</Text>
-              <Text style={styles().bannerSub}>to any point</Text>
-            </View>
-            <MaterialCommunityIcons name="rickshaw" size={96} color={GREEN} />
-          </View>
         </View>
 
         <View style={styles().card}>
@@ -354,6 +364,7 @@ export default function SharedAutoScreen({ navigation }: Props) {
             ))}
           </View>
         </View>
+        <Image source={colors.scheme === 'dark' ? FOOTER_DARK : FOOTER} style={{ width, height: footerH, marginTop: spacing.md }} resizeMode="stretch" />
       </ScrollView>
 
       <Modal visible={picker !== null} transparent animationType="slide" onRequestClose={() => setPicker(null)}>
@@ -425,23 +436,22 @@ export default function SharedAutoScreen({ navigation }: Props) {
         saveLabel="Save contact"
         enableContactPicker
       />
-    </View>
+    </LinearGradient>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.surface },
-  banner: { backgroundColor: colors.powerLight, paddingHorizontal: spacing.md, paddingBottom: spacing.md },
+  container: { flex: 1, backgroundColor: colors.scheme === 'dark' ? DARK_PAGE : colors.surface },
+  banner: { backgroundColor: '#41CBFC' },
   back: {
+    position: 'absolute', left: spacing.md, zIndex: 2,
     width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface,
-    alignItems: 'center', justifyContent: 'center', elevation: 4,
+    alignItems: 'center', justifyContent: 'center', elevation: 4, borderWidth: 1, borderColor: edge(),
   },
-  bannerRow: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm },
-  bannerTitle: { fontSize: 30, fontWeight: '800', color: colors.ink },
-  bannerSub: { fontSize: 20, fontWeight: '700', color: colors.ink },
   card: {
     marginHorizontal: spacing.md, marginTop: spacing.md, padding: spacing.md,
-    borderRadius: radius.card, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface,
+    borderRadius: 22, backgroundColor: colors.surface, borderWidth: 1, borderColor: edge(),
+    elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
   },
   modeRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
   modeChip: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 23, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface },

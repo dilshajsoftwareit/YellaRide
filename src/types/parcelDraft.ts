@@ -16,7 +16,12 @@ export type ParcelDraft = {
   type: string;
   weightIndex: number;
   notes: string;
+  // Chosen on the vehicle screen.
+  vehicleId: ParcelVehicleId;
+  payAt: 'pickup' | 'drop';
 };
+
+export type ParcelVehicleId = 'bike' | 'scooty' | 'threeWheeler';
 
 export const emptyParcelDraft = (): ParcelDraft => ({
   pickupType: 'now',
@@ -34,4 +39,6 @@ export const emptyParcelDraft = (): ParcelDraft => ({
   type: '',
   weightIndex: -1,
   notes: '',
+  vehicleId: 'bike',
+  payAt: 'pickup',
 });

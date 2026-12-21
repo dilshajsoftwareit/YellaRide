@@ -5,7 +5,8 @@ import {
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { useEffect, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
-import MapView, { Marker, Polyline } from 'react-native-maps';
+import MapView, { Marker, Polyline } from '../../components/maps/AppMap';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused } from '@react-navigation/native';
@@ -13,6 +14,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { distanceKm } from '../../utils/distance';
 import { callDriver } from '../../utils/callDriver';
+import { notify } from '../../services/notifications';
 import { colors, spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
@@ -24,11 +26,24 @@ export default function LiveTrackingScreen({ navigation, route }: Props) {
   useAppTheme();
   const { ride, rideId, driver } = route.params;
   const insets = useSafeAreaInsets();
+  // Soft blue at the top of the sheet, fading to white. Dark mode keeps the plain surface color.
+  const sheetGradient: [string, string, ...string[]] =
+    colors.scheme === 'dark' ? [colors.surface, colors.surface] : ['#E4EEFF', '#F4F8FF', '#FFFFFF'];
   const [progress, setProgress] = useState(0);
   const isFocused = useIsFocused();
 
   const from = ride.pickup;
   const to = { latitude: ride.destination.latitude, longitude: ride.destination.longitude };
+
+  // In-app notification. Saved once per ride.
+  useEffect(() => {
+    void notify({
+      key: 'trip-started:' + rideId,
+      title: '🚗 Trip started',
+      body: 'Heading to ' + ride.destination.name + ' with ' + driver.name + '.',
+      target: { type: 'none' },
+    });
+  }, [rideId, ride.destination.name, driver.name]);
 
   // Mock trip movement. Later: WebSocket location every 3 s.
   useEffect(() => {
@@ -39,7 +54,7 @@ export default function LiveTrackingScreen({ navigation, route }: Props) {
   // Waits if chat or another screen is open on top.
   useEffect(() => {
     if (progress >= STEPS && isFocused) navigation.replace('TripSummary', { ride, rideId, driver });
-  }, [progress, isFocused]);
+  }, [driver, isFocused, navigation, progress, ride, rideId]);
 
   const [region] = useState(() => {
     const latDelta = Math.max(0.02, Math.abs(from.latitude - to.latitude) * 1.9);
@@ -73,15 +88,26 @@ export default function LiveTrackingScreen({ navigation, route }: Props) {
 
   return (
     <View style={styles().container}>
-      <MapView style={StyleSheet.absoluteFill} initialRegion={region}>
+      <MapView style={StyleSheet.absoluteFill} initialRegion={region} userInterfaceStyle={colors.scheme}>
         <Polyline coordinates={[pos, to]} strokeColor={colors.power} strokeWidth={4} />
         <Marker coordinate={to} title={ride.destination.name} pinColor="red" />
         <Marker coordinate={pos} title={driver.name} pinColor="blue" />
       </MapView>
 
       <View style={[styles().topCard, { top: insets.top + 10 }]}>
-        <Text style={styles().topTitle}>{minsLeft} min {'\u00B7'} Drop {ride.vehicle.dropTime}</Text>
-        <Text style={styles().muted} numberOfLines={1} translate={false}>Heading to {ride.destination.name}</Text>
+        <View style={styles().topRow}>
+          <View style={styles().topText}>
+            <Text style={styles().topTitle}>{minsLeft} min {'\u00B7'} Drop {ride.vehicle.dropTime}</Text>
+            <Text style={styles().muted} numberOfLines={1} translate={false}>Heading to {ride.destination.name}</Text>
+          </View>
+          <View style={styles().tripPill}>
+            <Ionicons name="navigate" size={14} color={colors.power} />
+            <Text style={styles().tripPillText}>On trip</Text>
+          </View>
+        </View>
+        <View style={styles().track}>
+          <View style={[styles().trackFill, { width: Math.round(t * 100) + '%' }]} />
+        </View>
       </View>
 
       <View style={styles().bottom}>
@@ -91,7 +117,7 @@ export default function LiveTrackingScreen({ navigation, route }: Props) {
           </Pressable>
         </View>
 
-        <View style={[styles().sheet, { paddingBottom: insets.bottom + 12 }]}>
+        <LinearGradient colors={sheetGradient} style={[styles().sheet, { paddingBottom: insets.bottom + 12 }]}>
           <View style={styles().handle} />
           <View style={styles().row}>
             <View style={styles().avatar}>
@@ -114,7 +140,7 @@ export default function LiveTrackingScreen({ navigation, route }: Props) {
               navigation.navigate('ShareTrip', { ride, rideId, driver })
             )}
           </View>
-        </View>
+        </LinearGradient>
       </View>
     </View>
   );
@@ -124,26 +150,38 @@ const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.powerLight },
   topCard: {
     position: 'absolute', left: spacing.md, right: spacing.md, backgroundColor: colors.surface,
-    borderRadius: radius.card, padding: spacing.md, elevation: 6,
+    borderRadius: 22, padding: spacing.md, elevation: 6,
+    shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 3 },
   },
-  topTitle: { fontSize: 18, fontWeight: '800', color: colors.ink },
+  topRow: { flexDirection: 'row', alignItems: 'center' },
+  topText: { flex: 1, minWidth: 0 },
+  tripPill: {
+    flexDirection: 'row', alignItems: 'center', marginLeft: spacing.sm, paddingHorizontal: 12, paddingVertical: 6,
+    borderRadius: 18, backgroundColor: colors.powerLight,
+  },
+  tripPillText: { marginLeft: 4, fontSize: 13, fontWeight: '800', color: colors.power },
+  track: { height: 6, borderRadius: 3, backgroundColor: colors.powerLight, marginTop: spacing.sm, overflow: 'hidden' },
+  trackFill: { height: 6, borderRadius: 3, backgroundColor: colors.power },
+  topTitle: { fontSize: 20, fontWeight: '800', color: colors.ink },
   muted: { fontSize: 13, color: colors.muted, marginTop: 2 },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   sosRow: { alignItems: 'flex-end', paddingHorizontal: spacing.md, marginBottom: spacing.sm },
   sos: {
     width: 60, height: 60, borderRadius: 30, backgroundColor: colors.danger,
     alignItems: 'center', justifyContent: 'center', elevation: 8,
+    shadowColor: colors.danger, shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 3 },
   },
   sosText: { color: colors.white, fontSize: 16, fontWeight: '800' },
   sheet: {
-    backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24,
+    backgroundColor: colors.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28,
     paddingHorizontal: spacing.md, paddingTop: spacing.sm, elevation: 14,
   },
   handle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: colors.border, marginBottom: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center' },
   avatar: {
-    width: 48, height: 48, borderRadius: 24, backgroundColor: colors.powerLight,
+    width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surface,
     alignItems: 'center', justifyContent: 'center',
+    elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
   },
   avatarText: { fontSize: 20, fontWeight: '700', color: colors.power },
   driverText: { flex: 1, marginLeft: spacing.sm },
@@ -153,7 +191,8 @@ const styles = themedStyles(() => StyleSheet.create({
   actions: { flexDirection: 'row', marginTop: spacing.md, marginHorizontal: -4 },
   actionBtn: {
     flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 56, marginHorizontal: 4,
-    borderRadius: radius.button, borderWidth: 1.5, borderColor: colors.power,
+    borderRadius: 22, backgroundColor: colors.surface,
+    elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
   },
   actionText: { marginTop: 2, color: colors.power, fontSize: 13, fontWeight: '700' },
 }));

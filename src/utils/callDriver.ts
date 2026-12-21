@@ -26,5 +26,5 @@ export async function openDialPad(name: string, phone?: string) {
 }
 
 export async function callDriver(driver: Driver) {
-  await openDialPad(driver.name, driver.phone);
+  localizedAlert('Demo driver', driver.name + ' is simulated. No call was placed.');
 }

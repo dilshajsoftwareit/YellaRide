@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { accountStorage } from './storageService';
 
 export type TicketStatus = 'Open' | 'In progress' | 'Resolved';
 
@@ -17,7 +17,7 @@ const KEY = 'helpTickets';
 // Mock, kept on this phone. Later: GET /tickets.
 export async function getTickets(): Promise<Ticket[]> {
   try {
-    const v = await AsyncStorage.getItem(KEY);
+    const v = await accountStorage.getItem(KEY);
     return v ? (JSON.parse(v) as Ticket[]) : [];
   } catch (e) {
     return [];
@@ -41,6 +41,6 @@ export async function addTicket(t: {
     createdAt: Date.now(),
   };
   const list = await getTickets();
-  await AsyncStorage.setItem(KEY, JSON.stringify([ticket, ...list]));
+  await accountStorage.setItem(KEY, JSON.stringify([ticket, ...list]));
   return ticket;
 }

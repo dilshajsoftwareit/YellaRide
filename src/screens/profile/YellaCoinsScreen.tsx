@@ -5,7 +5,7 @@ import {
 } from '../../i18n/Localized';
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { useCallback, useState } from 'react';
-import { View, StyleSheet, ScrollView, Switch } from 'react-native';
+import { View, StyleSheet, ScrollView, Switch, Image, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -14,20 +14,51 @@ import type { RootStackParamList } from '../../navigation/types';
 import {
   getCoinBalance, getCoinTransactions, getAlwaysUse, setAlwaysUse, type CoinTx,
 } from '../../services/coins';
-import { colors, spacing, radius } from '../../theme/colors';
+import HomeButton from '../../components/HomeButton';
+import { colors, spacing } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
+import PlanFooter from '../../components/ui/PlanFooter';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'YellaCoins'>;
 
-const GOLD = '#F5A623';
+const PAGE_BG = '#EEF5FE';
+const BLUE = '#1456E8';
+const INK = '#0F1F4A';
+const MUTED = '#5B6B8C';
+const GREEN = '#12A150';
+const RED = '#E5484D';
+const DARK_PAGE = '#0E121B';
+const isDark = () => colors.scheme === 'dark';
+// Body colours. The hero keeps a light panel in dark theme, because its picture has a light background.
+const T = () => (isDark()
+  ? { page: DARK_PAGE, ink: colors.ink, muted: colors.muted, blue: '#7FA8FF', card: colors.surface, tip: colors.powerLight, line: colors.border }
+  : { page: PAGE_BG, ink: INK, muted: MUTED, blue: BLUE, card: '#FFFFFF', tip: '#DCE8FD', line: '#DCE8FD' });
+
+const HERO_ART = require('../../../assets/coins/coins-hero.webp');          // 353 x 346
+const SKYLINE_ART = require('../../../assets/coins/coins-skyline.webp');    // 396 x 184
+const COIN = require('../../../assets/coins/coins-coin.webp');              // 80 x 80
+const TICKET = require('../../../assets/coins/coins-ticket.webp');          // 64 x 40
+const SPARKLE = require('../../../assets/coins/coins-sparkle.webp');        // 84 x 84
+const GIFT = require('../../../assets/coins/coins-gift.webp');              // 72 x 72
+const WALLET = require('../../../assets/coins/coins-wallet.webp');          // 238 x 184
+const BOTTOM_ART = require('../../../assets/coins/coins-bottom.webp');      // 719 x 192
 
 export default function YellaCoinsScreen({ navigation }: Props) {
   useAppTheme();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const [balance, setBalance] = useState(0);
   const [txs, setTxs] = useState<CoinTx[]>([]);
   const [always, setAlways] = useState(false);
   const [loadError, setLoadError] = useState(false);
+
+  // Exact picture sizes, worked out from the screen width.
+  const heroArtW = Math.round(width * 0.54);
+  const heroArtH = Math.round((heroArtW * 346) / 353);
+  const cardW = width - 28;
+  const skylineW = Math.round(cardW * 0.62);
+  const skylineH = Math.round((skylineW * 184) / 396);
+  const bottomH = Math.round((width * 192) / 719);
 
   useFocusEffect(
     useCallback(() => {
@@ -60,104 +91,186 @@ export default function YellaCoinsScreen({ navigation }: Props) {
     <View style={[styles().container, { paddingTop: insets.top }]}>
       <View style={styles().header}>
         <Pressable style={styles().back} onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={24} color={colors.ink} />
+          <Ionicons name="arrow-back" size={24} color={T().ink} />
         </Pressable>
         <Text style={styles().headerTitle}>Yella Coins</Text>
+        <HomeButton />
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles().content}>
-        <View style={styles().hero}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles().heroTitle}>Use Yella coins</Text>
+        {/* Hero */}
+        <View style={[styles().hero, { minHeight: heroArtH }]}>
+          <Image
+            source={HERO_ART}
+            style={{ position: 'absolute', right: 0, bottom: 0, width: heroArtW, height: heroArtH }}
+            resizeMode="stretch"
+          />
+          <View style={styles().heroText}>
+            <View style={styles().titleRow}>
+              <Text style={styles().heroTitle}>Use</Text>
+              <Text style={[styles().heroTitle, { color: BLUE }]}>Yella</Text>
+              <Text style={styles().heroTitle}>coins</Text>
+            </View>
             <Text style={styles().heroSub}>& get discounts on rides!</Text>
             <View style={styles().point}>
-              <Ionicons name="ellipse-outline" size={24} color={colors.ink} />
+              <Image source={COIN} style={{ width: 30, height: 30 }} resizeMode="stretch" />
               <Text style={styles().pointText}>1 coin equals {'\u20B9'}1</Text>
             </View>
             <View style={styles().point}>
-              <Ionicons name="pricetag-outline" size={24} color={colors.ink} />
+              <Image source={TICKET} style={{ width: 30, height: 19 }} resizeMode="stretch" />
               <Text style={styles().pointText}>Use with coupons</Text>
             </View>
-            <Pressable onPress={onLearn} hitSlop={10}>
-              <Text style={styles().learn}>LEARN MORE  {'\u203A'}</Text>
+            <Pressable style={styles().learnBtn} onPress={onLearn} accessibilityRole="button">
+              <Text style={styles().learnText}>LEARN MORE</Text>
+              <Ionicons name="arrow-forward" size={16} color={BLUE} style={{ marginLeft: 6 }} />
             </Pressable>
           </View>
-          <Ionicons name="disc" size={96} color={GOLD} />
         </View>
 
-        <View style={styles().card}>
-          <View style={styles().balanceRow}>
+        {/* Balance */}
+        <View style={styles().balanceCard}>
+          {!isDark() && (
+            <Image
+              source={SKYLINE_ART}
+              style={{ position: 'absolute', right: 0, bottom: 0, width: skylineW, height: skylineH }}
+              resizeMode="stretch"
+            />
+          )}
+          <View style={styles().balanceTop}>
+            <Image source={COIN} style={{ width: 30, height: 30 }} resizeMode="stretch" />
             <Text style={styles().balanceLabel}>Yella Coin Balance</Text>
-            <Text style={styles().balance}>{balance}</Text>
-            <Ionicons name="disc" size={26} color={GOLD} style={{ marginLeft: 6 }} />
           </View>
-          <View style={styles().inner}>
-            <View style={styles().toggleRow}>
-              <Text style={styles().toggleText}>Always use Yella Coins</Text>
-              <Switch
-                value={always}
-                onValueChange={onToggle}
-                trackColor={{ false: colors.border, true: colors.power }}
-                thumbColor={colors.white}
-              />
-            </View>
-            <View style={styles().tip}>
-              <Ionicons name="sparkles" size={20} color={GOLD} />
-              <Text style={styles().tipText}>Use Yella coins and get discounts on your rides</Text>
-            </View>
+          <View style={styles().balanceBottom}>
+            <Image source={COIN} style={{ width: 40, height: 40 }} resizeMode="stretch" />
+            <Text style={styles().balance}>{balance}</Text>
           </View>
         </View>
 
+        {/* Always use */}
+        <View style={styles().alwaysCard}>
+          <Image source={SPARKLE} style={{ width: 46, height: 46 }} resizeMode="stretch" />
+          <View style={{ flex: 1, marginHorizontal: spacing.sm }}>
+            <Text style={styles().alwaysTitle}>Always use Yella Coins</Text>
+            <Text style={styles().alwaysSub}>Get the best value on every ride!</Text>
+          </View>
+          <Switch
+            value={always}
+            onValueChange={onToggle}
+            trackColor={{ false: isDark() ? colors.border : '#CBD5E1', true: T().blue }}
+            thumbColor={'#FFFFFF'}
+          />
+        </View>
+
+        {/* Tip */}
+        <Pressable style={styles().tipCard} onPress={onLearn} accessibilityRole="button">
+          <Image source={GIFT} style={{ width: 36, height: 36 }} resizeMode="stretch" />
+          <Text style={styles().tipText}>Use Yella coins and get discounts on your rides</Text>
+          <Ionicons name="chevron-forward" size={22} color={T().blue} />
+        </Pressable>
+
+        {/* Transactions */}
         <View style={styles().sectionRow}>
-          <Ionicons name="pricetag" size={20} color={colors.power} />
+          <Ionicons name="pricetag" size={24} color={T().blue} />
           <Text style={styles().section}>COIN TRANSACTIONS</Text>
+          <Pressable
+            style={styles().viewAll}
+            onPress={() => navigation.navigate('YellaCoinTransactions')}
+            accessibilityRole="button"
+            accessibilityLabel="View all coin transactions"
+          >
+            <Text style={styles().viewAllText}>View All</Text>
+            <Ionicons name="arrow-forward" size={16} color={T().blue} style={{ marginLeft: 4 }} />
+          </Pressable>
         </View>
         <View style={styles().listCard}>
-          <Pressable style={styles().allRow} onPress={() => navigation.navigate('YellaCoinTransactions')} accessibilityRole="button" accessibilityLabel="View all coin transactions">
-            <Text style={styles().allText}>View all transactions</Text>
-            <Ionicons name="chevron-forward" size={22} color={colors.ink} />
-          </Pressable>
-          {loadError ? <Text style={styles().empty}>Coin transaction history is unavailable.</Text> : txs.length === 0 ? <Text style={styles().empty}>No coin transactions yet</Text> : (
+          {loadError ? (
+            <Text style={styles().empty}>Coin transaction history is unavailable.</Text>
+          ) : txs.length === 0 ? (
+            <View style={styles().emptyRow}>
+              <Image source={WALLET} style={{ width: 118, height: 91 }} resizeMode="stretch" />
+              <View style={{ flex: 1, marginLeft: spacing.sm }}>
+                <Text style={styles().emptyTitle}>No coin transactions yet</Text>
+                <Text style={styles().emptySub}>Start riding to earn Yella coins!</Text>
+              </View>
+            </View>
+          ) : (
             <View style={styles().tx}>
               <Text style={styles().txText} numberOfLines={1}>{txs[0].text}</Text>
-              <Text style={[styles().txCoins, txs[0].coins < 0 && styles().txCoinsUsed]}>{txs[0].coins >= 0 ? '+' : '−'}{Math.abs(txs[0].coins)} coins</Text>
+              <Text style={[styles().txCoins, txs[0].coins < 0 && styles().txCoinsUsed]}>
+                {txs[0].coins >= 0 ? '+' : '\u2212'}{Math.abs(txs[0].coins)} coins
+              </Text>
             </View>
           )}
         </View>
+
+        {isDark() ? (
+          <View style={{ marginTop: spacing.lg }}><PlanFooter /></View>
+        ) : (
+          <Image
+            source={BOTTOM_ART}
+            style={{ width, height: bottomH, marginTop: spacing.lg }}
+            resizeMode="stretch"
+          />
+        )}
       </ScrollView>
     </View>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, backgroundColor: colors.surface },
+  container: { flex: 1, backgroundColor: T().page },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
   back: { padding: 10 },
-  headerTitle: { flex: 1, fontSize: 22, fontWeight: '800', color: colors.ink, marginLeft: 4 },
-  content: { paddingBottom: spacing.xl * 2 },
-  hero: { flexDirection: 'row', alignItems: 'center', padding: spacing.lg, backgroundColor: colors.surface },
-  heroTitle: { fontSize: 28, fontWeight: '800', color: colors.ink },
-  heroSub: { fontSize: 20, fontWeight: '600', color: colors.ink, marginBottom: spacing.md },
-  point: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
-  pointText: { marginLeft: 10, fontSize: 18, fontWeight: '600', color: colors.ink },
-  learn: { marginTop: spacing.md, fontSize: 14, fontWeight: '800', color: colors.power },
-  card: { marginHorizontal: spacing.md, marginTop: -4, padding: spacing.md, borderRadius: radius.card, backgroundColor: colors.surface, elevation: 3 },
-  balanceRow: { flexDirection: 'row', alignItems: 'center' },
-  balanceLabel: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.ink },
-  balance: { fontSize: 26, fontWeight: '800', color: colors.ink },
-  inner: { marginTop: spacing.md, padding: spacing.md, borderRadius: radius.card, borderWidth: 1.5, borderColor: colors.border },
-  toggleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  toggleText: { flex: 1, fontSize: 16, fontWeight: '700', color: colors.ink },
-  tip: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.md },
-  tipText: { flex: 1, marginLeft: 10, fontSize: 15, fontWeight: '600', color: colors.power },
-  sectionRow: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.xl, marginBottom: spacing.sm, paddingHorizontal: spacing.md },
-  section: { marginLeft: 10, fontSize: 18, fontWeight: '800', color: colors.power },
-  listCard: { marginHorizontal: spacing.md, paddingHorizontal: spacing.md, borderRadius: radius.card, backgroundColor: colors.surface },
-  allRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 60 },
-  allText: { fontSize: 16, fontWeight: '700', color: colors.ink },
-  empty: { textAlign: 'center', color: colors.muted, paddingVertical: spacing.md, borderTopWidth: 1, borderTopColor: colors.divider },
-  tx: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderTopWidth: 1, borderTopColor: colors.divider },
-  txText: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.ink },
-  txCoins: { fontSize: 15, fontWeight: '800', color: colors.success },
-  txCoinsUsed: { color: colors.danger },
+  headerTitle: { flex: 1, fontSize: 22, fontWeight: '800', color: T().ink, marginLeft: 4 },
+  content: { paddingBottom: 0 },
+  hero: { justifyContent: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.md, ...(isDark() ? { marginHorizontal: 14, borderRadius: 28, overflow: 'hidden', backgroundColor: '#EEF5FE' } : {}) },
+  heroText: { alignItems: 'flex-start' },
+  titleRow: { flexDirection: 'row', alignItems: 'center' },
+  heroTitle: { fontSize: 30, fontWeight: '900', color: INK, marginRight: 8 },
+  heroSub: { fontSize: 17, fontWeight: '600', color: INK, marginBottom: spacing.md },
+  point: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+  pointText: { marginLeft: 10, fontSize: 16, fontWeight: '600', color: INK },
+  learnBtn: {
+    flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm,
+    paddingHorizontal: 18, paddingVertical: 10, borderRadius: 22, backgroundColor: 'rgba(20,86,232,0.12)',
+  },
+  learnText: { fontSize: 14, fontWeight: '800', color: BLUE },
+  balanceCard: {
+    marginHorizontal: 14, marginTop: spacing.sm, padding: spacing.md, minHeight: 124,
+    borderRadius: 28, backgroundColor: T().card, borderWidth: 2, borderColor: T().line,
+    overflow: 'hidden', elevation: 2,
+  },
+  balanceTop: { flexDirection: 'row', alignItems: 'center' },
+  balanceLabel: { marginLeft: 10, fontSize: 19, fontWeight: '800', color: T().ink },
+  balanceBottom: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm },
+  balance: { marginLeft: 12, fontSize: 44, fontWeight: '900', color: T().ink },
+  alwaysCard: {
+    flexDirection: 'row', alignItems: 'center', marginHorizontal: 14, marginTop: spacing.md,
+    padding: spacing.md, borderRadius: 24, backgroundColor: T().card, borderWidth: 1, borderColor: isDark() ? colors.border : 'transparent', elevation: 1,
+  },
+  alwaysTitle: { fontSize: 17, fontWeight: '800', color: T().ink },
+  alwaysSub: { fontSize: 13, color: T().muted, marginTop: 2 },
+  tipCard: {
+    flexDirection: 'row', alignItems: 'center', marginHorizontal: 14, marginTop: spacing.sm,
+    padding: spacing.md, borderRadius: 24, backgroundColor: T().tip, borderWidth: 1, borderColor: isDark() ? colors.border : 'transparent', 
+  },
+  tipText: { flex: 1, marginHorizontal: spacing.sm, fontSize: 14, fontWeight: '700', color: T().blue },
+  sectionRow: {
+    flexDirection: 'row', alignItems: 'center', marginTop: spacing.xl, marginBottom: spacing.sm,
+    paddingHorizontal: 14,
+  },
+  section: { flex: 1, marginLeft: 10, fontSize: 19, fontWeight: '900', color: T().ink },
+  viewAll: { flexDirection: 'row', alignItems: 'center' },
+  viewAllText: { fontSize: 15, fontWeight: '800', color: T().blue },
+  listCard: {
+    marginHorizontal: 14, padding: spacing.md, borderRadius: 24, backgroundColor: T().card, borderWidth: 1, borderColor: isDark() ? colors.border : 'transparent', elevation: 1,
+  },
+  emptyRow: { flexDirection: 'row', alignItems: 'center' },
+  emptyTitle: { fontSize: 16, fontWeight: '800', color: T().ink },
+  emptySub: { fontSize: 13, color: T().muted, marginTop: 4 },
+  empty: { textAlign: 'center', color: T().muted, paddingVertical: spacing.sm },
+  tx: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
+  txText: { flex: 1, fontSize: 15, fontWeight: '600', color: T().ink },
+  txCoins: { fontSize: 15, fontWeight: '800', color: GREEN },
+  txCoinsUsed: { color: RED },
 }));

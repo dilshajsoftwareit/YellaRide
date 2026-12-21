@@ -6,16 +6,18 @@ import {
 } from '../../i18n/Localized';
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { useEffect, useState } from 'react';
-import { View, StyleSheet, ScrollView, ActivityIndicator, Keyboard } from 'react-native';
+import { View, StyleSheet, ScrollView, ActivityIndicator, Keyboard, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { accountStorage } from '../../services/storageService';
 import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import type { Place } from '../../data/places';
-import { searchPlaces } from '../../services/places';
+import { searchLocal } from '../../services/places';
+import { savedPlaceImages } from '../../data/savedPlaceImages';
 import { colors, spacing, radius } from '../../theme/colors';
+import PlanFooter from '../../components/ui/PlanFooter';
 import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SavedPlaces'>;
@@ -32,8 +34,6 @@ export default function SavedPlacesScreen({ navigation }: Props) {
   const [saved, setSaved] = useState<Record<Slot, Place | null>>({ home: null, work: null });
   const [editing, setEditing] = useState<Slot | null>(null);
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<Place[]>([]);
-  const [searching, setSearching] = useState(false);
   const [picked, setPicked] = useState<Place | null>(null);
   const [locating, setLocating] = useState(false);
 
@@ -41,8 +41,8 @@ export default function SavedPlacesScreen({ navigation }: Props) {
   useEffect(() => {
     (async () => {
       try {
-        const home = await AsyncStorage.getItem('savedHome');
-        const work = await AsyncStorage.getItem('savedWork');
+        const home = await accountStorage.getItem('savedHome');
+        const work = await accountStorage.getItem('savedWork');
         setSaved({
           home: home ? JSON.parse(home) : null,
           work: work ? JSON.parse(work) : null,
@@ -53,37 +53,12 @@ export default function SavedPlacesScreen({ navigation }: Props) {
     })();
   }, []);
 
-  useEffect(() => {
-    const q = query.trim();
-    if (!editing || q.length < 2) {
-      setResults([]);
-      setSearching(false);
-      return;
-    }
-    let active = true;
-    setSearching(true);
-    const id = setTimeout(() => {
-      searchPlaces(q)
-        .then((r) => {
-          if (active) setResults(r.slice(0, 8));
-        })
-        .catch(() => {
-          if (active) setResults([]);
-        })
-        .then(() => {
-          if (active) setSearching(false);
-        });
-    }, 300);
-    return () => {
-      active = false;
-      clearTimeout(id);
-    };
-  }, [query, editing]);
+  const results = editing && query.trim().length >= 2 ? searchLocal(query.trim()).slice(0, 8) : [];
 
   const closeEditor = () => {
     setEditing(null);
     setQuery('');
-    setResults([]);
+
     setPicked(null);
     Keyboard.dismiss();
   };
@@ -91,8 +66,8 @@ export default function SavedPlacesScreen({ navigation }: Props) {
   const save = async (slot: Slot, place: Place | null) => {
     const key = slot === 'home' ? 'savedHome' : 'savedWork';
     try {
-      if (place) await AsyncStorage.setItem(key, JSON.stringify(place));
-      else await AsyncStorage.removeItem(key);
+      if (place) await accountStorage.setItem(key, JSON.stringify(place));
+      else await accountStorage.removeItem(key);
     } catch (e) {
       localizedAlert('Could not save', 'Please try again.');
       return;
@@ -190,11 +165,10 @@ export default function SavedPlacesScreen({ navigation }: Props) {
           )}
 
           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-            {searching && <ActivityIndicator color={colors.power} style={{ marginTop: spacing.md }} />}
-            {!searching && q.length >= 2 && results.length === 0 && (
+            {q.length >= 2 && results.length === 0 && (
               <Text style={styles().hint}>No places found. Try a different name.</Text>
             )}
-            {!searching && q.length < 2 && !picked && (
+            {q.length < 2 && !picked && (
               <Text style={styles().hint}>Type at least 2 letters, then tap a place to select it.</Text>
             )}
             {results.map((p) => {
@@ -218,7 +192,7 @@ export default function SavedPlacesScreen({ navigation }: Props) {
             return (
               <Pressable key={s.id} style={styles().card} onPress={() => setEditing(s.id)}>
                 <View style={styles().iconBox}>
-                  <Ionicons name={s.icon} size={24} color={colors.power} />
+                  <Image source={savedPlaceImages[s.id]} style={styles().iconImage} resizeMode="cover" />
                 </View>
                 <View style={{ flex: 1, marginHorizontal: spacing.sm }}>
                   <Text style={styles().cardTitle}>{s.label}</Text>
@@ -242,12 +216,13 @@ export default function SavedPlacesScreen({ navigation }: Props) {
           })}
         </View>
       )}
+      {!editing ? <PlanFooter /> : null}
     </View>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.surface },
+  container: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
   back: { padding: 10 },
   headerTitle: { fontSize: 22, fontWeight: '800', color: colors.ink, marginLeft: 4 },
@@ -258,8 +233,9 @@ const styles = themedStyles(() => StyleSheet.create({
   },
   iconBox: {
     width: 46, height: 46, borderRadius: 23, backgroundColor: colors.powerLight,
-    alignItems: 'center', justifyContent: 'center',
+    alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
   },
+  iconImage: { width: 46, height: 46 },
   cardTitle: { fontSize: 16, fontWeight: '800', color: colors.ink },
   cardSub: { fontSize: 14, color: colors.ink, marginTop: 2 },
   cardAddr: { fontSize: 12, color: colors.muted, marginTop: 2 },

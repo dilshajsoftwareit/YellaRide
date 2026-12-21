@@ -13,10 +13,14 @@ function formatTime(date: Date): string {
 }
 
 // Mock fare estimate. Later this will call the Java API (POST /fares/estimate).
-export async function getFares(from: Coord, to: Coord) {
+export async function getFares(from: Coord, to: Coord, stops: Coord[] = []) {
   await new Promise((resolve) => setTimeout(resolve, 600));
 
-  const km = Math.max(1, distanceKm(from, to) * 1.3);
+  const route = [from, ...stops, to];
+  const routeKm = route.slice(1).reduce((total, point, index) => (
+    total + distanceKm(route[index], point)
+  ), 0);
+  const km = Math.max(1, routeKm * 1.3);
   const travelMin = Math.max(5, Math.round((km / 25) * 60));
   const now = Date.now();
 

@@ -1,18 +1,26 @@
-import { localizedAlert } from '../../i18n/Localized';
+import { getData, saveData } from '../../services/storageService';
 import {
+  localizedAlert,
   LocalizedText as Text,
   LocalizedPressable as Pressable
 } from '../../i18n/Localized';
 import { useCallback, useState } from 'react';
 import { View, StyleSheet, ScrollView, Modal } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
-import { getProfile, PROFILE_KEYS } from '../../services/userProfile';
+import { getProfile } from '../../services/userProfile';
+import { logoutCurrentAccount, clearUserData } from '../../services/authSession';
+import { clearLastAccount, clearStoredSessionTokens } from '../../services/authStorage';
+import { useParcelDraft } from '../../context/ParcelDraftContext';
+import { emptyParcelDraft } from '../../types/parcelDraft';
+import { useIntercityTrip } from '../../context/IntercityTripContext';
+import HomeButton from '../../components/HomeButton';
 import { colors, spacing, radius } from '../../theme/colors';
+import PlanFooter from '../../components/ui/PlanFooter';
 import { themedStyles } from '../../theme/runtime';
 import { useAppTheme, type ThemePreference } from '../../theme/ThemeProvider';
 
@@ -49,13 +57,17 @@ function Section({ title, rows }: { title: string; rows: Row[] }) {
 
 export default function SettingsScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
+  const [alerts, setAlerts] = useState(true);
   const [phone, setPhone] = useState('');
   const [themeOpen, setThemeOpen] = useState(false);
   const { preference, setPreference, clearUser } = useAppTheme();
+  const { setDraft } = useParcelDraft();
+  const { resetTrip } = useIntercityTrip();
   const themeLabel = preference === 'auto' ? 'Auto' : preference === 'light' ? 'Light' : 'Dark';
 
   useFocusEffect(
     useCallback(() => {
+      getData('banners').then(value => setAlerts(value !== 'off')).catch(() => setAlerts(true));
       getProfile().then((p) => setPhone(p.phone));
     }, [])
   );
@@ -63,15 +75,24 @@ export default function SettingsScreen({ navigation }: Props) {
   const goSplash = () => navigation.reset({ index: 0, routes: [{ name: 'Splash' }] });
 
   const onLogout = () =>
-    localizedAlert('Log out', 'Do you want to log out?', [
+    localizedAlert('Log out of YellaRide?', 'Are you sure you want to log out?', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Log out',
         style: 'destructive',
         onPress: async () => {
-          await AsyncStorage.multiRemove(['onboardingDone'].concat(PROFILE_KEYS));
-          clearUser();
-          goSplash();
+          try {
+            const hasLastAccount = await logoutCurrentAccount();
+            clearUser();
+            setDraft(emptyParcelDraft());
+            resetTrip();
+            navigation.reset({
+              index: 0,
+              routes: [{ name: hasLastAccount ? 'WelcomeBack' : 'Login' }],
+            });
+          } catch {
+            localizedAlert('Could not log out', 'Please try again.');
+          }
         },
       },
     ]);
@@ -80,16 +101,24 @@ export default function SettingsScreen({ navigation }: Props) {
   const onDelete = () =>
     localizedAlert(
       'Delete account',
-      'This removes your account data from this phone and cannot be undone. Deleting your account on our servers is added with the backend.',
+      'Remove this local profile and its ride history? Shared device preferences will remain. This cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Delete',
           style: 'destructive',
           onPress: async () => {
-            await AsyncStorage.clear();
-            clearUser();
-            goSplash();
+            try {
+              await clearLastAccount();
+              await clearStoredSessionTokens();
+              await clearUserData();
+              clearUser();
+              setDraft(emptyParcelDraft());
+              resetTrip();
+              goSplash();
+            } catch {
+              localizedAlert('Could not delete account data', 'Please try again.');
+            }
           },
         },
       ]
@@ -115,6 +144,17 @@ export default function SettingsScreen({ navigation }: Props) {
   ];
 
   const others: Row[] = [
+    { id: 'alerts', label: 'In-app notification banners', sub: alerts ? 'On' : 'Off. Alerts still appear in your inbox',
+      icon: 'notifications-outline', onPress: async () => {
+        try {
+          await saveData('banners', alerts ? 'off' : 'on');
+          setAlerts(!alerts);
+        } catch { localizedAlert('Could not save notification settings'); }
+      } },
+    { id: 'privacy', label: 'Privacy policy', icon: 'shield-outline',
+      onPress: () => localizedAlert('Privacy policy', 'This demo stores your profile, addresses, rides and messages on this device. Demo login does not protect private information. Use sample details. Location and photo access are optional. Sharing opens external apps.') },
+    { id: 'terms', label: 'Terms and conditions', icon: 'document-text-outline',
+      onPress: () => localizedAlert('Demo terms', 'Rides, drivers, fares, rewards, payments and support are simulated. No transport is booked and no money changes hands. Do not rely on this demo for emergency assistance.') },
     {
       id: 'about', label: 'About', sub: 'YellaRide 1.0.0', icon: 'information-circle-outline',
       onPress: () => localizedAlert('YellaRide', 'Version 1.0.0\nSafe rides. Fair fares.'),
@@ -130,6 +170,7 @@ export default function SettingsScreen({ navigation }: Props) {
           <Ionicons name="arrow-back" size={24} color={colors.ink} />
         </Pressable>
         <Text style={styles().headerTitle}>Settings</Text>
+        <HomeButton />
         <Pressable style={styles().helpBtn} onPress={() => navigation.navigate('Help')}>
           <Ionicons name="help-circle-outline" size={22} color={colors.ink} />
           <Text style={styles().helpText}>Help</Text>
@@ -161,6 +202,7 @@ export default function SettingsScreen({ navigation }: Props) {
           </View>
         </View>
       </Modal>
+      <PlanFooter />
     </View>
   );
 }

@@ -8,23 +8,41 @@ export type RootStackParamList = {
   Splash: undefined;
   Language: undefined;
   Intro: undefined;
-  Login: undefined;
-  Otp: { method: 'phone' | 'email'; value: string };
+  Login: { createAccount?: boolean } | undefined;
+  WelcomeBack: undefined;
+  Otp: { method: 'phone' | 'email'; value: string; welcomeBack?: boolean };
   ProfileSetup: undefined;
   Permissions: undefined;
+  NotificationPermissions: undefined;
   Main: undefined;
   MyRating: undefined;
-  Search: { later?: boolean; mapSelection?: { field: 'pickup' | 'destination'; place: Place } } | undefined;
+  Search: {
+    later?: boolean;
+    vehicleId?: string;
+    initialField?: 'pickup' | 'drop';
+    destination?: Place;
+    mapSelection?: { field: 'pickup' | 'destination'; place: Place };
+  } | undefined;
   RideSelection: {
     destination: Place;
-    pickupPick?: { latitude: number; longitude: number; name: string; address?: string };
+    pickupPick?: {
+      latitude: number;
+      longitude: number;
+      name: string;
+      address?: string;
+      source?: 'gps' | 'map' | 'search' | 'saved';
+    };
+    vehicleId?: string;
     rider?: { id: string; name: string; phone: string } | null;
     later?: boolean;
   };
+  AddStops: undefined;
+  PickupCheck: { ride: RideRequest };
   MapPin: {
     start: { latitude: number; longitude: number };
     destination?: Place;
-    target?: 'search' | 'parcel' | 'parcelStep';
+    target?: 'search' | 'parcel' | 'parcelStep' | 'ride-stop';
+    stopIndex?: number;
     field?: 'pickup' | 'destination' | 'delivery';
     parcelDraft?: ParcelDraft;
   };
@@ -34,16 +52,27 @@ export type RootStackParamList = {
   DriverAssigned: { ride: RideRequest; rideId: string; driver: Driver };
   LiveTracking: { ride: RideRequest; rideId: string; driver: Driver };
   ShareTrip: { ride: RideRequest; rideId: string; driver: Driver };
-  CancelRide: { ride: RideRequest; rideId: string; feeApplies: boolean };
+  CancelRide: {
+    ride: RideRequest;
+    rideId: string;
+    feeApplies: boolean;
+    // 'searching' = no driver yet, 'assigned' = driver on the way or arrived (default).
+    stage?: 'searching' | 'assigned';
+  };
   TripSummary: { ride: RideRequest; rideId: string; driver: Driver };
   Rating: { ride: RideRequest; rideId: string; driver: Driver };
   ParcelBooking: { draft?: ParcelDraft; mapSelection?: { field: 'pickup' | 'delivery'; place: Place } } | undefined;
   ParcelPartyDetails: { field: 'pickup' | 'delivery'; draft: ParcelDraft; returnTo?: 'ParcelBooking' | 'ParcelReview'; mapSelection?: { field: 'pickup' | 'delivery'; place: Place } };
-  ParcelDetails: { draft: ParcelDraft };
+  ParcelDetails: { draft: ParcelDraft; returnTo?: 'ParcelReview' };
+  ParcelVehicle: { draft: ParcelDraft };
   ParcelReview: { draft: ParcelDraft };
   ParcelSchedule: undefined;
   ParcelAddress: { field: 'pickup' | 'delivery'; initialText?: string; initialPlace?: Place };
   ParcelTracking: { parcel: Parcel };
+  ParcelDelivery: { parcel: Parcel; waitCharge: number };
+  ParcelCancel: { parcel?: Parcel; stage: 'review' | 'finding' | 'assigned' | 'arrived'; waitCharge?: number };
+  ParcelPayment: { parcel: Parcel; waitCharge: number };
+  ParcelRating: { parcel: Parcel; total: number };
   Intercity: { openPickupTimeSheet?: boolean } | undefined;
   ReserveForLater: {
     pickup: IntercityLocation;
@@ -82,4 +111,12 @@ export type RootStackParamList = {
   Notifications: undefined;
   SosActive: { ride?: RideRequest; rideId?: string; driver?: Driver; auto?: boolean } | undefined;
   Chat: { rideId: string; driver: Driver };
+};
+
+export type MainTabParamList = {
+  Ride: undefined;
+  'Schedule Ride': undefined;
+  Travel: undefined;
+  'My Rides': RootStackParamList['MyRides'];
+  Profile: undefined;
 };

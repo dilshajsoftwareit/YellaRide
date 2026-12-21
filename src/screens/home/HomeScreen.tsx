@@ -1,249 +1,609 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ComponentType } from 'react';
 import {
-  LocalizedText as Text,
-  LocalizedPressable as Pressable
-} from '../../i18n/Localized';
-import { useState } from 'react';
-import { View, StyleSheet, ScrollView, Share } from 'react-native';
+  Animated,
+  Image,
+  Share,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+  type FlatListProps,
+  type LayoutChangeEvent,
+} from 'react-native';
+import { accountStorage } from '../../services/storageService';
+import { FlatList as GestureHandlerFlatList } from 'react-native-gesture-handler';
+import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
+import type { Region } from '../../components/maps/AppMap';
+import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
-import ServiceTile from '../../components/ServiceTile';
-import { allPlaces, recentPlaces, type Place } from '../../data/places';
-import { getService, type Service } from '../../data/services';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { LocalizedPressable as Pressable, LocalizedText as Text } from '../../i18n/Localized';
+import { useAppTheme } from '../../theme/ThemeProvider';
+import AppHeader from '../../components/ui/AppHeader';
+import AllServicesSheet from '../../components/home/AllServicesSheet';
+import HomeMap from '../../components/home/HomeMap';
+import PickupPill from '../../components/home/PickupPill';
+import DestinationSearchBar from '../../components/home/DestinationSearchBar';
+import RecentPlaceRow from '../../components/home/RecentPlaceRow';
+import ExploreTile from '../../components/home/ExploreTile';
+import PlaceCarouselCard from '../../components/home/PlaceCarouselCard';
+import PromoBanner from '../../components/home/PromoBanner';
+import { defaultRegion, recentPlaces, type Place } from '../../data/places';
+import { famousPlaces, type FamousPlace } from '../../data/famousPlaces';
+import { getService } from '../../data/services';
+import { savedPlaceImages } from '../../data/savedPlaceImages';
 import { openService, SEARCH_ROUTE } from '../../utils/openService';
+import { useUnreadCount } from '../../services/notifications';
+import { distanceKm, type Coord } from '../../utils/distance';
+import { usePickup, type PickupSource } from '../../context/PickupContext';
 import { colors, spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
-import { useAppTheme } from '../../theme/ThemeProvider';
 import { translateCurrent } from '../../i18n/LanguageProvider';
 
-const AMBER = '#FFC107';
+const CAROUSEL_GAP = 12;
+const FALLBACK_COORDINATE = { latitude: defaultRegion.latitude, longitude: defaultRegion.longitude };
+const AnimatedCarouselList = Animated.createAnimatedComponent(
+  GestureHandlerFlatList as ComponentType<FlatListProps<FamousPlace>>,
+);
 
-const POPULAR = [
-  { label: 'Bus Stand', icon: 'bus' as const, placeId: '12' },
-  { label: 'Railway station', icon: 'train' as const, placeId: '2' },
-];
-
-const PARCEL = getService('parcel');
-const AUTO = getService('auto');
-const BIKE = getService('bike');
-const SCHEDULE_ID = 'schedule-ride';
+function parseSavedPlace(raw: string | null): Place | null {
+  if (!raw) return null;
+  const place = JSON.parse(raw) as Partial<Place>;
+  if (
+    typeof place.id !== 'string'
+    || typeof place.name !== 'string'
+    || typeof place.latitude !== 'number'
+    || !Number.isFinite(place.latitude)
+    || typeof place.longitude !== 'number'
+    || !Number.isFinite(place.longitude)
+  ) {
+    throw new Error('The saved place has an invalid format.');
+  }
+  return {
+    id: place.id,
+    name: place.name,
+    address: typeof place.address === 'string' ? place.address : '',
+    latitude: place.latitude,
+    longitude: place.longitude,
+  };
+}
 
 export default function HomeScreen() {
   useAppTheme();
-  const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
+  const { pickup, ready: pickupReady, addressStatus, setPickup, setAddressStatus, resolveAddress } = usePickup();
+  const unread = useUnreadCount();
+  const { width } = useWindowDimensions();
   const [favourites, setFavourites] = useState<string[]>([]);
+  const [showAllServices, setShowAllServices] = useState(false);
+  const [savedPlaces, setSavedPlaces] = useState<{ home: Place | null; work: Place | null }>({
+    home: null,
+    work: null,
+  });
   const [showBanner, setShowBanner] = useState(true);
+  const [locationGranted, setLocationGranted] = useState(false);
+  const [userLocation, setUserLocation] = useState<Coord | null>(null);
+  const [mapRegion, setMapRegion] = useState<Region>({
+    ...defaultRegion,
+  });
+  const [mapHeight, setMapHeight] = useState(0);
+  const [sheetIndex, setSheetIndex] = useState(0);
+  const currentPosition = useRef(FALLBACK_COORDINATE);
+  const devicePosition = useRef(FALLBACK_COORDINATE);
+  const pickupRef = useRef(pickup);
+  const geocodeScheduledKey = useRef<string | null>(null);
+  const [carouselScrollX] = useState(() => new Animated.Value(0));
+  const geocodeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const geocodeRequest = useRef(0);
+  const snapPoints = useMemo(() => ['28%', '62%', '92%'], []);
+  const exploreTileWidth = (width - spacing.md * 2 - spacing.sm * 3) / 4;
+  const cardWidth = Math.round(width * 0.72);
+  const carouselItemLength = cardWidth + CAROUSEL_GAP;
+  const paginationWidth = Math.max(48, famousPlaces.length * 12);
+  const carouselIndicatorX = carouselScrollX.interpolate({
+    inputRange: [0, carouselItemLength * Math.max(famousPlaces.length - 1, 1)],
+    outputRange: [0, paginationWidth - 20],
+    extrapolate: 'clamp',
+  });
+  const onCarouselScroll = useMemo(() => Animated.event(
+    [{ nativeEvent: { contentOffset: { x: carouselScrollX } } }],
+    { useNativeDriver: true },
+  ), [carouselScrollX]);
 
-  // The Schedule a ride card lives only on Home, so it is not added to the shared services list.
-  const scheduleService: Service = {
-    id: SCHEDULE_ID,
-    name: 'Schedule a ride',
-    icon: 'calendar-clock',
-    tint: colors.power,
-    kind: 'ride',
-    available: true,
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    accountStorage.multiGet(['savedHome', 'savedWork'])
+      .then(([home, work]) => {
+        if (!active) return;
+        setSavedPlaces({
+          home: parseSavedPlace(home[1]),
+          work: parseSavedPlace(work[1]),
+        });
+      })
+      .catch((error: unknown) => console.warn('Loading saved home destinations failed:', error));
+    return () => {
+      active = false;
+    };
+  }, []));
+
+  useEffect(() => {
+    pickupRef.current = pickup;
+  }, [pickup]);
+
+  const scheduleReverseGeocode = useCallback((coordinate: Coord, source: PickupSource) => {
+    const requestId = ++geocodeRequest.current;
+    geocodeScheduledKey.current = `${coordinate.latitude.toFixed(5)},${coordinate.longitude.toFixed(5)}`;
+    if (geocodeTimer.current) clearTimeout(geocodeTimer.current);
+    currentPosition.current = coordinate;
+    setPickup({
+      lat: coordinate.latitude,
+      lng: coordinate.longitude,
+      address: '',
+      name: source === 'gps' ? 'Current location' : undefined,
+      source,
+    });
+    setAddressStatus('resolving');
+    geocodeTimer.current = setTimeout(() => {
+      void resolveAddress(coordinate.latitude, coordinate.longitude)
+        .then((result) => {
+          if (requestId !== geocodeRequest.current) return;
+          if (result.address) {
+            setPickup({
+              lat: coordinate.latitude,
+              lng: coordinate.longitude,
+              ...result,
+              source,
+            });
+          } else {
+            setAddressStatus('failed');
+          }
+        })
+        .catch((error: unknown) => {
+          if (requestId !== geocodeRequest.current) return;
+          console.warn('Reverse geocoding the pickup point failed:', error);
+          setAddressStatus('failed');
+        });
+    }, 500);
+  }, [resolveAddress, setAddressStatus, setPickup]);
+
+  useEffect(() => {
+    if (!pickupReady || !pickup) return;
+    const coordinate = { latitude: pickup.lat, longitude: pickup.lng };
+    currentPosition.current = coordinate;
+    if (pickup.source === 'gps') devicePosition.current = coordinate;
+    const frame = requestAnimationFrame(() => {
+      setMapRegion((current) => (
+        Math.abs(current.latitude - coordinate.latitude) < 0.00001
+          && Math.abs(current.longitude - coordinate.longitude) < 0.00001
+          ? current
+          : { ...current, ...coordinate }
+      ));
+    });
+    const key = `${pickup.lat.toFixed(5)},${pickup.lng.toFixed(5)}`;
+    if (!pickup.address && addressStatus === 'resolving' && geocodeScheduledKey.current !== key) {
+      scheduleReverseGeocode(coordinate, pickup.source);
+    }
+    return () => cancelAnimationFrame(frame);
+  }, [addressStatus, pickup, pickupReady, scheduleReverseGeocode]);
+
+  useEffect(() => () => {
+    if (geocodeTimer.current) clearTimeout(geocodeTimer.current);
+    geocodeRequest.current += 1;
+  }, []);
+
+  useFocusEffect(useCallback(() => {
+    if (!pickupReady) return undefined;
+    let active = true;
+    const locate = async () => {
+      try {
+        const permission = await Location.getForegroundPermissionsAsync();
+        if (!active) return;
+        setLocationGranted(permission.granted);
+        if (permission.granted) {
+          const position = await Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.Balanced,
+          });
+          if (!active) return;
+          const coordinate = {
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+          };
+          devicePosition.current = coordinate;
+          setUserLocation(coordinate);
+          const existingPickup = pickupRef.current;
+          if (!existingPickup || existingPickup.source === 'gps') {
+            currentPosition.current = coordinate;
+            setMapRegion((current) => ({
+              ...coordinate,
+              latitudeDelta: current.latitudeDelta,
+              longitudeDelta: current.longitudeDelta,
+            }));
+            scheduleReverseGeocode(coordinate, 'gps');
+          }
+          return;
+        }
+      } catch (error) {
+        if (!active) return;
+        setLocationGranted(false);
+        console.warn('Getting the current pickup location failed:', error);
+      }
+
+      if (!active) return;
+      setUserLocation(null);
+    };
+    void locate();
+    return () => {
+      active = false;
+    };
+  }, [pickupReady, scheduleReverseGeocode]));
+
+  const onRegionChangeComplete = useCallback((region: Region) => {
+    const coordinate = { latitude: region.latitude, longitude: region.longitude };
+    if (
+      Math.abs(coordinate.latitude - currentPosition.current.latitude) < 0.00001
+      && Math.abs(coordinate.longitude - currentPosition.current.longitude) < 0.00001
+    ) return;
+    scheduleReverseGeocode(coordinate, 'map');
+  }, [scheduleReverseGeocode]);
+
+  const onMapLayout = (event: LayoutChangeEvent) => {
+    setMapHeight(event.nativeEvent.layout.height);
   };
-  const exploreTiles: Service[] = [PARCEL, scheduleService, AUTO, BIKE];
 
+  const onRecenter = () => {
+    const coordinate = locationGranted ? devicePosition.current : currentPosition.current;
+    currentPosition.current = coordinate;
+    if (locationGranted) scheduleReverseGeocode(coordinate, 'gps');
+    return {
+      ...coordinate,
+      latitudeDelta: mapRegion.latitudeDelta,
+      longitudeDelta: mapRegion.longitudeDelta,
+    };
+  };
   const openSearch = () => navigation.navigate(SEARCH_ROUTE);
+  const editPickup = () => navigation.navigate(SEARCH_ROUTE, { initialField: 'pickup' });
   const openSchedule = () => navigation.navigate(SEARCH_ROUTE, { later: true });
-  const goTo = (place: Place) => navigation.navigate('RideSelection', { destination: place });
-
-  const onExplore = (s: Service) => {
-    if (s.id === SCHEDULE_ID) openSchedule();
-    else openService(navigation, s);
+  const onLocatePickup = () => {
+    const region = onRecenter();
+    setMapRegion(region);
   };
-
-  const toggleFav = (id: string) =>
-    setFavourites((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));
-
-  const onPopular = (placeId: string) => {
-    const place = allPlaces.find((p) => p.id === placeId);
+  const openSavedPlace = (place: Place | null) => {
     if (place) goTo(place);
+    else navigation.navigate('SavedPlaces');
+  };
+  const goTo = (place: Place) => {
+    if (!pickup) {
+      navigation.navigate(SEARCH_ROUTE, { destination: place, initialField: 'pickup' });
+      return;
+    }
+    navigation.navigate('RideSelection', {
+      destination: place,
+      pickupPick: {
+          latitude: pickup.lat,
+          longitude: pickup.lng,
+          name: pickup.name ?? pickup.address ?? 'Current location',
+          address: pickup.address,
+          source: pickup.source,
+      },
+    });
+  };
+  const goToFamousPlace = async (place: FamousPlace) => {
+    let destination: Place = {
+      id: place.id,
+      name: place.name,
+      address: place.subtitle,
+      latitude: place.latitude,
+      longitude: place.longitude,
+    };
+    try {
+      const results = await Location.geocodeAsync(`${place.name}, Visakhapatnam, India`);
+      if (results[0]) {
+        destination = {
+          ...destination,
+          latitude: results[0].latitude,
+          longitude: results[0].longitude,
+        };
+      }
+    } catch (error) {
+      console.warn(`Could not verify coordinates for ${place.name}; using its saved approximate coordinates.`, error);
+    }
+    goTo(destination);
   };
 
-  const onInvite = () =>
-    Share.share({ message: translateCurrent('Safe rides. Fair fares.') });
+  const exploreTiles = [getService('bike'), getService('auto'), getService('cab'), getService('parcel')];
+  const onExplore = (service: (typeof exploreTiles)[number]) => openService(navigation, service);
+  const selectAllService = (service: (typeof exploreTiles)[number]) => {
+    setShowAllServices(false);
+    openService(navigation, service);
+  };
+
+  const toggleFavourite = (id: string) => {
+    setFavourites((current) => current.includes(id)
+      ? current.filter((value) => value !== id)
+      : [...current, id]);
+  };
+
+  const onInvite = () => Share.share({ message: translateCurrent('Safe rides. Fair fares.') });
+  const visibleMapRatio = sheetIndex === 0 ? 0.72 : sheetIndex === 1 ? 0.38 : 0.08;
+  const pickupPillBottom = mapHeight > 0
+    ? mapHeight * (1 - visibleMapRatio / 2) - 22
+    : undefined;
+  const pickupMarkerTop = mapHeight > 0 ? mapHeight * (1 - visibleMapRatio) / 2 : undefined;
+  const pickupAddress = pickup?.address
+    || (pickup && addressStatus === 'failed'
+      ? `${pickup.lat.toFixed(5)}, ${pickup.lng.toFixed(5)}`
+      : pickup?.source === 'gps' ? 'Current location' : pickup ? 'Pickup point selected' : 'Choose a pickup location');
+  const addressLoading = !pickupReady || addressStatus === 'resolving';
+  const addressError = addressStatus === 'failed';
 
   return (
-    <View style={[styles().container, { paddingTop: insets.top + 8 }]}>
-      {/* Search pill */}
-      <View style={styles().searchPill}>
-        <Pressable style={styles().searchMain} onPress={openSearch}>
-          <Ionicons name="search" size={22} color={colors.ink} />
-          <Text style={styles().searchText}>Where are you going?</Text>
-        </Pressable>
-        <Pressable style={styles().later} onPress={openSchedule}>
-          <Ionicons name="calendar-outline" size={18} color={colors.power} />
-          <Text style={styles().laterText}>Later</Text>
-        </Pressable>
-      </View>
+    <View style={styles().container} onLayout={onMapLayout}>
+      <HomeMap
+        initialRegion={mapRegion}
+        showUserLocation={locationGranted}
+        userLocation={userLocation}
+        pickupMarkerTop={pickupMarkerTop}
+        showPickupMarker={sheetIndex !== 2}
+        scrollEnabled
+        onRegionChangeComplete={onRegionChangeComplete}
+        onRecenter={onRecenter}
+      />
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles().content}>
-        {/* Recent places */}
-        <View style={styles().recentCard}>
-          {recentPlaces.slice(0, 2).map((p, index) => {
-            const fav = favourites.includes(p.id);
-            return (
-              <Pressable
-                key={p.id}
-                style={[styles().recentRow, index > 0 && styles().recentDivider]}
-                onPress={() => goTo(p)}
-              >
-                <View style={styles().recentIcon}>
-                  <Ionicons name="time-outline" size={22} color={colors.muted} />
-                </View>
-                <View style={styles().recentText}>
-                  <Text style={styles().recentName} numberOfLines={1} translate={false}>{p.name}</Text>
-                  <Text style={styles().recentAddr} numberOfLines={1} translate={false}>{p.address}</Text>
-                </View>
-                <Pressable hitSlop={12} onPress={() => toggleFav(p.id)}>
-                  <Ionicons
-                    name={fav ? 'heart' : 'heart-outline'}
-                    size={24}
-                    color={fav ? colors.danger : colors.muted}
-                  />
-                </Pressable>
-              </Pressable>
-            );
-          })}
-        </View>
+      <AppHeader
+        onNotifications={() => navigation.navigate('Notifications')}
+        onSupport={() => navigation.navigate('Help')}
+        unreadCount={unread}
+      />
 
-        {/* Popular places */}
-        <Text style={styles().section}>Popular Places</Text>
-        <View style={styles().popularRow}>
-          {POPULAR.map((p) => (
-            <Pressable key={p.placeId} style={styles().popularCard} onPress={() => onPopular(p.placeId)}>
-              <View style={styles().popularHead}>
-                <Text style={styles().popularTitle}>{p.label}</Text>
-                <View style={styles().chevron}>
-                  <Ionicons name="chevron-forward" size={16} color={colors.ink} />
-                </View>
-              </View>
-              <View style={styles().popularArt}>
-                <Ionicons name={p.icon} size={64} color={colors.power} />
-              </View>
-            </Pressable>
-          ))}
-        </View>
+      {sheetIndex < 2 ? (
+        <PickupPill
+          style={{ bottom: pickupPillBottom }}
+          address={pickupAddress}
+          loading={addressLoading}
+          error={addressError}
+        />
+      ) : null}
 
-        {/* Explore: two cards per row */}
-        <Text style={styles().section}>Explore</Text>
-        <View style={styles().exploreRow}>
-          {exploreTiles.map((s) => (
-            <ServiceTile key={s.id} service={s} width="50%" onPress={() => onExplore(s)} />
-          ))}
-        </View>
-
-        {/* Referral banner */}
-        {showBanner && (
-          <View style={styles().banner}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles().bannerTitle}>Invite friends, earn {'\u20B9'}50</Text>
-              <Text style={styles().bannerSub}>Share YellaRide with people you know</Text>
-              <Pressable style={styles().bannerBtn} onPress={onInvite}>
-                <Text style={styles().bannerBtnText}>Invite now</Text>
-              </Pressable>
-            </View>
-            <Ionicons name="gift" size={64} color={colors.power} />
-            <Pressable style={styles().bannerClose} hitSlop={10} onPress={() => setShowBanner(false)}>
-              <Ionicons name="close" size={16} color={colors.white} />
+      <BottomSheet
+        index={1}
+        snapPoints={snapPoints}
+        enableDynamicSizing={false}
+        enableContentPanningGesture
+        onChange={setSheetIndex}
+        onAnimate={(_fromIndex, toIndex) => setSheetIndex(toIndex)}
+        backgroundStyle={styles().sheetBackground}
+        handleIndicatorStyle={styles().handle}
+        handleStyle={styles().handleContainer}
+        keyboardBehavior="interactive"
+        keyboardBlurBehavior="restore"
+      >
+        <DestinationSearchBar
+          address={pickupAddress || 'Current location'}
+          addressLoading={addressLoading}
+          onEditPickup={editPickup}
+          onLocate={onLocatePickup}
+          onSearch={openSearch}
+          onLater={openSchedule}
+        />
+        <BottomSheetScrollView
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles().sheetContent}
+        >
+          <View style={styles().sectionHeader}>
+            <Text style={styles().sectionTitle}>Your places</Text>
+            <Pressable
+              style={styles().viewAll}
+              onPress={() => navigation.navigate('SavedPlaces')}
+              accessibilityRole="button"
+              accessibilityLabel="Manage saved places"
+            >
+              <Text style={styles().viewAllText}>Manage</Text>
+              <Ionicons name="chevron-forward" size={16} color={colors.muted} />
             </Pressable>
           </View>
-        )}
-      </ScrollView>
+          <View style={styles().savedPlaces}>
+            {([
+              { key: 'home' as const, label: 'Home', icon: 'home-outline' as const },
+              { key: 'work' as const, label: 'Work', icon: 'briefcase-outline' as const },
+            ]).map(({ key, label, icon }) => {
+              const place = savedPlaces[key];
+              return (
+                <Pressable
+                  key={key}
+                  style={styles().savedPlaceCard}
+                  onPress={() => openSavedPlace(place)}
+                  accessibilityRole="button"
+                  accessibilityLabel={place ? `${label}, ${place.name}` : `Set your ${label.toLowerCase()} location`}
+                >
+                  <View style={styles().savedPlaceIcon}>
+                    <Image source={savedPlaceImages[key]} style={styles().savedPlaceImage} resizeMode="cover" />
+                  </View>
+                  <Text style={styles().savedPlaceTitle}>{label}</Text>
+                  <Text style={styles().savedPlaceAddress} numberOfLines={1} translate={false}>
+                    {place?.name ?? 'Add a place'}
+                  </Text>
+                </Pressable>
+              );
+            })}
+            <Pressable
+              style={[styles().savedPlaceCard, styles().addPlaceCard]}
+              onPress={() => navigation.navigate('SavedPlaces')}
+              accessibilityRole="button"
+              accessibilityLabel="Add a saved place"
+            >
+              <View style={[styles().savedPlaceIcon, styles().addPlaceIcon]}>
+                <Ionicons name="add" size={23} color={colors.power} />
+              </View>
+              <Text style={styles().savedPlaceTitle}>Add place</Text>
+              <Text style={styles().savedPlaceAddress}>Save a destination</Text>
+            </Pressable>
+          </View>
+
+          {recentPlaces.length > 0 ? (
+            <View style={styles().sectionHeader}>
+              <Text style={styles().sectionTitle}>Recent destinations</Text>
+            </View>
+          ) : null}
+          {recentPlaces.length > 0 ? (
+            <View style={styles().recentCard}>
+              {recentPlaces.slice(0, 3).map((place, index) => (
+                <RecentPlaceRow
+                  key={place.id}
+                  place={place}
+                  favourite={favourites.includes(place.id)}
+                  onPress={() => goTo(place)}
+                  onToggleFavourite={() => toggleFavourite(place.id)}
+                  showDivider={index > 0}
+                />
+              ))}
+            </View>
+          ) : (
+            <View style={styles().emptyRecent}>
+              <Ionicons name="time-outline" size={20} color={colors.muted} />
+              <Text style={styles().emptyText}>Your recent destinations will appear here.</Text>
+            </View>
+          )}
+
+          <View style={[styles().sectionHeader, styles().exploreHeader]}>
+            <Text style={styles().sectionTitle}>Explore</Text>
+            <Pressable
+              style={styles().viewAll}
+              onPress={() => setShowAllServices(true)}
+              accessibilityRole="button"
+              accessibilityLabel="View all services"
+            >
+              <Text style={styles().viewAllText}>View All</Text>
+              <Ionicons name="chevron-forward" size={16} color={colors.muted} />
+            </Pressable>
+          </View>
+          <View style={styles().exploreTiles}>
+            {exploreTiles.map((service) => (
+              <ExploreTile
+                key={service.id}
+                service={service}
+                width={exploreTileWidth}
+                onPress={() => onExplore(service)}
+              />
+            ))}
+          </View>
+
+          <View style={styles().sectionHeader}>
+            <Text style={styles().sectionTitle}>Popular destinations</Text>
+          </View>
+          <AnimatedCarouselList
+            data={famousPlaces}
+            renderItem={({ item }) => (
+              <PlaceCarouselCard
+                place={item}
+                width={cardWidth}
+                distanceKm={distanceKm(userLocation ?? FALLBACK_COORDINATE, {
+                  latitude: item.latitude,
+                  longitude: item.longitude,
+                })}
+                favourite={favourites.includes(item.id)}
+                onPress={() => goToFamousPlace(item)}
+                onToggleFavourite={() => toggleFavourite(item.id)}
+              />
+            )}
+            keyExtractor={(place) => place.id}
+            getItemLayout={(_data, index) => ({
+              length: carouselItemLength,
+              offset: carouselItemLength * index,
+              index,
+            })}
+            horizontal
+            nestedScrollEnabled
+            scrollEnabled
+            showsHorizontalScrollIndicator={false}
+            decelerationRate="fast"
+            snapToInterval={carouselItemLength}
+            snapToAlignment="start"
+            disableIntervalMomentum
+            scrollEventThrottle={16}
+            onScroll={onCarouselScroll}
+            initialNumToRender={3}
+            maxToRenderPerBatch={3}
+            windowSize={3}
+            contentContainerStyle={[
+              styles().carouselContent,
+              { paddingRight: Math.max(spacing.md, width - carouselItemLength - spacing.md) },
+            ]}
+            style={[styles().carousel, { width, marginHorizontal: -spacing.md }]}
+          />
+          <View style={[styles().pagination, { width: paginationWidth }]}>
+            <Animated.View
+              style={[
+                styles().paginationDash,
+                { transform: [{ translateX: carouselIndicatorX }] },
+              ]}
+            />
+          </View>
+
+          {showBanner ? (
+            <PromoBanner onInvite={onInvite} onDismiss={() => setShowBanner(false)} />
+          ) : null}
+        </BottomSheetScrollView>
+      </BottomSheet>
+      {showAllServices ? (
+        <AllServicesSheet
+          onClose={() => setShowAllServices(false)}
+          onSelect={selectAllService}
+        />
+      ) : null}
     </View>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.surface },
-  searchPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginHorizontal: spacing.md,
-    padding: 6,
-    borderRadius: 32,
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    elevation: 4,
+  container: { flex: 1, backgroundColor: colors.background },
+  sheetBackground: {
+    backgroundColor: colors.surface, borderTopLeftRadius: 26, borderTopRightRadius: 26,
   },
-  searchMain: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: 14, minHeight: 48 },
-  searchText: { marginLeft: 10, fontSize: 16, fontWeight: '700', color: colors.ink },
-  later: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.powerLight,
-    borderRadius: 24,
-    paddingHorizontal: 16,
-    minHeight: 44,
-  },
-  laterText: { marginLeft: 6, fontSize: 14, fontWeight: '800', color: colors.ink },
-  content: { padding: spacing.md, paddingBottom: spacing.xl },
+  handleContainer: { paddingTop: spacing.sm, paddingBottom: 0 },
+  handle: { width: 42, height: 5, borderRadius: 3, backgroundColor: colors.border },
+  sheetContent: { paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.xl },
   recentCard: {
-    borderRadius: radius.card,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    paddingHorizontal: spacing.sm,
+    borderRadius: radius.card, borderWidth: 1.5, borderColor: colors.border,
+    backgroundColor: colors.surface, paddingHorizontal: spacing.sm,
   },
-  recentRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },
-  recentDivider: { borderTopWidth: 1, borderTopColor: colors.divider },
-  recentIcon: { width: 40, alignItems: 'center' },
-  recentText: { flex: 1, marginHorizontal: spacing.sm },
-  recentName: { fontSize: 16, fontWeight: '700', color: colors.ink },
-  recentAddr: { fontSize: 13, color: colors.muted, marginTop: 2 },
-  section: { fontSize: 18, fontWeight: '700', color: colors.muted, marginTop: spacing.lg, marginBottom: spacing.sm },
-  popularRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  popularCard: {
-    width: '48.5%',
-    borderRadius: radius.card,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    padding: spacing.sm,
-    backgroundColor: colors.surface,
+  emptyRecent: {
+    minHeight: 74, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1, borderColor: colors.border, borderRadius: radius.card, padding: spacing.md,
   },
-  popularHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm },
-  popularTitle: { fontSize: 15, fontWeight: '800', color: colors.ink, flex: 1 },
-  chevron: { width: 26, height: 26, borderRadius: 13, backgroundColor: AMBER, alignItems: 'center', justifyContent: 'center' },
-  popularArt: {
-    height: 110,
-    borderRadius: 12,
-    backgroundColor: colors.powerLight,
-    alignItems: 'center',
-    justifyContent: 'center',
+  emptyText: { marginLeft: spacing.sm, color: colors.muted, fontSize: 13 },
+  sectionHeader: {
+    flexDirection: 'row', alignItems: 'center', marginTop: spacing.md, marginBottom: spacing.sm,
   },
-  exploreRow: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 },
-  banner: {
-    marginTop: spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: spacing.md,
-    borderRadius: radius.card,
-    backgroundColor: colors.powerLight,
+  exploreHeader: { marginTop: spacing.lg, paddingTop: spacing.xs },
+  sectionTitle: { flex: 1, fontSize: 17, fontWeight: '800', color: colors.ink },
+  viewAll: { flexDirection: 'row', alignItems: 'center' },
+  viewAllText: { fontSize: 13, fontWeight: '700', color: colors.muted, marginRight: 2 },
+  savedPlaces: { flexDirection: 'row', gap: spacing.xs },
+  savedPlaceCard: {
+    flex: 1, minWidth: 0, minHeight: 96, height: 96, padding: spacing.sm, borderRadius: radius.card,
+    borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface,
   },
-  bannerTitle: { fontSize: 17, fontWeight: '800', color: colors.ink },
-  bannerSub: { fontSize: 12, color: colors.muted, marginTop: 4 },
-  bannerBtn: {
-    alignSelf: 'flex-start',
-    marginTop: spacing.sm,
-    backgroundColor: AMBER,
-    borderRadius: 18,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+  savedPlaceIcon: {
+    width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.powerLight, marginBottom: spacing.xs, overflow: 'hidden',
   },
-  bannerBtnText: { fontSize: 13, fontWeight: '800', color: colors.ink },
-  bannerClose: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: colors.ink,
-    alignItems: 'center',
-    justifyContent: 'center',
+  savedPlaceImage: { width: 34, height: 34 },
+  addPlaceCard: { borderStyle: 'dashed', backgroundColor: colors.subtleSurface },
+  addPlaceIcon: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  savedPlaceTitle: { color: colors.ink, fontSize: 13, fontWeight: '800' },
+  savedPlaceAddress: { marginTop: 3, color: colors.muted, fontSize: 10, lineHeight: 13 },
+  exploreTiles: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.xs },
+  carousel: { width: '100%', overflow: 'visible' },
+  carouselContent: {
+    flexDirection: 'row', paddingHorizontal: spacing.md, paddingBottom: spacing.xs,
+  },
+  pagination: {
+    alignSelf: 'center', height: 5, borderRadius: 3, marginTop: spacing.sm,
+    marginBottom: spacing.sm, backgroundColor: colors.divider, overflow: 'hidden',
+  },
+  paginationDash: {
+    position: 'absolute', top: 0, width: 20, height: 5,
+    borderRadius: 3, backgroundColor: colors.ink,
   },
 }));

@@ -10,10 +10,13 @@ import {
   Modal, View, StyleSheet, KeyboardAvoidingView, ScrollView, ActivityIndicator, Platform, Linking
 } from 'react-native';
 import { Contact, getPermissionsAsync, requestPermissionsAsync } from 'expo-contacts';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing, radius } from '../theme/colors';
 import { themedStyles } from '../theme/runtime';
+
+const edge = () => (colors.scheme === 'dark' ? '#3B4A6E' : 'transparent');
 
 export type Rider = { id: string; name: string; phone: string };
 type ContactPhone = { id: string; label: string; number: string };
@@ -248,17 +251,20 @@ export default function BookingForSheet({ visible, riders, selected, onSelect, o
     );
   };
 
+  const sheetGradient: [string, string, ...string[]] =
+    colors.scheme === 'dark' ? [colors.surface, colors.surface] : ['#E4EEFF', '#F4F8FF', '#FFFFFF'];
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
       <KeyboardAvoidingView style={styles().fill} behavior="padding">
         <Pressable style={styles().backdrop} onPress={close} />
-        <View style={[styles().sheet, { paddingBottom: insets.bottom + 16 }]}>
+        <LinearGradient colors={sheetGradient} style={[styles().sheet, { paddingBottom: insets.bottom + 16 }]}>
           <View style={styles().handle} />
 
           {!adding ? (
             <>
               <Text style={styles().title}>{title}</Text>
 
+              <View style={styles().listCard}>
               <Row icon="person-circle-outline" label={selfLabel} on={selected === null} onPress={() => onSelect(null)} />
               {riders.map((r) => (
                 <Row
@@ -276,6 +282,7 @@ export default function BookingForSheet({ visible, riders, selected, onSelect, o
                 <Ionicons name="person-add" size={26} color={colors.power} />
                 <Text style={styles().addText}>{addLabel}</Text>
               </Pressable>
+              </View>
 
               <View style={styles().note}>
                 <Ionicons name="information-circle" size={22} color={colors.muted} />
@@ -355,7 +362,7 @@ export default function BookingForSheet({ visible, riders, selected, onSelect, o
               </Pressable>
             </ScrollView>
           )}
-        </View>
+        </LinearGradient>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -372,6 +379,7 @@ const styles = themedStyles(() => StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.5)',
   },
   sheet: {
+    borderTopWidth: 1, borderColor: edge(),
     backgroundColor: colors.surface,
     maxHeight: '90%',
     borderTopLeftRadius: 24,
@@ -395,10 +403,12 @@ const styles = themedStyles(() => StyleSheet.create({
   radioDot: { width: 14, height: 14, borderRadius: 7, backgroundColor: colors.power },
   addRow: { flexDirection: 'row', alignItems: 'center', minHeight: 60 },
   addText: { marginLeft: spacing.md, fontSize: 18, fontWeight: '600', color: colors.power },
-  note: {
+  note: { borderWidth: 1, borderColor: edge(),
     flexDirection: 'row', alignItems: 'center', padding: spacing.md, marginTop: spacing.sm,
-    borderRadius: radius.card, backgroundColor: colors.background,
+    borderRadius: 22, backgroundColor: colors.surface,
+    elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
   },
+  listCard: { borderWidth: 1, borderColor: edge(), paddingHorizontal: spacing.md, borderRadius: 22, backgroundColor: colors.surface, elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
   noteText: { marginLeft: spacing.sm, fontSize: 14, color: colors.ink, flex: 1 },
   done: {
     marginTop: spacing.lg, backgroundColor: colors.power, borderRadius: 32,
@@ -406,17 +416,18 @@ const styles = themedStyles(() => StyleSheet.create({
   },
   doneText: { color: colors.white, fontSize: 17, fontWeight: '700' },
   input: {
-    minHeight: 54, borderRadius: radius.button, borderWidth: 1.5, borderColor: colors.border,
+    minHeight: 54, borderRadius: radius.button, borderWidth: 1, borderColor: colors.scheme === 'dark' ? '#3B4A6E' : colors.border, backgroundColor: colors.surface,
     paddingHorizontal: spacing.md, fontSize: 16, color: colors.ink, marginBottom: spacing.sm,
+    elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
   },
-  nameInputWrap: { minHeight: 54, flexDirection: 'row', alignItems: 'center', borderRadius: radius.button, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface, marginBottom: spacing.sm },
+  nameInputWrap: { minHeight: 54, flexDirection: 'row', alignItems: 'center', borderRadius: radius.button, borderWidth: 1, borderColor: colors.scheme === 'dark' ? '#3B4A6E' : colors.border, backgroundColor: colors.surface, marginBottom: spacing.sm, elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
   nameInput: { flex: 1, minWidth: 0, minHeight: 52, paddingHorizontal: spacing.md, fontSize: 16, color: colors.ink },
   nameContactButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginRight: 3, borderRadius: 24 },
   formScroll: { flexShrink: 1 },
   formContent: { paddingBottom: spacing.sm },
   fieldLabel: { fontSize: 14, fontWeight: '700', color: colors.ink },
   phoneOptions: { marginBottom: spacing.sm, gap: spacing.xs },
-  phoneChoice: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: colors.border, borderRadius: radius.button, paddingHorizontal: spacing.md },
+  phoneChoice: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: colors.scheme === 'dark' ? '#3B4A6E' : colors.border, backgroundColor: colors.surface, borderRadius: radius.button, paddingHorizontal: spacing.md },
   phoneChoiceLabel: { fontSize: 14, fontWeight: '600', color: colors.ink, textTransform: 'capitalize' },
   phoneChoiceNumber: { fontSize: 14, color: colors.muted },
   error: { color: colors.danger, fontSize: 13, marginBottom: spacing.xs },

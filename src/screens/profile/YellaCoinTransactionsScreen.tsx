@@ -8,7 +8,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { getCoinBalance, getCoinTransactions, type CoinTx } from '../../services/coins';
+import HomeButton from '../../components/HomeButton';
 import { colors, radius, spacing } from '../../theme/colors';
+import PlanFooter from '../../components/ui/PlanFooter';
 import { themedStyles } from '../../theme/runtime';
 import { useLanguage } from '../../i18n/LanguageProvider';
 
@@ -95,6 +97,7 @@ export default function YellaCoinTransactionsScreen({ navigation }: Props) {
       <View style={styles().header}>
         <Pressable style={styles().back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back"><Ionicons name="arrow-back" size={24} color={colors.ink} /></Pressable>
         <Text style={styles().headerTitle} numberOfLines={1}>Yella Coins Transactions</Text>
+        <HomeButton />
       </View>
       <ScrollView style={styles().scrollView} contentContainerStyle={[styles().content, { paddingBottom: insets.bottom + spacing.xl }]} showsVerticalScrollIndicator={false}>
         <View style={styles().balanceCard}>
@@ -111,6 +114,7 @@ export default function YellaCoinTransactionsScreen({ navigation }: Props) {
             : filtered.length === 0 ? <View style={styles().stateBox}><Ionicons name="disc-outline" size={42} color={GOLD} /><Text style={styles().stateTitle}>{filter === 'used' && transactions.length > 0 ? 'No used coins yet' : 'No coin transactions yet'}</Text><Text style={styles().stateText}>Open scratch-card rewards to earn Yella Coins. Coin use on bookings will appear here when available.</Text></View>
               : groups.map(([date, items]) => <View key={date} style={styles().dateGroup}><Text style={styles().dateHeading}>{date}</Text>{items.map(transactionRow)}</View>)}
       </ScrollView>
+      <PlanFooter />
     </View>
   );
 }
@@ -120,5 +124,5 @@ const styles = themedStyles(() => StyleSheet.create({
   balanceCard: { minHeight: 112, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: spacing.md, borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }, balanceCopy: { flex: 1 }, balanceLabel: { color: colors.muted, fontSize: 14, fontWeight: '600' }, balanceValue: { color: colors.ink, fontSize: 28, fontWeight: '900', marginTop: spacing.xs }, sampleNote: { color: colors.muted, fontSize: 12, lineHeight: 17, marginTop: spacing.sm },
   filters: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg, marginBottom: spacing.sm }, filterChip: { minHeight: 42, minWidth: 76, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: 22, backgroundColor: colors.surface }, filterChipOn: { borderColor: colors.power, backgroundColor: colors.power }, filterText: { color: colors.ink, fontSize: 14, fontWeight: '700' }, filterTextOn: { color: colors.white },
   dateGroup: { marginTop: spacing.md }, dateHeading: { color: colors.muted, fontSize: 14, fontWeight: '800', marginBottom: spacing.xs }, transactionCard: { minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, marginBottom: spacing.sm, borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }, txIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }, creditIcon: { backgroundColor: colors.successSurface }, debitIcon: { backgroundColor: colors.dangerSurface }, txCopy: { flex: 1 }, txTitle: { color: colors.ink, fontSize: 15, fontWeight: '700' }, txMeta: { color: colors.muted, fontSize: 12, marginTop: 3 }, amount: { fontSize: 17, fontWeight: '900' }, credit: { color: colors.success }, debit: { color: colors.danger },
-  stateBox: { alignItems: 'center', justifyContent: 'center', gap: spacing.sm, padding: spacing.xl, marginTop: spacing.md, borderRadius: radius.card, backgroundColor: colors.surface }, stateTitle: { color: colors.ink, fontSize: 17, fontWeight: '800', textAlign: 'center' }, stateText: { color: colors.muted, fontSize: 14, lineHeight: 20, textAlign: 'center' }, retry: { minHeight: 42, justifyContent: 'center', paddingHorizontal: spacing.lg, borderRadius: 22, backgroundColor: colors.power }, retryText: { color: colors.white, fontWeight: '800' },
+  stateBox: { alignItems: 'center', justifyContent: 'center', gap: spacing.sm, padding: spacing.xl, marginTop: spacing.md, borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }, stateTitle: { color: colors.ink, fontSize: 17, fontWeight: '800', textAlign: 'center' }, stateText: { color: colors.muted, fontSize: 14, lineHeight: 20, textAlign: 'center' }, retry: { minHeight: 42, justifyContent: 'center', paddingHorizontal: spacing.lg, borderRadius: 22, backgroundColor: colors.power }, retryText: { color: colors.white, fontWeight: '800' },
 }));

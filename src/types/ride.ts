@@ -4,7 +4,10 @@ import type { FareOption } from '../services/fares';
 
 export type RideRequest = {
   pickup: Coord;
-  pickupName?: string;  destination: Place;
+  pickupName?: string;
+  pickupAddress?: string;
+  stops?: Place[];
+  destination: Place;
   vehicle: FareOption;
   paymentMethod: string;
   womenPriority: boolean;

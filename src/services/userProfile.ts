@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { isValidEmail, isValidPhone } from './auth';
 
 export type VerifiedMethod = 'phone' | 'email';
 
@@ -39,10 +40,16 @@ const FIELDS = [
 const SNAP = 'profileSnap:';
 // contact (phone or lowercased email) -> account id. Any linked contact can log in.
 const LINK = 'contactLink:';
+// account id -> backend user UUID (kept after logout so the user is not registered twice)
+const BACKEND_ID = 'backendUserId:';
 
 export const PROFILE_KEYS = Object.values(KEYS);
 
 export type Identity = { method: VerifiedMethod; value: string };
+
+export async function getBackendUserId(accountId: string): Promise<string | null> {
+  return AsyncStorage.getItem(BACKEND_ID + accountId);
+}
 
 const isEmailId = (id: string | null) => !!id && id.includes('@');
 const norm = (c: string) => c.trim().toLowerCase();
@@ -56,7 +63,7 @@ export async function getContactOwner(contact: string): Promise<string | null> {
   const linked = await AsyncStorage.getItem(LINK + norm(contact));
   if (linked) return linked;
   // The account's own id counts as linked once its profile exists.
-  const own = await AsyncStorage.getItem(SNAP + contact);
+  const own = await AsyncStorage.getItem(SNAP + norm(contact));
   return own ? contact : null;
 }
 
@@ -120,7 +127,7 @@ export async function getProfile(): Promise<Profile> {
   const id = await AsyncStorage.getItem(KEYS.phone);
   const viaEmail = isEmailId(id);
   out.verifiedMethod = id ? (viaEmail ? 'email' : 'phone') : undefined;
-  out.phone = viaEmail ? (await AsyncStorage.getItem(KEYS.contactPhone)) ?? '' : id ?? '';
+  out.phone = (await AsyncStorage.getItem(KEYS.contactPhone)) ?? (viaEmail ? '' : id ?? '');
   for (const f of FIELDS) {
     const v = await AsyncStorage.getItem(KEYS[f]);
     out[f] = v ?? '';
@@ -129,23 +136,27 @@ export async function getProfile(): Promise<Profile> {
   return out;
 }
 
-export async function saveProfile(p: Partial<Profile>): Promise<void> {
+// Email is optional: pass '' or null to clear it.
+export async function saveProfile(p: Partial<Omit<Profile, 'email'>> & { email?: string | null }): Promise<void> {
   const id = await AsyncStorage.getItem(KEYS.phone);
-  const viaEmail = isEmailId(id);
-  const oldEmail = await AsyncStorage.getItem(KEYS.email);
-  const oldContactPhone = viaEmail ? await AsyncStorage.getItem(KEYS.contactPhone) : null;
-
-  if (p.phone !== undefined) {
-    if (viaEmail) {
-      if (p.phone) await AsyncStorage.setItem(KEYS.contactPhone, p.phone);
-      else await AsyncStorage.removeItem(KEYS.contactPhone);
-    } else {
-      await AsyncStorage.setItem(KEYS.phone, p.phone);
-    }
+  if (!id) throw new Error('No active account');
+  if (p.email && !isValidEmail(p.email)) throw new Error('Invalid email');
+  if (p.phone !== undefined && !isValidPhone(p.phone)) throw new Error('Invalid mobile');
+  for (const contact of [p.phone, p.email]) {
+    if (!contact) continue;
+    const owner = await getContactOwner(norm(contact));
+    if (owner && owner !== id) throw new Error('Contact already linked');
   }
+  const oldEmail = await AsyncStorage.getItem(KEYS.email);
+  const oldContactPhone = await AsyncStorage.getItem(KEYS.contactPhone);
+  if (p.phone) await AsyncStorage.setItem(KEYS.contactPhone, p.phone);
   for (const f of FIELDS) {
     const v = p[f];
     if (v === undefined) continue;
+    if (v === null) {
+      await AsyncStorage.removeItem(KEYS[f]);
+      continue;
+    }
     if (v) await AsyncStorage.setItem(KEYS[f], v);
     else await AsyncStorage.removeItem(KEYS[f]);
   }
@@ -155,10 +166,11 @@ export async function saveProfile(p: Partial<Profile>): Promise<void> {
 
   // Link the email and the extra mobile number to this account, so either one can log in.
   if (p.email !== undefined) {
-    if (oldEmail && norm(oldEmail) !== norm(p.email)) await unlinkContact(oldEmail, accountId);
-    if (p.email) await linkContact(p.email, accountId);
+    const newEmail = p.email ?? '';
+    if (oldEmail && norm(oldEmail) !== norm(newEmail)) await unlinkContact(oldEmail, accountId);
+    if (newEmail) await linkContact(newEmail, accountId);
   }
-  if (viaEmail && p.phone !== undefined) {
+  if (p.phone !== undefined) {
     if (oldContactPhone && oldContactPhone !== p.phone) await unlinkContact(oldContactPhone, accountId);
     if (p.phone) await linkContact(p.phone, accountId);
   }
@@ -166,13 +178,14 @@ export async function saveProfile(p: Partial<Profile>): Promise<void> {
   // Keep a copy for this account.
   const full = await getProfile();
   if (full.name) await AsyncStorage.setItem(SNAP + accountId, JSON.stringify(full));
+
 }
 
 // Called after the OTP is verified. "contact" is the phone or email the user logged in with.
 // Returns the account id (use it for activateUser) and whether the account already has a profile.
 // Later: the server returns this from POST /auth/otp/verify.
 export async function loginAs(contact: string): Promise<{ hasProfile: boolean; accountId: string }> {
-  const accountId = await resolveAccount(contact);
+  const accountId = await resolveAccount(norm(contact));
   const viaEmail = isEmailId(accountId);
   const prevId = await AsyncStorage.getItem(KEYS.phone);
   const prevName = await AsyncStorage.getItem(KEYS.name);
@@ -190,11 +203,14 @@ export async function loginAs(contact: string): Promise<{ hasProfile: boolean; a
     const snap = await AsyncStorage.getItem(SNAP + accountId);
     if (snap) {
       const p = JSON.parse(snap) as Profile;
+      if (!p || typeof p.name !== 'string' || FIELDS.some(f => p[f] != null && typeof p[f] !== 'string')) {
+        return { hasProfile: false, accountId };
+      }
       for (const f of FIELDS) {
         const v = p[f];
         if (v) await AsyncStorage.setItem(KEYS[f], v);
       }
-      if (viaEmail && p.phone) await AsyncStorage.setItem(KEYS.contactPhone, p.phone);
+      if (p.phone) await AsyncStorage.setItem(KEYS.contactPhone, p.phone);
       if (viaEmail && !p.email) await AsyncStorage.setItem(KEYS.email, accountId);
       return { hasProfile: !!p.name, accountId };
     }
@@ -218,7 +234,6 @@ export type ProfileStatus = {
 export function getProfileStatus(p: Profile): ProfileStatus {
   const missing: string[] = [];
   if (!p.name) missing.push('name');
-  if (!p.email) missing.push('email');
   if (!p.gender) missing.push('gender');
   if (!p.photo) missing.push('photo');
   if (!p.dob) missing.push('date of birth');
@@ -226,6 +241,7 @@ export function getProfileStatus(p: Profile): ProfileStatus {
   const phoneVerified = p.verifiedMethod ? p.verifiedMethod === 'phone' : !!p.phone;
   const emailVerified = p.verifiedMethod === 'email';
   const contactVerified = phoneVerified || emailVerified;
-  const done = (contactVerified ? 1 : 0) + (6 - missing.length);
-  return { percent: Math.round((done / 7) * 100), missing, phoneVerified, emailVerified, active: true };
+  // Email is optional, so it is not counted. 5 fields can be missing, plus the verified contact.
+  const done = (contactVerified ? 1 : 0) + (5 - missing.length);
+  return { percent: Math.round((done / 6) * 100), missing, phoneVerified, emailVerified, active: true };
 }

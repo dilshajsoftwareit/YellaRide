@@ -1,22 +1,27 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { View, StyleSheet } from 'react-native';
 import { colors } from '../theme/colors';
 import { useAppTheme } from '../theme/ThemeProvider';
 import { useLanguage } from '../i18n/LanguageProvider';
 import HomeScreen from '../screens/home/HomeScreen';
-import AllServicesScreen from '../screens/services/AllServicesScreen';
 import TravelScreen from '../screens/travel/TravelScreen';
 import ProfileScreen from '../screens/profile/ProfileScreen';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { MainTabParamList, RootStackParamList } from './types';
 
-const Tab = createBottomTabNavigator();
+const Tab = createBottomTabNavigator<MainTabParamList>();
 
 const icons: Record<string, keyof typeof Ionicons.glyphMap> = {
   Ride: 'home-outline',
-  'All Services': 'navigate-outline',
   Travel: 'airplane-outline',
   Profile: 'person-outline',
 };
+
+function ScheduleRideTab() {
+  return null;
+}
 
 export default function MainTabs() {
   useAppTheme();
@@ -25,27 +30,58 @@ export default function MainTabs() {
 
   return (
     <Tab.Navigator
-      screenOptions={({ route }) => ({
-        headerShown: false,
-        tabBarLabel: t(route.name),
-        tabBarAccessibilityLabel: t(route.name),
-        tabBarActiveTintColor: colors.power,
-        tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: {
-          height: 60 + insets.bottom,
-          paddingBottom: insets.bottom + 6,
-          paddingTop: 8,
-          backgroundColor: colors.surface,
-        },
-        tabBarIcon: ({ color, size }) => (
-          <Ionicons name={icons[route.name]} size={size} color={color} />
-        ),
-      })}
+      screenOptions={({ route }) => {
+        const label = route.name === 'Ride' ? 'Home' : route.name;
+        return {
+          headerShown: false,
+          tabBarLabel: t(label),
+          tabBarAccessibilityLabel: t(label),
+          tabBarActiveTintColor: colors.power,
+          tabBarInactiveTintColor: colors.muted,
+          tabBarStyle: {
+            height: 64 + insets.bottom,
+            paddingBottom: insets.bottom + 4,
+            paddingTop: 4,
+            backgroundColor: colors.surface,
+            borderTopWidth: 1,
+            borderTopColor: colors.border,
+            elevation: 0,
+          },
+          tabBarLabelStyle: { fontSize: route.name === 'Schedule Ride' ? 9 : 11, fontWeight: '600' },
+          tabBarIcon: ({ color, size, focused }) => (
+            <View style={styles.iconWrap}>
+              {route.name === 'Schedule Ride' ? (
+                <MaterialCommunityIcons name="calendar-clock" size={size} color={color} />
+              ) : (
+                <Ionicons name={icons[route.name]} size={size} color={color} />
+              )}
+              <View style={[styles.indicator, focused && styles.indicatorActive]} />
+            </View>
+          ),
+        };
+      }}
     >
       <Tab.Screen name="Ride" component={HomeScreen} />
-      <Tab.Screen name="All Services" component={AllServicesScreen} />
+      <Tab.Screen
+        name="Schedule Ride"
+        component={ScheduleRideTab}
+        listeners={({ navigation }) => ({
+          tabPress: (event) => {
+            event.preventDefault();
+            const rootNavigation = navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
+            if (!rootNavigation) throw new Error('The Schedule Ride tab requires the root stack navigator.');
+            rootNavigation.navigate('Search', { later: true });
+          },
+        })}
+      />
       <Tab.Screen name="Travel" component={TravelScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
   );
 }
+
+const styles = StyleSheet.create({
+  iconWrap: { minHeight: 34, alignItems: 'center', justifyContent: 'center' },
+  indicator: { width: 20, height: 3, borderRadius: 2, marginTop: 2, backgroundColor: 'transparent' },
+  indicatorActive: { backgroundColor: colors.power },
+});

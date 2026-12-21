@@ -1,4 +1,3 @@
-import { localizedAlert } from '../../i18n/Localized';
 import {
   LocalizedText as Text,
   LocalizedPressable as Pressable
@@ -11,9 +10,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
-import { getBalance } from '../../services/wallet';
+import { getBalance, topUp } from '../../services/wallet';
+import PlanFooter from '../../components/ui/PlanFooter';
+import HomeButton from '../../components/HomeButton';
 import { colors, spacing } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
+
+const DARK_PAGE = '#0E121B';
+const pageBg = () => (colors.scheme === 'dark' ? DARK_PAGE : colors.surface);
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Wallet'>;
 
@@ -28,9 +32,13 @@ export default function WalletScreen({ navigation }: Props) {
     }, [])
   );
 
-  // Placeholder. Later: the Cashfree payment sheet and POST /wallet/topup.
-  const onAddMoney = () =>
-    localizedAlert('Add Money', 'Adding money to your wallet is available soon, with online payments.');
+  // TEMPORARY TEST: adds Rs 100 so the "Money added" notification can be checked.
+  // Later: the Cashfree payment sheet and POST /wallet/topup.
+  const onAddMoney = () => {
+    void topUp(100)
+      .then(() => getBalance().then(setBalance))
+      .catch((e) => console.log('Top-up failed:', e));
+  };
 
   return (
     <View style={[styles().container, { paddingTop: insets.top }]}>
@@ -39,12 +47,14 @@ export default function WalletScreen({ navigation }: Props) {
           <Ionicons name="arrow-back" size={24} color={colors.ink} />
         </Pressable>
         <Text style={styles().headerTitle}>Yella Wallet</Text>
+        <HomeButton />
         <Pressable style={styles().helpBtn} onPress={() => navigation.navigate('Help')}>
           <Ionicons name="help-circle-outline" size={22} color={colors.ink} />
           <Text style={styles().helpText}>Help</Text>
         </Pressable>
       </View>
 
+      <View style={{ flex: 1 }}>
       <View style={styles().row}>
         <Ionicons name="wallet-outline" size={32} color={colors.power} style={styles().icon} />
         <View>
@@ -63,12 +73,14 @@ export default function WalletScreen({ navigation }: Props) {
         <Ionicons name="add" size={24} color={colors.ink} />
         <Text style={styles().addMoneyText}>Add Money</Text>
       </Pressable>
+      </View>
+      <PlanFooter />
     </View>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.surface },
+  container: { flex: 1, backgroundColor: pageBg() },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
   back: { padding: 10 },
   headerTitle: { flex: 1, fontSize: 24, fontWeight: '800', color: colors.ink, marginLeft: 4 },

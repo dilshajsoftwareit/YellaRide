@@ -8,14 +8,17 @@ import { translateCurrent, useLanguage } from '../../i18n/LanguageProvider';
 import { useCallback, useState } from 'react';
 import { View, StyleSheet, ScrollView, Share } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import {
-  getProfile, getProfileStatus, PROFILE_KEYS, type Profile,
+  getProfile, getProfileStatus, type Profile,
 } from '../../services/userProfile';
 import Avatar from '../../components/Avatar';
 import { getMyRating, type MyRating } from '../../services/ratings';
+import { logoutCurrentAccount } from '../../services/authSession';
+import { useParcelDraft } from '../../context/ParcelDraftContext';
+import { emptyParcelDraft } from '../../types/parcelDraft';
+import { useIntercityTrip } from '../../context/IntercityTripContext';
 import { colors, spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
@@ -41,6 +44,8 @@ const ITEMS: Item[] = [
 
 export default function ProfileScreen() {
   const { clearUser } = useAppTheme();
+  const { setDraft } = useParcelDraft();
+  const { resetTrip } = useIntercityTrip();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const { t } = useLanguage();
@@ -70,15 +75,24 @@ export default function ProfileScreen() {
   };
 
   const onLogout = () =>
-    localizedAlert('Log out', 'Do you want to log out?', [
+    localizedAlert('Log out of YellaRide?', 'Are you sure you want to log out?', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Log out',
         style: 'destructive',
         onPress: async () => {
-          await AsyncStorage.multiRemove(['onboardingDone'].concat(PROFILE_KEYS));
-          clearUser();
-          navigation.reset({ index: 0, routes: [{ name: 'Splash' }] });
+          try {
+            const hasLastAccount = await logoutCurrentAccount();
+            clearUser();
+            setDraft(emptyParcelDraft());
+            resetTrip();
+            navigation.reset({
+              index: 0,
+              routes: [{ name: hasLastAccount ? 'WelcomeBack' : 'Login' }],
+            });
+          } catch {
+            localizedAlert('Could not log out', 'Please try again.');
+          }
         },
       },
     ]);

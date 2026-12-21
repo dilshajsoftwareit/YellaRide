@@ -48,3 +48,12 @@ GoogleService-Info.plist
 # typescript
 *.tsbuildinfo
 .tsupgrader/
+/android-preview/
+/lint-result.txt
+/export-result.txt
+
+*.log
+*.apk
+*.aab
+FINAL_ANDROID_BUILD/
+inspect.png

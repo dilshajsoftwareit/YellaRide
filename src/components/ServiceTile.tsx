@@ -5,9 +5,12 @@ import {
 import { View, StyleSheet } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { Service } from '../data/services';
+import VehicleIllustration from './VehicleIllustration';
 import { colors, radius } from '../theme/colors';
 import { themedStyles } from '../theme/runtime';
 import { useAppTheme } from '../theme/ThemeProvider';
+
+const BADGE_DEFAULT = '#0057FF';
 
 type Props = {
   service: Service;
@@ -17,23 +20,26 @@ type Props = {
 
 export default function ServiceTile({ service, onPress, width = '33.33%' }: Props) {
   useAppTheme();
-  const off = !service.available;
   return (
-    <Pressable style={[styles().wrap, { width }]} onPress={onPress}>
-      <View style={[styles().box, off && styles().boxOff]}>
-        <MaterialCommunityIcons name={service.icon} size={52} color={off ? colors.muted : service.tint} />
+    <Pressable
+      style={[styles().wrap, { width }]}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={service.name}
+    >
+      <View style={styles().box}>
+        <VehicleIllustration
+          name={service.illustration}
+          accessibilityLabel={service.name}
+          style={styles().image}
+        />
         {service.badge ? (
-          <View style={[styles().badge, { backgroundColor: off ? colors.muted : service.badgeColor ?? colors.ink }]}>
-            <MaterialCommunityIcons name={service.badge} size={14} color={colors.white} />
+          <View style={[styles().badge, { backgroundColor: service.badgeColor ?? BADGE_DEFAULT }]}>
+            <MaterialCommunityIcons name={service.badge} size={14} color="#FFFFFF" />
           </View>
         ) : null}
-        {off && (
-          <View style={styles().soon}>
-            <Text style={styles().soonText}>Soon</Text>
-          </View>
-        )}
       </View>
-      <Text style={[styles().label, off && { color: colors.muted }]} numberOfLines={2} translate={false}>
+      <Text style={styles().label} numberOfLines={2} translate={false}>
         {service.name}
       </Text>
     </Pressable>
@@ -41,34 +47,27 @@ export default function ServiceTile({ service, onPress, width = '33.33%' }: Prop
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  wrap: { padding: 6, alignItems: 'center' },
+  wrap: { padding: 5, alignItems: 'center' },
   box: {
     width: '100%',
-    aspectRatio: 1.3,
+    aspectRatio: 1,
     borderRadius: radius.card,
     backgroundColor: colors.subtleSurface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  boxOff: { backgroundColor: colors.subtleSurface },
+  image: { width: '100%', height: '100%' },
   badge: {
     position: 'absolute',
-    top: 8,
-    right: 8,
+    top: 4,
+    right: 4,
     width: 24,
     height: 24,
     borderRadius: 12,
+    borderWidth: 2,
+    borderColor: colors.subtleSurface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  soon: {
-    position: 'absolute',
-    bottom: 6,
-    backgroundColor: colors.border,
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  soonText: { fontSize: 10, fontWeight: '700', color: colors.muted },
-  label: { marginTop: 8, fontSize: 14, fontWeight: '700', color: colors.ink, textAlign: 'center' },
+  label: { minHeight: 34, marginTop: 6, fontSize: 12, lineHeight: 16, fontWeight: '700', color: colors.ink, textAlign: 'center' },
 }));

@@ -1,106 +1,158 @@
-import { LocalizedText as Text, LocalizedPressable as Pressable } from '../../i18n/Localized';
-import { useLanguage } from '../../i18n/LanguageProvider';
+import {
+  LocalizedText as Text,
+  LocalizedPressable as Pressable
+} from '../../i18n/Localized';
 import { useAppTheme } from '../../theme/ThemeProvider';
-import { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { View, StyleSheet, ScrollView } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
-import { earliestParcelPickup, parcelPickupProblem, PARCEL_MAX_DAYS, PARCEL_WINDOW_MS } from '../../services/parcels';
+import {
+  PARCEL_MAX_DAYS, PARCEL_WINDOW_MS, earliestParcelPickup, parcelPickupProblem,
+} from '../../services/parcels';
+import { formatPickup } from '../../services/scheduled';
 import { useParcelDraft } from '../../context/ParcelDraftContext';
 import TimeWheel from '../../components/TimeWheel';
-import { colors, radius, spacing } from '../../theme/colors';
+import { colors, spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ParcelSchedule'>;
-function startOfDay(date: Date) { return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime(); }
-function addDays(timestamp: number, amount: number) { const date = new Date(timestamp); date.setDate(date.getDate() + amount); return startOfDay(date); }
-function localDateKey(date: Date) { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
 
+const DARK_BG: [string, string, string] = ['#0E121B', '#0E121B', '#0E121B'];
+
+function dayStart(ms: number) {
+  const d = new Date(ms);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+function localDateKey(ms: number) {
+  const d = new Date(ms);
+  const m = d.getMonth() + 1;
+  const day = d.getDate();
+  return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+}
+
+// Screen for choosing the parcel pickup time (day and time wheels).
 export default function ParcelScheduleScreen({ navigation }: Props) {
   useAppTheme();
   const insets = useSafeAreaInsets();
-  const { language } = useLanguage();
   const { draft, setDraft } = useParcelDraft();
-  const locale = language === 'te' ? 'te-IN' : language === 'hi' ? 'hi-IN' : 'en-US';
 
-  // Today and every day up to the booking limit.
+  const earliest = useMemo(() => earliestParcelPickup(), []);
+  // Days that can be booked: from the first available day up to PARCEL_MAX_DAYS ahead.
   const days = useMemo(() => {
-    const today = startOfDay(new Date());
-    return Array.from({ length: PARCEL_MAX_DAYS + 1 }, (_, index) => addDays(today, index));
-  }, []);
+    const first = dayStart(earliest);
+    const out: number[] = [];
+    for (let i = 0; i <= PARCEL_MAX_DAYS; i++) {
+      const d = new Date(first);
+      d.setDate(d.getDate() + i);
+      out.push(d.getTime());
+    }
+    return out;
+  }, [earliest]);
 
-  // Start on the time already chosen, or on the earliest time that can be booked.
-  const start = useMemo(() => {
-    const saved = draft.scheduledPickup?.startAt;
-    return saved && !parcelPickupProblem(saved) ? saved : earliestParcelPickup();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const [time, setTime] = useState<number>(start);
+  const saved = draft.scheduledPickup?.startAt;
+  const startValue = saved && parcelPickupProblem(saved) === '' ? saved : earliest;
+  const [selected, setSelected] = useState<number>(startValue);
+  const problem = parcelPickupProblem(selected);
 
-  const problem = parcelPickupProblem(time);
-  const summary = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(time);
+  // If the person leaves without confirming a time, go back to "Pickup now".
+  useEffect(() => {
+    return () => {
+      setDraft((current) => (
+        current.pickupType === 'scheduled' && !current.scheduledPickup
+          ? { ...current, pickupType: 'now' }
+          : current
+      ));
+    };
+  }, [setDraft]);
 
-  const selectTime = () => {
-    if (parcelPickupProblem(time)) return;
+  const onConfirm = () => {
+    if (problem) return;
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'local';
     setDraft((current) => ({
       ...current,
       pickupType: 'scheduled',
       scheduledPickup: {
-        startAt: time,
-        endAt: time + PARCEL_WINDOW_MS,
-        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'local',
-        localDate: localDateKey(new Date(time)),
+        startAt: selected,
+        endAt: selected + PARCEL_WINDOW_MS,
+        timeZone,
+        localDate: localDateKey(selected),
       },
     }));
     navigation.goBack();
   };
 
   return (
-    <View style={[styles().screen, { paddingTop: insets.top }]}>
+    <LinearGradient
+      colors={colors.scheme === 'dark' ? DARK_BG : ['#DCEAFF', '#EEF4FF', '#FFFFFF']}
+      locations={[0, 0.45, 1]}
+      style={[styles().container, { paddingTop: insets.top }]}
+    >
       <View style={styles().header}>
-        <Pressable style={styles().close} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Close schedule pickup">
-          <Ionicons name="close" size={28} color={colors.ink} />
+        <Pressable style={styles().back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back">
+          <Ionicons name="arrow-back" size={24} color={colors.ink} />
         </Pressable>
-        <Text style={styles().title}>Schedule pickup</Text>
+        <Text style={styles().headerTitle}>Reserve for later</Text>
       </View>
 
-      <View style={styles().body}>
-        <Text style={styles().intro}>Choose a pickup time</Text>
-        <View style={styles().wheelBox}>
-          <TimeWheel days={days} initial={start} onChange={setTime} />
+      <ScrollView style={styles().scroll} contentContainerStyle={styles().content} showsVerticalScrollIndicator={false}>
+        <Text style={styles().route} translate={false}>{draft.pickup?.name ?? 'Pickup'} {'\u2192'} {draft.delivery?.name ?? 'Drop'} {'\u00B7'} Parcel</Text>
+        <Text style={styles().prompt}>Choose a pickup time</Text>
+        <View style={styles().wheelWrap}>
+          <TimeWheel days={days} initial={startValue} onChange={setSelected} />
         </View>
-        <Text style={styles().summary} translate={false}>{summary}</Text>
-        {!!problem ? <Text style={styles().errorText} accessibilityRole="alert">{problem}</Text> : null}
-      </View>
+        {problem ? (
+          <Text style={styles().errorText} accessibilityRole="alert">{problem}</Text>
+        ) : (
+          <Text style={styles().chosenText} translate={false}>{formatPickup(selected)}</Text>
+        )}
+        <Text style={styles().note}>Rider is assigned closer to pickup time.</Text>
+      </ScrollView>
 
-      <View style={[styles().footer, { paddingBottom: insets.bottom + 10 }]}>
-        <Pressable style={[styles().selectButton, !!problem && styles().disabled]} onPress={selectTime} disabled={!!problem} accessibilityRole="button" accessibilityState={{ disabled: !!problem }}>
-          <Text style={styles().selectText}>Select time</Text>
+      <View style={[styles().footer, { paddingBottom: insets.bottom + spacing.sm }]}>
+        <Pressable
+          style={[styles().button, !!problem && styles().buttonDisabled]}
+          onPress={onConfirm}
+          disabled={!!problem}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !!problem }}
+        >
+          <Text style={styles().buttonText}>Confirm pickup time</Text>
         </Pressable>
-        <Pressable style={styles().cancelButton} onPress={() => navigation.goBack()} accessibilityRole="button">
+        <Pressable style={styles().cancel} onPress={() => navigation.goBack()} accessibilityRole="button">
           <Text style={styles().cancelText}>Cancel</Text>
         </Pressable>
       </View>
-    </View>
+    </LinearGradient>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.surface },
-  header: { minHeight: 62, flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm },
-  close: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  title: { color: colors.ink, fontSize: 21, fontWeight: '700', marginLeft: spacing.md },
-  body: { flex: 1, paddingHorizontal: spacing.md, paddingTop: spacing.lg },
-  intro: { color: colors.muted, fontSize: 15, fontWeight: '600' },
-  wheelBox: { marginTop: spacing.lg },
-  summary: { marginTop: spacing.lg, textAlign: 'center', color: colors.ink, fontSize: 17, fontWeight: '700' },
-  errorText: { marginTop: spacing.sm, textAlign: 'center', color: colors.danger, fontSize: 13 },
-  footer: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.divider, backgroundColor: colors.surface, gap: spacing.sm },
-  selectButton: { minHeight: 54, borderRadius: radius.button, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
-  selectText: { color: colors.surface, fontSize: 16, fontWeight: '700' },
-  disabled: { opacity: 0.42 },
-  cancelButton: { minHeight: 50, alignItems: 'center', justifyContent: 'center', borderRadius: radius.button, backgroundColor: colors.subtleSurface },
-  cancelText: { color: colors.ink, fontSize: 16, fontWeight: '600' },
+  container: { flex: 1 },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
+  back: { padding: 10 },
+  headerTitle: { fontSize: 24, fontWeight: '800', color: colors.ink, marginLeft: 6 },
+  scroll: { flex: 1 },
+  content: { padding: spacing.md },
+  route: { fontSize: 15, color: colors.muted },
+  prompt: { fontSize: 17, fontWeight: '700', color: colors.muted, marginTop: spacing.lg },
+  wheelWrap: { marginTop: spacing.md },
+  errorText: { marginTop: spacing.lg, textAlign: 'center', fontSize: 14, fontWeight: '600', color: colors.danger },
+  chosenText: { marginTop: spacing.lg, textAlign: 'center', fontSize: 20, fontWeight: '800', color: colors.ink },
+  note: { marginTop: spacing.sm, textAlign: 'center', fontSize: 14, color: colors.muted },
+  footer: { paddingTop: spacing.sm, paddingHorizontal: spacing.md },
+  button: { backgroundColor: colors.power, borderRadius: radius.button, paddingVertical: 16, alignItems: 'center' },
+  buttonDisabled: { backgroundColor: colors.disabledSurface },
+  buttonText: { color: colors.white, fontSize: 16, fontWeight: '700' },
+  cancel: {
+    marginTop: spacing.sm, borderRadius: radius.button, paddingVertical: 14, alignItems: 'center',
+    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.scheme === 'dark' ? colors.border : 'transparent',
+    elevation: 2, shadowColor: '#1F3A6B', shadowOpacity: 0.07, shadowRadius: 6, shadowOffset: { width: 0, height: 2 },
+  },
+  cancelText: { color: colors.ink, fontSize: 16, fontWeight: '700' },
 }));

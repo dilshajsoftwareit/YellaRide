@@ -3,6 +3,7 @@ import * as Location from 'expo-location';
 import { distanceKm, type Coord } from '../utils/distance';
 import type { Driver, RideRequest } from '../types/ride';
 import type { Parcel } from './parcels';
+import { notify } from './notifications';
 
 export type HistoryStatus = 'scheduled' | 'finding' | 'picked-up' | 'in-transit' | 'delivered' | 'completed' | 'cancelled';
 
@@ -13,7 +14,7 @@ export type HistoryItem = {
   title: string;
   icon: string;
   date: number;
-  fare: number; // amount charged
+  fare: number; // amount charged, including any waiting charge and tip
   estFare: number; // fare the ride was quoted
   base: number;
   paymentMethod: string;
@@ -29,6 +30,7 @@ export type HistoryItem = {
   pickupType?: 'now' | 'scheduled';
   scheduledPickup?: Parcel['scheduledPickup'];
   waitingCharge?: number; // waiting charge included in fare
+  tip?: number; // tip included in fare
 };
 
 export const HISTORY_DAYS = 90;
@@ -109,13 +111,14 @@ export async function recordRide(
   ride: RideRequest,
   rideId: string,
   status: HistoryStatus,
-  opts?: { driver?: Driver; fee?: number }
+  opts?: { driver?: Driver; fee?: number; tip?: number }
 ): Promise<void> {
   const v = ride.vehicle;
   const from = await describePlace(ride.pickup);
   const { km, mins } = tripEstimate(ride.pickup, ride.destination);
   const d = opts?.driver;
   const wait = ride.waiting?.charge ?? 0;
+  const tip = status === 'completed' ? Math.max(0, opts?.tip ?? 0) : 0;
   await upsert({
     id: rideId,
     kind: 'ride',
@@ -123,7 +126,7 @@ export async function recordRide(
     title: v.name + ' Ride',
     icon: v.icon as string,
     date: Date.now(),
-    fare: status === 'completed' ? v.fare + wait : opts?.fee ?? 0,
+    fare: status === 'completed' ? v.fare + wait + tip : opts?.fee ?? 0,
     estFare: v.fare,
     base: v.base,
     paymentMethod: ride.paymentMethod,
@@ -134,10 +137,30 @@ export async function recordRide(
     km,
     mins,
     waitingCharge: wait > 0 ? wait : undefined,
+    tip: tip > 0 ? tip : undefined,
     driver: d
       ? { name: d.name, plate: d.plate, model: d.vehicleModel, rating: d.rating }
       : undefined,
   });
+
+  // In-app notifications. Each one is saved once per ride.
+  if (status === 'completed') {
+    void notify({
+      key: 'ride-completed:' + rideId,
+      title: '✅ Ride completed',
+      body: v.name + ' ride to ' + ride.destination.name + '. Fare \u20B9' + (v.fare + wait + tip) + '.',
+      target: { type: 'ride', id: rideId },
+    });
+  } else if (status === 'cancelled') {
+    const fee = opts?.fee ?? 0;
+    void notify({
+      key: 'ride-cancelled:' + rideId,
+      title: '❌ Ride cancelled',
+      body: v.name + ' ride to ' + ride.destination.name + '. ' +
+        (fee > 0 ? 'A fee of \u20B9' + fee + ' was charged.' : 'No fee was charged.'),
+      target: { type: 'ride', id: rideId },
+    });
+  }
 }
 
 export async function recordParcel(parcel: Parcel, waitingCharge = 0): Promise<void> {
@@ -168,4 +191,22 @@ export async function recordParcel(parcel: Parcel, waitingCharge = 0): Promise<v
     pickupType: parcel.pickupType,
     scheduledPickup: parcel.scheduledPickup,
   });
+
+  // In-app notifications. This function runs many times while tracking, so each one is saved once per parcel.
+  if (parcel.status === 'picked-up') {
+    void notify({
+      key: 'parcel-picked-up:' + parcel.id,
+      title: '📦 Parcel picked up',
+      body: 'Your parcel for ' + parcel.receiverName + ' is on its way.',
+      target: { type: 'ride', id: parcel.id },
+    });
+  } else if (parcel.status === 'delivered') {
+    void notify({
+      key: 'parcel-delivered:' + parcel.id,
+      title: '✅ Parcel delivered',
+      body: 'Delivered to ' + parcel.receiverName + '.' +
+        (waitingCharge > 0 ? ' Waiting charge \u20B9' + waitingCharge + ' included.' : ''),
+      target: { type: 'ride', id: parcel.id },
+    });
+  }
 }

@@ -11,8 +11,14 @@ import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { getHistory, formatWhen, type HistoryItem } from '../../services/history';
+import { normalizeMethod } from '../../services/paymentPrefs';
+import PlanFooter from '../../components/ui/PlanFooter';
+import HomeButton from '../../components/HomeButton';
 import { colors, spacing } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
+
+const DARK_PAGE = '#0E121B';
+const pageBg = () => (colors.scheme === 'dark' ? DARK_PAGE : colors.surface);
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Passbook'>;
 
@@ -39,6 +45,7 @@ export default function PassbookScreen({ navigation }: Props) {
           <Ionicons name="arrow-back" size={24} color={colors.ink} />
         </Pressable>
         <Text style={styles().headerTitle}>Passbook</Text>
+        <HomeButton />
         <Pressable style={styles().helpBtn} onPress={() => navigation.navigate('Help')}>
           <Ionicons name="help-circle-outline" size={22} color={colors.ink} />
           <Text style={styles().helpText}>Help</Text>
@@ -51,13 +58,14 @@ export default function PassbookScreen({ navigation }: Props) {
           <Text style={styles().emptyText}>No payments yet</Text>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles().list}>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={styles().list}>
           {items.map((h) => (
             <View key={h.id} style={styles().row}>
               <Ionicons name="remove-circle-outline" size={30} color={colors.danger} style={styles().icon} />
               <View style={{ flex: 1 }}>
                 <Text style={styles().type}>Debit</Text>
-                <Text style={styles().method}>{(h.paymentMethod || 'Cash').toLowerCase()}</Text>
+                {/* Old rides that were paid by a removed method show as UPI. */}
+                <Text style={styles().method} translate={false}>{normalizeMethod(h.paymentMethod || 'Cash').toLowerCase()}</Text>
                 <Text style={styles().date}>{formatWhen(h.date)}</Text>
               </View>
               <Text style={styles().amount}>- {'\u20B9'}{h.fare.toFixed(2)}</Text>
@@ -65,12 +73,13 @@ export default function PassbookScreen({ navigation }: Props) {
           ))}
         </ScrollView>
       )}
+      <PlanFooter />
     </View>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.surface },
+  container: { flex: 1, backgroundColor: pageBg() },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
   back: { padding: 10 },
   headerTitle: { flex: 1, fontSize: 24, fontWeight: '800', color: colors.ink, marginLeft: 4 },

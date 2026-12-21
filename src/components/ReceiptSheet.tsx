@@ -4,7 +4,7 @@ import {
   LocalizedTextInput as TextInput
 } from '../i18n/Localized';
 import { useAppTheme } from '../theme/ThemeProvider';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   View, StyleSheet, Modal, ActivityIndicator, KeyboardAvoidingView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -30,13 +30,13 @@ export default function ReceiptSheet({ visible, rideId, label, onClose }: Props)
   const [sent, setSent] = useState(false);
 
   // Every time the box opens: start clean and fill in the profile email.
-  useEffect(() => {
+  const resetSheet = () => {
     if (!visible) return;
     setErr('');
     setSent(false);
     setSending(false);
     getProfile().then((p) => setEmail(p.email || ''));
-  }, [visible]);
+  };
 
   const close = () => {
     if (!sending) onClose();
@@ -65,7 +65,7 @@ export default function ReceiptSheet({ visible, rideId, label, onClose }: Props)
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
+    <Modal onShow={resetSheet} visible={visible} transparent animationType="slide" onRequestClose={close}>
       <KeyboardAvoidingView style={styles().fill} behavior="padding">
         <Pressable style={styles().backdrop} onPress={close} />
         <View style={[styles().sheet, { paddingBottom: insets.bottom + 16 }]}>
@@ -76,11 +76,11 @@ export default function ReceiptSheet({ visible, rideId, label, onClose }: Props)
               <View style={styles().sentIcon}>
                 <Ionicons name="checkmark" size={40} color={colors.white} />
               </View>
-              <Text style={styles().sentTitle}>Receipt sent</Text>
+              <Text style={styles().sentTitle}>Demo receipt</Text>
               <Text style={styles().sentText}>
-                We sent the receipt for ride {label} to {email.trim()}.
+                Receipt preview for ride {label} to {email.trim()}.
               </Text>
-              <Text style={styles().demo}>Demo only. Real emails start with the backend.</Text>
+              <Text style={styles().demo}>Demo only. No email was sent.</Text>
               <Pressable style={styles().primary} onPress={onClose}>
                 <Text style={styles().primaryText}>Done</Text>
               </Pressable>
@@ -88,7 +88,7 @@ export default function ReceiptSheet({ visible, rideId, label, onClose }: Props)
           ) : (
             <>
               <Text style={styles().title}>Send receipt</Text>
-              <Text style={styles().sub}>We will email the receipt for ride {label} to this address.</Text>
+              <Text style={styles().sub}>Preview a simulated email receipt for ride {label}.</Text>
 
               <Text style={styles().inputLabel}>Email address</Text>
               <TextInput keyboardAppearance={colors.scheme}

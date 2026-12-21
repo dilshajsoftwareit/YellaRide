@@ -13,6 +13,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { getEmergencyContact, type EmergencyContact } from '../../services/emergency';
 import { colors, spacing, radius } from '../../theme/colors';
+import PlanFooter from '../../components/ui/PlanFooter';
 import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Safety'>;
@@ -115,6 +116,7 @@ export default function SafetyScreen({ navigation }: Props) {
         </View>
         <Ionicons name="chevron-forward" size={22} color={colors.ink} />
       </Pressable>
+      <PlanFooter style={{ marginTop: 'auto' }} />
     </View>
   );
 }

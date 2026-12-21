@@ -5,14 +5,16 @@ import {
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { useEffect, useState } from 'react';
 import { View, StyleSheet, Modal, Share } from 'react-native';
-import MapView, { Marker, Polyline } from 'react-native-maps';
+import MapView, { Marker, Polyline } from '../../components/maps/AppMap';
 import QRCode from 'react-native-qrcode-svg';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import type { RideRequest, Driver } from '../../types/ride';
 import { getPickupPin, makeRideQr } from '../../services/pickup';
+import { notify } from '../../services/notifications';
 import { callDriver } from '../../utils/callDriver';
 import { colors, spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
@@ -21,7 +23,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'DriverAssigned'>;
 
 const STEPS = 30; // demo: the driver reaches the pickup in 30 seconds
 const FREE_WAIT_SEC = 3 * 60; // free waiting time after the driver arrives
-const WAIT_RATE = 2; // rupees per minute after the free time. Later: from the API.
+const WAIT_RATE = 1; // rupees per minute after the free time. Later: from the API.
 const NO_SHOW_AFTER_SEC = 5 * 60; // after this much paid waiting, the driver can cancel
 
 function Action({
@@ -70,6 +72,9 @@ type ViewProps = {
 
 function DriverAssignedView({ navigation, ride, rideId, driver }: ViewProps) {
   const insets = useSafeAreaInsets();
+  // Soft blue at the top of the sheet, fading to white. Dark mode keeps the plain surface color.
+  const sheetGradient: [string, string, ...string[]] =
+    colors.scheme === 'dark' ? [colors.surface, colors.surface] : ['#E4EEFF', '#F4F8FF', '#FFFFFF'];
   const rider = ride.rider ?? null;
   const [progress, setProgress] = useState(0);
   const [pin, setPin] = useState('');
@@ -123,6 +128,45 @@ function DriverAssignedView({ navigation, ride, rideId, driver }: ViewProps) {
   // The ride carries the waiting time and charge to Cancel and Trip Summary.
   const rideWithWait: RideRequest = arrived ? { ...ride, waiting: { seconds: waitSec, charge: waitCharge } } : ride;
 
+  // In-app notifications. Each one is saved once per ride.
+  useEffect(() => {
+    void notify({
+      key: 'driver-assigned:' + rideId,
+      title: '🚗 Driver assigned',
+      body: driver.name + ' (' + driver.vehicleModel + ' ' + driver.plate + ') is on the way.',
+      target: { type: 'none' },
+    });
+  }, [rideId, driver]);
+
+  useEffect(() => {
+    if (!arrived) return;
+    void notify({
+      key: 'driver-arrived:' + rideId,
+      title: '📍 Your driver has arrived',
+      body: 'Please reach the pickup point. You get 3 free minutes, then \u20B9' + WAIT_RATE + ' per minute.',
+      target: { type: 'none' },
+    });
+  }, [arrived, rideId]);
+
+  useEffect(() => {
+    if (waitStage === 'free') return;
+    void notify(
+      waitStage === 'charging'
+        ? {
+            key: 'wait-charging:' + rideId,
+            title: '⏱️ Waiting charge started',
+            body: 'Free waiting time is over. \u20B9' + WAIT_RATE + ' per minute is being charged.',
+            target: { type: 'none' },
+          }
+        : {
+            key: 'wait-no-show:' + rideId,
+            title: '⚠️ Driver can now cancel',
+            body: 'You have been late for a while. A no-show fee may apply if the ride is cancelled.',
+            target: { type: 'none' },
+          }
+    );
+  }, [waitStage, rideId]);
+
   // Rides for yourself use your fixed PIN. Rides for someone else use a code made for this ride.
   // Later: both come from the backend with the ride.
   const code = rider ? driver.otp : pin;
@@ -140,18 +184,30 @@ function DriverAssignedView({ navigation, ride, rideId, driver }: ViewProps) {
 
   return (
     <View style={styles().container}>
-      <MapView style={StyleSheet.absoluteFill} initialRegion={region}>
+      <MapView style={StyleSheet.absoluteFill} initialRegion={region} userInterfaceStyle={colors.scheme}>
         <Polyline coordinates={[driverPos, ride.pickup]} strokeColor={colors.power} strokeWidth={4} />
         <Marker coordinate={ride.pickup} title="Pickup" pinColor="green" />
         <Marker coordinate={driverPos} title={driver.name} pinColor="blue" />
       </MapView>
 
-      <View style={[styles().sheet, { paddingBottom: insets.bottom + 12 }]}>
+      <LinearGradient colors={sheetGradient} style={[styles().sheet, { paddingBottom: insets.bottom + 12 }]}>
         <View style={styles().handle} />
 
-        <Text style={styles().status}>
-          {arrived ? 'Your driver has arrived' : 'Driver is on the way \u00B7 ' + minsLeft + ' min'}
-        </Text>
+        <View style={styles().statusRow}>
+          <Text style={styles().status}>
+            {arrived ? 'Your driver has arrived' : 'Driver is on the way'}
+          </Text>
+          <View style={[styles().etaPill, arrived && styles().etaPillArrived]}>
+            <Ionicons
+              name={arrived ? 'checkmark-circle' : 'time-outline'}
+              size={16}
+              color={arrived ? colors.success : colors.power}
+            />
+            <Text style={[styles().etaText, arrived && { color: colors.success }]} translate={false}>
+              {arrived ? 'Arrived' : minsLeft + ' min'}
+            </Text>
+          </View>
+        </View>
 
         {arrived && (
           <View style={[styles().waitCard, waitStage === 'charging' && styles().waitAmber, waitStage === 'noShow' && styles().waitRed]}>
@@ -254,7 +310,7 @@ function DriverAssignedView({ navigation, ride, rideId, driver }: ViewProps) {
             <Text style={styles().startText}>Start trip (demo: driver scanned QR)</Text>
           </Pressable>
         )}
-      </View>
+      </LinearGradient>
 
       <Modal visible={big} transparent animationType="fade" onRequestClose={() => setBig(false)}>
         <Pressable style={styles().modalBg} onPress={() => setBig(false)}>
@@ -280,12 +336,24 @@ const styles = themedStyles(() => StyleSheet.create({
   },
   sheet: {
     position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.surface,
-    borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: spacing.md,
+    borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: spacing.md,
     paddingTop: spacing.sm, elevation: 14,
   },
   handle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: colors.border, marginBottom: spacing.sm },
-  status: { fontSize: 18, fontWeight: '700', color: colors.ink, marginBottom: spacing.md },
-  waitCard: { marginBottom: spacing.md, padding: spacing.sm, borderRadius: radius.card, backgroundColor: colors.powerLight },
+  statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md },
+  status: { flex: 1, fontSize: 20, fontWeight: '800', color: colors.ink },
+  etaPill: {
+    flexDirection: 'row', alignItems: 'center', marginLeft: spacing.sm, paddingHorizontal: 12, paddingVertical: 6,
+    borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.scheme === 'dark' ? colors.border : 'transparent',
+    elevation: 2, shadowColor: '#1F3A6B', shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 },
+  },
+  etaPillArrived: { backgroundColor: colors.successSurface },
+  etaText: { marginLeft: 4, fontSize: 14, fontWeight: '800', color: colors.power },
+  waitCard: {
+    marginBottom: spacing.md, padding: spacing.md, borderRadius: 22, backgroundColor: colors.surface,
+    borderWidth: 1, borderColor: colors.scheme === 'dark' ? colors.border : 'transparent',
+    elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
+  },
   waitAmber: { backgroundColor: colors.warningSurface },
   waitRed: { backgroundColor: colors.dangerSurface },
   waitTop: { flexDirection: 'row', alignItems: 'center' },
@@ -296,8 +364,9 @@ const styles = themedStyles(() => StyleSheet.create({
   waitNote: { marginTop: spacing.xs, fontSize: 12, color: colors.muted },
   driverRow: { flexDirection: 'row', alignItems: 'center' },
   avatar: {
-    width: 52, height: 52, borderRadius: 26, backgroundColor: colors.powerLight,
+    width: 52, height: 52, borderRadius: 26, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.scheme === 'dark' ? colors.border : 'transparent',
     alignItems: 'center', justifyContent: 'center',
+    elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
   },
   avatarText: { fontSize: 22, fontWeight: '700', color: colors.power },
   driverText: { flex: 1, marginLeft: spacing.sm },
@@ -308,9 +377,10 @@ const styles = themedStyles(() => StyleSheet.create({
   plate: { fontSize: 15, fontWeight: '800', color: colors.ink },
   pickupBox: {
     flexDirection: 'row', alignItems: 'center', marginTop: spacing.md, padding: spacing.sm,
-    borderRadius: radius.card, backgroundColor: colors.powerLight,
+    borderRadius: 22, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.scheme === 'dark' ? colors.border : 'transparent',
+    elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
   },
-  qrWrap: { padding: 8, borderRadius: 12, backgroundColor: colors.surface },
+  qrWrap: { padding: 8, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E1EAF7' },
   pickupText: { flex: 1, marginLeft: spacing.md },
   pickupTitle: { fontSize: 15, fontWeight: '800', color: colors.ink },
   tapHint: { fontSize: 12, color: colors.muted, marginTop: 2 },
@@ -322,14 +392,15 @@ const styles = themedStyles(() => StyleSheet.create({
   actions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.md },
   action: { flex: 1, alignItems: 'center' },
   actionIcon: {
-    width: 48, height: 48, borderRadius: 24, backgroundColor: colors.powerLight,
+    width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.scheme === 'dark' ? colors.border : 'transparent',
     alignItems: 'center', justifyContent: 'center',
+    elevation: 2, shadowColor: '#1F3A6B', shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 },
   },
   actionIconDanger: { backgroundColor: colors.dangerSurface },
   actionLabel: { marginTop: 4, fontSize: 12, fontWeight: '600', color: colors.ink },
   startBtn: { marginTop: spacing.md, backgroundColor: colors.power, borderRadius: radius.button, paddingVertical: 14, alignItems: 'center' },
   startText: { color: colors.white, fontSize: 15, fontWeight: '700' },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', alignItems: 'center', justifyContent: 'center' },
-  modalCard: { alignItems: 'center', padding: spacing.lg, borderRadius: radius.card, backgroundColor: colors.surface },
+  modalCard: { alignItems: 'center', padding: spacing.lg, borderRadius: 28, backgroundColor: colors.surface },
   modalText: { fontSize: 16, fontWeight: '700', color: colors.ink, marginTop: spacing.md },
 }));

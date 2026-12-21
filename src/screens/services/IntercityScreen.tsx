@@ -6,11 +6,12 @@ import {
 } from '../../i18n/Localized';
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, ScrollView, Modal, Keyboard, ActivityIndicator } from 'react-native';
-import MapView, { Marker, Polyline, type Region } from 'react-native-maps';
+import { View, StyleSheet, ScrollView, Modal, Keyboard, ActivityIndicator, Image, useWindowDimensions } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import MapView, { Marker, Polyline, type Region } from '../../components/maps/AppMap';
 import * as Location from 'expo-location';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { accountStorage } from '../../services/storageService';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -23,6 +24,11 @@ import { getPaymentPrefs } from '../../services/paymentPrefs';
 import { searchOnlinePlaces } from '../../services/places';
 import { colors, spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
+
+const FOOTER = require('../../../assets/plan/footer-wave.png');
+const FOOTER_DARK = require('../../../assets/plan/footer-wave-dark.png');
+const DARK_PAGE = '#0E121B';
+const edge = () => (colors.scheme === 'dark' ? colors.border : 'transparent');
 import { useIntercityTrip } from '../../context/IntercityTripContext';
 import { formatReservationDateTime, localDateTime } from '../../utils/intercitySchedule';
 import { confirmSchedule } from '../../components/ScheduleBar';
@@ -89,6 +95,11 @@ function mergeIntercitySuggestions(local: IntercityLocation[], remote: Place[]):
 export default function IntercityScreen({ navigation, route }: Props) {
   useAppTheme();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const footerSource = Image.resolveAssetSource(FOOTER);
+  const footerH = footerSource?.width && footerSource?.height ? Math.round((width * footerSource.height) / footerSource.width) : Math.round(width * 0.4);
+  const sheetGradient: [string, string, ...string[]] =
+    colors.scheme === 'dark' ? [DARK_PAGE, DARK_PAGE] : ['#E4EEFF', '#F4F8FF', '#FFFFFF'];
   const { trip, updateTrip, resetTrip } = useIntercityTrip();
   const { pickup: from, destination: to, tripType, pickupMode, reservedDate, reservedTime, returnDate, returnTime, passengers: pax } = trip;
   const mapRef = useRef<MapView>(null);
@@ -185,7 +196,7 @@ export default function IntercityScreen({ navigation, route }: Props) {
   }, [reservationNotice]);
 
   useEffect(() => {
-    AsyncStorage.getItem(RECENT_INTERCITY_PLACES_KEY)
+    accountStorage.getItem(RECENT_INTERCITY_PLACES_KEY)
       .then((stored) => {
         if (stored) setRecentPlaces(JSON.parse(stored) as Place[]);
       })
@@ -296,6 +307,7 @@ export default function IntercityScreen({ navigation, route }: Props) {
         womenPriority: false,
         extraLuggage: false,
         rider: null,
+        returnAt: returnAt ? returnAt.getTime() : undefined, // NEW: the return pickup gets its own reminders
       },
       () =>
         navigation.reset({
@@ -331,6 +343,7 @@ export default function IntercityScreen({ navigation, route }: Props) {
         name: kind === 'shared' ? 'Shared seat' : 'Full cab',
         subtitle: kind === 'shared' ? 'Intercity shared seat' : 'Intercity full cab',
         icon: 'car',
+        illustration: 'cab-economy',
         seats: kind === 'shared' ? pax : 4,
         base: 0,
         perKm: 0,
@@ -367,7 +380,7 @@ export default function IntercityScreen({ navigation, route }: Props) {
       ),
     ].slice(0, 5);
     setRecentPlaces(next);
-    AsyncStorage.setItem(RECENT_INTERCITY_PLACES_KEY, JSON.stringify(next))
+    accountStorage.setItem(RECENT_INTERCITY_PLACES_KEY, JSON.stringify(next))
       .catch(() => localizedAlert('Recent place not saved', 'Could not update your recent places.'));
   };
 
@@ -677,14 +690,6 @@ export default function IntercityScreen({ navigation, route }: Props) {
           <Ionicons name="arrow-back" size={24} color={colors.ink} />
         </Pressable>
         <Text style={styles().headerTitle}>Intercity cab</Text>
-        <Pressable
-          style={styles().settings}
-          onPress={() => navigation.navigate('Settings')}
-          accessibilityRole="button"
-          accessibilityLabel="Open settings"
-        >
-          <Ionicons name="settings-outline" size={21} color={colors.ink} />
-        </Pressable>
       </View>
 
       <View style={[styles().mapActions, { top: insets.top + 68 }]}>
@@ -729,9 +734,9 @@ export default function IntercityScreen({ navigation, route }: Props) {
           </Pressable>
         </View>
       ) : (
-      <View style={[styles().bookingSheet, { paddingBottom: insets.bottom + spacing.sm }]}>
+      <LinearGradient colors={sheetGradient} style={styles().bookingSheet}>
         <View style={styles().handle} />
-        <ScrollView contentContainerStyle={styles().content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[styles().content, { paddingBottom: footerH + spacing.md }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           <View style={styles().tripTypes}>
             <Pressable
               style={[styles().tripType, tripType === 'one-way' && styles().tripTypeOn]}
@@ -763,6 +768,9 @@ export default function IntercityScreen({ navigation, route }: Props) {
               <View style={styles().routeText}>
                 <Text style={styles().routeLabel}>Pickup</Text>
                 <Text style={[styles().routeValue, !from && styles().routePlaceholder]} numberOfLines={1} translate={false}>{from?.name ?? 'Where from?'}</Text>
+                {from?.address && from.address !== from.name ? (
+                  <Text style={styles().routeAddress} numberOfLines={1} translate={false}>{from.address}</Text>
+                ) : null}
               </View>
               <Ionicons name="chevron-forward" size={20} color={colors.muted} />
             </Pressable>
@@ -781,6 +789,9 @@ export default function IntercityScreen({ navigation, route }: Props) {
               <View style={styles().routeText}>
                 <Text style={styles().routeLabel}>Destination</Text>
                 <Text style={[styles().routeValue, !to && styles().routePlaceholder]} numberOfLines={1} translate={false}>{to?.name ?? 'Where to?'}</Text>
+                {to?.address && to.address !== to.name ? (
+                  <Text style={styles().routeAddress} numberOfLines={1} translate={false}>{to.address}</Text>
+                ) : null}
               </View>
               <Ionicons name="chevron-forward" size={20} color={colors.muted} />
             </Pressable>
@@ -882,7 +893,8 @@ export default function IntercityScreen({ navigation, route }: Props) {
             </>
           ) : null}
         </ScrollView>
-      </View>
+        <Image source={colors.scheme === 'dark' ? FOOTER_DARK : FOOTER} style={{ position: 'absolute', left: 0, bottom: 0, width, height: footerH }} resizeMode="stretch" pointerEvents="none" />
+      </LinearGradient>
       )}
 
       <Modal
@@ -1008,7 +1020,7 @@ export default function IntercityScreen({ navigation, route }: Props) {
       >
         <View style={styles().modalFill}>
           <Pressable style={styles().modalBackdrop} onPress={() => setPickupTimeOpen(false)} />
-          <View style={[styles().timeSheet, { paddingBottom: insets.bottom + spacing.md }]}>
+          <LinearGradient colors={sheetGradient} style={[styles().timeSheet, { paddingBottom: insets.bottom + spacing.md }]}>
             <View style={styles().handle} />
             <Pressable style={styles().sheetBack} onPress={() => setPickupTimeOpen(false)} accessibilityRole="button" accessibilityLabel="Close pickup time selection">
               <Ionicons name="arrow-back" size={24} color={colors.ink} />
@@ -1053,7 +1065,7 @@ export default function IntercityScreen({ navigation, route }: Props) {
             >
               <Text style={styles().doneButtonText}>Done</Text>
             </Pressable>
-          </View>
+          </LinearGradient>
         </View>
       </Modal>
       {reservationNotice ? (
@@ -1068,26 +1080,25 @@ export default function IntercityScreen({ navigation, route }: Props) {
 const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   map: { ...StyleSheet.absoluteFill },
-  header: { position: 'absolute', left: spacing.md, right: spacing.md, zIndex: 3, flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.card, backgroundColor: colors.surface, elevation: 3 },
+  header: { borderWidth: 1, borderColor: edge(), position: 'absolute', left: spacing.md, right: spacing.md, zIndex: 3, flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: 22, backgroundColor: colors.surface, elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { flex: 1, fontSize: 20, fontWeight: '700', color: colors.ink, marginLeft: 4 },
-  settings: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
   mapActions: { position: 'absolute', right: spacing.md, zIndex: 2 },
-  mapAction: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: 22, backgroundColor: colors.surface, elevation: 3 },
+  mapAction: { borderWidth: 1, borderColor: edge(), minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: 22, backgroundColor: colors.surface, elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
   mapActionText: { marginLeft: spacing.xs, color: colors.ink, fontSize: 13, fontWeight: '700' },
   mapMarker: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 18, borderWidth: 2, borderColor: colors.white, elevation: 4 },
   pickupMarker: { backgroundColor: colors.success },
   destinationMarker: { backgroundColor: colors.danger },
-  bookingSheet: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '62%', paddingTop: spacing.sm, paddingHorizontal: spacing.md, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: colors.surface, elevation: 8 },
-  content: { paddingBottom: spacing.xl },
+  bookingSheet: { borderTopWidth: 1, borderColor: edge(), position: 'absolute', left: 0, right: 0, bottom: 0, height: '62%', paddingTop: spacing.sm, paddingHorizontal: spacing.md, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.surface, elevation: 14 },
+  content: { flexGrow: 0 },
   tripTypes: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
-  tripType: { flex: 1, minHeight: 52, borderRadius: radius.button, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
-  tripTypeOn: { borderColor: colors.power, borderWidth: 2, backgroundColor: colors.powerLight },
-  tripTypeText: { fontSize: 16, fontWeight: '700', color: colors.muted },
-  tripTypeTextOn: { color: colors.power },
+  tripType: { borderWidth: 1, borderColor: edge(), flex: 1, minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
+  tripTypeOn: { backgroundColor: colors.power },
+  tripTypeText: { fontSize: 16, fontWeight: '700', color: colors.ink },
+  tripTypeTextOn: { color: colors.white },
   pinWrap: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', zIndex: 2 },
   pin: { marginBottom: 46 },
-  mapPickBar: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 3, paddingTop: spacing.md, paddingHorizontal: spacing.md, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: colors.surface, elevation: 8 },
+  mapPickBar: { borderTopWidth: 1, borderColor: edge(), position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 3, paddingTop: spacing.md, paddingHorizontal: spacing.md, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: colors.surface, elevation: 8 },
   mapPickTitle: { textAlign: 'center', fontSize: 16, fontWeight: '700', color: colors.ink, marginBottom: spacing.md },
   mapPickConfirm: { minHeight: 54, borderRadius: radius.button, backgroundColor: colors.power, alignItems: 'center', justifyContent: 'center' },
   mapPickConfirmText: { color: colors.white, fontSize: 16, fontWeight: '700' },
@@ -1110,7 +1121,7 @@ const styles = themedStyles(() => StyleSheet.create({
   recentEmpty: { paddingVertical: spacing.md, color: colors.muted, fontSize: 13 },
   retryRow: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.md, backgroundColor: colors.warningSurface },
   retryText: { flex: 1, color: colors.ink, fontSize: 13, marginRight: spacing.sm },
-  routeCard: { position: 'relative', borderRadius: radius.card, borderWidth: 1.5, borderColor: colors.border, marginBottom: spacing.md, overflow: 'hidden' },
+  routeCard: { borderWidth: 1, borderColor: edge(), position: 'relative', borderRadius: 22, backgroundColor: colors.surface, marginBottom: spacing.md, overflow: 'hidden', elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
   routeLine: { position: 'absolute', left: 30, top: 45, bottom: 45, width: 1.5, backgroundColor: colors.border },
   routeRow: { minHeight: 72, flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, backgroundColor: colors.surface },
   swapRow: { height: 34, alignItems: 'flex-end', justifyContent: 'center', paddingRight: spacing.md },
@@ -1120,17 +1131,18 @@ const styles = themedStyles(() => StyleSheet.create({
   routeText: { flex: 1 },
   routeLabel: { fontSize: 12, color: colors.muted, marginBottom: 2 },
   routeValue: { fontSize: 17, fontWeight: '700', color: colors.ink },
+  routeAddress: { fontSize: 12, color: colors.muted, marginTop: 2 },
   routePlaceholder: { color: colors.muted, fontWeight: '600' },
-  routeEstimate: { flexDirection: 'row', alignItems: 'flex-start', padding: spacing.sm, borderRadius: radius.button, backgroundColor: colors.background, marginBottom: spacing.sm },
+  routeEstimate: { borderWidth: 1, borderColor: edge(), flexDirection: 'row', alignItems: 'flex-start', padding: spacing.md, borderRadius: 22, backgroundColor: colors.surface, marginBottom: spacing.sm, elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
   routeEstimateText: { flex: 1, marginLeft: spacing.xs, color: colors.muted, fontSize: 12, lineHeight: 17 },
   routeEstimateNote: { color: colors.muted, fontSize: 12, marginBottom: spacing.sm },
   fieldTitle: { fontSize: 16, fontWeight: '700', color: colors.ink, marginTop: spacing.sm, marginBottom: spacing.sm },
-  timeField: { minHeight: 56, borderRadius: radius.button, borderWidth: 1.5, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md },
+  timeField: { borderWidth: 1, borderColor: edge(), minHeight: 56, borderRadius: 28, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
   timeFieldText: { flex: 1, marginHorizontal: spacing.sm, fontSize: 16, fontWeight: '700', color: colors.ink },
   stepper: { flexDirection: 'row', alignItems: 'center' },
-  stepBtn: {
-    width: 44, height: 44, borderRadius: 22, backgroundColor: colors.powerLight,
-    alignItems: 'center', justifyContent: 'center',
+  stepBtn: { borderWidth: 1, borderColor: edge(),
+    width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface,
+    alignItems: 'center', justifyContent: 'center', elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
   },
   stepValue: { width: 48, textAlign: 'center', fontSize: 20, fontWeight: '800', color: colors.ink },
   search: { marginTop: spacing.lg, backgroundColor: colors.power, borderRadius: radius.button, paddingVertical: 16, alignItems: 'center' },
@@ -1142,15 +1154,15 @@ const styles = themedStyles(() => StyleSheet.create({
   emptyText: { fontSize: 14, color: colors.muted, marginTop: 4 },
   results: { fontSize: 17, fontWeight: '800', color: colors.ink, marginTop: spacing.lg },
   resultsMeta: { fontSize: 13, color: colors.muted, marginTop: 4, marginBottom: spacing.sm },
-  payRow: {
+  payRow: { borderWidth: 1, borderColor: edge(),
     flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: spacing.md,
-    marginBottom: spacing.sm, borderRadius: radius.card, backgroundColor: colors.powerLight,
+    marginBottom: spacing.sm, borderRadius: 22, backgroundColor: colors.surface, elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
   },
   payText: { flex: 1, marginHorizontal: spacing.sm, fontSize: 15, fontWeight: '700', color: colors.ink },
   payChange: { fontSize: 14, fontWeight: '800', color: colors.power },
-  option: {
+  option: { borderWidth: 1, borderColor: edge(),
     flexDirection: 'row', alignItems: 'center', padding: spacing.md, marginBottom: spacing.sm,
-    borderRadius: radius.card, borderWidth: 1.5, borderColor: colors.border,
+    borderRadius: 22, backgroundColor: colors.surface, elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
   },
   optionOff: { backgroundColor: colors.background },
   optionText: { flex: 1, marginHorizontal: spacing.md },
@@ -1160,11 +1172,11 @@ const styles = themedStyles(() => StyleSheet.create({
   modalFill: { flex: 1, justifyContent: 'flex-end' },
   modalBackdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.45)' },
   handle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: colors.border, marginBottom: spacing.sm },
-  timeSheet: { minHeight: '68%', borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
+  timeSheet: { borderTopWidth: 1, borderColor: edge(), minHeight: '68%', borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
   sheetBack: { width: 44, height: 44, justifyContent: 'center', marginTop: spacing.sm },
   timeTitle: { fontSize: 28, fontWeight: '800', color: colors.ink, marginTop: spacing.sm, marginBottom: spacing.lg },
-  timeOption: { minHeight: 96, justifyContent: 'center', borderRadius: radius.card, borderWidth: 2, borderColor: colors.border, paddingHorizontal: spacing.md, marginBottom: spacing.md },
-  timeOptionOn: { borderColor: colors.power, backgroundColor: colors.powerLight },
+  timeOption: { minHeight: 96, justifyContent: 'center', borderRadius: 22, borderWidth: 2, borderColor: edge(), backgroundColor: colors.surface, paddingHorizontal: spacing.md, marginBottom: spacing.md, elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
+  timeOptionOn: { borderColor: colors.power },
   timeOptionTitle: { fontSize: 18, fontWeight: '800', color: colors.ink },
   timeOptionSub: { marginTop: 4, fontSize: 14, color: colors.muted },
   timeOptionDisabled: { minHeight: 96, justifyContent: 'center', borderRadius: radius.card, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.background, paddingHorizontal: spacing.md, marginBottom: spacing.md },

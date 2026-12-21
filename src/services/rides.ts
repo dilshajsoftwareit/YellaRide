@@ -53,11 +53,6 @@ export async function findDriver(ride: RideRequest): Promise<Driver | null> {
 export async function cancelRide(_rideId: string): Promise<void> {
   await delay(300);
 }
-// Mock. Later: POST /rides/{id}/share (S20).
-export async function createShareLink(rideId: string): Promise<string> {
-  await delay(400);
-return `https://yellaride.app/track/${rideId}`;}
-
 export async function stopSharing(_rideId: string): Promise<void> {
   await delay(200);
 }

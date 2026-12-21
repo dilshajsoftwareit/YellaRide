@@ -5,7 +5,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export type AuthMethod = 'phone' | 'email';
 
 export const isValidPhone = (value: string) => /^[6-9]\d{9}$/.test(value);
-export const isValidEmail = (value: string) => /^\S+@\S+\.\S+$/.test(value.trim());
+export const isValidEmail = (value: string) => /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(value.trim());
 export const normalizeEmail = (value: string) => value.trim().toLowerCase();
 
 // Later: POST /auth/otp/send { method, contact }. Phone gets an SMS, email gets a message.

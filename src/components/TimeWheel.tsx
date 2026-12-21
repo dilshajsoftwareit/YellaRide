@@ -87,7 +87,7 @@ export default function TimeWheel({ days, initial, onChange, showDay = true }: P
   const [pm, setPm] = useState(() => (new Date(initial).getHours() >= 12 ? 1 : 0));
 
   const picked = (() => {
-    const d = new Date(days[dayIdx] ?? days[0] ?? Date.now());
+    const d = new Date(days[dayIdx] ?? days[0] ?? initial);
     d.setHours(((hourIdx + 1) % 12) + 12 * pm, minIdx * MINUTE_STEP, 0, 0);
     return d.getTime();
   })();
@@ -111,7 +111,7 @@ const styles = themedStyles(() => StyleSheet.create({
   wheels: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
   band: {
     position: 'absolute', left: 0, right: 0, top: ITEM_H * 2, height: ITEM_H,
-    borderRadius: 10, backgroundColor: colors.powerLight,
+    borderRadius: 14, backgroundColor: colors.powerLight,
   },
   wheelItem: { height: ITEM_H, alignItems: 'center', justifyContent: 'center' },
   wheelText: { fontSize: 19, color: colors.ink },

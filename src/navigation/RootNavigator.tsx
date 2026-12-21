@@ -26,9 +26,11 @@ import OffersScreen from '../screens/booking/OffersScreen';
 import LanguageScreen from '../screens/onboarding/LanguageScreen';
 import IntroScreen from '../screens/onboarding/IntroScreen';
 import LoginScreen from '../screens/auth/LoginScreen';
+import WelcomeBackScreen from '../screens/auth/WelcomeBackScreen';
 import OtpScreen from '../screens/auth/OtpScreen';
 import ProfileSetupScreen from '../screens/auth/ProfileSetupScreen';
 import PermissionsScreen from '../screens/auth/PermissionsScreen';
+import NotificationPermissionsScreen from '../screens/auth/NotificationPermissionsScreen';
 import SearchScreen from '../screens/booking/SearchScreen';
 import RideSelectionScreen from '../screens/booking/RideSelectionScreen';
 import MapPinScreen from '../screens/booking/MapPinScreen';
@@ -47,9 +49,14 @@ import RatingScreen from '../screens/trip/RatingScreen';
 import ParcelBookingScreen from '../screens/services/ParcelOverviewScreen';
 import ParcelPartyDetailsScreen from '../screens/services/ParcelPartyDetailsScreen';
 import ParcelDetailsScreen from '../screens/services/ParcelDetailsScreen';
+import ParcelVehicleScreen from '../screens/services/ParcelVehicleScreen';
 import ParcelReviewScreen from '../screens/services/ParcelReviewScreen';
 import ParcelAddressScreen from '../screens/services/ParcelAddressScreen';
 import ParcelTrackingScreen from '../screens/services/ParcelTrackingScreen';
+import ParcelDeliveryScreen from '../screens/services/ParcelDeliveryScreen';
+import ParcelCancelScreen from '../screens/services/ParcelCancelScreen';
+import ParcelPaymentScreen from '../screens/services/ParcelPaymentScreen';
+import ParcelRatingScreen from '../screens/services/ParcelRatingScreen';
 import ParcelScheduleScreen from '../screens/services/ParcelScheduleScreen';
 import IntercityScreen from '../screens/services/IntercityScreen';
 import IntercityReserveScreen from '../screens/services/IntercityReserveScreen';
@@ -59,23 +66,30 @@ import AccessibilityScreen from '../screens/profile/AccessibilityScreen';
 import SavedPlacesScreen from '../screens/profile/SavedPlacesScreen';
 import { ParcelDraftProvider } from '../context/ParcelDraftContext';
 import { IntercityTripProvider } from '../context/IntercityTripContext';
+import { RidePlanProvider } from '../context/RidePlanContext';
+import AddStopsScreen from '../screens/booking/AddStopsScreen';
+import PickupCheckScreen from '../screens/booking/PickupCheckScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export default function RootNavigator() {
   return (
-    <IntercityTripProvider><ParcelDraftProvider><Stack.Navigator initialRouteName="Splash" screenOptions={{ headerShown: false }}>
+    <RidePlanProvider><IntercityTripProvider><ParcelDraftProvider><Stack.Navigator initialRouteName="Splash" screenOptions={{ headerShown: false }}>
       <Stack.Screen name="Splash" component={SplashScreen} />
       <Stack.Screen name="Language" component={LanguageScreen} />
       <Stack.Screen name="Intro" component={IntroScreen} />
       <Stack.Screen name="Login" component={LoginScreen} />
+      <Stack.Screen name="WelcomeBack" component={WelcomeBackScreen} />
       <Stack.Screen name="Otp" component={OtpScreen} />
       <Stack.Screen name="ProfileSetup" component={ProfileSetupScreen} />
       <Stack.Screen name="Permissions" component={PermissionsScreen} />
+      <Stack.Screen name="NotificationPermissions" component={NotificationPermissionsScreen} />
       <Stack.Screen name="Main" component={MainTabs} />
       <Stack.Screen name="MyRating" component={MyRatingScreen} />
       <Stack.Screen name="Search" component={SearchScreen} />
       <Stack.Screen name="RideSelection" component={RideSelectionScreen} />
+      <Stack.Screen name="AddStops" component={AddStopsScreen} />
+      <Stack.Screen name="PickupCheck" component={PickupCheckScreen} />
       <Stack.Screen name="MapPin" component={MapPinScreen} />
       <Stack.Screen name="PaymentOptions" component={PaymentOptionsScreen} />
       <Stack.Screen name="Offers" component={OffersScreen} />
@@ -91,10 +105,15 @@ export default function RootNavigator() {
       <Stack.Screen name="ParcelBooking" component={ParcelBookingScreen} />
       <Stack.Screen name="ParcelPartyDetails" component={ParcelPartyDetailsScreen} />
       <Stack.Screen name="ParcelDetails" component={ParcelDetailsScreen} />
+      <Stack.Screen name="ParcelVehicle" component={ParcelVehicleScreen} />
       <Stack.Screen name="ParcelReview" component={ParcelReviewScreen} />
       <Stack.Screen name="ParcelSchedule" component={ParcelScheduleScreen} />
       <Stack.Screen name="ParcelAddress" component={ParcelAddressScreen} />
       <Stack.Screen name="ParcelTracking" component={ParcelTrackingScreen} options={{ gestureEnabled: false }} />
+      <Stack.Screen name="ParcelDelivery" component={ParcelDeliveryScreen} options={{ gestureEnabled: false }} />
+      <Stack.Screen name="ParcelCancel" component={ParcelCancelScreen} options={{ presentation: 'modal' }} />
+      <Stack.Screen name="ParcelPayment" component={ParcelPaymentScreen} options={{ gestureEnabled: false }} />
+      <Stack.Screen name="ParcelRating" component={ParcelRatingScreen} options={{ gestureEnabled: false }} />
       <Stack.Screen name="Intercity" component={IntercityScreen} />
       <Stack.Screen name="ReserveForLater" component={IntercityReserveScreen} options={{ gestureEnabled: false }} />
       <Stack.Screen name="EditProfile" component={EditProfileScreen} />
@@ -122,6 +141,6 @@ export default function RootNavigator() {
       <Stack.Screen name="SharedAuto" component={SharedAutoScreen} />
       <Stack.Screen name="SosActive" component={SosActiveScreen} options={{ gestureEnabled: false }} />
       <Stack.Screen name="Chat" component={ChatScreen} />
-    </Stack.Navigator></ParcelDraftProvider></IntercityTripProvider>
+    </Stack.Navigator></ParcelDraftProvider></IntercityTripProvider></RidePlanProvider>
   );
 }
