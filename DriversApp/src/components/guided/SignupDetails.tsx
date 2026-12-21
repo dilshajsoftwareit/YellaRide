@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import React, { useState } from 'react';
 import { Text } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -17,6 +18,7 @@ export function SignupDetails({
   values: Record<string, string>;
   onChange: (key: string, value: string) => void;
 }) {
+  const ui = useUiText();
   const { colors } = useTheme();
   const [camera, setCamera] = useState(false);
   const [error, setError] = useState('');
@@ -72,7 +74,7 @@ export function SignupDetails({
     <Card style={{ gap: 8 }}>
       {isDemoMode() ? (
         <AppButton
-          label="Fill demo details"
+          label={ui("Fill demo details")}
           icon="Sparkles"
           variant="secondary"
           size="compact"
@@ -101,7 +103,7 @@ export function SignupDetails({
         key === 'state' ? (
           <SelectField
             key={key}
-            label="State / Union territory"
+            label={ui("State / Union territory")}
             value={values.state ?? ''}
             onChange={(v) => onChange('state', v)}
             options={[
@@ -186,12 +188,9 @@ export function SignupDetails({
               Bank: {bankName} (IFSC prefix; verify before payouts)
             </Text>
           ) : null}
-          <Text style={{ color: colors.textSecondary }}>
-            Your bank account is saved for setup. Verification happens in Bank details before
-            payouts.
-          </Text>
+          <Text style={{ color: colors.textSecondary }}>{ui("Your bank account is saved for setup. Verification happens in Bank details before payouts.")}</Text>
           <UploadPreview
-            title="Cancelled cheque / passbook (optional)"
+            title={ui("Cancelled cheque / passbook (optional)")}
             uri={values.cheque}
             onCamera={() => setCamera(true)}
             onDelete={() => onChange('cheque', '')}
@@ -208,7 +207,7 @@ export function SignupDetails({
           />
           <InAppCameraModal
             visible={camera}
-            title="Bank document"
+            title={ui("Bank document")}
             guideText="Keep all four corners visible."
             onClose={() => setCamera(false)}
             onCaptured={(uri) => {

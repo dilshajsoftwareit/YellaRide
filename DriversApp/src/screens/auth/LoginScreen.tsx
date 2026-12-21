@@ -1,29 +1,20 @@
+import { useUiText } from '../../i18n/useUiText';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Animated, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, Pressable, Text, View } from 'react-native';
 
-import {
-  AppButton,
-  Card,
-  IconBadge,
-  ScreenContainer,
-  ScreenHeader,
-} from '../../components';
+import { AppButton } from '../../components';
 import { PhoneField } from '../../components/PhoneField';
-import { ReadyPulse, SpringIn, useErrorShake } from '../../components/auth/AuthMotion';
-import { IntroScene } from '../../components/intro/IntroScenes';
-import { ReferenceHeading } from '../../components/ReferenceHeading';
-import { FadeUp } from '../../components/ScreenMotion';
+import { useErrorShake } from '../../components/auth/AuthMotion';
+import { UrbanAuthLayout, urban } from '../../components/auth/UrbanAuthLayout';
 import { isDemoMode } from '../../config/policy';
-import { useTheme } from '../../hooks/useTheme';
 import { AuthStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import { isValidIndianMobile, sanitizeMobile } from '../../utils/validators';
 
 export function LoginScreen({ navigation }: NativeStackScreenProps<AuthStackParamList, 'Login'>) {
-  const { colors, typography } = useTheme();
-  const { height } = useWindowDimensions();
+  const ui = useUiText();
   const { t } = useTranslation();
   const sendOtp = useAppStore((s) => s.sendOtp);
   const [mobile, setMobile] = useState('');
@@ -52,86 +43,34 @@ export function LoginScreen({ navigation }: NativeStackScreenProps<AuthStackPara
   };
 
   return (
-    <ScreenContainer
-      header={<ScreenHeader title="" onBack={() => navigation.goBack()} />}
-      contentStyle={{ paddingTop: 8 }}
-    >
-      <FadeUp>
-        <ReferenceHeading
-          title={'Login or\nsign up'}
-          subtitle="Enter your mobile number to continue as a driver."
-        />
-      </FadeUp>
-      <FadeUp delay={120} distance={26} style={{ marginBottom: 12 }}>
-        <IntroScene kind="taxi" height={Math.min(220, Math.max(190, Math.round(height * 0.25)))} />
-      </FadeUp>
-      <SpringIn delay={420}>
-        <Animated.View style={{ transform: [{ translateX: shake }] }}>
-          <Card padding={14} style={{ gap: 10 }}>
-            <PhoneField
-              label={t('auth.mobileLabel')}
-              value={mobile}
-              placeholder="Enter mobile number"
-              autoComplete="tel"
-              returnKeyType="go"
-              onSubmitEditing={() => {
-                if (!loading) void submit();
-              }}
-              maxLength={10}
-              onChangeText={(v) => {
-                setMobile(sanitizeMobile(v));
-                setError(undefined);
-              }}
-              error={error}
-            />
-            <ReadyPulse active={ready}>
-              <AppButton label="Continue" loading={loading} onPress={() => void submit()} />
-            </ReadyPulse>
-          </Card>
-        </Animated.View>
-      </SpringIn>
-      <View style={{ gap: 8, paddingTop: 8 }}>
-        <SpringIn delay={560}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginVertical: 8 }}>
-            <View style={{ flex: 1, height: 1, backgroundColor: colors.borderStrong }} />
-            <Text style={[typography.caption, { color: colors.textMuted }]}>or</Text>
-            <View style={{ flex: 1, height: 1, backgroundColor: colors.borderStrong }} />
-          </View>
-        </SpringIn>
-        <SpringIn delay={640}>
-          <AppButton
-            label="Create a driver account"
-            variant="secondary"
-            icon="UserPlus"
-            onPress={() => navigation.navigate('Register')}
-          />
-        </SpringIn>
-        {process.env.EXPO_PUBLIC_DEMO_MODE !== 'false' && isDemoMode() ? (
-          <Text style={[typography.caption, { color: colors.textSecondary, textAlign: 'center' }]}>
-            Demo: 9876543210 · OTP 123456
-          </Text>
-        ) : null}
-        <SpringIn delay={720}>
-          <Card tinted style={{ flexDirection: 'row', gap: 14, alignItems: 'center', marginTop: 8 }}>
-            <IconBadge icon="ShieldCheck" tone="primary" size={46} />
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>
-                Your data is safe with us
-              </Text>
-              <Text style={[typography.caption, { color: colors.textSecondary }]}>
-                Secure OTP login. Your mobile number is used to verify your driver account.
-              </Text>
-            </View>
-          </Card>
-        </SpringIn>
-        <FadeUp delay={800}>
-          <AppButton
-            label="Terms & Privacy"
-            variant="ghost"
-            onPress={() => navigation.navigate('Terms')}
-          />
-        </FadeUp>
+    <UrbanAuthLayout back={() => navigation.goBack()}>
+      <View style={{ gap: 5 }}>
+        <Text accessibilityRole="header" style={{ color: urban.ink, fontWeight: '800', fontSize: 30 }}>{ui("Welcome back!")}</Text>
+        <View style={{ width: 40, height: 3, backgroundColor: urban.yellow, borderRadius: 2 }} />
+        <Text style={{ color: urban.muted, fontSize: 15, lineHeight: 22 }}>{ui("Enter your mobile number to continue your YellaRide driver journey.")}</Text>
       </View>
-    </ScreenContainer>
+      <Animated.View style={{ transform: [{ translateX: shake }] }}>
+        <PhoneField label={t('auth.mobileLabel')} value={mobile} placeholder={ui("Enter mobile number")}
+          autoComplete="tel" returnKeyType="go" maxLength={10}
+          onSubmitEditing={() => { if (!loading) void submit(); }}
+          onChangeText={(v) => { setMobile(sanitizeMobile(v)); setError(undefined); }} error={error} />
+      </Animated.View>
+      <AppButton label={t('common.continue')} trailingIcon="ArrowRight" loading={loading} disabled={!ready} onPress={() => void submit()} />
+      <View style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
+        <Text style={{ color: urban.muted }}>{ui("New to YellaRide?")}</Text>
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Register')} style={{ paddingVertical: 10 }}>
+          <Text style={{ color: urban.blue, fontWeight: '700' }}>{ui("Create driver account")}</Text>
+        </Pressable>
+      </View>
+      {isDemoMode() && process.env.EXPO_PUBLIC_DEMO_MODE !== 'false' ? (
+        <View style={{ backgroundColor: '#F1F5FA', borderRadius: 10, borderWidth: 1, borderColor: urban.border, padding: 14, gap: 5 }}>
+          <Text style={{ color: urban.blue, fontWeight: '700', fontSize: 12 }}>{ui("DEVELOPMENT MODE")}</Text>
+          <Text style={{ color: urban.muted, fontSize: 13, lineHeight: 20 }}>{ui("Test mobile: 9876543210 · OTP: 123456")}</Text>
+        </View>
+      ) : null}
+      <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Terms')} style={{ alignSelf: 'center', padding: 10 }}>
+        <Text style={{ color: urban.muted, textDecorationLine: 'underline' }}>{ui("Terms & privacy")}</Text>
+      </Pressable>
+    </UrbanAuthLayout>
   );
 }

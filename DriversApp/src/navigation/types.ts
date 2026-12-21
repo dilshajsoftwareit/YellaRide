@@ -17,7 +17,7 @@ export type OnboardingStackParamList = {
   Selfie: undefined;
   Training: undefined;
   KycHub: undefined;
-  IdentityVerification: { isReupload?: boolean } | undefined;
+  IdentityVerification: { isReupload?: boolean; reuploadDocType?: 'AADHAAR' | 'PAN' | 'DL' } | undefined;
   AadhaarEntry: { isReupload?: boolean } | undefined;
   AadhaarResult: { isReupload?: boolean; failureReason?: string } | undefined;
   PanEntry: { isReupload?: boolean } | undefined;
@@ -35,7 +35,7 @@ export type OnboardingStackParamList = {
 };
 
 export type HomeStackParamList = {
-  Home: undefined;
+  Home: { onlineAction?: 'online' | 'offline' } | undefined;
   OnlineRides: undefined;
   Notifications: undefined;
   Rewards: undefined;
@@ -55,6 +55,7 @@ export type EarningsStackParamList = {
   Earnings: undefined;
   PayoutHistory: undefined;
   WalletHome: undefined;
+  WalletOverview: undefined;
   WalletHistory:
     | {
         initialTab?: 'ALL' | 'EARNINGS' | 'PAYMENTS' | 'WITHDRAWALS';
@@ -88,7 +89,7 @@ export type EarningsStackParamList = {
   ExpenseHistory: undefined;
 };
 
-export type AccountStackParamList = {
+export type AccountStackParamList = EarningsStackParamList & Omit<HomeStackParamList, 'Home' | 'Notifications' | 'OnlineRides'> & {
   Account: undefined;
   PaymentQr: undefined;
   Legal: { section: 'terms' | 'privacy' };
@@ -104,7 +105,7 @@ export type AccountStackParamList = {
   Settings: undefined;
   About: undefined;
   SystemStatesPreview: undefined;
-  IdentityVerification: { isReupload?: boolean; inAccountFlow?: boolean } | undefined;
+  IdentityVerification: { isReupload?: boolean; inAccountFlow?: boolean; reuploadDocType?: 'AADHAAR' | 'PAN' | 'DL' } | undefined;
   AadhaarEntry: { isReupload?: boolean; inAccountFlow?: boolean } | undefined;
   AadhaarResult:
     { isReupload?: boolean; failureReason?: string; inAccountFlow?: boolean } | undefined;

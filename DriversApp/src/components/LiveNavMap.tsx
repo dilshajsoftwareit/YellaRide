@@ -1,3 +1,4 @@
+import { useUiText } from '../i18n/useUiText';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
@@ -70,6 +71,7 @@ interface LiveNavMapProps {
   hotspots?: MapHotspot[];
   /** Map zoom level (higher is closer). */
   zoom?: number;
+  zoomCommand?: { sequence: number; delta: 1 | -1 };
   /** When false the map is a still preview that lets the page scroll over it. */
   interactive?: boolean;
   topLeftOverlay?: React.ReactNode;
@@ -82,6 +84,9 @@ interface LiveNavMapProps {
   /** Increase to zoom out and show the whole route. */
   overviewSignal?: number;
   showBanner?: boolean;
+  demoSignal?: number;
+  hideDemoButton?: boolean;
+  bannerTop?: number;
   onRouteInfo?: (info: RouteInfo) => void;
   leftStackOverlay?: React.ReactNode;
 }
@@ -100,14 +105,14 @@ function buildHtml(
 <style>
 html,body,#map{margin:0;height:100%;width:100%;background:#e8eef5}
 .veh{position:relative;width:56px;height:56px}
-.halo{position:absolute;left:5px;top:5px;width:46px;height:46px;border-radius:50%;background:${routeColor};opacity:.25;animation:p 1.8s ease-out infinite}
+.halo{position:absolute;left:5px;top:5px;width:46px;height:46px;border-radius:50%;background:${routeColor};opacity:.12}
 .ring{position:absolute;left:8px;top:8px;width:40px;height:40px;border-radius:50%;border:2px solid rgba(255,255,255,.9);box-shadow:0 0 0 2px ${routeColor}55,0 3px 8px rgba(0,0,0,.25);background:rgba(255,255,255,.35)}
 .shadow{position:absolute;left:15px;top:14px;width:26px;height:36px;border-radius:13px;background:rgba(0,0,0,.35);filter:blur(4px);transform:translate(2px,3px)}
 .hot{background:rgba(255,255,255,.96);border:2px solid ${routeColor};color:#104BB5;border-radius:999px;padding:2px 9px;font:700 12px sans-serif;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.2);text-align:center}
 @keyframes p{0%{transform:scale(.6);opacity:.45}100%{transform:scale(1.6);opacity:0}}
 .rot{position:absolute;left:0;top:0;width:56px;height:56px;transition:none}
 .cone{position:absolute;left:8px;top:-34px;width:40px;height:40px;background:linear-gradient(to top,rgba(255,236,150,.6),rgba(255,236,150,0));clip-path:polygon(34% 100%,66% 100%,100% 0,0 0);pointer-events:none}
-.moving .rot svg{animation:bob .45s ease-in-out infinite}
+.moving .rot svg{animation:none}
 @keyframes bob{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-1.5px) scale(1.04)}}
 .pin{width:22px;height:22px;border-radius:50% 50% 50% 0;background:#EF4444;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .leaflet-control-attribution{font-size:9px}
@@ -117,13 +122,13 @@ html,body,#map{margin:0;height:100%;width:100%;background:#e8eef5}
 var KIND='${kind}', COLOR='${routeColor}';
 function post(o){window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify(o));}
 var SVG={
-car:'<svg viewBox="0 0 48 48" width="56" height="56"><defs><linearGradient id="cb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3B8AF8"/><stop offset=".5" stop-color="#1D6FE8"/><stop offset="1" stop-color="#0F47A8"/></linearGradient></defs><rect x="8" y="9" width="5" height="10" rx="2" fill="#111827"/><rect x="35" y="9" width="5" height="10" rx="2" fill="#111827"/><rect x="8" y="30" width="5" height="10" rx="2" fill="#111827"/><rect x="35" y="30" width="5" height="10" rx="2" fill="#111827"/><rect x="12" y="3" width="24" height="42" rx="10" fill="url(#cb)" stroke="#fff" stroke-width="1.6"/><rect x="15" y="5" width="18" height="9" rx="5" fill="#fff" opacity=".2"/><path d="M16 15 Q24 11 32 15 L31 23 H17Z" fill="#D6E9FF"/><path d="M18 16 Q24 13.5 30 16 L29.6 18 Q24 16 18.4 18Z" fill="#fff" opacity=".7"/><rect x="16" y="23" width="16" height="9" rx="3" fill="#1555B5"/><path d="M17 32 H31 L32 37 Q24 40 16 37Z" fill="#A9CBF7"/><rect x="9" y="17" width="4" height="3" rx="1" fill="#0F47A8"/><rect x="35" y="17" width="4" height="3" rx="1" fill="#0F47A8"/><circle cx="16.5" cy="5.8" r="1.7" fill="#FFF3B0"/><circle cx="31.5" cy="5.8" r="1.7" fill="#FFF3B0"/><rect x="15" y="42.6" width="5" height="1.6" rx=".8" fill="#FF4D4D"/><rect x="28" y="42.6" width="5" height="1.6" rx=".8" fill="#FF4D4D"/></svg>',
+car:'<svg viewBox="0 0 48 64" width="44" height="59"><defs><linearGradient id="cb"><stop stop-color="#9DB9DD"/><stop offset=".25" stop-color="#F9FCFF"/><stop offset=".72" stop-color="#E0E9F5"/><stop offset="1" stop-color="#758BAA"/></linearGradient><linearGradient id="cw" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#51799E"/><stop offset="1" stop-color="#142A43"/></linearGradient></defs><ellipse cx="24" cy="34" rx="19" ry="29" fill="#001832" opacity=".2"/><g fill="#15202D"><rect x="6" y="11" width="7" height="12" rx="2"/><rect x="35" y="11" width="7" height="12" rx="2"/><rect x="6" y="43" width="7" height="12" rx="2"/><rect x="35" y="43" width="7" height="12" rx="2"/></g><path d="M24 2 C9 2 9 9 8 22 L8 47 Q9 61 24 62 Q39 61 40 47 L40 22 C39 9 39 2 24 2Z" fill="url(#cb)" stroke="#25466E" stroke-width="1.4"/><path d="M13 16 Q24 10 35 16 L32 27 H16Z" fill="url(#cw)" stroke="#567599" stroke-width=".7"/><path d="M16 29 H32 V43 H16Z" fill="#F3F7FC" stroke="#A1B5CA"/><path d="M14 29 L10 24 L10 45 L14 42Z M34 29 L38 24 L38 45 L34 42Z" fill="#203C59"/><path d="M16 45 H32 L35 51 Q24 55 13 51Z" fill="url(#cw)"/><path d="M11 14 L5 19 Q4 23 10 22 M37 14 L43 19 Q44 23 38 22" fill="#C8D3E3" stroke="#25466E"/><path d="M12 7 L19 6 L19 10 L11 12Z M36 7 L29 6 L29 10 L37 12Z" fill="#E9F8FF" stroke="#8DADC8"/><path d="M12 55 L19 57 M36 55 L29 57" stroke="#D8243F" stroke-width="3" stroke-linecap="round"/><path d="M19 4 H29 M19 59 H29" stroke="#385C80" stroke-width="1.2" stroke-linecap="round"/></svg>',
 bike:'<svg viewBox="0 0 48 48" width="56" height="56"><rect x="22.3" y="2" width="3.4" height="12" rx="1.7" fill="#111827"/><rect x="22.3" y="34" width="3.4" height="12" rx="1.7" fill="#111827"/><path d="M20 14 Q24 11 28 14 L29 27 Q24 31 19 27Z" fill="#E5322D" stroke="#fff" stroke-width="1.2"/><rect x="20.5" y="27" width="7" height="9" rx="3" fill="#1F2937"/><rect x="13" y="12" width="22" height="3" rx="1.5" fill="#1F2937"/><circle cx="13" cy="13.5" r="1.8" fill="#4B5563"/><circle cx="35" cy="13.5" r="1.8" fill="#4B5563"/><path d="M17.5 26 L14 14" stroke="#1D6FE8" stroke-width="3" stroke-linecap="round"/><path d="M30.5 26 L34 14" stroke="#1D6FE8" stroke-width="3" stroke-linecap="round"/><ellipse cx="24" cy="27" rx="8" ry="4.4" fill="#1D6FE8" stroke="#fff" stroke-width="1.2"/><circle cx="24" cy="22" r="5.2" fill="#F5A623" stroke="#fff" stroke-width="1.2"/><path d="M20.5 21 Q24 18.5 27.5 21" stroke="#fff" stroke-width="1" fill="none" opacity=".8"/><circle cx="24" cy="4.2" r="1.8" fill="#FFF3B0"/></svg>',
 auto:'<svg viewBox="0 0 48 48" width="56" height="56"><rect x="22" y="2.5" width="4" height="8" rx="2" fill="#111827"/><rect x="9" y="31" width="5" height="10" rx="2" fill="#111827"/><rect x="34" y="31" width="5" height="10" rx="2" fill="#111827"/><path d="M17 8 Q24 4 31 8 L35 22 L36 42 Q24 46 12 42 L13 22Z" fill="#16A34A" stroke="#fff" stroke-width="1.6"/><path d="M19 10 Q24 7 29 10 L30 16 H18Z" fill="#DCFCE7"/><path d="M20 10.5 Q24 8.5 28 10.5 L28.3 12 Q24 10.4 19.7 12Z" fill="#fff" opacity=".7"/><rect x="14" y="19" width="20" height="21" rx="5" fill="#FACC15" stroke="#CA8A04" stroke-width="1"/><path d="M24 19 V40 M19 19.5 V39.5 M29 19.5 V39.5" stroke="#CA8A04" stroke-width=".8" opacity=".7"/><circle cx="24" cy="6.8" r="1.6" fill="#FFF3B0"/><rect x="16" y="42" width="4" height="1.6" rx=".8" fill="#FF4D4D"/><rect x="28" y="42" width="4" height="1.6" rx=".8" fill="#FF4D4D"/></svg>'
 };
 var ZOOM=${zoom}, INT=${interactive ? 'true' : 'false'};
 var map=L.map('map',{zoomControl:false,attributionControl:true,dragging:INT,touchZoom:INT,doubleClickZoom:INT,boxZoom:INT,keyboard:INT,tap:INT,zoomAnimation:true}).setView([${FALLBACK.latitude},${FALLBACK.longitude}],ZOOM);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
 var veh=L.marker([${FALLBACK.latitude},${FALLBACK.longitude}],{icon:L.divIcon({className:'',iconSize:[56,56],iconAnchor:[28,28],html:'<div class="veh"><div class="halo"></div><div class="ring"></div><div class="rot" id="rot"><div class="shadow"></div><div class="cone"></div>'+SVG[KIND]+'</div></div>'}),zIndexOffset:1000,opacity:0}).addTo(map);
 var destMarker=null, casing=null, line=null, routeCoords=[], steps=[], stepIdx=1;
 var trail=[], trailLine=L.polyline([],{color:COLOR,weight:7,opacity:.3,lineCap:'round',lineJoin:'round'}).addTo(map);
@@ -152,23 +157,26 @@ function drawRoute(r){
  line=L.polyline(routeCoords,{color:COLOR,weight:5,opacity:1}).addTo(map);
  steps=[];r.legs.forEach(function(l){steps=steps.concat(l.steps);});stepIdx=1;
  post({t:'route',distanceM:r.distance,durationS:r.duration});updateStep();}
+var routeRequestSeq=0;
 function fetchRoute(force){
  if(demo||!cur||!dest)return;
  var now=Date.now();
  if(!force&&(now-lastRoute<15000||(lastRoutePos&&dist(cur,lastRoutePos)<40)))return;
- lastRoute=now;lastRoutePos=cur.slice();
+ lastRoute=now;lastRoutePos=cur.slice();var requestSeq=++routeRequestSeq;
  var url='https://router.project-osrm.org/route/v1/driving/'+cur[1]+','+cur[0]+';'+dest[1]+','+dest[0]+'?overview=full&geometries=geojson&steps=true';
  fetch(url).then(function(r){return r.json();}).then(function(j){
+  if(requestSeq!==routeRequestSeq||demo)return;
   if(j&&j.routes&&j.routes[0])drawRoute(j.routes[0]);else post({t:'error'});
- }).catch(function(){post({t:'error'});});}
+ }).catch(function(){if(requestSeq===routeRequestSeq&&!demo)post({t:'error'});});}
 window.setDest=function(lat,lng){
  if(demo)window.stopDemo();
+ routeRequestSeq++;routeCoords=[];steps=[];if(casing){map.removeLayer(casing);map.removeLayer(line);casing=null;line=null;}post({t:'noroute'});
  dest=[lat,lng];
  if(destMarker)destMarker.setLatLng(dest);
  else destMarker=L.marker(dest,{icon:L.divIcon({className:'',iconSize:[22,22],iconAnchor:[11,22],html:'<div class="pin"></div>'})}).addTo(map);
  fetchRoute(true);};
 window.clearDest=function(){
- dest=null;routeCoords=[];steps=[];
+ routeRequestSeq++;dest=null;routeCoords=[];steps=[];
  if(destMarker){map.removeLayer(destMarker);destMarker=null;}
  if(casing){map.removeLayer(casing);map.removeLayer(line);casing=null;line=null;}
  post({t:'noroute'});};
@@ -210,7 +218,7 @@ window.startDemo=function(){
  var total=cum[cum.length-1];if(total<5)return;
  var marks=[0];for(i=1;i<steps.length;i++)marks.push(marks[i-1]+steps[i-1].distance);
  var len=Math.min(total,1500), begin=total-len, D=Math.max(8000,len/40*1000), t0=null, lastPost=0;
- demo=true;follow=true;trail=[];
+ demo=true;follow=true;trail=[];post({t:'demoStart'});
  if(anim)cancelAnimationFrame(anim);
  function at(d){var j=1;while(j<cum.length-1&&cum[j]<d)j++;var seg=cum[j]-cum[j-1],k=seg?(d-cum[j-1])/seg:1;var a=pts[j-1],b=pts[j];return {p:[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k],h:bearing(a,b)};}
  var first=at(begin);cur=first.p;curHead=first.h;veh.setLatLng(cur);setRot(curHead);map.setView(cur,ZOOM,{animate:false});setMoving(true);
@@ -229,6 +237,7 @@ window.stopDemo=function(){
  if(!demo)return;
  demo=false;cancelAnimationFrame(demoAnim);post({t:'demoOff'});setMoving(false);follow=true;trail=[];trailLine.setLatLngs([]);stepIdx=1;
  if(lastReal){cur=lastReal.slice();trail=[cur.slice()];veh.setLatLng(cur);map.setView(cur,ZOOM,{animate:false});updateStep();}};
+window.toggleDemo=function(){if(demo)window.stopDemo();else window.startDemo();};
 window.recenter=function(){follow=true;if(cur)map.setView(cur,ZOOM,{animate:true});};
 window.overview=function(){follow=false;if(routeCoords.length)map.fitBounds(L.latLngBounds(routeCoords),{padding:[50,50]});};
 post({t:'ready'});
@@ -241,6 +250,7 @@ export function LiveNavMap({
   markers,
   hotspots,
   zoom = 17,
+  zoomCommand,
   interactive = true,
   topLeftOverlay,
   topRightOverlay,
@@ -250,9 +260,13 @@ export function LiveNavMap({
   recenterSignal = 0,
   overviewSignal = 0,
   showBanner = true,
+  demoSignal = 0,
+  hideDemoButton = false,
+  bannerTop = 10,
   onRouteInfo,
   leftStackOverlay,
 }: LiveNavMapProps) {
+  const ui = useUiText();
   const { colors, radii, spacing, typography } = useTheme();
   const webRef = useRef<WebViewHandle>(null);
   // Counts map loads, so destination and position are sent again after a reload.
@@ -263,7 +277,14 @@ export function LiveNavMap({
   const [failed, setFailed] = useState(false);
   const [step, setStep] = useState<{ text: string; distM: number } | null>(null);
 
-  const routeColor = colors.primary;
+  // OSRM instructions include street names: translate only the maneuver prefix.
+  const localizedInstruction = (instruction: string) => {
+    const match = instruction.match(/^(.*?)(?: (?:onto|on|to) (.+))?$/);
+    if (!match) return instruction;
+    const action = ui(match[1]);
+    return match[2] ? `${action} · ${match[2]}` : action;
+  };
+  const routeColor = '#1261DB';
   const html = useMemo(
     () => buildHtml(vehicleKind, routeColor, zoom, interactive),
     [vehicleKind, routeColor, zoom, interactive],
@@ -321,14 +342,23 @@ export function LiveNavMap({
   }, [ready, overviewSignal, run]);
 
   const toggleDemo = () => {
-    if (demo === 'off') {
-      run('window.startDemo()');
-      setDemo('driving');
-    } else {
-      run('window.stopDemo()');
-      setDemo('off');
-    }
+    if (showDemoButton && hasRoute) run('window.toggleDemo()');
   };
+
+  const lastZoomCommand = useRef(0);
+  useEffect(() => {
+    if (!ready || !zoomCommand || zoomCommand.sequence === lastZoomCommand.current) return;
+    lastZoomCommand.current = zoomCommand.sequence;
+    run(`map.setZoom(map.getZoom() + ${zoomCommand.delta});`);
+  }, [ready, zoomCommand, run]);
+
+  const lastDemoSignal = useRef(demoSignal);
+  useEffect(() => {
+    if (demoSignal === lastDemoSignal.current) return;
+    lastDemoSignal.current = demoSignal;
+    if (!showDemoButton || !hasRoute) return;
+    run('window.toggleDemo()');
+  }, [demoSignal, hasRoute, run, showDemoButton]);
 
   const onMessage = (e: WebViewMessageEvent) => {
     try {
@@ -347,7 +377,8 @@ export function LiveNavMap({
         setHasRoute(false);
         setStep(null);
         setFailed(false);
-      } else if (m.t === 'demoEnd') setDemo('done');
+      } else if (m.t === 'demoStart') setDemo('driving');
+      else if (m.t === 'demoEnd') setDemo('done');
       else if (m.t === 'demoOff') setDemo('off');
       else if (m.t === 'route') {
         setFailed(false);
@@ -387,6 +418,7 @@ export function LiveNavMap({
           pointerEvents="none"
           style={[
             styles.banner,
+            { top: bannerTop },
             { backgroundColor: failed && !step ? colors.surface : colors.primary, borderRadius: radii.md },
           ]}
         >
@@ -404,7 +436,7 @@ export function LiveNavMap({
               { flex: 1, color: failed && !step ? colors.textPrimary : colors.onPrimary },
             ]}
           >
-            {failed && !step ? 'Route unavailable. Check your connection.' : step?.text}
+            {failed && !step ? ui('Route unavailable. Check your connection.') : step ? localizedInstruction(step.text) : ''}
           </Text>
           {step ? (
             <Text
@@ -416,10 +448,10 @@ export function LiveNavMap({
           ) : null}
         </View>
       ) : null}
-      {showDemoButton && hasRoute ? (
+      {showDemoButton && hasRoute && !hideDemoButton ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={demo === 'off' ? 'Start demo drive' : 'Stop demo drive'}
+          accessibilityLabel={ui(demo === 'off' ? 'Start demo drive' : 'Stop demo drive')}
           onPress={toggleDemo}
           style={[
             styles.demoBtn,
@@ -443,7 +475,7 @@ export function LiveNavMap({
               { fontWeight: '700', color: demo === 'off' ? colors.onPrimary : colors.textPrimary },
             ]}
           >
-            {demo === 'off' ? 'Demo drive' : demo === 'driving' ? 'Stop demo' : 'Reset demo'}
+            {ui(demo === 'off' ? 'Demo drive' : demo === 'driving' ? 'Stop demo' : 'Reset demo')}
           </Text>
         </Pressable>
       ) : null}

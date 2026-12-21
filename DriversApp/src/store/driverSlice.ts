@@ -30,6 +30,7 @@ export const createDriverSlice: AppSliceCreator<DriverSlice> = (set, get) => ({
   },
   coords: { latitude: 17.789, longitude: 83.379, heading: 0 },
   notifications: [],
+  dismissedNotificationIds: [],
   emergencyContacts: [],
   digitalIdCache: null,
 
@@ -43,7 +44,7 @@ export const createDriverSlice: AppSliceCreator<DriverSlice> = (set, get) => ({
   async updatePersonalDetails(patch) {
     const updated = await apiService.driver.updatePersonalDetails(patch);
     set((state) => ({
-      driver: state.driver ? { ...state.driver, ...updated, ...patch } : updated,
+      driver: state.driver ? { ...state.driver, ...updated, ...patch, language: state.language } : { ...updated, language: state.language },
     }));
   },
 
@@ -57,8 +58,8 @@ export const createDriverSlice: AppSliceCreator<DriverSlice> = (set, get) => ({
       emergencyContactPhone: patch.emergencyContactPhone,
       language: patch.language,
     });
-    if (saved.language !== get().language) {
-      await get().setLanguage(saved.language);
+    if (patch.language && patch.language !== get().language) {
+      await get().setLanguage(patch.language);
     }
     set((state) => ({
       driver: state.driver
@@ -67,7 +68,7 @@ export const createDriverSlice: AppSliceCreator<DriverSlice> = (set, get) => ({
             name: saved.name,
             email: saved.email,
             emergencyContactPhone: saved.emergencyContactPhone,
-            language: saved.language,
+            language: state.language,
           }
         : null,
     }));
@@ -369,15 +370,24 @@ export const createDriverSlice: AppSliceCreator<DriverSlice> = (set, get) => ({
 
   async completeTraining() {
     const updated = await apiService.driver.completeTraining();
+    if (!updated.trainingCompleted) throw new Error('TRAINING_NOT_CONFIRMED');
     set((state) => ({
       driver: state.driver
         ? {
             ...state.driver,
-            trainingCompleted: updated.trainingCompleted || true,
+            trainingCompleted: updated.trainingCompleted,
             kycStatus: state.driver.kycStatus,
           }
         : updated,
     }));
+    const completedDriver = get().driver;
+    if (completedDriver?.kycStatus === 'APPROVED') {
+      const panPresent = get().kycDocuments.some(d => d.type === 'PAN' && d.status === 'VERIFIED');
+      useWalletPrototypeStore.getState().setDemoControls({ kycApproved: true, panPresent });
+    }
+    if (apiService.mode === 'mock' && completedDriver?.mobile) {
+      await secureStorage.setItem('yellaride_demo_driver_' + completedDriver.mobile, JSON.stringify(completedDriver)).catch(() => undefined);
+    }
   },
 
   async setOnline(online, options) {
@@ -387,9 +397,17 @@ export const createDriverSlice: AppSliceCreator<DriverSlice> = (set, get) => ({
       if (!options?.confirmCancelQueued) {
         return { ok: false, reason: 'queued_ride_cancel_required' };
       }
-      await state.cancelNextRide('Driver went offline');
+      try {
+        await state.cancelNextRide('Driver went offline');
+      } catch {
+        return { ok: false, reason: 'queued_ride_cancel_required' };
+      }
     }
     if (online) {
+      if (state.queuedActions.some((action) => action.type === 'GO_OFFLINE')) {
+        await state.flushQueuedActions();
+        if (get().queuedActions.some((action) => action.type === 'GO_OFFLINE')) return { ok: false, reason: 'no_internet' };
+      }
       if (state.isOffline) {
         return { ok: false, reason: 'no_internet' };
       }
@@ -438,7 +456,7 @@ export const createDriverSlice: AppSliceCreator<DriverSlice> = (set, get) => ({
 
     if (state.isOffline && !online) {
       state.enqueueAction({ type: 'GO_OFFLINE', payload: { online: false } });
-      set((s) => ({ driver: s.driver ? { ...s.driver, isOnline: false } : null }));
+      set((s) => ({ driver: s.driver ? { ...s.driver, isOnline: false } : null, incomingRide: null, incomingRequests: [] }));
       return { ok: true };
     }
 
@@ -446,13 +464,24 @@ export const createDriverSlice: AppSliceCreator<DriverSlice> = (set, get) => ({
     set((s) => ({
       driver: s.driver ? { ...s.driver, isOnline: online } : null,
       incomingRide: online ? s.incomingRide : null,
+      incomingRequests: online ? s.incomingRequests : [],
     }));
     return { ok: true };
   },
 
   async refreshNotifications() {
+    const driverId = get().driver?.id;
     const list = await apiService.notifications.getNotifications();
-    set({ notifications: list });
+    if (get().driver?.id !== driverId) return;
+    set((state) => ({ notifications: list.filter((n) => !state.dismissedNotificationIds.includes(n.id)) }));
+  },
+
+  dismissNotification(id) {
+    set((state) => ({
+      notifications: state.notifications.filter((n) => n.id !== id),
+      dismissedNotificationIds: state.dismissedNotificationIds.includes(id)
+        ? state.dismissedNotificationIds : [...state.dismissedNotificationIds, id],
+    }));
   },
 
   async markNotificationRead(id) {

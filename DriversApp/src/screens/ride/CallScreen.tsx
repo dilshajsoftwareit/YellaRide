@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +23,7 @@ import { formatDurationSeconds } from '../../utils/format';
 type Props = NativeStackScreenProps<RideOverlayStackParamList, 'Call'>;
 
 export function CallScreen({ navigation, route }: Props) {
+  const ui = useUiText();
   const { riderName, riderPhone } = route.params;
   const { colors, spacing, typography } = useTheme();
   const { t } = useTranslation();
@@ -172,7 +174,7 @@ export function CallScreen({ navigation, route }: Props) {
           isDemoMode() &&
           callState === 'connected' ? (
             <AppButton
-              label="Demo: Simulate call drop"
+              label={ui("Demo: Simulate call drop")}
               variant="ghost"
               onPress={() => void startCallFlow(true)}
             />

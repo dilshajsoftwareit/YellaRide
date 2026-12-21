@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -24,6 +25,7 @@ import { isValidIndianMobile, sanitizeMobile } from '../../utils/validators';
 type Props = NativeStackScreenProps<HomeStackParamList, 'EmergencyContacts'>;
 
 export function EmergencyContactsScreen({ navigation }: Props) {
+  const ui = useUiText();
   const { colors, spacing, typography } = useTheme();
   const { t } = useTranslation();
 
@@ -69,7 +71,7 @@ export function EmergencyContactsScreen({ navigation }: Props) {
 
   return (
     <ScreenContainer
-      header={<ScreenHeader title={t('safety.contactsTitle')} onBack={() => navigation.goBack()} />}
+      header={<ScreenHeader title={`Trusted contacts (${contacts.length})`} onBack={() => navigation.goBack()} />}
       footer={
         <AppButton
           label={t('safety.addContact')}
@@ -82,8 +84,8 @@ export function EmergencyContactsScreen({ navigation }: Props) {
       {contacts.length === 0 ? (
         <EmptyState
           icon="Users"
-          title="No emergency contacts"
-          body="Add trusted contacts who receive your live trip link during SOS."
+          title={ui("No emergency contacts")}
+          body={ui("Add trusted contacts who receive your live trip link during SOS.")}
         />
       ) : (
         <Card style={{ gap: spacing.xs }}>
@@ -129,7 +131,7 @@ export function EmergencyContactsScreen({ navigation }: Props) {
           onChangeText={(txt) => setPhone(sanitizeMobile(txt))}
           error={error}
         />
-        <TextField label="Relation" value={relation} onChangeText={setRelation} />
+        <TextField label={ui("Relation")} value={relation} onChangeText={setRelation} />
         <AppButton label={t('common.save')} variant="primary" onPress={() => void handleSave()} />
       </BottomSheet>
     </ScreenContainer>

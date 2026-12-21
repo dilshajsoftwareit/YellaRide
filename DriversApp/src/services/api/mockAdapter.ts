@@ -1,3 +1,4 @@
+import { getNextRideStop, getRideStops } from '../../utils/rideStops';
 import {
   DEMO_MOBILE,
   DEMO_OTP,
@@ -263,12 +264,17 @@ export function createMockAdapter(): BackendAdapter {
           pendingRequestsById.set(sharedRide.id, sharedRide);
           return { ...sharedRide };
         }
-        const template = sampleIncomingRides[sampleIdx % sampleIncomingRides.length];
+        const template = sampleIncomingRides[options?.withStops ? 0 : sampleIdx % sampleIncomingRides.length];
         sampleIdx += 1;
+        const demoStops = options?.withStops ? [
+          { id: createUniqueId('stop'), ...sampleIncomingRides[1].pickup },
+          { id: createUniqueId('stop'), ...demoPastRides[0].drop },
+        ] : undefined;
+        const distanceKm = template.distanceKm + (demoStops ? 3.5 : 0);
         const breakdown = calculateFareBreakdown({
           vehicleType,
-          distanceKm: template.distanceKm,
-          durationMinutes: Math.round(template.distanceKm * 2.8),
+          distanceKm,
+          durationMinutes: Math.round(distanceKm * 2.8),
           surgeMultiplier: 1.15,
           tipAmount: template.fareBreakdown.tipAmount,
           commissionDiscountPct: options?.commissionDiscountPct,
@@ -276,6 +282,8 @@ export function createMockAdapter(): BackendAdapter {
         const ride: Ride = {
           ...template,
           rideMode: 'solo',
+          distanceKm,
+          ...(demoStops ? { stops: demoStops, routeRevision: 1 } : {}),
           id: createUniqueId('ride'),
           fare: breakdown.grossTotal,
           fareBreakdown: breakdown,
@@ -354,9 +362,34 @@ export function createMockAdapter(): BackendAdapter {
         };
         return { ...activeRide };
       },
+      async completeRideStop(rideId, stopId, routeRevision) {
+        await latency(100);
+        if (!activeRide || activeRide.id !== rideId || activeRide.status !== RideStatus.STARTED) throw new Error('RIDE_NOT_FOUND');
+        if (getRideStops(activeRide).some(stop => stop.id === stopId && stop.completedAt)) return { ...activeRide };
+        if ((activeRide.routeRevision ?? 0) !== routeRevision || getNextRideStop(activeRide)?.id !== stopId) throw new Error('STOP_ORDER_CHANGED');
+        activeRide = {
+          ...activeRide,
+          stops: getRideStops(activeRide).map(stop => stop.id === stopId ? { ...stop, completedAt: new Date().toISOString() } : stop),
+          routeRevision: routeRevision + 1,
+        };
+        return { ...activeRide };
+      },
+      async simulatePassengerStop(rideId) {
+        if (!activeRide || activeRide.id !== rideId || activeRide.status !== RideStatus.STARTED || activeRide.rideMode === 'shared') throw new Error('RIDE_NOT_FOUND');
+        const point = { latitude: 17.728, longitude: 83.305, address: 'Dwaraka Nagar Main Road, Visakhapatnam' };
+        if (getRideStops(activeRide).some(stop => stop.address === point.address)) return { ...activeRide };
+        activeRide = {
+          ...activeRide,
+          stops: [...getRideStops(activeRide), { id: createUniqueId('stop'), ...point }],
+          routeRevision: (activeRide.routeRevision ?? 0) + 1,
+          distanceKm: activeRide.distanceKm + 1.5,
+        };
+        return { ...activeRide };
+      },
       async completeRide(rideId) {
         await latency(100);
         if (!activeRide || activeRide.id !== rideId) throw new Error('RIDE_NOT_FOUND');
+        if (getNextRideStop(activeRide)) throw new Error('STOPS_INCOMPLETE');
         activeRide = {
           ...activeRide,
           status: RideStatus.COMPLETED,
@@ -471,9 +504,10 @@ export function createMockAdapter(): BackendAdapter {
         }
         throw new Error('RIDE_NOT_FOUND');
       },
-      async rateRider(rideId, rating, tags, comment) {
+      async rateRider(rideId, rating, tags, comment, keepForSettlement) {
         await latency(100);
-        const base = activeRide && activeRide.id === rideId ? activeRide : ridesState[0];
+        const base = activeRide && activeRide.id === rideId ? activeRide : ridesState.find(r => r.id === rideId);
+        if (!base) throw new Error('RIDE_NOT_FOUND');
         const finished: Ride = {
           ...base,
           status: RideStatus.COMPLETED,
@@ -482,7 +516,7 @@ export function createMockAdapter(): BackendAdapter {
           riderComment: comment,
         };
         ridesState = [finished, ...ridesState.filter((r) => r.id !== finished.id)];
-        activeRide = null;
+        if (activeRide?.id === rideId) activeRide = keepForSettlement ? finished : null;
         return finished;
       },
       async cancelRide(rideId, reason, isNoShow = false) {

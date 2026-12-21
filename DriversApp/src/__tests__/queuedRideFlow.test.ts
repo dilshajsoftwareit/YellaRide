@@ -392,8 +392,9 @@ describe('Bug Fix 1 — Queued ride promotion after payment', () => {
     expect(didNav).toBe(true);
     expect(navigate).not.toHaveBeenCalled();
     expect(reset).toHaveBeenCalledWith({
-      index: 0,
+      index: 1,
       routes: [
+        { name: 'Main', params: { screen: 'HomeTab', params: { screen: 'Home' } } },
         {
           name: 'RideFlow',
           params: { screen: 'NavigateToPickup' },

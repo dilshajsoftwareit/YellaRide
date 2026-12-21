@@ -133,6 +133,10 @@ export function createRealAdapter(apiUrl: string): BackendAdapter {
           method: 'POST',
           body: { codeOrOtp },
         }),
+      completeRideStop: (rideId, stopId, routeRevision) =>
+        http.request<Ride>(`/api/v1/rides/${encodeURIComponent(rideId)}/stops/${encodeURIComponent(stopId)}/complete`, {
+          method: 'POST', body: { routeRevision },
+        }),
       completeRide: (rideId) =>
         http.request<Ride>(`/api/v1/rides/${rideId}/complete`, { method: 'POST' }),
       confirmPayment: (rideId, _simulateFailure, paymentMethodOverride) =>

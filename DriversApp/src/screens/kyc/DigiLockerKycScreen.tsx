@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
@@ -28,6 +29,7 @@ const slots = [
 ] as const;
 type Slot = (typeof slots)[number][number];
 export function DigiLockerKycScreen() {
+  const ui = useUiText();
   const nav = useNavigation<NativeStackNavigationProp<Routes>>();
   const route = useRoute<RouteProp<Routes, 'IdentityVerification'>>();
   const { colors, typography } = useTheme();
@@ -36,7 +38,7 @@ export function DigiLockerKycScreen() {
   const driver = useAppStore((s) => s.driver);
   const submit = useAppStore((s) => s.submitManualIdentityDocuments);
   const digi = useAppStore((s) => s.verifyIdentityBundleViaDigiLocker);
-  const restored = drafts.identityWizard;
+  const restored = route.params?.isReupload ? undefined : drafts.identityWizard;
   const [doc, setDoc] = useState(restored?.document ?? 0);
   const [phase, setPhase] = useState(restored?.phase ?? 0);
   const [confirmed, setConfirmed] = useState(restored?.confirmed ?? 0);
@@ -50,6 +52,14 @@ export function DigiLockerKycScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [consent, setConsent] = useState(false);
+  const [replacedSlots, setReplacedSlots] = useState<Slot[]>([]);
+  const targetIndex = ['AADHAAR', 'PAN', 'DL'].indexOf(route.params?.reuploadDocType ?? '');
+  const requiredReplacementSlots = targetIndex >= 0 ? slots[targetIndex] : [];
+  const replacementComplete = requiredReplacementSlots.every((slot) => replacedSlots.includes(slot));
+  const replaceImage = (slot: Slot, uri: string) => {
+    save({ [slot]: uri });
+    setReplacedSlots((current) => current.includes(slot) ? current : [...current, slot]);
+  };
   const secureKey = `identity-aadhaar-${driver?.id ?? 'draft'}`;
   useEffect(() => {
     let active = true;
@@ -128,6 +138,10 @@ export function DigiLockerKycScreen() {
       setPhase(1);
       persist(doc, 1);
     } else if (phase === 1) {
+      if (doc === targetIndex && !replacementComplete) {
+        setError('Capture or select a new image for each side of the selected document.');
+        return;
+      }
       if (!slots[doc].every((k) => drafts[k])) {
         setError('Add every required side before continuing.');
         return;
@@ -155,7 +169,7 @@ export function DigiLockerKycScreen() {
         quality: 0.85,
       });
       if (!r.canceled && r.assets[0]) {
-        save({ [slot]: r.assets[0].uri });
+        replaceImage(slot, r.assets[0].uri);
       }
     } catch {
       setError('Could not open your photos. Please retry.');
@@ -165,6 +179,7 @@ export function DigiLockerKycScreen() {
     setBusy(true);
     setError('');
     try {
+      if (!replacementComplete) throw Error('Replace all required images of the selected document.');
       if (!consent || confirmed < 3)
         throw Error('Confirm all documents and accept review consent.');
       const r = await submit({
@@ -238,18 +253,17 @@ export function DigiLockerKycScreen() {
       }
     >
       <View style={{ gap: 16 }}>
+        {route.params?.isReupload ? <Card tinted><Text style={[typography.body, { color: colors.textPrimary }]}>{ui("Identity re-upload: confirm Aadhaar, PAN and driving licence together. Replace the required document images, then submit the bundle for review.")}</Text></Card> : null}
         {doc < 3 ? (
           <FadeUp key={`${doc}-${phase}`} distance={14}>
           <Card style={{ gap: 8 }}>
             <Text style={[typography.sectionTitle, { color: colors.textPrimary }]}>
               {names[doc]} · {['Details', 'Upload', 'Preview & confirm'][phase]}
             </Text>
-            <Text style={[typography.body, { color: colors.textSecondary }]}>
-              Your progress saves automatically. Documents are checked by an administrator.
-            </Text>
+            <Text style={[typography.body, { color: colors.textSecondary }]}>{ui("Your progress saves automatically. Documents are checked by an administrator.")}</Text>
             {phase === 0 && isDemoMode() ? (
               <AppButton
-                label="Fill demo details"
+                label={ui("Fill demo details")}
                 icon="Sparkles"
                 variant="secondary"
                 size="compact"
@@ -280,14 +294,14 @@ export function DigiLockerKycScreen() {
                 {doc === 0 ? (
                   <>
                     <ValidatedInput
-                      label="Full legal name"
+                      label={ui("Full legal name")}
                       value={values.name ?? ''}
                       onChangeText={(v) => change('name', v)}
                       validate={required}
                       attempted={attempted}
                     />
                     <DateInput
-                      label="Date of birth"
+                      label={ui("Date of birth")}
                       value={values.dob ?? ''}
                       onChange={(v) => change('dob', v)}
                       error={
@@ -297,7 +311,7 @@ export function DigiLockerKycScreen() {
                       }
                     />
                     <ValidatedInput
-                      label="Aadhaar number"
+                      label={ui("Aadhaar number")}
                       keyboardType="number-pad"
                       value={aadhaar}
                       maxLength={12}
@@ -316,7 +330,7 @@ export function DigiLockerKycScreen() {
                 ) : doc === 1 ? (
                   <>
                     <ValidatedInput
-                      label="PAN number"
+                      label={ui("PAN number")}
                       value={values.pan ?? ''}
                       onChangeText={(v) =>
                         change(
@@ -332,7 +346,7 @@ export function DigiLockerKycScreen() {
                       autoCapitalize="characters"
                     />
                     <ValidatedInput
-                      label="Name on PAN"
+                      label={ui("Name on PAN")}
                       value={values.panName ?? ''}
                       onChangeText={(v) => change('panName', v)}
                       validate={required}
@@ -342,7 +356,7 @@ export function DigiLockerKycScreen() {
                 ) : (
                   <>
                     <ValidatedInput
-                      label="Driving licence number"
+                      label={ui("Driving licence number")}
                       value={values.dl ?? ''}
                       onChangeText={(v) => change('dl', v.toUpperCase())}
                       validate={(v) =>
@@ -351,12 +365,12 @@ export function DigiLockerKycScreen() {
                       attempted={attempted}
                     />
                     <DateInput
-                      label="Issue date"
+                      label={ui("Issue date")}
                       value={values.issue ?? ''}
                       onChange={(v) => change('issue', v)}
                     />
                     <DateInput
-                      label="Expiry date"
+                      label={ui("Expiry date")}
                       value={values.expiry ?? ''}
                       onChange={(v) => change('expiry', v)}
                       error={
@@ -366,7 +380,7 @@ export function DigiLockerKycScreen() {
                       }
                     />
                     <ValidatedInput
-                      label="Vehicle class"
+                      label={ui("Vehicle class")}
                       helperText="For example LMV, MCWG or 3W"
                       value={values.vehicleClass ?? ''}
                       onChangeText={(v) => change('vehicleClass', v.toUpperCase())}
@@ -423,15 +437,13 @@ export function DigiLockerKycScreen() {
             ))}
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
               <Checkbox checked={consent} onToggle={() => setConsent(!consent)} />
-              <Text style={[typography.body, { color: colors.textPrimary, flex: 1 }]}>
-                I confirm these documents belong to me and consent to admin review.
-              </Text>
+              <Text style={[typography.body, { color: colors.textPrimary, flex: 1 }]}>{ui("I confirm these documents belong to me and consent to admin review.")}</Text>
             </View>
           </>
         )}
         {doc === 0 && phase === 0 ? (
           <AppButton
-            label="Use DigiLocker instead"
+            label={ui("Use DigiLocker instead")}
             variant="secondary"
             loading={busy}
             onPress={async () => {
@@ -460,11 +472,11 @@ export function DigiLockerKycScreen() {
       </View>
       <InAppCameraModal
         visible={camera !== null}
-        title="Capture document"
+        title={ui("Capture document")}
         guideText="All four corners visible; no glare."
         onClose={() => setCamera(null)}
         onCaptured={(uri) => {
-          if (camera) save({ [camera]: uri });
+          if (camera) replaceImage(camera, uri);
           setCamera(null);
         }}
       />

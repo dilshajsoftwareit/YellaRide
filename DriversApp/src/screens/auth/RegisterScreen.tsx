@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as Haptics from 'expo-haptics';
 import React, { useState } from 'react';
@@ -32,6 +33,7 @@ import { isValidIndianMobile, sanitizeMobile } from '../../utils/validators';
 type Props = NativeStackScreenProps<AuthStackParamList, 'Register'>;
 
 export function RegisterScreen({ navigation }: Props) {
+  const ui = useUiText();
   const { colors, spacing, typography } = useTheme();
   const { t } = useTranslation();
   const register = useAppStore((s) => s.register);
@@ -46,6 +48,7 @@ export function RegisterScreen({ navigation }: Props) {
   };
   const [referral, setReferral] = useState('');
   const [otp, setOtp] = useState('');
+  const [focusRequest, setFocusRequest] = useState(0);
   const [otpSent, setOtpSent] = useState(false);
   const [verifiedMobile, setVerifiedMobile] = useState('');
   const verifyOtp = useAppStore((s) => s.verifyOtp);
@@ -102,6 +105,7 @@ export function RegisterScreen({ navigation }: Props) {
             });
             await sendOtp(cleanedMobile);
             setOtpSent(true);
+            setFocusRequest((current) => current + 1);
             restart(30);
           } else {
             if (otp.length !== 6) throw Error('Enter the 6-digit verification code.');
@@ -130,7 +134,7 @@ export function RegisterScreen({ navigation }: Props) {
         ['street', 'area', 'city', 'state'].some((k) => !details[k]?.trim()) ||
         !/^[1-9]\d{5}$/.test(details.pin ?? '')
       ) {
-        setError('Complete your address and enter a valid 6-digit PIN.');
+        setError(ui("Complete your address and enter a valid 6-digit PIN."));
         return;
       }
       goStep(2);
@@ -145,7 +149,7 @@ export function RegisterScreen({ navigation }: Props) {
         !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(details.ifsc ?? '') ||
         (details.upi && !/^[\w.\-]+@[\w]+$/.test(details.upi))
       ) {
-        setError('Check account holder, matching account numbers, IFSC and optional UPI ID.');
+        setError(ui("Check account holder, matching account numbers, IFSC and optional UPI ID."));
         return;
       }
       goStep(3);
@@ -182,7 +186,7 @@ export function RegisterScreen({ navigation }: Props) {
       sceneVariant="welcome"
       header={
         <StepHeader
-          title={['Create account', 'Your address', 'Bank details', 'Review account'][step]}
+          title={ui(['Create account', 'Your address', 'Bank details', 'Review account'][step])}
           step={step + 1}
           total={4}
           onBack={() => (step ? goStep(step - 1) : navigation.goBack())}
@@ -196,9 +200,9 @@ export function RegisterScreen({ navigation }: Props) {
               ? t('auth.createAccount')
               : step === 0
                 ? otpSent
-                  ? 'Verify & continue'
-                  : 'Send verification code'
-                : 'Continue'
+                  ? ui('Verify & continue')
+                  : ui('Send verification code')
+                : ui('Continue')
           }
           variant="primary"
           icon="ArrowRight"
@@ -231,7 +235,7 @@ export function RegisterScreen({ navigation }: Props) {
       ) : step === 3 ? (
         <StepSlide key="review" dir={dir} style={{ gap: 16 }}>
           <ReviewSummaryCard
-            title="Profile"
+            title={ui("Profile")}
             rows={[
               { label: 'Name', value: name },
               { label: 'Mobile', value: mobile },
@@ -240,7 +244,7 @@ export function RegisterScreen({ navigation }: Props) {
             onEdit={() => goStep(0)}
           />
           <ReviewSummaryCard
-            title="Address"
+            title={ui("Address")}
             rows={[
               {
                 label: 'Address',
@@ -256,7 +260,7 @@ export function RegisterScreen({ navigation }: Props) {
             onEdit={() => goStep(1)}
           />
           <ReviewSummaryCard
-            title="Bank details"
+            title={ui("Bank details")}
             rows={[
               { label: 'Account holder', value: details.holder },
               { label: 'Account', value: '•••• ' + details.account?.slice(-4) },
@@ -287,7 +291,7 @@ export function RegisterScreen({ navigation }: Props) {
 
           {isDemoMode() ? (
             <AppButton
-              label="Fill demo details"
+              label={ui("Fill demo details")}
               variant="secondary"
               size="compact"
               icon="Sparkles"
@@ -353,12 +357,12 @@ export function RegisterScreen({ navigation }: Props) {
 
           <SpringIn delay={290}>
           <TextField
-            label="Referral code (optional)"
+            label={ui("Referral code (optional)")}
             leftIcon="Gift"
             value={referral}
             onChangeText={setReferral}
             autoCapitalize="characters"
-            placeholder="Have a referral code?"
+            placeholder={ui("Have a referral code?")}
           />
           </SpringIn>
           {otpSent ? (
@@ -366,21 +370,24 @@ export function RegisterScreen({ navigation }: Props) {
               <Text style={[typography.body, { color: colors.textSecondary }]}>
                 Verify the code sent to +91 {mobile} before continuing.
               </Text>
-              <OTPInput value={otp} onChange={setOtp} />
+              <OTPInput value={otp} onChange={setOtp} disabled={loading} focusRequest={focusRequest} />
               {isDemoMode() ? (
-                <Text style={{ color: colors.textSecondary }}>Demo verification code: 123456</Text>
+                <Text style={{ color: colors.textSecondary }}>{ui("Demo verification code: 123456")}</Text>
               ) : null}
               <AppButton
-                label={secondsLeft > 0 ? `Resend in ${secondsLeft}s` : 'Resend code'}
+                label={secondsLeft > 0 ? t('auth.resendIn', { seconds: secondsLeft }) : ui('Resend code')}
                 variant="ghost"
                 disabled={secondsLeft > 0 || loading}
                 onPress={async () => {
                   setLoading(true);
                   try {
                     await sendOtp(sanitizeMobile(mobile));
+                    setOtp('');
+                    setError(undefined);
+                    setFocusRequest((current) => current + 1);
                     restart(30);
                   } catch {
-                    setError('Could not resend the code. Please retry.');
+                    setError(ui("Could not resend the code. Please retry."));
                   } finally {
                     setLoading(false);
                   }

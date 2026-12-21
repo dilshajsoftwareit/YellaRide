@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
@@ -43,6 +44,7 @@ type Route = RouteProp<OnboardingStackParamList & AccountStackParamList, 'Vehicl
 const FUEL_TYPES: KycFuelType[] = ['Petrol', 'Diesel', 'CNG', 'Electric', 'Hybrid'];
 
 export function VehicleDetailsScreen() {
+  const ui = useUiText();
   const navigation = useNavigation<Nav>();
   const route = useRoute<Route>();
   const isReupload = route.params?.isReupload;
@@ -320,7 +322,7 @@ export function VehicleDetailsScreen() {
             <TextField
               label={t('kyc.vehicle.colourLabel')}
               leftIcon="Droplets"
-              placeholder="White"
+              placeholder={ui("White")}
               value={colour}
               error={attempted && !colour.trim() ? t('kyc.rc.required') : undefined}
               onChangeText={(txt) => {
@@ -518,9 +520,7 @@ export function VehicleDetailsScreen() {
             <Text
               maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
               style={[typography.caption, { color: colors.textSecondary, fontWeight: '700' }]}
-            >
-              Demo Presets
-            </Text>
+            >{ui("Demo Presets")}</Text>
             <View style={styles.chipRow}>
               <AppButton
                 label="Valid Cab (AP31EF4821)"

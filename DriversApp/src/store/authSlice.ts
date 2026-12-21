@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { changeAppLanguage } from '../i18n';
 import { isDemoMode } from '../config/policy';
 import { initialDocuments } from '../mocks/defaults';
 import { buildSeededExpenses } from '../mocks/expenseData';
@@ -90,7 +91,7 @@ export const createAuthSlice: AppSliceCreator<AuthSlice> = (set, get) => {
             name: pendingReg.name,
             city: pendingReg.city,
             email: pendingReg.email,
-            language: pendingReg.language,
+            language: get().language,
             referralCodeUsed: pendingReg.referralCodeUsed,
             ...(signup
               ? {
@@ -105,7 +106,7 @@ export const createAuthSlice: AppSliceCreator<AuthSlice> = (set, get) => {
                 }
               : {}),
           }
-        : res.driver;
+        : { ...res.driver, language: get().language };
 
       if (pendingReg) {
         await apiService.driver.updatePersonalDetails({
@@ -123,6 +124,7 @@ export const createAuthSlice: AppSliceCreator<AuthSlice> = (set, get) => {
           JSON.stringify(mergedDriver),
         );
       verifiedSignup = null;
+      await changeAppLanguage(mergedDriver.language);
 
       set({
         isAuthenticated: true,
@@ -136,6 +138,7 @@ export const createAuthSlice: AppSliceCreator<AuthSlice> = (set, get) => {
         lastTripRewardSummary: null,
         rideHistory: [],
         notifications: [],
+        dismissedNotificationIds: [],
         emergencyContacts: [],
       });
 
@@ -170,7 +173,7 @@ export const createAuthSlice: AppSliceCreator<AuthSlice> = (set, get) => {
       });
       useWalletPrototypeStore.getState().setActiveSubscriptionDiscountPct(0);
 
-      await Promise.all([get().loadRideHistory(), get().refreshNotifications()]);
+      await Promise.allSettled([get().loadRideHistory(), get().refreshNotifications()]);
     },
 
     async completeRegistration() {
@@ -220,6 +223,7 @@ export const createAuthSlice: AppSliceCreator<AuthSlice> = (set, get) => {
           driver: null,
           documents: initialDocuments.map((d) => ({ ...d })),
           notifications: [],
+          dismissedNotificationIds: [],
           emergencyContacts: [],
           digitalIdCache: null,
           activeRide: null,
@@ -238,6 +242,7 @@ export const createAuthSlice: AppSliceCreator<AuthSlice> = (set, get) => {
           promotedFromRideIds: [],
           riderTyping: false,
           archivedChatsByRideId: {},
+          queuedActions: [],
           pendingMobile: '',
           pendingRegister: null,
           systemBlock: 'none',
@@ -278,6 +283,7 @@ export const createAuthSlice: AppSliceCreator<AuthSlice> = (set, get) => {
     },
 
     async deleteAccount() {
+      if (apiService.mode !== 'mock') throw new Error('ACCOUNT_DELETION_NOT_CONFIGURED');
       const driverId = get().driver?.id;
       const mobile = get().driver?.mobile;
       await get().logout();

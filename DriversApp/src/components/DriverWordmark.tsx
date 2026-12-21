@@ -1,3 +1,4 @@
+import { useUiText } from '../i18n/useUiText';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -35,20 +36,21 @@ export function LogoMark({ size = 64 }: { size?: number }) {
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <Circle cx="20" cy="35" r="3" fill={colors.goldOnInk} />
+        <Circle cx="20" cy="35" r="3" fill="#F6C544" />
       </Svg>
     </View>
   );
 }
 
 export function DriverWordmark({ onDark = false }: { onDark?: boolean }) {
+  const ui = useUiText();
   const { colors, typography } = useTheme();
   const ink = onDark ? colors.onInk : colors.textPrimary;
   return (
-    <View accessible accessibilityLabel="YellaRide Driver" style={styles.wordmark}>
+    <View accessible accessibilityLabel={ui("YellaRide Driver")} style={styles.wordmark}>
       <LogoMark size={64} />
       <Text style={[typography.largeNumber, styles.name, { color: ink }]}>
-        Yella<Text style={{ color: onDark ? colors.goldOnInk : colors.primary }}>Ride</Text>
+        Yella<Text style={{ color: onDark ? '#F6C544' : colors.primary }}>Ride</Text>
       </Text>
       <View
         style={[
@@ -65,9 +67,7 @@ export function DriverWordmark({ onDark = false }: { onDark?: boolean }) {
             styles.subtitle,
             { color: onDark ? colors.onInk : colors.primary },
           ]}
-        >
-          Driver
-        </Text>
+        >{ui("Driver")}</Text>
       </View>
     </View>
   );

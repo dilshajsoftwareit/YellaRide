@@ -1,8 +1,9 @@
 import React from 'react';
+import { useUiText } from '../../i18n/useUiText';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Card, SectionHeader } from '../../components';
+import { Card, Icon, SectionHeader } from '../../components';
 import { useTheme } from '../../hooks/useTheme';
 import { MAX_FONT_SCALE_DENSE } from '../../theme';
 import { StreakDayRecord } from '../../types';
@@ -22,18 +23,22 @@ export function StreakCalendarCard({
 }: StreakCalendarCardProps) {
   const { colors, radii, spacing, typography } = useTheme();
   const { t } = useTranslation();
+  const ui = useUiText();
 
   const resolvedYm = yearMonth ?? todayIst.slice(0, 7);
   const [yearStr, monthStr] = resolvedYm.split('-');
   const year = Number(yearStr);
   const monthIdx = Number(monthStr) - 1;
   const daysInMonth = new Date(Date.UTC(year, monthIdx + 1, 0)).getUTCDate();
+  const firstWeekday = (new Date(Date.UTC(year, monthIdx, 1)).getUTCDay() + 6) % 7;
   const historyMap = new Map(history.map((h) => [h.date, h]));
 
   return (
     <Card style={{ gap: spacing.sm }}>
       <SectionHeader title={monthTitle ? `${t('streaks.calendarTitle')} • ${monthTitle}` : t('streaks.calendarTitle')} />
       <View style={styles.calGrid}>
+        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => <View key={day} style={styles.calSlot}><Text style={{ color: colors.textSecondary, textAlign: 'center', fontSize: 11, fontWeight: '600' }}>{ui(day)}</Text></View>)}
+        {Array.from({ length: firstWeekday }, (_, i) => <View key={`blank-${i}`} style={styles.calSlot} />)}
         {Array.from({ length: daysInMonth }).map((_, idx) => {
           const dayNum = idx + 1;
           const iso = `${yearStr}-${monthStr}-${String(dayNum).padStart(2, '0')}`;
@@ -46,9 +51,9 @@ export function StreakCalendarCard({
           let borderCol = colors.border;
 
           if (rec?.qualified) {
-            bg = colors.primarySoft;
-            fg = colors.primary;
-            borderCol = colors.primary;
+            bg = colors.onlineSoft;
+            fg = colors.online;
+            borderCol = colors.onlineSoft;
           } else if (rec?.protectedDay) {
             bg = colors.infoSoft;
             fg = colors.info;
@@ -71,7 +76,7 @@ export function StreakCalendarCard({
             <View key={iso} style={styles.calSlot}>
               <View
                 accessible
-                accessibilityLabel={`Day ${dayNum}`}
+                accessibilityLabel={`${ui("Day")} ${dayNum}`}
                 style={[
                   styles.calCell,
                   {
@@ -91,6 +96,7 @@ export function StreakCalendarCard({
                 >
                   {dayNum}
                 </Text>
+                {rec?.qualified ? <Icon name="Check" color={colors.online} size={12} /> : null}
               </View>
             </View>
           );
@@ -98,7 +104,7 @@ export function StreakCalendarCard({
       </View>
       <View style={styles.legendRow}>
         {[
-          { label: t('streaks.legendQualified'), color: colors.primary },
+          { label: t('streaks.legendQualified'), color: colors.online },
           { label: t('streaks.legendProtected'), color: colors.info },
           { label: t('streaks.legendMissed'), color: colors.danger },
           { label: t('streaks.legendToday'), color: colors.primaryDark },
@@ -129,7 +135,7 @@ const styles = StyleSheet.create({
     padding: 2.5,
   },
   calCell: {
-    height: 36,
+    height: 43,
     alignItems: 'center',
     justifyContent: 'center',
   },

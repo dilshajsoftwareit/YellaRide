@@ -24,6 +24,7 @@ interface ScreenContainerProps {
   footer?: React.ReactNode;
   contentStyle?: ViewStyle;
   noPadding?: boolean;
+  nativeKeyboardResize?: boolean;
   refreshing?: boolean;
   onRefresh?: () => void;
 }
@@ -37,6 +38,7 @@ export function ScreenContainer({
   footer,
   contentStyle,
   noPadding = false,
+  nativeKeyboardResize = false,
   refreshing = false,
   onRefresh,
 }: ScreenContainerProps) {
@@ -79,7 +81,7 @@ export function ScreenContainer({
         <OfflineBanner />
         <KeyboardAvoidingView
           style={[styles.centeredBox, styles.flex]}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          behavior={Platform.OS === 'ios' ? 'padding' : nativeKeyboardResize ? undefined : 'height'}
           keyboardVerticalOffset={0}
         >
           {inner}

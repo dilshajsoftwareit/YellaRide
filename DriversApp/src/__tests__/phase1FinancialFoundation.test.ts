@@ -370,6 +370,13 @@ describe('Phase 1 — Financial Foundation', () => {
     expect(rideQrOrder.merchantVpa).not.toContain('ramesh.driver');
     expect(rideQrOrder.upiUri).toContain('am=201');
     expect(rideQrOrder.upiUri).toContain(`tn=${encodeURIComponent(rideQrOrder.orderId)}`);
+    const pending = await paymentProviderApi.checkOrderStatus(rideQrOrder.orderId, undefined, Date.parse(rideQrOrder.createdAt) + 1000);
+    expect(pending.state).toBe('PENDING');
+    await paymentProviderApi.applyWebhookEvent(rideQrOrder.orderId, 'SUCCESS');
+    const reusedRide = await paymentProviderApi.createOrder({ purpose: 'RIDE_PAYMENT', referenceId: 'ride_991', amountPaise: 20_100, method: 'UPI', methodLabel: 'UPI QR' });
+    expect(reusedRide.reused).toBe(true);
+    expect(reusedRide.order.orderId).toBe(rideQrOrder.orderId);
+    expect(reusedRide.order.state).toBe('SUCCESS');
   });
 
   test('F-18: PayoutApi rejects duplicate UPI VPAs and duplicate bank accounts', async () => {

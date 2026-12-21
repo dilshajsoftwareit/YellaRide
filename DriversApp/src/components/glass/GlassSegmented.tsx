@@ -15,7 +15,7 @@ export function GlassSegmented<T extends string>({
   value: T;
   onChange: (v: T) => void;
 }) {
-  const { colors, layout, radii, typography } = useTheme();
+  const { colors, layout, typography } = useTheme();
   const [width, setWidth] = useState(0);
   const [offset] = useState(() => new Animated.Value(0));
   const placed = useRef(false);
@@ -57,11 +57,9 @@ export function GlassSegmented<T extends string>({
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={{
         flexDirection: 'row',
-        borderRadius: radii.pill,
         padding: PAD,
-        borderWidth: 1,
-        borderColor: colors.inputBorder,
-        backgroundColor: colors.inputFill,
+        borderBottomWidth: 1,
+        borderColor: colors.border,
         marginVertical: 10,
       }}
     >
@@ -69,12 +67,12 @@ export function GlassSegmented<T extends string>({
         pointerEvents="none"
         style={{
           position: 'absolute',
-          top: PAD,
-          bottom: PAD,
+          height: 3,
+          bottom: 0,
           left: PAD,
           width: cell,
-          borderRadius: radii.pill,
-          backgroundColor: colors.primary,
+          borderRadius: 2,
+          backgroundColor: colors.goldOnInk,
           transform: [{ translateX: offset }],
         }}
       />
@@ -103,7 +101,7 @@ export function GlassSegmented<T extends string>({
               style={[
                 typography.caption,
                 {
-                  color: selected ? colors.onPrimary : colors.textSecondary,
+                  color: selected ? colors.textPrimary : colors.textSecondary,
                   fontWeight: selected ? '600' : '500',
                   textAlign: 'center',
                 },

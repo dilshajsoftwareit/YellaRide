@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Animated, Share, StyleSheet, Text, View } from 'react-native';
@@ -40,6 +41,7 @@ export function UpiQrCard({
   title,
   subtitle,
 }: UpiQrCardProps) {
+  const ui = useUiText();
   const { colors, layout, radii, spacing, typography } = useTheme();
   const { t } = useTranslation();
   const showToast = useAppStore((s) => s.showToast);
@@ -201,7 +203,7 @@ export function UpiQrCard({
 
       {!paid && onSimulatePaid && process.env.EXPO_PUBLIC_DEMO_MODE !== 'false' && isDemoMode() ? (
         <AppButton
-          label="Simulate payment received"
+          label={ui("Simulate payment received")}
           variant="secondary"
           icon="Sparkles"
           onPress={onSimulatePaid}

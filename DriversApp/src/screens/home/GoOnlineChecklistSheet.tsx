@@ -1,3 +1,5 @@
+import { checkNetworkOffline } from '../../utils/networkReadiness';
+import { useUiText } from '../../i18n/useUiText';
 import NetInfo from '@react-native-community/netinfo';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -53,6 +55,7 @@ export function GoOnlineChecklistSheet({
   onClose,
   onConfirm,
 }: GoOnlineChecklistSheetProps) {
+  const ui = useUiText();
   const { colors, spacing, typography } = useTheme();
   const { t } = useTranslation();
 
@@ -102,10 +105,10 @@ export function GoOnlineChecklistSheet({
   const evaluateNow = useCallback(async () => {
     const [loc, net] = await Promise.all([
       locationService.checkLocationReadiness(),
-      NetInfo.fetch().catch(() => ({ isConnected: true, isInternetReachable: true })),
+      NetInfo.fetch().catch(() => ({ isConnected: false, isInternetReachable: false })),
     ]);
     const realOnline =
-      net.isConnected !== false && net.isInternetReachable !== false && !storeOffline;
+      net.isConnected === true && net.isInternetReachable !== false && !storeOffline;
     const realGps = loc.gpsEnabled && storeGpsEnabled;
     return evaluateGoOnlineReadiness({
       gpsEnabled: realGps,
@@ -158,7 +161,7 @@ export function GoOnlineChecklistSheet({
 
   const handleRetryInternet = async () => {
     if (storeOffline) {
-      setOffline(false);
+      setOffline(await checkNetworkOffline());
     }
     await runChecks();
   };
@@ -275,7 +278,7 @@ export function GoOnlineChecklistSheet({
             icon="AlertTriangle"
             iconTone="danger"
             hideDivider
-            right={<StatusChip label="Blocked" tone="danger" />}
+            right={<StatusChip label={ui("Blocked")} tone="danger" />}
           />
           </FadeUp>
         ) : null}

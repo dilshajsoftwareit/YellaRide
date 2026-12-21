@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import React, { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -29,6 +30,7 @@ const fields = [
 ] as const;
 const dates = [['registration_date', 'Registration date']] as const;
 export function RcUploadScreen() {
+  const ui = useUiText();
   const nav = useNavigation<NativeStackNavigationProp<Routes>>();
   const route = useRoute<RouteProp<Routes, 'RcUpload'>>();
   const { colors, typography } = useTheme();
@@ -119,7 +121,7 @@ export function RcUploadScreen() {
     <ScreenContainer
       header={
         <StepHeader
-          title="Registration certificate"
+          title={ui("Registration certificate")}
           step={step + 1}
           total={3}
           labels={['Details', 'Upload', 'Verify']}
@@ -130,7 +132,7 @@ export function RcUploadScreen() {
         <View style={{ gap: 8 }}>
           {step < 2 ? (
             <AppButton
-              label="Continue"
+              label={ui("Continue")}
               onPress={() => {
                 setAttempted(true);
                 if (step === 0) {
@@ -147,20 +149,20 @@ export function RcUploadScreen() {
           ) : (
             <>
               <AppButton
-                label={result?.status === 'verified' ? 'Continue' : 'Verify with VAHAN / Parivahan'}
+                label={result?.status === 'verified' ? ui("Continue") : 'Verify with VAHAN / Parivahan'}
                 loading={busy}
                 onPress={() => (result?.status === 'verified' ? finish() : void verify())}
               />
               {result?.status === 'unavailable' ? (
                 <AppButton
-                  label="Submit for manual review"
+                  label={ui("Submit for manual review")}
                   variant="secondary"
                   onPress={() => finish(true)}
                 />
               ) : null}
               {result?.status === 'mismatch' ? (
                 <AppButton
-                  label="Edit details & retry"
+                  label={ui("Edit details & retry")}
                   variant="secondary"
                   onPress={() => {
                     setResult(undefined);
@@ -178,7 +180,7 @@ export function RcUploadScreen() {
           <Card>
             {isDemoMode() ? (
               <AppButton
-                label="Fill demo details"
+                label={ui("Fill demo details")}
                 icon="Sparkles"
                 variant="secondary"
                 size="compact"
@@ -231,7 +233,7 @@ export function RcUploadScreen() {
                 attempted={attempted}
               />
             ))}
-            <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Fuel type</Text>
+            <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>{ui("Fuel type")}</Text>
             <GlassSegmented
               value={details.fuel}
               onChange={(v) => change('fuel', v)}
@@ -267,13 +269,8 @@ export function RcUploadScreen() {
           </Card>
         ) : (
           <Card style={{ gap: 16 }}>
-            <Text style={[typography.sectionTitle, { color: colors.textPrimary }]}>
-              Compare registration records
-            </Text>
-            <Text style={[typography.body, { color: colors.textSecondary }]}>
-              We compare your entry against the government record. Demo records are explicitly
-              marked and are not official verification.
-            </Text>
+            <Text style={[typography.sectionTitle, { color: colors.textPrimary }]}>{ui("Compare registration records")}</Text>
+            <Text style={[typography.body, { color: colors.textSecondary }]}>{ui("We compare your entry against the government record. Demo records are explicitly marked and are not official verification.")}</Text>
             {result ? (
               <>
                 <StatusChip
@@ -314,7 +311,7 @@ export function RcUploadScreen() {
       </View>
       <InAppCameraModal
         visible={camera !== null}
-        title="Capture RC"
+        title={ui("Capture RC")}
         guideText="All four corners visible; no glare."
         onClose={() => setCamera(null)}
         onCaptured={(uri) => {

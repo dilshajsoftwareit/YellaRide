@@ -60,8 +60,9 @@ export function navigateAfterPayment(input: NavigateAfterPaymentInput): boolean 
   if (outcome === 'PROMOTED') {
     lastHandledActiveRideId = promotedRideId ?? null;
     ref.reset({
-      index: 0,
+      index: 1,
       routes: [
+        { name: 'Main', params: { screen: 'HomeTab', params: { screen: 'Home' } } },
         {
           name: 'RideFlow',
           params: { screen: 'NavigateToPickup' },

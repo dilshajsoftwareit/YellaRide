@@ -1,5 +1,8 @@
+import { useUiText } from '../i18n/useUiText';
 import React, { useEffect, useState } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { SwipeDismiss } from './SwipeDismiss';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '../hooks/useTheme';
@@ -9,6 +12,8 @@ import { useReducedEffects } from './glass/GlassBackground';
 import { Icon, IconName } from './Icon';
 
 export function ToastHost() {
+  const ui = useUiText();
+  const { t } = useTranslation();
   const toast = useAppStore((s) => s.toast);
   const clearToast = useAppStore((s) => s.clearToast);
   const { colors, radii, spacing, typography } = useTheme();
@@ -76,7 +81,7 @@ export function ToastHost() {
 
   return (
     <View
-      pointerEvents="none"
+      pointerEvents="box-none"
       style={[
         styles.container,
         {
@@ -85,6 +90,8 @@ export function ToastHost() {
         },
       ]}
     >
+      <View style={{ width: '100%', maxWidth: CONTENT_MAX_WIDTH }} pointerEvents="box-none">
+      <SwipeDismiss key={toast.id} onDismiss={() => { if (useAppStore.getState().toast?.id === toast.id) clearToast(); }}>
       <Animated.View
         style={[
           styles.card,
@@ -110,9 +117,14 @@ export function ToastHost() {
           maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
           style={[typography.bodyStrong, styles.text, { color: tone.fg }]}
         >
-          {toast.text}
+          {ui(toast.text)}
         </Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.dismissNotification')} onPress={clearToast} hitSlop={8} style={{ minHeight: 44, minWidth: 32, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="X" size={20} color={tone.fg} />
+        </Pressable>
       </Animated.View>
+      </SwipeDismiss>
+      </View>
     </View>
   );
 }

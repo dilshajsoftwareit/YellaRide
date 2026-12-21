@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import React, { useState } from 'react';
 import { Image, Modal, ScrollView, Text, View, Pressable } from 'react-native';
 import { AppButton, Icon, ScreenContainer, ScreenHeader, StatusChip } from '..';
@@ -15,6 +16,7 @@ export function DocumentPreviewModal({
   onReplace: () => void;
   onDelete: () => void;
 }) {
+  const ui = useUiText();
   const { colors, typography } = useTheme();
   const [zoom, setZoom] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -32,9 +34,9 @@ export function DocumentPreviewModal({
         header={<ScreenHeader title={title} onBack={onClose} />}
         footer={
           <View style={{ gap: 8 }}>
-            <AppButton label="Looks good" onPress={onClose} />
-            <AppButton label="Retake / Replace" variant="secondary" onPress={onReplace} />
-            <AppButton label="Delete" variant="ghost" onPress={onDelete} />
+            <AppButton label={ui("Looks good")} onPress={onClose} />
+            <AppButton label={ui("Retake / Replace")} variant="secondary" onPress={onReplace} />
+            <AppButton label={ui("Delete")} variant="ghost" onPress={onDelete} />
           </View>
         }
       >
@@ -57,7 +59,7 @@ export function DocumentPreviewModal({
           </Text>
         )}
         <AppButton
-          label={zoom ? 'Fit image' : 'Zoom in'}
+          label={zoom ? 'Fit image' : ui("Zoom in")}
           variant="ghost"
           onPress={() => setZoom(!zoom)}
         />
@@ -88,6 +90,7 @@ export function UploadPreview({
   showHint?: boolean;
   disabled?: boolean;
 }) {
+  const ui = useUiText();
   const [open, setOpen] = useState(false);
   const { colors, radii, typography } = useTheme();
   return (
@@ -107,7 +110,7 @@ export function UploadPreview({
         <Text style={[typography.bodyStrong, { color: colors.textPrimary, flex: 1 }]}>{title}</Text>
         {uri ? (
           <StatusChip
-            label={needsRetake ? 'Retake' : 'Uploaded'}
+            label={needsRetake ? ui("Retake") : 'Uploaded'}
             tone={needsRetake ? 'danger' : 'online'}
           />
         ) : null}
@@ -141,9 +144,7 @@ export function UploadPreview({
             {uri ? 'Tap to preview' : 'Upload ' + title}
           </Text>
           {!uri ? (
-            <Text style={[typography.caption, { color: colors.textSecondary }]}>
-              Choose a clear JPG or PNG image
-            </Text>
+            <Text style={[typography.caption, { color: colors.textSecondary }]}>{ui("Choose a clear JPG or PNG image")}</Text>
           ) : null}
         </Pressable>
         {uri ? (
@@ -165,7 +166,7 @@ export function UploadPreview({
             }}
           >
             <Icon name="Plus" size={26} color={colors.primary} />
-            <Text style={{ color: colors.primary }}>Change file</Text>
+            <Text style={{ color: colors.primary }}>{ui("Change file")}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -196,7 +197,7 @@ export function UploadPreview({
             onPress={onDelete}
             style={{ minHeight: 44, justifyContent: 'center' }}
           >
-            <Text style={{ color: colors.danger }}>Remove</Text>
+            <Text style={{ color: colors.danger }}>{ui("Remove")}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -208,9 +209,7 @@ export function UploadPreview({
         onPress={onCamera}
       />
       {showHint ? (
-        <Text style={[typography.caption, { color: colors.textSecondary }]}>
-          All four corners visible, no glare, text readable. Documents are submitted for review.
-        </Text>
+        <Text style={[typography.caption, { color: colors.textSecondary }]}>{ui("All four corners visible, no glare, text readable. Documents are submitted for review.")}</Text>
       ) : null}
       <DocumentPreviewModal
         uri={open ? uri : undefined}

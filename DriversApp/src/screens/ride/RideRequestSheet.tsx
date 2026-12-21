@@ -1,3 +1,5 @@
+import { getRideStops } from '../../utils/rideStops';
+import { useUiText } from '../../i18n/useUiText';
 import { useNavigationState } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import React, { useEffect, useState } from 'react';
@@ -19,14 +21,12 @@ import {
 } from '../../components';
 import { CountdownRing } from '../../components/CountdownRing';
 import { useReducedEffects } from '../../components/glass/GlassBackground';
-import { LiveNavMap, vehicleKindFromType } from '../../components/LiveNavMap';
-import { useCountdown } from '../../hooks/useCountdown';
 import { useDebouncePress } from '../../hooks/useDebouncePress';
 import { useTheme } from '../../hooks/useTheme';
 import { useAppStore } from '../../store/useAppStore';
 import { MAX_FONT_SCALE_DENSE } from '../../theme';
 import { formatDistance, formatINR, formatMinutes, formatPaise } from '../../utils/format';
-import { computeRideRequestSummary, triggerRideAlertCue } from '../../utils/rideRequestHelpers';
+import { computeRideRequestSummary } from '../../utils/rideRequestHelpers';
 
 const REQUEST_SECONDS = 15;
 
@@ -35,13 +35,15 @@ const REQUEST_SECONDS = 15;
  * then pickup, rider and route. Accept is one big green tap button, with Decline beside it.
  */
 export function RideRequestSheet() {
+  const ui = useUiText();
   const { colors, spacing, typography } = useTheme();
   const { t } = useTranslation();
 
-  const coords = useAppStore((s) => s.coords);
-  const vehicleType = useAppStore((s) => s.driver?.vehicle?.type);
   const incomingRide = useAppStore((s) => s.incomingRide);
-  const notificationsEnabled = useAppStore((s) => s.notificationsEnabled);
+  const expiresAt = useAppStore(s => s.incomingRequests.find(item => item.ride.id === s.incomingRide?.id)?.expiresAt);
+  const offline = useAppStore(s => s.isOffline);
+  const gpsEnabled = useAppStore(s => s.gpsEnabled);
+  const showToast = useAppStore(s => s.showToast);
   const acceptIncomingRide = useAppStore((s) => s.acceptIncomingRide);
   const declineIncomingRide = useAppStore((s) => s.declineIncomingRide);
 
@@ -55,18 +57,19 @@ export function RideRequestSheet() {
   const reduced = useReducedEffects();
   const [reveal] = useState(() => new Animated.Value(0));
 
-  const { secondsLeft, restart, stop } = useCountdown(REQUEST_SECONDS, false, () => {
-    void declineIncomingRide(true);
-  });
-
+  const [now, setNow] = useState(() => Date.now());
+  const [acceptBusy, setAcceptBusy] = useState(false);
+  const secondsLeft = expiresAt ? Math.min(REQUEST_SECONDS, Math.max(0, Math.ceil((expiresAt - Math.max(now, expiresAt - REQUEST_SECONDS * 1000)) / 1000))) : 0;
   useEffect(() => {
-    if (incomingRide && !isOnOnlineRides) {
-      void triggerRideAlertCue({ ride: incomingRide, notificationsEnabled });
-      restart(REQUEST_SECONDS);
-    } else {
-      stop();
+    if (!incomingRide || isOnOnlineRides) return;
+    const timer = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(timer);
+  }, [incomingRide, isOnOnlineRides]);
+  useEffect(() => {
+    if (incomingRide && !isOnOnlineRides && expiresAt && now >= expiresAt && !acceptBusy) {
+      void declineIncomingRide(true, incomingRide.id);
     }
-  }, [incomingRide, isOnOnlineRides, notificationsEnabled, restart, stop]);
+  }, [incomingRide, isOnOnlineRides, expiresAt, now, acceptBusy, declineIncomingRide]);
 
   // The fare block springs in each time a new request lands.
   useEffect(() => {
@@ -96,19 +99,18 @@ export function RideRequestSheet() {
   }, [requestVisible, secondsLeft]);
 
   const handleAccept = useDebouncePress(async () => {
-    stop();
-    await acceptIncomingRide();
+    if (!incomingRide || !expiresAt || Date.now() >= expiresAt || offline || !gpsEnabled || acceptBusy) return;
+    setAcceptBusy(true);
+    try { await acceptIncomingRide(incomingRide.id); } catch { showToast('Unable to accept request. Try again before it expires.', 'warning'); } finally { setAcceptBusy(false); }
   });
 
   const handleDecline = useDebouncePress(async () => {
-    stop();
-    await declineIncomingRide(false);
+    if (incomingRide) await declineIncomingRide(false, incomingRide.id);
   });
 
   if (!incomingRide || isOnOnlineRides) return null;
 
   const summary = computeRideRequestSummary(incomingRide);
-  const fuelLiters = `${Math.max(0.2, incomingRide.distanceKm * 0.08).toFixed(1)} L`;
   const isShared = incomingRide.rideMode === 'shared' && Boolean(incomingRide.sharedRide);
   const shared = incomingRide.sharedRide;
   const decisions = (
@@ -124,7 +126,7 @@ export function RideRequestSheet() {
             : { color: colors.textPrimary, opacity: 0.85, fontWeight: '600' as const },
         ]}
       >
-        Auto-declines in {secondsLeft}s
+        {secondsLeft > 0 ? t('ride.requestExpiresIn', { count: secondsLeft }) : t('ride.requestExpired')}
       </Text>
       <View style={styles.footerRow}>
         <AppButton
@@ -137,7 +139,9 @@ export function RideRequestSheet() {
         />
         <AppButton
           label={isShared ? t('shared.acceptSharedCta') : t('ride.accept')}
-          variant="online"
+          variant="gold"
+          disabled={!secondsLeft || offline || !gpsEnabled || acceptBusy}
+          loading={acceptBusy}
           icon="CheckCircle2"
           onPress={() => void handleAccept()}
           style={{ flex: 1.6, height: 54 }}
@@ -156,7 +160,7 @@ export function RideRequestSheet() {
 
   if (isShared && shared) {
     return (
-      <BottomSheet visible={Boolean(incomingRide)} dismissible={false} footer={decisions}>
+      <BottomSheet visible={Boolean(incomingRide)} dismissible={false} resizable footer={decisions}>
         <View style={{ gap: spacing.sm }}>
           <View
             style={{
@@ -185,15 +189,6 @@ export function RideRequestSheet() {
               strokeWidth={4}
             />
           </View>
-
-          <LiveNavMap
-            driverCoords={coords}
-            destination={incomingRide.pickup}
-            vehicleKind={vehicleKindFromType(vehicleType as string | undefined)}
-            height={150}
-            showBanner={false}
-            style={{ borderRadius: 16 }}
-          />
 
           <InnerTile
             padding={12}
@@ -240,17 +235,19 @@ export function RideRequestSheet() {
   }
 
   return (
-    <BottomSheet visible={Boolean(incomingRide)} dismissible={false} footer={decisions}>
+    <BottomSheet visible={Boolean(incomingRide)} dismissible={false} resizable footer={decisions}>
       <View style={{ gap: spacing.sm }}>
+        <InnerTile padding={10}>
+          <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>GPS: {ui(gpsEnabled ? "Enabled" : "Disabled")} · {ui("Internet")}: {ui(offline ? "Offline" : "Connected")}</Text>
+          {!gpsEnabled || offline ? <Text style={[typography.caption, { color: colors.danger }]}>{!gpsEnabled ? ui('Enable location in settings.') + ' ' : ''}{offline ? ui('Reconnect to the internet to accept.') : ''}</Text> : null}
+        </InnerTile>
         <View style={styles.headRow}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text
               accessibilityRole="header"
               maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
               style={[typography.sectionTitle, { color: colors.textPrimary }]}
-            >
-              New ride request
-            </Text>
+            >{ui("New ride request")}</Text>
             <Text
               maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
               numberOfLines={1}
@@ -259,7 +256,7 @@ export function RideRequestSheet() {
                 { color: colors.textPrimary, opacity: 0.8, fontWeight: '600' },
               ]}
             >
-              {formatMinutes(incomingRide.etaMinutes)} away · {formatDistance(summary.pickupDistanceKm)}
+              {formatMinutes(incomingRide.etaMinutes)} · {ui("to pickup")}
             </Text>
           </View>
           <CountdownRing totalSeconds={REQUEST_SECONDS} remainingSeconds={secondsLeft} size={60} />
@@ -272,9 +269,7 @@ export function RideRequestSheet() {
                 <Text
                   maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
                   style={[typography.caption, { color: colors.onInk, fontWeight: '600' }]}
-                >
-                  Fare
-                </Text>
+                >{ui("Passenger fare")}</Text>
                 <Text
                   maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
                   adjustsFontSizeToFit
@@ -282,7 +277,7 @@ export function RideRequestSheet() {
                   style={[
                     typography.largeNumber,
                     {
-                      color: colors.onInk,
+                      color: colors.goldOnInk,
                       fontSize: 40,
                       lineHeight: 46,
                       letterSpacing: -0.6,
@@ -307,7 +302,7 @@ export function RideRequestSheet() {
 
             <View style={[styles.metricRow, { borderColor: colors.inkBorder }]}>
               {[
-                { icon: 'MapPin' as const, label: t('ride.pickup'), value: formatDistance(summary.pickupDistanceKm) },
+                { icon: 'MapPin' as const, label: 'Pickup ETA', value: formatMinutes(incomingRide.etaMinutes) },
                 { icon: 'Route' as const, label: 'Trip', value: formatDistance(summary.tripDistanceKm) },
                 { icon: 'Wallet' as const, label: 'Payment', value: String(incomingRide.paymentMethod) },
               ].map((m) => (
@@ -319,7 +314,7 @@ export function RideRequestSheet() {
                       numberOfLines={1}
                       style={[typography.caption, { color: colors.onInk, fontWeight: '600' }]}
                     >
-                      {m.label}
+                      {ui(m.label)}
                     </Text>
                   </View>
                   <Text
@@ -327,7 +322,7 @@ export function RideRequestSheet() {
                     numberOfLines={1}
                     style={[typography.bodyStrong, { color: colors.onInk }]}
                   >
-                    {m.value}
+                    {m.icon === "Wallet" ? ui(m.value) : m.value}
                   </Text>
                 </View>
               ))}
@@ -345,24 +340,13 @@ export function RideRequestSheet() {
               ★ {incomingRide.rider.rating.toFixed(1)}
             </Text>
           </View>
-          <LiveNavMap
-            driverCoords={coords}
-            destination={incomingRide.pickup}
-            vehicleKind={vehicleKindFromType(vehicleType as string | undefined)}
-            height={160}
-            showBanner={false}
-            style={{ borderRadius: 16 }}
-          />
-          <RouteTimeline
+          <RouteTimeline stops={getRideStops(incomingRide)}
             pickupLabel={t('ride.pickup')}
             pickupAddress={summary.pickupAddress}
             dropLabel={t('ride.drop')}
             dropAddress={summary.destinationAddress}
             dropMeta={formatDistance(summary.tripDistanceKm)}
           />
-          <Text style={[typography.caption, { color: colors.textPrimary, opacity: 0.8 }]}>
-            Fuel estimate · {fuelLiters}
-          </Text>
         </Card>
       </View>
     </BottomSheet>

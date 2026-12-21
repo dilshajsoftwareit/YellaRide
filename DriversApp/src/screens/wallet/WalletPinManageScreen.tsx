@@ -42,6 +42,8 @@ export function WalletPinManageScreen() {
   const [newPin, setNewPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
   const [otp, setOtp] = useState('');
+  const [focusRequest, setFocusRequest] = useState(0);
+  const [requestingOtp, setRequestingOtp] = useState(false);
   const [challengeId, setChallengeId] = useState<string | null>(null);
   const [devPreview, setDevPreview] = useState<string | undefined>();
   const [loading, setLoading] = useState(false);
@@ -63,6 +65,8 @@ export function WalletPinManageScreen() {
   }, [driver.id, route.params?.initialMode]);
 
   const handleRequestResetOtp = async () => {
+    if (requestingOtp || loading || secondsLeft > 0) return;
+    setRequestingOtp(true);
     setError(undefined);
     try {
       const challenge = await authorizationApi.requestOtp({
@@ -71,11 +75,15 @@ export function WalletPinManageScreen() {
         destination: driver.mobile || '',
       });
       setChallengeId(challenge.challengeId);
+      setOtp('');
+      setFocusRequest((current) => current + 1);
       setDevPreview(challenge.devOtpPreview);
       restart(challenge.cooldownSeconds);
       showToast(t('wallet.pin.otpSentToast'), 'info');
     } catch (err) {
       setError(err instanceof Error ? err.message : t('wallet.pin.errRequestOtp'));
+    } finally {
+      setRequestingOtp(false);
     }
   };
 
@@ -225,7 +233,7 @@ export function WalletPinManageScreen() {
                     : t('wallet.pin.sendOtp')
                 }
                 variant="secondary"
-                disabled={secondsLeft > 0}
+                disabled={secondsLeft > 0 || requestingOtp || loading}
                 onPress={() => void handleRequestResetOtp()}
               />
               {challengeId ? (
@@ -238,6 +246,8 @@ export function WalletPinManageScreen() {
                   </Text>
                   <OTPInput
                     value={otp}
+                    focusRequest={focusRequest}
+                    disabled={loading || requestingOtp}
                     length={6}
                     onChange={(v) => {
                       setOtp(v);

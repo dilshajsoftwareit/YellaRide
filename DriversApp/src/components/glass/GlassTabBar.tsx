@@ -1,249 +1,57 @@
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import React, { useEffect, useState } from 'react';
-import { Animated, LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
-
+import React from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../hooks/useTheme';
-import { MAX_FONT_SCALE_DENSE, duration, easing, pressScale, spring } from '../../theme';
-import { haptics } from '../../utils/haptics';
-import { useReducedEffects } from './GlassBackground';
+import { useUiText } from '../../i18n/useUiText';
+import { useAppStore } from '../../store/useAppStore';
+import { Icon } from '../Icon';
 
-const PILL_W = 56;
-const PILL_H = 32;
-
-/**
- * Docked bottom navigation with a sliding active pill, springy icon lift,
- * label colour cross-fade and a selection haptic.
- * Same props/name as before, so MainTabs needs no changes.
- */
-export function GlassTabBar({
-  state,
-  descriptors,
-  navigation,
-  insets,
-}: BottomTabBarProps & { blur?: boolean }) {
-  const { colors, typography, elevation } = useTheme();
-  const reduced = useReducedEffects();
-  const [barWidth, setBarWidth] = useState(0);
-  const [pillX] = useState(() => new Animated.Value(0));
-  const routeCount = state.routes.length;
-  const itemWidth = barWidth > 0 ? (barWidth - H_PAD * 2) / routeCount : 0;
-
-  useEffect(() => {
-    if (!itemWidth) return;
-    const target = H_PAD + state.index * itemWidth + (itemWidth - PILL_W) / 2;
-    if (reduced) {
-      pillX.setValue(target);
-    } else {
-      Animated.spring(pillX, { toValue: target, ...spring.slide }).start();
-    }
-  }, [itemWidth, pillX, reduced, state.index]);
-
-  const onLayout = (e: LayoutChangeEvent) => {
-    const w = e.nativeEvent.layout.width;
-    if (Math.abs(w - barWidth) > 0.5) {
-      setBarWidth(w);
-      // Snap without animating on first layout.
-      pillX.setValue(H_PAD + state.index * ((w - H_PAD * 2) / routeCount) + ((w - H_PAD * 2) / routeCount - PILL_W) / 2);
-    }
-  };
-
+export function GlassTabBar({ state, descriptors, navigation, insets }: BottomTabBarProps) {
+  const { colors } = useTheme();
+  const { t } = useTranslation();
+  const ui = useUiText();
+  const isOnline = useAppStore(s => Boolean(s.driver?.isOnline));
+  const activeRide = useAppStore(s => s.activeRide);
+  const active = state.routes[state.index].name;
+  const selectedName = active === 'ScheduledTab' ? 'RidesTab' : active;
+  const accent = colors.mode === 'dark' ? colors.goldOnInk : colors.primary;
+  const visibleRoutes = state.routes.filter(r => ['HomeTab', 'RidesTab', 'EarningsTab', 'AccountTab'].includes(r.name));
+  const onlineLabel = ui(isOnline ? 'Go offline' : 'Go online');
   return (
-    <View
-      onLayout={onLayout}
-      style={[
-        styles.bar,
-        elevation.md,
-        {
-          backgroundColor: colors.navBar,
-          borderTopColor: colors.navBarBorder,
-          paddingBottom: Math.max(insets.bottom, 10),
-        },
-      ]}
-    >
-      {itemWidth > 0 ? (
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            styles.pill,
-            {
-              backgroundColor: colors.powderAccent,
-              transform: [{ translateX: pillX }],
-            },
-          ]}
-        />
-      ) : null}
-
-      {state.routes.map((route, index) => {
-        const selected = state.index === index;
+    <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.navBar, borderTopWidth: 1, borderTopColor: colors.border, paddingBottom: Math.max(insets.bottom, 8), paddingTop: 5 }}>
+      {visibleRoutes.map(route => {
+        const selected = selectedName === route.name;
         const options = descriptors[route.key].options;
-        const title = typeof options.title === 'string' ? options.title : route.name;
-        const iconColor = selected ? colors.primary : colors.navIdle;
-
+        const color = selected ? accent : colors.navIdle;
         return (
-          <TabItem
-            key={route.key}
-            selected={selected}
-            reduced={reduced}
-            title={title}
-            accessibilityLabel={options.tabBarAccessibilityLabel ?? title}
-            icon={options.tabBarIcon?.({ focused: selected, color: iconColor, size: 22 })}
-            activeColor={colors.primary}
-            idleColor={colors.navIdle}
-            labelStyle={typography.caption}
-            onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
-            onPress={() => {
-              const event = navigation.emit({
-                type: 'tabPress',
-                target: route.key,
-                canPreventDefault: true,
-              });
-              if (!selected && !event.defaultPrevented) {
-                haptics.selection();
-                navigation.navigate(route.name, route.params);
-              }
-            }}
-          />
+          <React.Fragment key={route.key}>
+            {route.name === 'EarningsTab' ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={t(isOnline ? 'home.goOffline' : 'home.goOnline')}
+                disabled={Boolean(activeRide)} accessibilityState={{ disabled: Boolean(activeRide) }}
+                onPress={() => navigation.navigate('HomeTab', { screen: 'Home', pop: true, params: { onlineAction: isOnline ? 'offline' : 'online' } })}
+                style={({ pressed }) => ({ flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 2, height: 52, zIndex: 1, opacity: activeRide ? 0.5 : pressed ? 0.7 : 1 })}>
+                <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: isOnline ? '#E6F0FF' : '#0B408E', borderWidth: 3, borderColor: isOnline ? '#A7C2E8' : '#FFC928', alignItems: 'center', justifyContent: 'center', elevation: 5, flexShrink: 0 }}>
+                  {isOnline ? <Icon name="Power" size={27} color="#0B408E" /> : <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '900', letterSpacing: 0.5 }}>GO</Text>}
+                </View>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: accent, fontSize: 11, fontWeight: '800' }}>{onlineLabel}</Text>
+              </Pressable>
+            ) : null}
+            <Pressable accessibilityRole="tab" accessibilityLabel={options.title} accessibilityState={{ selected }}
+              onPress={() => {
+                const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+                if (!event.defaultPrevented && active !== route.name) navigation.navigate(route.name);
+              }}
+              style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 3, minHeight: 52, opacity: pressed ? 0.65 : 1 })}>
+              <View style={{ width: 19, height: 3, borderRadius: 2, backgroundColor: selected ? colors.goldOnInk : 'transparent', marginBottom: 2 }} />
+              <View style={{ height: 26, alignItems: 'center', justifyContent: 'center' }}>
+                {options.tabBarIcon?.({ focused: selected, color, size: 24 })}
+              </View>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color, fontSize: 12, fontWeight: selected ? '700' : '500' }}>{options.title ?? route.name}</Text>
+            </Pressable>
+          </React.Fragment>
         );
       })}
     </View>
   );
 }
-
-const H_PAD = 6;
-
-function TabItem({
-  selected,
-  reduced,
-  title,
-  accessibilityLabel,
-  icon,
-  activeColor,
-  idleColor,
-  labelStyle,
-  onPress,
-  onLongPress,
-}: {
-  selected: boolean;
-  reduced: boolean;
-  title: string;
-  accessibilityLabel: string;
-  icon: React.ReactNode;
-  activeColor: string;
-  idleColor: string;
-  labelStyle: object;
-  onPress: () => void;
-  onLongPress: () => void;
-}) {
-  const [focus] = useState(() => new Animated.Value(selected ? 1 : 0));
-  const [press] = useState(() => new Animated.Value(1));
-
-  useEffect(() => {
-    if (reduced) {
-      focus.setValue(selected ? 1 : 0);
-      return;
-    }
-    Animated.timing(focus, {
-      toValue: selected ? 1 : 0,
-      duration: duration.base,
-      easing: easing.out,
-      useNativeDriver: true,
-    }).start();
-  }, [focus, reduced, selected]);
-
-  const iconLift = focus.interpolate({ inputRange: [0, 1], outputRange: [0, -1] });
-  const iconScale = focus.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] });
-
-  return (
-    <Pressable
-      accessibilityRole="tab"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ selected }}
-      hitSlop={2}
-      onLongPress={onLongPress}
-      onPress={onPress}
-      onPressIn={() => {
-        if (!reduced) Animated.spring(press, { toValue: pressScale.icon, ...spring.press }).start();
-      }}
-      onPressOut={() => Animated.spring(press, { toValue: 1, ...spring.release }).start()}
-      style={styles.item}
-    >
-      <Animated.View
-        style={[
-          styles.iconWrap,
-          { transform: [{ translateY: iconLift }, { scale: Animated.multiply(iconScale, press) }] },
-        ]}
-      >
-        {icon}
-      </Animated.View>
-      {/* Two stacked labels cross-fade so colour change stays on the native driver. */}
-      <View>
-        <Animated.Text
-          maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-          numberOfLines={1}
-          style={[
-            labelStyle,
-            styles.label,
-            {
-              color: idleColor,
-              fontWeight: '500',
-              opacity: focus.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
-            },
-          ]}
-        >
-          {title}
-        </Animated.Text>
-        <Animated.Text
-          maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-          numberOfLines={1}
-          style={[
-            labelStyle,
-            styles.label,
-            StyleSheet.absoluteFill,
-            { color: activeColor, fontWeight: '600', opacity: focus },
-          ]}
-        >
-          {title}
-        </Animated.Text>
-      </View>
-    </Pressable>
-  );
-}
-
-const styles = StyleSheet.create({
-  bar: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: H_PAD,
-    paddingTop: 8,
-  },
-  pill: {
-    position: 'absolute',
-    top: 8,
-    left: 0,
-    width: PILL_W,
-    height: PILL_H,
-    borderRadius: PILL_H / 2,
-  },
-  item: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 52,
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    gap: 3,
-    paddingHorizontal: 2,
-  },
-  iconWrap: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: PILL_W,
-    height: PILL_H,
-  },
-  label: {
-    fontSize: 11,
-    lineHeight: 14,
-    textAlign: 'center',
-  },
-});

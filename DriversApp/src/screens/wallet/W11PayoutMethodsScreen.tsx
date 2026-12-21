@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
@@ -17,7 +18,7 @@ import { WalletHeader } from '../../components/wallet/WalletHeader';
 import { WalletStatusChip } from '../../components/wallet/WalletStatusChip';
 import { useTheme } from '../../hooks/useTheme';
 import { PayoutMethod } from '../../mock/wallet/types';
-import { safeGoBack } from '../../navigation/safeGoBack';
+import { safeGoBack, openAccountDocuments } from '../../navigation/safeGoBack';
 import { EarningsStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import {
@@ -31,6 +32,7 @@ import { formatIstDateTime } from '../../utils/istDate';
 type Nav = NativeStackNavigationProp<EarningsStackParamList, 'WalletPayoutMethods'>;
 
 export function W11PayoutMethodsScreen() {
+  const ui = useUiText();
   const navigation = useNavigation<Nav>();
   const { colors, spacing, typography } = useTheme();
   const { t } = useTranslation();
@@ -38,7 +40,9 @@ export function W11PayoutMethodsScreen() {
 
   const signupBank = useAppStore((s) => s.driver?.bankAccount);
   const payoutMethods = useWalletPrototypeStore((s) => s.payoutMethods);
-  const kycApproved = useWalletPrototypeStore((s) => s.demoControls.kycApproved);
+  const walletKycApproved = useWalletPrototypeStore((s) => s.demoControls.kycApproved);
+  const driverApproved = useAppStore(s => s.driver?.kycStatus === 'APPROVED' && s.driver.trainingCompleted);
+  const kycApproved = walletKycApproved && Boolean(driverApproved);
   const emptyState = useWalletPrototypeStore((s) => s.demoControls.emptyState);
   const setDefaultPayoutMethod = useWalletPrototypeStore((s) => s.setDefaultPayoutMethod);
   const removePayoutMethod = useWalletPrototypeStore((s) => s.removePayoutMethod);
@@ -54,8 +58,8 @@ export function W11PayoutMethodsScreen() {
     <ScreenContainer
       header={
         <WalletHeader
-          title={t('wallet.payout.methodsTitle')}
-          subtitle={t('wallet.payout.methodsSub')}
+          title={ui("Wallet management")}
+          subtitle={ui("UPI, bank accounts and security")}
           onBack={() => safeGoBack(navigation, 'WalletHome')}
           onHelpPress={() => navigation.navigate('WalletDisputes')}
           onNotificationsPress={() => navigation.navigate('WalletNotifications')}
@@ -72,10 +76,13 @@ export function W11PayoutMethodsScreen() {
       }
     >
       <View style={{ gap: spacing.md }}>
+        <Card>
+          <ListRow title={ui("Wallet PIN settings")} subtitle={ui("Create, change or reset your PIN")} icon="Lock" hideDivider onPress={() => navigation.navigate('WalletPinManage')} />
+        </Card>
         {signupBank && !signupBank.verified ? (
           <Card>
             <ListRow
-              title="Bank details saved during signup"
+              title={ui("Bank details saved during signup")}
               subtitle={`${signupBank.accountHolder ?? ''} · ${signupBank.ifscCode ?? ''} · Verification required`}
               icon="Landmark"
               onPress={() => navigation.navigate('WalletAddPayoutMethod', { initialKind: 'BANK' })}
@@ -91,10 +98,7 @@ export function W11PayoutMethodsScreen() {
               label={t('wallet.home.goToKyc')}
               variant="danger"
               onPress={() =>
-                navigation.getParent()?.navigate('AccountTab', {
-                  screen: 'MyDocuments',
-                  initial: false,
-                })
+                openAccountDocuments(navigation)
               }
             />
           </Card>

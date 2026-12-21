@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import React, { useState } from 'react';
 import { Text, View } from 'react-native';
 import { TextField } from '..';
@@ -18,6 +19,7 @@ export function ValidatedInput({
   onBlur,
   ...props
 }: Props) {
+  const ui = useUiText();
   const [touched, setTouched] = useState(false);
   const { colors, typography } = useTheme();
   const error = props.error ?? (touched || attempted ? validate?.(props.value ?? '') : undefined);
@@ -36,9 +38,7 @@ export function ValidatedInput({
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
           style={[typography.caption, { color: colors.online, marginTop: -8, marginBottom: 8 }]}
-        >
-          ✓ Looks good
-        </Text>
+        >{ui("✓ Looks good")}</Text>
       ) : null}
     </View>
   );

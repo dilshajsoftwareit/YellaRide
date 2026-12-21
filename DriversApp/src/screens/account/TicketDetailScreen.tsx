@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -14,6 +15,7 @@ import { formatTimeOnly } from '../../utils/format';
 type Props = NativeStackScreenProps<AccountStackParamList, 'TicketDetail'>;
 
 export function TicketDetailScreen({ navigation, route }: Props) {
+  const ui = useUiText();
   useHardwareBackFallback(navigation, 'Support');
   const { ticketId } = route.params;
   const { colors, layout, radii, spacing, typography } = useTheme();
@@ -96,8 +98,8 @@ export function TicketDetailScreen({ navigation, route }: Props) {
 
       <View style={[styles.composer, { gap: spacing.xs }]}>
         <TextInput
-          accessibilityLabel="Ticket reply input"
-          placeholder="Reply to support..."
+          accessibilityLabel={ui("Ticket reply input")}
+          placeholder={ui("Reply to support...")}
           placeholderTextColor={colors.textMuted}
           value={reply}
           onChangeText={setReply}
@@ -117,7 +119,7 @@ export function TicketDetailScreen({ navigation, route }: Props) {
         <IconButton
           icon="Send"
           variant="tinted"
-          accessibilityLabel="Send reply"
+          accessibilityLabel={ui("Send reply")}
           onPress={() => void handleSend()}
         />
       </View>

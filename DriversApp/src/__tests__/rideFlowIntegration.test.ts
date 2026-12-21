@@ -144,7 +144,11 @@ describe('Full ride & wallet flow integration (mock adapter)', () => {
       startWalletPaise + expectedNetPaise - expectedDuesCleared,
     );
 
-    await useAppStore.getState().rateRider(5, ['Polite'], 'Great rider');
+    await useAppStore.getState().rateRider(5, ['Polite'], 'Great rider', true);
+    // Feedback must not clear the paid ride before centralized settlement.
+    expect(useAppStore.getState().activeRide?.riderRatingGiven).toBe(5);
+    expect(useAppStore.getState().activeRide?.paymentStatus).toBe('completed');
+    await useAppStore.getState().advanceAfterPayment();
     expect(useAppStore.getState().activeRide).toBeNull();
     expect(useAppStore.getState().rideHistory[0].riderRatingGiven).toBe(5);
 

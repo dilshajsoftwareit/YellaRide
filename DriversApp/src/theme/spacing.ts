@@ -19,10 +19,10 @@ export const spacing = {
 export const radii = {
   xs: 10,
   sm: 12,
-  md: 16,
-  lg: 20,
-  xl: 24,
-  xxl: 28,
+  md: 12,
+  lg: 14,
+  xl: 16,
+  xxl: 20,
   pill: 999,
 } as const;
 
@@ -30,9 +30,9 @@ export const layout = {
   hitTargetMin: 48,
   screenPadding: 20,
   headerMinHeight: 56,
-  cardRadius: 20,
-  tileRadius: 16,
-  heroRadius: 28,
+  cardRadius: 12,
+  tileRadius: 10,
+  heroRadius: 16,
   primaryButtonHeight: 56,
   iconButtonSize: 44,
 } as const;

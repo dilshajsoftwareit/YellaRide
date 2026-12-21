@@ -1,3 +1,4 @@
+import { useUiText } from '../i18n/useUiText';
 import React from 'react';
 import { I18nManager, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -21,7 +22,8 @@ export function ScreenHeader({
   right,
   align = 'center',
 }: ScreenHeaderProps) {
-  const { colors, elevation, layout, radii, spacing, typography } = useTheme();
+  const ui = useUiText();
+  const { colors, layout, radii, spacing, typography } = useTheme();
   const isCentered = align === 'center';
 
   return (
@@ -39,18 +41,16 @@ export function ScreenHeader({
       {onBack ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Go back"
+          accessibilityLabel={ui("Go back")}
           hitSlop={6}
           onPress={onBack}
           style={({ pressed }) => [
             styles.backBtn,
-            elevation.sm,
             {
               width: layout.iconButtonSize,
               height: layout.iconButtonSize,
               borderRadius: radii.pill,
-              backgroundColor: pressed ? colors.primarySoft : colors.surface,
-              borderColor: colors.border,
+              backgroundColor: pressed ? colors.primarySoft : 'transparent',
             },
           ]}
         >
@@ -58,7 +58,7 @@ export function ScreenHeader({
             name={I18nManager.isRTL ? 'ChevronRight' : 'ChevronLeft'}
             size={20}
             color={colors.textPrimary}
-            strokeWidth={1.75}
+            strokeWidth={2.2}
           />
         </Pressable>
       ) : isCentered && right ? (
@@ -111,7 +111,6 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   backBtn: {
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',

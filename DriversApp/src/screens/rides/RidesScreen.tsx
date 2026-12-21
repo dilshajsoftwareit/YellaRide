@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import React, { useEffect, useState } from 'react';
 import { ScrollView, Text, View, Pressable } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -21,6 +22,7 @@ import { getIndiaDayKey } from '../../utils/istDate';
 type Status = 'All' | 'Completed' | 'Cancelled';
 type Period = 'All dates' | 'Today' | 'This week' | 'This month' | 'Custom';
 export function RidesScreen({ navigation }: NativeStackScreenProps<RidesStackParamList, 'Rides'>) {
+  const ui = useUiText();
   const { colors, radii, typography } = useTheme();
   const rides = useAppStore((s) => s.rideHistory);
   const load = useAppStore((s) => s.loadRideHistory);
@@ -39,7 +41,7 @@ export function RidesScreen({ navigation }: NativeStackScreenProps<RidesStackPar
     try {
       await load();
     } catch {
-      setError('Could not load your rides. Pull down to retry.');
+      setError("Could not load your rides. Pull down to retry.");
     } finally {
       setBusy(false);
     }
@@ -48,7 +50,7 @@ export function RidesScreen({ navigation }: NativeStackScreenProps<RidesStackPar
     let active = true;
     load()
       .catch(() => {
-        if (active) setError('Could not load rides. Please retry.');
+        if (active) setError("Could not load rides. Please retry.");
       })
       .finally(() => {
         if (active) setBusy(false);
@@ -76,12 +78,13 @@ export function RidesScreen({ navigation }: NativeStackScreenProps<RidesStackPar
   return (
     <ScreenContainer
       edges={['top']}
-      header={<ScreenHeader title="Ride history" />}
+      header={<ScreenHeader title={ui("Ride history")} onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined} />}
       onRefresh={() => void refresh()}
       refreshing={busy}
       contentStyle={{ paddingBottom: 32 }}
     >
-      <View style={{ gap: 12, marginBottom: 16 }}>
+      <AppButton label={ui("Upcoming / scheduled rides")} variant="secondary" onPress={() => navigation.getParent()?.navigate('ScheduledTab', { screen: 'ScheduledRides' })} />
+      <View style={{ gap: 12, marginBottom: 16, marginTop: 12 }}> 
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -109,13 +112,13 @@ export function RidesScreen({ navigation }: NativeStackScreenProps<RidesStackPar
                   { color: status === label ? colors.onPrimary : colors.textPrimary },
                 ]}
               >
-                {label}
+                {ui(label)}
               </Text>
             </Pressable>
           ))}
         </ScrollView>
         <AppButton
-          label={`Date · ${period}`}
+          label={`${ui("Date")} · ${ui(period)}`}
           variant="secondary"
           icon="Calendar"
           onPress={() => {
@@ -128,16 +131,16 @@ export function RidesScreen({ navigation }: NativeStackScreenProps<RidesStackPar
       </View>
       {error ? (
         <Card>
-          <Text style={{ color: colors.danger }}>{error}</Text>
-          <AppButton label="Retry" onPress={() => void refresh()} />
+          <Text style={{ color: colors.danger }}>{ui(error)}</Text>
+          <AppButton label={ui("Retry")} onPress={() => void refresh()} />
         </Card>
       ) : busy && !rides.length ? (
         <Skeleton height={180} />
       ) : filtered.length === 0 ? (
-        <EmptyState
+        <EmptyState compact
           icon="Route"
-          title="Your next journey is ahead"
-          body="No trips match these filters. Try another date or go online to find your next ride."
+          title={ui("Your next journey is ahead")}
+          body={ui("No trips match these filters. Try another date or go online to find your next ride.")}
         />
       ) : (
         <View style={{ gap: 12 }}>
@@ -149,7 +152,7 @@ export function RidesScreen({ navigation }: NativeStackScreenProps<RidesStackPar
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <StatusChip
-                  label={r.status === 'CANCELLED' ? 'Cancelled' : 'Completed'}
+                  label={r.status === 'CANCELLED' ? ui("Cancelled") : ui("Completed")}
                   tone={r.status === 'CANCELLED' ? 'danger' : 'online'}
                 />
                 <Text
@@ -179,11 +182,11 @@ export function RidesScreen({ navigation }: NativeStackScreenProps<RidesStackPar
       )}
       <BottomSheet visible={open} onClose={() => setOpen(false)}>
         <View style={{ gap: 8 }}>
-          <Text style={[typography.title, { color: colors.textPrimary }]}>Date range</Text>
+          <Text style={[typography.title, { color: colors.textPrimary }]}>{ui("Date range")}</Text>
           {(['All dates', 'Today', 'This week', 'This month', 'Custom'] as Period[]).map((p) => (
             <AppButton
               key={p}
-              label={p}
+              label={ui(p)}
               variant={period === p ? 'primary' : 'ghost'}
               onPress={() => {
                 if (p === 'Custom') {
@@ -197,10 +200,10 @@ export function RidesScreen({ navigation }: NativeStackScreenProps<RidesStackPar
           ))}
           {customOpen ? (
             <>
-              <DateInput label="From date" value={from} onChange={setFrom} />
-              <DateInput label="To date" value={to} onChange={setTo} />
+              <DateInput label={ui("From date")} value={from} onChange={setFrom} />
+              <DateInput label={ui("To date")} value={to} onChange={setTo} />
               <AppButton
-                label="Apply dates"
+                label={ui("Apply dates")}
                 disabled={!validDate(from) || !validDate(to) || to < from}
                 onPress={() => {
                   setRange({ from, to });

@@ -53,28 +53,39 @@ export class HttpClient {
       return this.refreshPromise;
     }
 
-    this.refreshPromise = (async () => {
-      const current = await this.getStoredTokens();
-      if (!current?.refreshToken) return null;
+    const refresh = (async () => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
       try {
+        const current = await this.getStoredTokens();
+        if (!current?.refreshToken) return null;
         const res = await fetch(`${this.baseUrl}/api/v1/auth/refresh`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ refreshToken: current.refreshToken }),
+          signal: controller.signal,
         });
+        // Logout or another login may have happened during the refresh.
+        if ((await this.getStoredTokens())?.refreshToken !== current.refreshToken) return null;
         if (!res.ok) {
-          await this.clearTokens();
+          if (res.status === 401 || res.status === 403) await this.clearTokens();
           return null;
         }
         const nextTokens = (await res.json()) as AuthTokens;
+        if (!nextTokens.accessToken || !nextTokens.refreshToken) return null;
+        if ((await this.getStoredTokens())?.refreshToken !== current.refreshToken) return null;
         await this.saveTokens(nextTokens);
         return nextTokens;
       } catch {
         return null;
       } finally {
-        this.refreshPromise = null;
+        clearTimeout(timer);
       }
     })();
+    this.refreshPromise = refresh;
+    void refresh.finally(() => {
+      if (this.refreshPromise === refresh) this.refreshPromise = null;
+    });
 
     return this.refreshPromise;
   }
@@ -82,7 +93,7 @@ export class HttpClient {
   async request<T>(path: string, options: RequestOptions = {}): Promise<T> {
     const {
       timeoutMs = 12000,
-      retries = 2,
+      retries,
       skipAuth = false,
       body,
       headers: customHeaders,
@@ -90,8 +101,12 @@ export class HttpClient {
     } = options;
 
     let lastError: unknown;
+    const method = (rest.method ?? 'GET').toUpperCase();
+    // A timed-out write may already have been committed; do not replay it by default.
+    const maxRetries = retries ?? (method === 'GET' || method === 'HEAD' ? 2 : 0);
+    let refreshedOnce = false;
 
-    for (let attempt = 0; attempt <= retries; attempt++) {
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -115,18 +130,22 @@ export class HttpClient {
               : undefined,
         });
 
-        clearTimeout(timer);
-
-        if (response.status === 401 && !skipAuth && attempt === 0) {
-          const refreshed = await this.refreshAccessToken();
+        if (response.status === 401 && !skipAuth && !refreshedOnce) {
+          refreshedOnce = true;
+          clearTimeout(timer);
+          const current = await this.getStoredTokens();
+          const refreshed = current?.accessToken && current.accessToken !== tokens?.accessToken
+            ? current
+            : await this.refreshAccessToken();
           if (refreshed) {
+            attempt -= 1;
             continue;
           }
         }
 
         if (!response.ok) {
           const errText = await response.text();
-          if (response.status >= 500 && attempt < retries) {
+          if (response.status >= 500 && attempt < maxRetries) {
             await delay(300 * 2 ** attempt);
             continue;
           }
@@ -142,10 +161,12 @@ export class HttpClient {
         lastError = err;
         const isAbort = err instanceof Error && err.name === 'AbortError';
         const isClientError = err instanceof ApiError && err.status < 500;
-        if (isClientError || attempt >= retries) {
+        if (isClientError || attempt >= maxRetries) {
           throw isAbort ? new ApiError('Request timed out', 408, 'TIMEOUT') : err;
         }
         await delay(300 * 2 ** attempt);
+      } finally {
+        clearTimeout(timer);
       }
     }
 

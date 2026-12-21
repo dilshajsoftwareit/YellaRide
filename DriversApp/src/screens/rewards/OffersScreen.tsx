@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +23,7 @@ import { formatINR } from '../../utils/format';
 type Props = NativeStackScreenProps<HomeStackParamList, 'Offers'>;
 
 export function OffersScreen({ navigation }: Props) {
+  const ui = useUiText();
   const { colors, spacing, typography } = useTheme();
   const { t } = useTranslation();
   const [offers, setOffers] = useState<Offer[]>([]);
@@ -46,8 +48,8 @@ export function OffersScreen({ navigation }: Props) {
       ) : offers.length === 0 ? (
         <EmptyState
           icon="Flame"
-          title="No active offers"
-          body="Check back during peak hours and weekends."
+          title={ui("No active offers")}
+          body={ui("Check back during peak hours and weekends.")}
         />
       ) : (
         <View style={{ gap: spacing.sm }}>

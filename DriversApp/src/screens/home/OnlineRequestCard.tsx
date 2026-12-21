@@ -1,3 +1,5 @@
+import { getRideStops } from '../../utils/rideStops';
+import { useUiText } from '../../i18n/useUiText';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Animated, StyleSheet, Text, View } from 'react-native';
@@ -68,6 +70,7 @@ export function OnlineRequestCard({
   onAccept,
   onDecline,
 }: OnlineRequestCardProps) {
+  const ui = useUiText();
   const { colors, radii, spacing, typography } = useTheme();
   const { t } = useTranslation();
   const reduced = useReducedEffects();
@@ -102,8 +105,6 @@ export function OnlineRequestCard({
 
   const urgent = secondsLeft > 0 && secondsLeft <= 5;
   const summary = computeRideRequestSummary(ride);
-  const pickupKm = summary.pickupDistanceKm;
-  const fuelLiters = `${Math.max(0.2, ride.distanceKm * 0.08).toFixed(1)} L`;
   const isShared = ride.rideMode === 'shared' && Boolean(ride.sharedRide);
   const shared = ride.sharedRide;
 
@@ -122,7 +123,7 @@ export function OnlineRequestCard({
               <SharedRideChip />
               <SeatDotsIndicator filled={shared.seatsFilled} capacity={shared.seatCapacity} />
               <StatusChip
-                label={t('onlineRides.pickupDistance', { dist: formatDistance(pickupKm) })}
+                label={formatMinutes(ride.etaMinutes)}
                 tone="info"
                 icon="Navigation"
               />
@@ -176,7 +177,7 @@ export function OnlineRequestCard({
               label={t('shared.acceptSharedCta')}
               variant="primary"
               icon="Users"
-              disabled={hasActiveTrip}
+              disabled={hasActiveTrip || secondsLeft <= 0}
               onPress={() => onAccept(ride.id)}
               style={{ flex: 1.4, minHeight: 52 }}
             />
@@ -192,7 +193,7 @@ export function OnlineRequestCard({
         <View style={styles.reqTopRow}>
           <View style={styles.chipRow}>
             <StatusChip
-              label={t('onlineRides.pickupDistance', { dist: formatDistance(pickupKm) })}
+              label={formatMinutes(ride.etaMinutes)}
               tone="info"
               icon="Navigation"
             />
@@ -234,34 +235,21 @@ export function OnlineRequestCard({
         <View style={[styles.statsRow, { gap: spacing.xs }]}>
           <InnerTile padding={10} style={styles.statTile}>
             <Icon name="Route" size={15} color={colors.textSecondary} />
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} numberOfLines={1} style={[typography.caption, { color: colors.textSecondary }]}>
-              Distance
-            </Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} numberOfLines={1} style={[typography.caption, { color: colors.textSecondary }]}>{ui("Distance")}</Text>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} numberOfLines={1} style={[typography.bodyStrong, { color: colors.textPrimary }]}>
               {formatDistance(ride.distanceKm)}
             </Text>
           </InnerTile>
           <InnerTile padding={10} style={styles.statTile}>
             <Icon name="Clock" size={15} color={colors.textSecondary} />
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} numberOfLines={1} style={[typography.caption, { color: colors.textSecondary }]}>
-              Est. time
-            </Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} numberOfLines={1} style={[typography.caption, { color: colors.textSecondary }]}>{ui("Est. time")}</Text>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} numberOfLines={1} style={[typography.bodyStrong, { color: colors.textPrimary }]}>
               {formatMinutes(ride.etaMinutes)}
             </Text>
           </InnerTile>
-          <InnerTile padding={10} style={styles.statTile}>
-            <Icon name="Fuel" size={15} color={colors.textSecondary} />
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} numberOfLines={1} style={[typography.caption, { color: colors.textSecondary }]}>
-              Fuel Estimate
-            </Text>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} numberOfLines={1} style={[typography.bodyStrong, { color: colors.textPrimary }]}>
-              {fuelLiters}
-            </Text>
-          </InnerTile>
         </View>
 
-        <RouteTimeline
+        <RouteTimeline stops={getRideStops(ride)}
           pickupLabel={t('ride.pickup')}
           pickupAddress={ride.pickup.address}
           dropLabel={t('ride.drop')}
@@ -293,7 +281,7 @@ export function OnlineRequestCard({
             label={t('ride.accept')}
             variant="primary"
             icon="Check"
-            disabled={hasActiveTrip}
+            disabled={hasActiveTrip || secondsLeft <= 0}
             onPress={() => onAccept(ride.id)}
             style={{ flex: 1.4, minHeight: 52 }}
           />

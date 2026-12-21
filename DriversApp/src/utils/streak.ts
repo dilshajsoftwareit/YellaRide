@@ -92,8 +92,14 @@ export function getStreakHistoryBounds(nowMs: number = Date.now()): {
   return { currentMonth, minMonth };
 }
 
-export function formatIndiaYearMonthLabel(yearMonth: string): string {
+export function formatIndiaYearMonthLabel(yearMonth: string, language = "en"): string {
   const [y, m] = yearMonth.split('-').map(Number);
+  const locale = language.startsWith('hi') ? 'hi-IN' : language.startsWith('te') ? 'te-IN' : null;
+  if (locale && Number.isFinite(y) && m >= 1 && m <= 12) {
+    return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(locale, {
+      month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata',
+    });
+  }
   const names = [
     'Jan',
     'Feb',

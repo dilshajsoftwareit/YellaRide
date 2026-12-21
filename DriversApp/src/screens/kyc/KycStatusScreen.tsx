@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React from 'react';
@@ -27,6 +28,7 @@ import { KYC_DOC_META } from '../../utils/kycStateMachine';
 type Nav = NativeStackNavigationProp<OnboardingStackParamList, 'KycStatus'>;
 
 export function KycStatusScreen() {
+  const ui = useUiText();
   const navigation = useNavigation<Nav>();
   const { colors, spacing, typography } = useTheme();
   const { t } = useTranslation();
@@ -84,6 +86,7 @@ export function KycStatusScreen() {
       header={
         <KycStepperHeader
           title={t('kyc.status.title')}
+          onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
           currentStep="STATUS"
           right={<AppButton label={t('kyc.common.logout')} variant="ghost" onPress={() => void logout()} />}
         />
@@ -116,7 +119,7 @@ export function KycStatusScreen() {
           process.env.EXPO_PUBLIC_DEMO_MODE !== 'false' &&
           isDemoMode() ? (
             <AppButton
-              label="Demo: Approve KYC"
+              label={ui("Demo: Approve KYC")}
               variant="secondary"
               icon="BadgeCheck"
               onPress={() => void handleDemoApprove()}
@@ -210,21 +213,21 @@ export function KycStatusScreen() {
           ) : null}
           {kycVehicle?.fitness_exp ? (
             <ListRow
-              title="Fitness"
+              title={ui("Fitness")}
               subtitle={t('kyc.status.expiresOn', { date: kycVehicle.fitness_exp })}
               icon="Calendar"
             />
           ) : null}
           {kycVehicle?.insurance_exp ? (
             <ListRow
-              title="Insurance"
+              title={ui("Insurance")}
               subtitle={t('kyc.status.expiresOn', { date: kycVehicle.insurance_exp })}
               icon="Calendar"
             />
           ) : null}
           {kycVehicle?.permit_exp ? (
             <ListRow
-              title="Permit"
+              title={ui("Permit")}
               subtitle={t('kyc.status.expiresOn', { date: kycVehicle.permit_exp })}
               icon="Calendar"
             />

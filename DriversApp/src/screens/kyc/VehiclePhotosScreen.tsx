@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import * as Haptics from 'expo-haptics';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -26,6 +27,7 @@ const ANGLES: { angle: VehiclePhotoAngle; label: string }[] = [
 ];
 
 export function VehiclePhotosScreen() {
+  const ui = useUiText();
   const nav = useNavigation<NativeStackNavigationProp<Routes>>();
   const route = useRoute<RouteProp<Routes, 'VehiclePhotos'>>();
   const { colors, spacing, typography } = useTheme();
@@ -94,7 +96,7 @@ export function VehiclePhotosScreen() {
               <FadeUp key={a} delay={150 + i * 90}>
               <VehiclePhotoRowCard
                 angle={a}
-                label={label}
+                label={ui(label)}
                 uri={entry?.uri}
                 verified={Boolean(entry?.verified)}
                 needsRetake={Boolean(entry && !entry.verified)}
@@ -108,7 +110,7 @@ export function VehiclePhotosScreen() {
           })}
         </View>
 
-        {busy ? <StatusChip label="Checking plate and vehicle…" tone="info" /> : null}
+        {busy ? <StatusChip label={ui("Checking plate and vehicle…")} tone="info" /> : null}
         {error ? (
           <Text
             accessibilityRole="alert"
@@ -122,7 +124,7 @@ export function VehiclePhotosScreen() {
 
       <InAppCameraModal
         visible={angle !== null}
-        title={`Vehicle ${angle ?? ''}`}
+        title={`${ui("Vehicle")} ${angle ? ui(angle) : ""}`}
         guideText={`Keep the whole ${angle ?? ''} side inside the frame and the number plate readable.`}
         onClose={() => setAngle(null)}
         onCaptured={async (uri) => {

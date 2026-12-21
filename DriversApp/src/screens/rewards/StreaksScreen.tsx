@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import { CompositeNavigationProp, useIsFocused, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import * as Haptics from 'expo-haptics';
@@ -14,14 +15,13 @@ import {
   ListRow,
   ProgressBar,
   ScreenContainer,
-  ScreenHeader,
   SectionHeader,
   Skeleton,
   StatusChip,
   Toggle,
 } from '../../components';
 import { GlassPressable as Pressable } from '../../components/glass/GlassPressable';
-import { ArcDial } from '../../components/glass/ArcDial';
+import { UrbanSectionHeader } from '../../components/UrbanSectionHeader';
 import { AnimatedMilestoneFire } from '../../components/rewards/AnimatedMilestoneFire';
 import { useTheme } from '../../hooks/useTheme';
 import { HomeStackParamList, MainTabsParamList } from '../../navigation/types';
@@ -48,10 +48,11 @@ type Nav = CompositeNavigationProp<
 >;
 
 export function StreaksScreen() {
+  const ui = useUiText();
   const navigation = useNavigation<Nav>();
   const isFocused = useIsFocused();
   const { colors, layout, radii, spacing, typography } = useTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const driverId = useAppStore((s) => s.driver?.id ?? 'anon');
   const streakState = useAppStore((s) => s.streakState);
@@ -226,18 +227,7 @@ export function StreaksScreen() {
       refreshing={refreshing}
       onRefresh={() => void loadData(true)}
       header={
-        <ScreenHeader
-          title={t('streaks.title')}
-          onBack={() => navigation.goBack()}
-          right={
-            <IconButton
-              icon="Info"
-              variant="tinted"
-              accessibilityLabel={t('streaks.howItWorks')}
-              onPress={() => setHowVisible(true)}
-            />
-          }
-        />
+        <UrbanSectionHeader title={ui("Rewards & Streaks")} onBack={() => navigation.goBack()} onInfo={() => setHowVisible(true)} />
       }
     >
       {loading ? (
@@ -280,48 +270,23 @@ export function StreaksScreen() {
             ) : null}
           </Card>
 
-          <Card ink padding={22} style={{ gap: spacing.sm }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-              <ArcDial
-                progress={streakState.currentStreak / targetMilestone}
-                size={112}
-                strokeWidth={10}
-                colors={{ track: 'rgba(241,247,252,0.2)', progress: colors.goldOnInk }}
-              >
-                <Icon name="Flame" size={34} color={colors.goldOnInk} />
-              </ArcDial>
-              <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Icon name="Flame" size={18} color={colors.goldOnInk} />
-                  <Text
-                    maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                    style={[typography.mediumNumber, { color: colors.onInk, fontSize: 26 }]}
-                  >
-                    {streakState.currentStreak} / {targetMilestone}
-                  </Text>
-                </View>
-                <Text
-                  maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                  style={[typography.caption, { color: colors.onInkMuted }]}
-                >
-                  {t('streaks.longestStreak', { count: streakState.longestStreak })}
-                </Text>
-                <StatusChip
-                  label={
-                    streakState.todayQualified
-                      ? t('streaks.rideCompletedToday')
-                      : t('streaks.noRideYetToday')
-                  }
-                  tone={streakState.todayQualified ? 'online' : 'info'}
-                />
+          <Card style={{ gap: 12, padding: 18, backgroundColor: colors.primarySoft, borderColor: colors.borderStrong }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={[typography.label, { color: colors.primary, fontWeight: '800' }]}>{ui("CURRENT STREAK")}</Text>
+                <Text style={{ color: colors.textPrimary, fontWeight: '800', fontSize: 42, lineHeight: 50 }}>{streakState.currentStreak} {ui(streakState.currentStreak === 1 ? 'day' : 'days')}</Text>
+                <Text style={[typography.caption, { color: colors.textSecondary }]}>{t('streaks.longestStreak', { count: streakState.longestStreak })}</Text>
               </View>
+              <Icon name="Flame" size={56} color="#ECA51B" />
             </View>
-            <Text
-              maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
-              style={[typography.caption, { color: colors.onInkMuted }]}
-            >
-              {t('streaks.neutralNote')}
-            </Text>
+            <View style={{ borderTopWidth: 1, borderColor: colors.borderStrong, paddingTop: 12, gap: 8 }}>
+              <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>Next milestone: {targetMilestone} days</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <View style={{ flex: 1 }}><ProgressBar progress={streakState.currentStreak / targetMilestone} tone="gold" height={10} /></View>
+                <Text style={[typography.caption, { color: colors.textPrimary, fontWeight: '700' }]}>{streakState.currentStreak} / {targetMilestone}</Text>
+              </View>
+              <StatusChip label={streakState.todayQualified ? t('streaks.rideCompletedToday') : t('streaks.noRideYetToday')} tone={streakState.todayQualified ? 'online' : 'info'} />
+            </View>
           </Card>
 
           {celebrationBanner ? (
@@ -347,6 +312,131 @@ export function StreaksScreen() {
             </Card>
           ) : null}
 
+          <Card style={{ gap: spacing.sm }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs }}>
+              <IconButton
+                icon="ChevronLeft"
+                variant="tinted"
+                accessibilityLabel={t('streaks.prevMonthLabel')}
+                disabled={!canPrevMonth}
+                onPress={() => {
+                  if (canPrevMonth) {
+                    setSelectedYearMonth((ym) => shiftIndiaYearMonth(ym, -1));
+                  }
+                }}
+              />
+              <View style={{ flex: 1, alignItems: 'center' }}>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.subtitle, { color: colors.textPrimary }]}>
+                  {formatIndiaYearMonthLabel(selectedYearMonth, i18n.language)}
+                </Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textMuted }]}>
+                  {t('streaks.historyLimitHint')}
+                </Text>
+              </View>
+              <IconButton
+                icon="ChevronRight"
+                variant="tinted"
+                accessibilityLabel={t('streaks.nextMonthLabel')}
+                disabled={!canNextMonth}
+                onPress={() => {
+                  if (canNextMonth) {
+                    setSelectedYearMonth((ym) => shiftIndiaYearMonth(ym, 1));
+                  }
+                }}
+              />
+            </View>
+
+            {monthLoading ? (
+              <Skeleton height={88} />
+            ) : monthError ? (
+              <View style={{ gap: spacing.xs }}>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE_BODY} style={[typography.caption, { color: colors.danger }]}>
+                  {monthError}
+                </Text>
+                <AppButton
+                  label={t('common.retry')}
+                  variant="secondary"
+                  onPress={() => void loadMonth(selectedYearMonth, true)}
+                />
+              </View>
+            ) : activeMonthSummary?.isEmpty ? (
+              <EmptyState
+                icon="Calendar"
+                title={t('streaks.emptyMonthTitle')}
+                body={t('streaks.emptyMonthBody', { month: formatIndiaYearMonthLabel(selectedYearMonth, i18n.language) })}
+              />
+            ) : activeMonthSummary ? (
+              <View style={{ gap: spacing.xs }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+                  <StatusChip
+                    label={t('streaks.monthCompletedDays', { count: activeMonthSummary.daysCompleted })}
+                    tone="online"
+                    icon="CheckCircle2"
+                  />
+                  <StatusChip
+                    label={t('streaks.monthMissedDays', { count: activeMonthSummary.daysMissed })}
+                    tone="warning"
+                    icon="Clock"
+                  />
+                  <StatusChip
+                    label={t('streaks.monthLongestStreak', { count: activeMonthSummary.longestStreakInMonth })}
+                    tone="accent"
+                    icon="Flame"
+                  />
+                </View>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE_BODY} style={[typography.body, { color: colors.textPrimary }]}>
+                  {t('streaks.monthTripsSummary', {
+                    trips: activeMonthSummary.tripsCompleted,
+                    target: activeMonthSummary.targetTrips,
+                    bonus: formatPaise(activeMonthSummary.bonusEarnedPaise),
+                  })}
+                </Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: activeMonthSummary.targetAchieved ? colors.online : colors.textSecondary }]}>
+                  {activeMonthSummary.targetAchieved ? t('streaks.targetAchieved') : t('streaks.targetNotAchieved')}
+                </Text>
+                {activeMonthSummary.previousMonthComparison ? (
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textSecondary }]}>
+                    {t('streaks.prevMonthComparison', {
+                      tripsDelta:
+                        activeMonthSummary.previousMonthComparison.tripsDelta >= 0
+                          ? `+${activeMonthSummary.previousMonthComparison.tripsDelta}`
+                          : String(activeMonthSummary.previousMonthComparison.tripsDelta),
+                      streakDelta:
+                        activeMonthSummary.previousMonthComparison.streakDelta >= 0
+                          ? `+${activeMonthSummary.previousMonthComparison.streakDelta}`
+                          : String(activeMonthSummary.previousMonthComparison.streakDelta),
+                    })}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+          </Card>
+
+          <StreakCalendarCard
+            todayIst={todayIst}
+            yearMonth={selectedYearMonth}
+            monthTitle={formatIndiaYearMonthLabel(selectedYearMonth, i18n.language)}
+            history={activeMonthSummary ? activeMonthSummary.days : streakState.history}
+          />
+
+          <Card style={{ gap: 12, backgroundColor: colors.goldSoft, borderColor: colors.goldBorder }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ backgroundColor: '#F6C544', borderRadius: 14, width: 54, height: 54, alignItems: 'center', justifyContent: 'center' }}><Icon name="Coins" size={30} color="#102D53" /></View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={[typography.label, { color: colors.textSecondary }]}>{ui("YOUR REWARD BALANCE")}</Text>
+                <Text style={{ color: colors.textPrimary, fontSize: 28, fontWeight: '800' }}>{coinState.coinBalance} {ui("Coins")}</Text>
+              </View>
+            </View>
+            <ProgressBar progress={coinState.eligibleKm / KM_PER_COIN} tone="gold" />
+            <Text style={[typography.caption, { color: colors.textSecondary }]}>{t('streaks.coinsToNext', { km: kmRemaining })}</Text>
+            <AppButton label={ui("Explore rewards")} variant="gold" trailingIcon="ArrowRight" onPress={() => navigation.navigate('Rewards')} />
+          </Card>
+          <Card style={{ gap: 12 }}>
+            <SectionHeader title={ui("How it works")} />
+            <ListRow title={ui("Earn coins")} subtitle={t('streaks.coinsFormula')} icon="Coins" />
+            <ListRow title={ui("Qualification")} subtitle={t('streaks.neutralNote')} icon="ShieldCheck" />
+            <ListRow title={ui("Reward rules")} subtitle={t('streaks.coinsValueNote')} icon="Info" hideDivider onPress={() => setHowVisible(true)} />
+          </Card>
           <Card style={{ gap: spacing.sm }}>
             <SectionHeader title={t('streaks.milestonesTitle')} />
             <View style={{ gap: spacing.xs }}>
@@ -430,148 +520,6 @@ export function StreaksScreen() {
                 );
               })}
             </View>
-          </Card>
-
-          <Card style={{ gap: spacing.sm }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs }}>
-              <IconButton
-                icon="ChevronLeft"
-                variant="tinted"
-                accessibilityLabel={t('streaks.prevMonthLabel')}
-                disabled={!canPrevMonth}
-                onPress={() => {
-                  if (canPrevMonth) {
-                    setSelectedYearMonth((ym) => shiftIndiaYearMonth(ym, -1));
-                  }
-                }}
-              />
-              <View style={{ flex: 1, alignItems: 'center' }}>
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.subtitle, { color: colors.textPrimary }]}>
-                  {formatIndiaYearMonthLabel(selectedYearMonth)}
-                </Text>
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textMuted }]}>
-                  {t('streaks.historyLimitHint')}
-                </Text>
-              </View>
-              <IconButton
-                icon="ChevronRight"
-                variant="tinted"
-                accessibilityLabel={t('streaks.nextMonthLabel')}
-                disabled={!canNextMonth}
-                onPress={() => {
-                  if (canNextMonth) {
-                    setSelectedYearMonth((ym) => shiftIndiaYearMonth(ym, 1));
-                  }
-                }}
-              />
-            </View>
-
-            {monthLoading ? (
-              <Skeleton height={88} />
-            ) : monthError ? (
-              <View style={{ gap: spacing.xs }}>
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE_BODY} style={[typography.caption, { color: colors.danger }]}>
-                  {monthError}
-                </Text>
-                <AppButton
-                  label={t('common.retry')}
-                  variant="secondary"
-                  onPress={() => void loadMonth(selectedYearMonth, true)}
-                />
-              </View>
-            ) : activeMonthSummary?.isEmpty ? (
-              <EmptyState
-                icon="Calendar"
-                title={t('streaks.emptyMonthTitle')}
-                body={t('streaks.emptyMonthBody', { month: formatIndiaYearMonthLabel(selectedYearMonth) })}
-              />
-            ) : activeMonthSummary ? (
-              <View style={{ gap: spacing.xs }}>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-                  <StatusChip
-                    label={t('streaks.monthCompletedDays', { count: activeMonthSummary.daysCompleted })}
-                    tone="online"
-                    icon="CheckCircle2"
-                  />
-                  <StatusChip
-                    label={t('streaks.monthMissedDays', { count: activeMonthSummary.daysMissed })}
-                    tone="warning"
-                    icon="Clock"
-                  />
-                  <StatusChip
-                    label={t('streaks.monthLongestStreak', { count: activeMonthSummary.longestStreakInMonth })}
-                    tone="accent"
-                    icon="Flame"
-                  />
-                </View>
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE_BODY} style={[typography.body, { color: colors.textPrimary }]}>
-                  {t('streaks.monthTripsSummary', {
-                    trips: activeMonthSummary.tripsCompleted,
-                    target: activeMonthSummary.targetTrips,
-                    bonus: formatPaise(activeMonthSummary.bonusEarnedPaise),
-                  })}
-                </Text>
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: activeMonthSummary.targetAchieved ? colors.online : colors.textSecondary }]}>
-                  {activeMonthSummary.targetAchieved ? t('streaks.targetAchieved') : t('streaks.targetNotAchieved')}
-                </Text>
-                {activeMonthSummary.previousMonthComparison ? (
-                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textSecondary }]}>
-                    {t('streaks.prevMonthComparison', {
-                      tripsDelta:
-                        activeMonthSummary.previousMonthComparison.tripsDelta >= 0
-                          ? `+${activeMonthSummary.previousMonthComparison.tripsDelta}`
-                          : String(activeMonthSummary.previousMonthComparison.tripsDelta),
-                      streakDelta:
-                        activeMonthSummary.previousMonthComparison.streakDelta >= 0
-                          ? `+${activeMonthSummary.previousMonthComparison.streakDelta}`
-                          : String(activeMonthSummary.previousMonthComparison.streakDelta),
-                    })}
-                  </Text>
-                ) : null}
-              </View>
-            ) : null}
-          </Card>
-
-          <StreakCalendarCard
-            todayIst={todayIst}
-            yearMonth={selectedYearMonth}
-            monthTitle={formatIndiaYearMonthLabel(selectedYearMonth)}
-            history={activeMonthSummary ? activeMonthSummary.days : streakState.history}
-          />
-
-          <Card style={{ gap: spacing.sm }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-              <ArcDial size={52} strokeWidth={4} progress={coinState.eligibleKm / KM_PER_COIN}>
-                <Icon name="Coins" size={22} color={colors.primary} />
-              </ArcDial>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text
-                  maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                  style={[typography.subtitle, { color: colors.textPrimary }]}
-                >
-                  {t('streaks.coinsTitle')}: {coinState.coinBalance}
-                </Text>
-                <Text
-                  maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                  style={[typography.caption, { color: colors.textSecondary }]}
-                >
-                  {t('streaks.coinsFormula')}
-                </Text>
-              </View>
-            </View>
-            <ProgressBar progress={coinState.eligibleKm / KM_PER_COIN} tone="accent" />
-            <Text
-              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-              style={[typography.caption, { color: colors.textPrimary, fontWeight: '600' }]}
-            >
-              {t('streaks.coinsToNext', { km: kmRemaining })}
-            </Text>
-            <Text
-              maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
-              style={[typography.caption, { color: colors.textMuted }]}
-            >
-              {t('streaks.coinsValueNote')}
-            </Text>
           </Card>
 
           <SectionHeader title={t('streaks.ledgerTitle')} />

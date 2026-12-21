@@ -89,6 +89,7 @@ export interface DriverSlice {
   permissions: PermissionState;
   coords: DriverCoords;
   notifications: AppNotification[];
+  dismissedNotificationIds: string[];
   emergencyContacts: EmergencyContact[];
   digitalIdCache: { token: DigitalIdTokenPayload; lastUpdatedAt: string } | null;
   updatePermissions: (patch: Partial<PermissionState>) => void;
@@ -154,6 +155,7 @@ export interface DriverSlice {
   ) => Promise<{ ok: boolean; reason?: string }>;
   refreshNotifications: () => Promise<void>;
   markNotificationRead: (id: string) => Promise<void>;
+  dismissNotification: (id: string) => void;
   loadEmergencyContacts: () => Promise<void>;
   saveEmergencyContact: (contact: EmergencyContact) => Promise<void>;
   deleteEmergencyContact: (id: string) => Promise<void>;
@@ -225,9 +227,13 @@ export interface TripSlice {
   triggerSimulatedRequest: (options?: {
     forceMode?: 'solo' | 'shared';
     manualDemo?: boolean;
+    withStops?: boolean;
   }) => Promise<Ride | null>;
   triggerSimulatedSharedRequest: (options?: { manualDemo?: boolean }) => Promise<Ride | null>;
   setIncomingRide: (ride: Ride | null) => void;
+  receiveRideStopUpdate: (update: Partial<Ride> & { id: string }) => void;
+  completeRideStop: (stopId: string) => Promise<void>;
+  simulatePassengerStop: () => Promise<void>;
   acceptIncomingRide: (rideId?: string) => Promise<Ride | null>;
   declineIncomingRide: (missed?: boolean, rideId?: string) => Promise<void>;
   markArrived: () => Promise<void>;
@@ -250,7 +256,7 @@ export interface TripSlice {
     paymentMethodOverride?: import('../types').PaymentMethod,
   ) => Promise<boolean>;
   finishCompletedRide: () => Promise<Ride | null>;
-  rateRider: (rating: number, tags: string[], comment?: string) => Promise<void>;
+  rateRider: (rating: number, tags: string[], comment?: string, keepForSettlement?: boolean) => Promise<void>;
   cancelActiveRide: (reason: string, isNoShow?: boolean) => Promise<Ride | null>;
   clearActiveRide: () => void;
   loadChat: (rideId: string) => Promise<void>;

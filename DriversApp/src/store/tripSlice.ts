@@ -1,3 +1,4 @@
+import { applyRideStopUpdate, getNextRideStop, preserveRideStops, validRideStops } from '../utils/rideStops';
 import * as Haptics from 'expo-haptics';
 
 import { isDemoMode } from '../config/policy';
@@ -45,6 +46,8 @@ import { AppSliceCreator, TripSlice } from './types';
 import { useWalletPrototypeStore } from './walletPrototypeStore';
 
 export const createTripSlice: AppSliceCreator<TripSlice> = (set, get) => {
+  let acceptingRideId: string | null = null;
+  const decliningRideIds = new Set<string>();
   let completionPromise: Promise<void> | null = null;
   let paymentPromise: Promise<boolean> | null = null;
   let advancePromise: Promise<{
@@ -139,11 +142,8 @@ export const createTripSlice: AppSliceCreator<TripSlice> = (set, get) => {
     async cancelNextRide(reason = 'Driver cancelled queued ride') {
       const queued = get().nextRide;
       if (!queued) return;
-      try {
-        await apiService.rides.cancelRide(queued.id, reason, false);
-      } catch {
-        // Proceed clearing local queue slot even if remote call fails
-      }
+      await apiService.rides.cancelRide(queued.id, reason, false);
+      if (get().nextRide?.id !== queued.id) return;
       set({
         nextRide: null,
         nextRideChatMessages: [],
@@ -231,6 +231,7 @@ export const createTripSlice: AppSliceCreator<TripSlice> = (set, get) => {
     },
 
     async triggerSimulatedRequest(options) {
+      if (!isDemoMode() || apiService.mode !== 'mock') return null;
       const state = get();
       const nowMs = Date.now();
       const { driver, activeRide, nextRide, incomingRide } = state;
@@ -286,10 +287,12 @@ export const createTripSlice: AppSliceCreator<TripSlice> = (set, get) => {
       const { discountPct } = getEffectiveCommissionPct(undefined, state.subscription);
       const ride = await apiService.rides.simulateIncomingRequest(vehicleType, {
         forceMode: options?.forceMode,
+        withStops: options?.withStops,
         commissionDiscountPct: discountPct,
       });
       const latest = get();
       const latestNowMs = Date.now();
+      if (!latest.driver?.isOnline || latest.driver.id !== driver.id || latest.isOffline) return null;
       if (options?.manualDemo) {
         if (latest.activeRide) {
           return null;
@@ -329,6 +332,46 @@ export const createTripSlice: AppSliceCreator<TripSlice> = (set, get) => {
       return ride;
     },
 
+    receiveRideStopUpdate(update) {
+      if (!validRideStops(update.stops)) return;
+      set(state => {
+        const activeRide = state.activeRide ? applyRideStopUpdate(state.activeRide, update) : null;
+        const nextRoute = state.nextRide ? applyRideStopUpdate(state.nextRide, update) : null;
+        const nextRide = nextRoute && state.nextRide && nextRoute !== state.nextRide
+          ? { ...state.nextRide, ...nextRoute } : state.nextRide;
+        const incomingRide = state.incomingRide ? applyRideStopUpdate(state.incomingRide, update) : null;
+        let queueChanged = false;
+        const incomingRequests = state.incomingRequests.map(item => {
+          const ride = applyRideStopUpdate(item.ride, update);
+          if (ride === item.ride) return item;
+          queueChanged = true;
+          return { ...item, ride };
+        });
+        if (activeRide === state.activeRide && nextRide === state.nextRide &&
+            incomingRide === state.incomingRide && !queueChanged) return state;
+        return { activeRide, nextRide, incomingRide, incomingRequests: queueChanged ? incomingRequests : state.incomingRequests };
+      });
+    },
+
+    async completeRideStop(stopId) {
+      const active = get().activeRide;
+      if (!active || active.status !== RideStatus.STARTED || getNextRideStop(active)?.id !== stopId ||
+          completionPromise || !apiService.rides.completeRideStop) throw new Error('STOP_ORDER_CHANGED');
+      const updated = await apiService.rides.completeRideStop(active.id, stopId, active.routeRevision ?? 0);
+      const latest = get().activeRide;
+      if (!latest || latest.id !== active.id || latest.status !== RideStatus.STARTED) return;
+      const merged = applyRideStopUpdate(latest, updated);
+      if (!merged.stops?.some(stop => stop.id === stopId && stop.completedAt)) throw new Error('STOP_NOT_CONFIRMED');
+      set({ activeRide: merged });
+    },
+
+    async simulatePassengerStop() {
+      const active = get().activeRide;
+      if (!isDemoMode() || apiService.mode !== 'mock' || !active || completionPromise || !apiService.rides.simulatePassengerStop) return;
+      const updated = await apiService.rides.simulatePassengerStop(active.id);
+      get().receiveRideStopUpdate(updated);
+    },
+
     async triggerSimulatedSharedRequest(options) {
       return get().triggerSimulatedRequest({
         forceMode: 'shared',
@@ -342,6 +385,10 @@ export const createTripSlice: AppSliceCreator<TripSlice> = (set, get) => {
         return;
       }
       const state = get();
+      if (ride.rideMode !== 'shared' && ride.stops !== undefined && !validRideStops(ride.stops)) {
+        state.showToast('Ride stop details are invalid. Wait for an updated request.', 'warning');
+        return;
+      }
       const wallet = useWalletPrototypeStore.getState();
       const avail = evaluateDriverOnlineAvailability({
         isOffline: state.isOffline,
@@ -426,6 +473,13 @@ export const createTripSlice: AppSliceCreator<TripSlice> = (set, get) => {
         return null;
       }
       const targetId = rideId ?? state.incomingRide?.id ?? state.incomingRequests[0]?.ride.id;
+      const queuedRequest = state.incomingRequests.find(item => item.ride.id === targetId);
+      if (!state.driver?.isOnline || !queuedRequest || acceptingRideId || (targetId && decliningRideIds.has(targetId))) return null;
+      if (queuedRequest.expiresAt <= Date.now()) {
+        state.showToast('Ride request expired.', 'warning');
+        return null;
+      }
+      if (!state.gpsEnabled) { state.showToast('Enable GPS before accepting rides.', 'warning'); return null; }
       const targetCandidate =
         state.incomingRequests.find((r) => r.ride.id === targetId)?.ride ?? state.incomingRide;
       const estTripMins = targetCandidate
@@ -449,47 +503,68 @@ export const createTripSlice: AppSliceCreator<TripSlice> = (set, get) => {
       ) {
         return null;
       }
-      const accepted = await apiService.rides.acceptRide(targetId);
-      const latest = get();
-      const { slots: nextSlots, targetSlot } = acceptRequestIntoSlots(
-        { activeRide: latest.activeRide, nextRide: latest.nextRide },
-        accepted,
-      );
-      if (targetSlot === 'rejected') {
-        return null;
-      }
-      if (targetSlot === 'next') {
-        const acceptedAtMs = Date.now();
-        set((s) => {
-          const remaining = s.incomingRequests.filter((item) => item.ride.id !== targetId);
-          return {
-            incomingRide: remaining[0]?.ride ?? null,
-            incomingRequests: remaining,
-            nextRide: nextSlots.nextRide,
-            nextRideNotice: null,
-            nextRideChatMessages: [],
-            nextRideUnreadChatCount: 0,
-            lastAcceptedAtMs: acceptedAtMs,
-          };
+      acceptingRideId = targetId;
+      try {
+        const acceptedResponse = await apiService.rides.acceptRide(targetId);
+        const latest = get();
+        const accepted = preserveRideStops(acceptedResponse, latest.incomingRequests.find(item => item.ride.id === targetId)?.ride ?? targetCandidate);
+        if (latest.driver?.id !== state.driver?.id || !latest.isAuthenticated) return null;
+        const { slots: nextSlots, targetSlot } = acceptRequestIntoSlots(
+          { activeRide: latest.activeRide, nextRide: latest.nextRide },
+          accepted,
+        );
+        if (targetSlot === 'rejected') {
+          return null;
+        }
+        if (targetSlot === 'next') {
+          const acceptedAtMs = Date.now();
+          set((s) => {
+            const remaining = s.incomingRequests.filter((item) => item.ride.id !== targetId);
+            return {
+              incomingRide: remaining[0]?.ride ?? null,
+              incomingRequests: remaining,
+              nextRide: nextSlots.nextRide,
+              nextRideNotice: null,
+              nextRideChatMessages: [],
+              nextRideUnreadChatCount: 0,
+              lastAcceptedAtMs: acceptedAtMs,
+            };
+          });
+          return nextSlots.nextRide;
+        }
+        set({
+          incomingRide: null,
+          incomingRequests: [],
+          activeRide: nextSlots.activeRide,
+          chatMessages: [],
+          unreadChatCount: 0,
+          lastTripRewardSummary: null,
+          lastAcceptedAtMs: Date.now(),
         });
-        return nextSlots.nextRide;
+        return nextSlots.activeRide;
+      } finally {
+        acceptingRideId = null;
       }
-      set({
-        incomingRide: null,
-        incomingRequests: [],
-        activeRide: nextSlots.activeRide,
-        chatMessages: [],
-        unreadChatCount: 0,
-        lastTripRewardSummary: null,
-        lastAcceptedAtMs: Date.now(),
-      });
-      return nextSlots.activeRide;
     },
 
     async declineIncomingRide(missed = false, rideId) {
       const targetId = rideId ?? get().incomingRide?.id ?? get().incomingRequests[0]?.ride.id;
-      if (!targetId) return;
-      await apiService.rides.declineRide(targetId);
+      if (!targetId || acceptingRideId === targetId || decliningRideIds.has(targetId) ||
+        !get().incomingRequests.some((item) => item.ride.id === targetId)) return;
+      const driverId = get().driver?.id;
+      decliningRideIds.add(targetId);
+      try {
+        await apiService.rides.declineRide(targetId);
+      } catch {
+        if (!missed) {
+          get().showToast('Unable to decline request. Try again.', 'warning');
+          return;
+        }
+        // An expired request must disappear locally even if its server notification failed.
+      } finally {
+        decliningRideIds.delete(targetId);
+      }
+      if (get().driver?.id !== driverId) return;
       const declinedAtMs = Date.now();
       set((state) => {
         const remaining = state.incomingRequests.filter((item) => item.ride.id !== targetId);
@@ -533,14 +608,18 @@ export const createTripSlice: AppSliceCreator<TripSlice> = (set, get) => {
           // Best-effort sync with scheduling mock/backend
         }
       }
-      set({ activeRide: updated });
-      get().syncScheduledFromActiveRide(updated);
+      const latest = get().activeRide;
+      if (latest?.id !== active.id) return;
+      const merged = preserveRideStops(updated, latest);
+      set({ activeRide: merged });
+      get().syncScheduledFromActiveRide(merged);
     },
 
     async verifyAndStartRide(codeOrOtp) {
       const active = get().activeRide;
-      if (!active) return false;
+      if (!active || active.status !== RideStatus.ARRIVED) return false;
       if (active.rideMode === 'shared' && active.sharedRide) {
+        if (apiService.mode !== 'mock') { get().showToast('Shared passenger verification requires backend support.', 'warning'); return false; }
         const nextStop = getNextPendingSharedStop(active.sharedRide);
         const waitingPax =
           (nextStop?.type === 'pickup'
@@ -549,7 +628,7 @@ export const createTripSlice: AppSliceCreator<TripSlice> = (set, get) => {
           active.sharedRide.passengers.find((p) => p.status === 'WAITING');
         if (!waitingPax) return false;
         let demoFallbackOtp: string | undefined;
-        if (process.env.EXPO_PUBLIC_DEMO_MODE !== 'false' && isDemoMode()) {
+        if (apiService.mode === 'mock' && isDemoMode()) {
           // eslint-disable-next-line @typescript-eslint/no-require-imports
           demoFallbackOtp = (require('../mocks/driverData') as { DEMO_RIDE_OTP: string }).DEMO_RIDE_OTP;
         }
@@ -563,7 +642,8 @@ export const createTripSlice: AppSliceCreator<TripSlice> = (set, get) => {
         try {
           const synced = syncRideFromSharedRide(active, res.shared);
           await apiService.rides.syncSharedRideState?.(active.id, res.shared);
-          const started = await apiService.rides.verifyAndStartRide(active.id, waitingPax.otp);
+          const started = await apiService.rides.verifyAndStartRide(active.id, codeOrOtp);
+          if (started.status !== RideStatus.STARTED) return false;
           set({
             activeRide: {
               ...started,
@@ -579,10 +659,15 @@ export const createTripSlice: AppSliceCreator<TripSlice> = (set, get) => {
       }
       try {
         const updated = await apiService.rides.verifyAndStartRide(active.id, codeOrOtp);
-        set({ activeRide: updated });
-        get().syncScheduledFromActiveRide(updated);
+        if (updated.status !== RideStatus.STARTED) return false;
+        const latest = get().activeRide;
+        if (latest?.id !== active.id) return false;
+        const merged = preserveRideStops(updated, latest);
+        set({ activeRide: merged });
+        get().syncScheduledFromActiveRide(merged);
         return true;
-      } catch {
+      } catch (error) {
+        if (error instanceof Error && /expir/i.test(error.message)) throw error;
         return false;
       }
     },
@@ -590,6 +675,7 @@ export const createTripSlice: AppSliceCreator<TripSlice> = (set, get) => {
     async verifySharedPickup(passengerId, otp) {
       const active = get().activeRide;
       if (!active || active.rideMode !== 'shared' || !active.sharedRide) return false;
+      if (apiService.mode !== 'mock') { get().showToast('Shared passenger verification requires backend support.', 'warning'); return false; }
       let demoFallbackOtp: string | undefined;
       if (process.env.EXPO_PUBLIC_DEMO_MODE !== 'false' && isDemoMode()) {
         // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -632,6 +718,7 @@ export const createTripSlice: AppSliceCreator<TripSlice> = (set, get) => {
     },
 
     triggerSharedJoinOffer() {
+      if (!isDemoMode() || apiService.mode !== 'mock') return;
       const state = get();
       const active = state.activeRide;
       const nowMs = Date.now();
@@ -742,6 +829,7 @@ export const createTripSlice: AppSliceCreator<TripSlice> = (set, get) => {
     async completeTrip() {
       const active = get().activeRide;
       if (!active || active.status === 'COMPLETED') return;
+      if (getNextRideStop(active)) throw new Error('STOPS_INCOMPLETE');
       if (
         active.rideMode === 'shared' &&
         active.sharedRide &&
@@ -753,10 +841,12 @@ export const createTripSlice: AppSliceCreator<TripSlice> = (set, get) => {
 
       const p = (async () => {
         try {
-          const updated = await apiService.rides.completeRide(active.id);
+          const response = await apiService.rides.completeRide(active.id);
+          const updated = preserveRideStops(response, get().activeRide);
           // Do not let a late response replace a different ride that became active meanwhile.
           if (get().activeRide?.id !== active.id || get().activeRide?.status === 'COMPLETED')
             return;
+          if (updated.status !== RideStatus.COMPLETED || getNextRideStop(updated)) throw new Error('STOPS_INCOMPLETE');
           const prevStreak = get().streakState;
           const nextStreak = applyCompletedRide(prevStreak, updated);
           const { coinState: nextCoins, coinsEarned } = accrueCoins(
@@ -804,6 +894,13 @@ export const createTripSlice: AppSliceCreator<TripSlice> = (set, get) => {
             simulateFailure,
             paymentMethodOverride,
           );
+          if (updatedRaw.paymentStatus !== 'completed') return false;
+          if (apiService.mode !== 'mock') {
+            // A real ride receipt is authoritative; never post an illustrative local ledger entry.
+            const paidRide = { ...updatedRaw, receiptFinalized: true };
+            set(state => ({ activeRide: paidRide, rideHistory: [paidRide, ...state.rideHistory.filter(r => r.id !== paidRide.id)] }));
+            return true;
+          }
           const updated: Ride = {
             ...updatedRaw,
             paidAt: active.paidAt ?? new Date().toISOString(),
@@ -948,6 +1045,9 @@ export const createTripSlice: AppSliceCreator<TripSlice> = (set, get) => {
         if (!current.isOffline) {
           try {
             finalized = await apiService.rides.finalizeRide(active.id);
+            if (active.riderRatingGiven) {
+              finalized = { ...finalized, riderRatingGiven: active.riderRatingGiven, riderFeedbackTags: active.riderFeedbackTags, riderComment: active.riderComment };
+            }
           } catch {
             finalized = { ...active, status: RideStatus.COMPLETED };
           }
@@ -1067,13 +1167,25 @@ export const createTripSlice: AppSliceCreator<TripSlice> = (set, get) => {
       return res.finalizedRide;
     },
 
-    async rateRider(rating, tags, comment) {
+    async rateRider(rating, tags, comment, keepForSettlement) {
       const active = get().activeRide;
       if (!active) return;
+      if (keepForSettlement) {
+        if (active.paymentStatus !== 'completed' || active.receiptFinalized === false) throw new Error('PAYMENT_PENDING');
+        if (get().isOffline) {
+          get().enqueueAction({ type: 'RATE_RIDER', payload: { rideId: active.id, rating, tags: tags.join('|'), comment: comment ?? '', keepForSettlement: Boolean(keepForSettlement) } });
+        } else {
+          await apiService.rides.rateRider(active.id, rating, tags, comment, true);
+        }
+        set(state => ({ activeRide: state.activeRide?.id === active.id
+          ? { ...state.activeRide, riderRatingGiven: rating, riderFeedbackTags: tags, riderComment: comment }
+          : state.activeRide }));
+        return;
+      }
       if (get().isOffline) {
         get().enqueueAction({
           type: 'RATE_RIDER',
-          payload: { rideId: active.id, rating },
+          payload: { rideId: active.id, rating, tags: tags.join('|'), comment: comment ?? '', keepForSettlement: Boolean(keepForSettlement) },
         });
         set((state) => ({
           activeRide: null,
@@ -1285,7 +1397,7 @@ export const createTripSlice: AppSliceCreator<TripSlice> = (set, get) => {
     async retryChatMessage(rideId, messageId) {
       const target = get().chatMessages.find((m) => m.id === messageId);
       if (!target || target.sender !== 'driver') return;
-      if (target.deliveryStatus === 'sent' || target.deliveryStatus === 'delivered' || target.deliveryStatus === 'read') {
+      if (target.deliveryStatus === 'sending' || target.deliveryStatus === 'sent' || target.deliveryStatus === 'delivered' || target.deliveryStatus === 'read') {
         return;
       }
       const sched = get().scheduledRides.find((r) => r.id === rideId);

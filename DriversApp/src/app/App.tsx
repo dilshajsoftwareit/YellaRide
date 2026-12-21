@@ -1,4 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import NetInfo from '@react-native-community/netinfo';
+import { isDemoMode } from '../config/policy';
 import { useFonts } from 'expo-font';
 import React, { useEffect, useState } from 'react';
 import { AppState, StatusBar } from 'react-native';
@@ -31,6 +33,14 @@ export function AppRoot() {
   const [splashComplete, setSplashComplete] = useState(false);
   // null while we check whether this is a quick return; true skips the long intro.
   const [quickResume, setQuickResume] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (isDemoMode()) return; // developer scenarios retain manual offline controls
+    return NetInfo.addEventListener((network) => {
+      if (network.isConnected === null) return;
+      const offline = network.isConnected === false || network.isInternetReachable === false;
+      useAppStore.getState().setOffline(offline);
+    });
+  }, []);
   const startupReady = loadingTimeElapsed && (fontsReady || Boolean(fontError));
 
   useEffect(() => {
@@ -71,15 +81,6 @@ export function AppRoot() {
     return () => clearTimeout(timer);
   }, [startupReady, quickResume]);
 
-  useEffect(() => {
-    // Ensure hydration flag becomes true even if storage has no prior persisted entry
-    const timer = setTimeout(() => {
-      if (!useAppStore.getState().isHydrated) {
-        useAppStore.setState({ isHydrated: true });
-      }
-    }, 300);
-    return () => clearTimeout(timer);
-  }, []);
 
   return (
     <SafeAreaProvider>

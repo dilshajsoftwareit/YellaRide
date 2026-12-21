@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import { ProgressRing } from '../../components/guided/ProgressVisuals';
 import { FadeUp, PulseRing } from '../../components/ScreenMotion';import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -32,6 +33,7 @@ import {
 type Nav = NativeStackNavigationProp<OnboardingStackParamList, 'KycHub'>;
 
 export function KycHubScreen() {
+  const ui = useUiText();
   const navigation = useNavigation<Nav>();
   const { colors, spacing, typography } = useTheme();
   const { t } = useTranslation();
@@ -46,7 +48,6 @@ export function KycHubScreen() {
   const isMock =
     process.env.EXPO_PUBLIC_DEMO_MODE !== 'false' && isMockKycProvider() && isDemoMode();
   const selfieVerified = Boolean(kycDrafts.selfieLivenessVerified && driver?.avatarUri);
-  const trainingDone = Boolean(driver?.trainingCompleted);
 
   const handleDemoApprove = async () => {
     await demoApproveKyc();
@@ -109,6 +110,7 @@ export function KycHubScreen() {
       header={
         <KycStepperHeader
           title={t('kyc.hub.title')}
+          onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
           subtitle={
             driver?.name
               ? t('kyc.hub.partnerSubtitle', { name: driver.name })
@@ -125,7 +127,7 @@ export function KycHubScreen() {
       }
       footer={
         <View style={{ gap: spacing.xs }}>
-          {readyToSubmit && selfieVerified && trainingDone ? (
+          {readyToSubmit && selfieVerified ? (
             <AppButton
               label={t('kyc.hub.continueReviewCta')}
               variant="primary"
@@ -138,13 +140,6 @@ export function KycHubScreen() {
               variant="primary"
               icon="Camera"
               onPress={() => navigation.navigate('Selfie')}
-            />
-          ) : readyToSubmit && !trainingDone ? (
-            <AppButton
-              label={t('onboarding.trainingTitle')}
-              variant="primary"
-              icon="ShieldCheck"
-              onPress={() => navigation.navigate('Training')}
             />
           ) : !identityCompleted ? (
             <AppButton
@@ -178,7 +173,7 @@ export function KycHubScreen() {
           ) : null}
           {isMock ? (
             <AppButton
-              label="Demo: Approve KYC"
+              label={ui("Demo: Approve KYC")}
               variant="secondary"
               icon="BadgeCheck"
               onPress={() => void handleDemoApprove()}
@@ -317,10 +312,10 @@ export function KycHubScreen() {
         {readyToSubmit ? (
           <Card>
             <ListRow
-              title="Selfie & training"
-              subtitle="Finish your driver readiness checks"
+              title={ui("Selfie & final KYC review")}
+              subtitle={ui("Driver training follows KYC approval")}
               icon="ShieldCheck"
-              onPress={() => navigation.navigate(selfieVerified ? 'Training' : 'Selfie')}
+              onPress={() => navigation.navigate(selfieVerified ? 'KycReviewSubmit' : 'Selfie')}
             />
           </Card>
         ) : null}

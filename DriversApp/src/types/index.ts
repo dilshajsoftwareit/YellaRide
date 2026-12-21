@@ -188,9 +188,17 @@ export interface SharedRide {
   pendingJoinOffer?: SharedJoinOffer | null;
 }
 
+/** Ordered intermediate passenger stops, excluding pickup and final drop. */
+export interface RideStop extends GeoPoint {
+  id: string;
+  completedAt?: string;
+}
+
 export interface Ride {
   id: string;
   rideMode?: RideMode;
+  stops?: RideStop[];
+  routeRevision?: number;
   sharedRide?: SharedRide;
   rider: RiderInfo;
   pickup: GeoPoint;

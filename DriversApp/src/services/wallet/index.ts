@@ -23,6 +23,7 @@ function createUnconfiguredWalletBundle() {
       createOrder: unavailable,
       checkOrderStatus: unavailable,
       applyWebhookEvent: unavailable,
+      cancelRideOrder: unavailable,
       getOrder: () => undefined,
       findOrderByReference: () => undefined,
       listPendingOrders: () => [],
@@ -66,7 +67,7 @@ function createUnconfiguredWalletBundle() {
 }
 
 const mockWalletMod =
-  process.env.EXPO_PUBLIC_DEMO_MODE !== 'false'
+  process.env.EXPO_PUBLIC_DEMO_MODE !== 'false' && !process.env.EXPO_PUBLIC_API_URL?.trim()
     ? (require('./mockWalletApis') as typeof import('./mockWalletApis'))
     : null;
 

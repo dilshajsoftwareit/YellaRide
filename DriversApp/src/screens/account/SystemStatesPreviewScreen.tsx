@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +12,7 @@ import { useAppStore } from '../../store/useAppStore';
 type Props = NativeStackScreenProps<AccountStackParamList, 'SystemStatesPreview'>;
 
 export function SystemStatesPreviewScreen({ navigation }: Props) {
+  const ui = useUiText();
   const { t } = useTranslation();
   useHardwareBackFallback(navigation, 'Account');
   const isOffline = useAppStore((s) => s.isOffline);
@@ -139,7 +141,7 @@ export function SystemStatesPreviewScreen({ navigation }: Props) {
             }}
           />
           <ListRow
-            title="Subscription expired"
+            title={ui("Subscription expired")}
             subtitle="Reverts frame & commission benefits back to none"
             icon="AlertTriangle"
             iconTone="danger"

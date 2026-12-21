@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import React, { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -32,6 +33,7 @@ const SAMPLE_RIDE = {
 };
 
 export function NextRideRequestSheet() {
+  const ui = useUiText();
   const { colors, spacing, typography } = useTheme();
   const [visible, setVisible] = useState(false);
   const [outcome, setOutcome] = useState<PreviewOutcome>(null);
@@ -73,10 +75,10 @@ export function NextRideRequestSheet() {
   return (
     <>
       <AppButton
-        label="Preview Next Ride Request"
+        label={ui("Preview Next Ride Request")}
         variant="secondary"
         icon="Sparkles"
-        accessibilityLabel="Preview Next Ride Request (sample only)"
+        accessibilityLabel={ui("Preview Next Ride Request (sample only)")}
         onPress={openPreview}
       />
 
@@ -102,7 +104,7 @@ export function NextRideRequestSheet() {
           }}
         >
           <View style={{ flex: 1, minWidth: 0 }}>
-            <StatusChip label="PREVIEW ONLY · NEXT RIDE REQUEST" tone="accent" icon="Sparkles" />
+            <StatusChip label={ui("PREVIEW ONLY · NEXT RIDE REQUEST")} tone="accent" icon="Sparkles" />
             <Text
               maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
               style={[typography.largeNumber, { color: colors.textPrimary, marginTop: spacing.xs }]}
@@ -112,9 +114,7 @@ export function NextRideRequestSheet() {
             <Text
               maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
               style={[typography.caption, { color: colors.textMuted }]}
-            >
-              Sample fare · Preview
-            </Text>
+            >{ui("Sample fare · Preview")}</Text>
           </View>
           {outcome ? null : (
             <CountdownRing totalSeconds={PREVIEW_SECONDS} remainingSeconds={secondsLeft} />
@@ -139,9 +139,7 @@ export function NextRideRequestSheet() {
                 <Text
                   maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
                   style={[typography.caption, { color: colors.textMuted }]}
-                >
-                  Preview passenger
-                </Text>
+                >{ui("Preview passenger")}</Text>
                 <Text
                   maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
                   style={[typography.bodyStrong, { color: colors.textPrimary }]}
@@ -156,9 +154,7 @@ export function NextRideRequestSheet() {
                 <Text
                   maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
                   style={[typography.caption, { color: colors.textMuted }]}
-                >
-                  Preview pickup
-                </Text>
+                >{ui("Preview pickup")}</Text>
                 <Text
                   maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
                   style={[typography.bodyStrong, { color: colors.textPrimary }]}
@@ -185,9 +181,7 @@ export function NextRideRequestSheet() {
               <Text
                 maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
                 style={[typography.body, { color: colors.textSecondary }]}
-              >
-                Cab · Preview ride type
-              </Text>
+              >{ui("Cab · Preview ride type")}</Text>
             </View>
             <Text
               accessibilityLiveRegion="polite"
@@ -204,14 +198,14 @@ export function NextRideRequestSheet() {
 
         {outcome ? (
           <AppButton
-            label="Return to Trip in Progress · Preview"
+            label={ui("Return to Trip in Progress · Preview")}
             variant="primary"
             onPress={closePreview}
           />
         ) : (
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
             <AppButton
-              label="Decline Preview"
+              label={ui("Decline Preview")}
               variant="secondary"
               onPress={() => {
                 stop();
@@ -220,7 +214,7 @@ export function NextRideRequestSheet() {
               style={{ flex: 1 }}
             />
             <AppButton
-              label="Accept Preview"
+              label={ui("Accept Preview")}
               variant="primary"
               icon="Check"
               onPress={async () => {
@@ -240,7 +234,7 @@ export function NextRideRequestSheet() {
           </View>
         )}
         <AppButton
-          label="Back to Current Trip · Preview"
+          label={ui("Back to Current Trip · Preview")}
           variant="ghost"
           onPress={closePreview}
           style={{ marginTop: spacing.xs }}

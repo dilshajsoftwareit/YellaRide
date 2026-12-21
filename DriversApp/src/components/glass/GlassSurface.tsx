@@ -1,10 +1,7 @@
-import { BlurView } from 'expo-blur';
-import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useState } from 'react';
 import {
   Animated,
   Easing,
-  Platform,
   Pressable,
   StyleProp,
   StyleSheet,
@@ -81,7 +78,6 @@ function splitLayoutStyle(style?: StyleProp<ViewStyle>): {
 export function GlassSurface({
   children,
   variant = 'frosted',
-  blur = true,
   radius,
   padding = 16,
   style,
@@ -113,57 +109,13 @@ export function GlassSurface({
   const isTile = variant === 'tile' || variant === 'tinted' || variant === 'clear';
   const isHero = variant === 'hero';
   const isInk = variant === 'ink';
-  const isSolid = variant === 'solid' || variant === 'strong';
   const cardRadius =
     typeof innerStyle.borderRadius === 'number'
       ? innerStyle.borderRadius
       : (radius ?? (isTile ? layout.tileRadius : isHero || isInk ? layout.heroRadius : layout.cardRadius));
-  const dark = colors.mode === 'dark';
-
-  const bgColor = isInk
-    ? colors.inkMid
-    : reduced
-      ? colors.glassFallback
-      : isSolid
-        ? colors.glassStrong
-        : isTile
-          ? colors.surfaceTinted
-          : isHero
-            ? colors.heroGradientStart
-            : colors.glassFrosted;
-
-  const webGlassStyle =
-    Platform.OS === 'web' && blur && !reduced && !isInk
-      ? ({
-          backdropFilter: 'blur(20px) saturate(135%)',
-          WebkitBackdropFilter: 'blur(20px) saturate(135%)',
-        } as unknown as ViewStyle)
-      : null;
-
+  const bgColor = isInk ? colors.inkStart : isTile ? colors.surfaceTinted : colors.surface;
   const borderColor = isInk ? colors.inkBorder : colors.border;
-  const sheenColors = (
-    isInk
-      ? ['rgba(255,255,255,0.24)', 'rgba(255,255,255,0.05)', 'rgba(255,255,255,0)']
-      : dark
-        ? ['rgba(255,255,255,0.09)', 'rgba(255,255,255,0)', 'rgba(0,0,0,0.14)']
-        : ['rgba(255,255,255,0.9)', 'rgba(255,255,255,0)', 'rgba(18,100,232,0.07)']
-  ) as readonly [string, string, string];
-  // Small tiles get a gentler sheen than cards, so their text stays easy to read.
-  const tileSheenColors = (
-    dark
-      ? ['rgba(255,255,255,0.07)', 'rgba(255,255,255,0)', 'rgba(0,0,0,0.08)']
-      : ['rgba(255,255,255,0.75)', 'rgba(255,255,255,0)', 'rgba(18,100,232,0.05)']
-  ) as readonly [string, string, string];
-  const isGlossyTile = variant === 'tile' || variant === 'tinted';
-  // Tiles sit flat; standard cards get a soft lift; hero/ink surfaces get more depth (ink glows blue).
-  const shadowStyle = isTile
-    ? elevation.none
-    : isInk
-      ? elevation.glow
-      : isHero
-        ? elevation.md
-        : elevation.sm;
-
+  const shadowStyle = isTile ? elevation.none : elevation.sm;
   const stretchesOuter =
     outerStyle.flex !== undefined ||
     outerStyle.flexGrow !== undefined ||
@@ -191,57 +143,11 @@ export function GlassSurface({
     <View
       style={[
         surfaceBox,
-        webGlassStyle,
         stretchesOuter ? { flex: 1 } : null,
         innerStyle,
         { borderRadius: cardRadius, overflow: 'hidden' },
       ]}
     >
-      {isInk ? (
-        <LinearGradient
-          pointerEvents="none"
-          colors={[colors.inkStart, colors.inkMid, colors.inkEnd]}
-          start={{ x: 0.1, y: 0 }}
-          end={{ x: 0.9, y: 1 }}
-          style={StyleSheet.absoluteFill}
-        />
-      ) : blur && !reduced && Platform.OS === 'ios' ? (
-        <View
-          pointerEvents="none"
-          style={[StyleSheet.absoluteFill, { borderRadius: cardRadius, overflow: 'hidden' }]}
-        >
-          <BlurView
-            intensity={isTile ? 16 : 22}
-            tint={dark ? 'dark' : 'light'}
-            style={StyleSheet.absoluteFill}
-          />
-        </View>
-      ) : null}
-
-      {/* Glossy finish: a diagonal light sheen and soft shading make cards feel polished. */}
-      {(!isTile || isGlossyTile) && !reduced ? (
-        <LinearGradient
-          pointerEvents="none"
-          colors={isGlossyTile ? tileSheenColors : sheenColors}
-          start={{ x: 0.1, y: 0 }}
-          end={{ x: 0.9, y: 1 }}
-          style={StyleSheet.absoluteFill}
-        />
-      ) : null}
-
-      {!isInk && (!isTile || isGlossyTile) && !reduced ? (
-        <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: cardRadius * 0.6,
-            right: cardRadius * 0.6,
-            height: 1,
-            backgroundColor: colors.hairlineTop,
-          }}
-        />
-      ) : null}
       {children}
     </View>
   );

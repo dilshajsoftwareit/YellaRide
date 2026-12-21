@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import React, { useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 
@@ -47,6 +48,7 @@ export function DriverStatusHero({
   onGoOnline,
   onGoOffline,
 }: DriverStatusHeroProps) {
+  const ui = useUiText();
   const { colors, typography } = useTheme();
   const reduced = useReducedEffects();
   const [goal] = useState(() => new Animated.Value(0));
@@ -76,9 +78,7 @@ export function DriverStatusHero({
           <Text
             maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
             style={[typography.caption, { color: colors.onInkMuted }]}
-          >
-            Today’s net earnings
-          </Text>
+          >{ui("Today’s net earnings")}</Text>
           <AnimatedNumber
             value={netEarnings}
             format={formatMoney}
@@ -147,9 +147,7 @@ export function DriverStatusHero({
             accessibilityLiveRegion="polite"
             maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
             style={[typography.bodyStrong, { color: colors.onInk }]}
-          >
-            Finding rides near you
-          </Text>
+          >{ui("Finding rides near you")}</Text>
           <AppButton
             label={goOfflineLabel}
             variant="secondary"

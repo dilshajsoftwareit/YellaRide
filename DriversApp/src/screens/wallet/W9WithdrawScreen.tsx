@@ -1,3 +1,5 @@
+import { useUiText } from '../../i18n/useUiText';
+import { apiService } from '../../services/api';
 import { ReferenceBalance } from '../../components/ReferenceBalance';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -11,7 +13,8 @@ import { OtpPinSheet } from '../../components/wallet/OtpPinSheet';
 import { WalletHeader } from '../../components/wallet/WalletHeader';
 import { WalletStatusChip } from '../../components/wallet/WalletStatusChip';
 import { useTheme } from '../../hooks/useTheme';
-import { safeGoBack } from '../../navigation/safeGoBack';
+import { UrbanSectionHeader } from '../../components/UrbanSectionHeader';
+import { safeGoBack, useHardwareBackFallback, openAccountDocuments } from '../../navigation/safeGoBack';
 import { EarningsStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import {
@@ -35,10 +38,13 @@ export type { WithdrawalBlockInfo };
 
 type Nav = NativeStackNavigationProp<EarningsStackParamList, 'WalletWithdraw'>;
 
-export function W9WithdrawScreen() {
+export function W9WithdrawScreen({ asHome = false }: { asHome?: boolean }) {
+  const ui = useUiText();
   const navigation = useNavigation<Nav>();
+  useHardwareBackFallback(navigation, asHome ? 'Earnings' : 'WalletHome');
   const { colors, radii, spacing, typography } = useTheme();
   const { t } = useTranslation();
+  const driverApproved = useAppStore(s => s.driver?.kycStatus === 'APPROVED' && s.driver.trainingCompleted);
   const showToast = useAppStore((s) => s.showToast);
 
   const config = useWalletPrototypeStore((s) => s.config);
@@ -82,7 +88,7 @@ export function W9WithdrawScreen() {
   const walletState = deriveWalletState(balances, config, demoControls);
 
   const blockInfo = deriveWithdrawalBlockReason({
-    kycApproved: demoControls.kycApproved,
+    kycApproved: Boolean(driverApproved) && demoControls.kycApproved,
     walletFrozen: demoControls.walletFrozen,
     walletMode: walletState.mode,
     selectedMethod,
@@ -130,7 +136,8 @@ export function W9WithdrawScreen() {
       });
       setOtpOpen(false);
       showToast(t('wallet.withdraw.initiatedToast', { id: record.id }), 'success');
-      navigation.replace('WalletWithdrawalTracker', { withdrawalId: record.id });
+      if (asHome) navigation.navigate('WalletWithdrawalTracker', { withdrawalId: record.id });
+      else navigation.replace('WalletWithdrawalTracker', { withdrawalId: record.id });
     } catch (err) {
       setOtpOpen(false);
       setError(err instanceof Error ? err.message : t('wallet.withdraw.failedGeneric'));
@@ -142,7 +149,7 @@ export function W9WithdrawScreen() {
   return (
     <ScreenContainer
       header={
-        <WalletHeader
+        asHome ? <UrbanSectionHeader title={ui("My Wallet")} onBack={() => safeGoBack(navigation, 'Earnings')} /> : <WalletHeader
           title={t('wallet.withdraw.title')}
           subtitle={t('wallet.withdraw.availableSub', {
             amount: formatPaise(netWithdrawablePaise),
@@ -155,19 +162,21 @@ export function W9WithdrawScreen() {
       footer={
         <AppButton
           label={t('wallet.withdraw.withdrawCta', { amount: formatPaise(amountPaise) })}
-          variant="primary"
+          variant="gold"
           icon="ArrowUpRight"
-          disabled={Boolean(blockInfo) || submitting || amountPaise <= 0}
+          disabled={apiService.mode !== 'mock' || Boolean(blockInfo) || submitting || amountPaise <= 0}
           loading={submitting}
           onPress={validateAndOpenOtp}
         />
       }
     >
+      {apiService.mode !== 'mock' ? <Card tinted style={{ marginBottom: 12 }}><Text style={{ color: colors.danger }}>{ui("Wallet service is not configured for live withdrawals. Contact support.")}</Text></Card> : null}
       <ReferenceBalance
-        label="WALLET BALANCE"
-        amount={formatPaise(netWithdrawablePaise)}
-        subtitle="Available for withdrawal"
+        label={ui("Available balance")}
+        amount={apiService.mode === 'mock' ? formatPaise(netWithdrawablePaise) : 'Unavailable'}
+        subtitle={ui("Available for withdrawal")}
       />
+      {asHome ? <View style={{ marginBottom: 12 }}><AppButton label={ui("Transaction history")} variant="secondary" icon="Receipt" onPress={() => navigation.navigate('WalletHistory')} /></View> : null}
       <View style={{ gap: spacing.md }}>
         {balances.duesPaise > 0 ? (
           <Card tinted style={{ borderWidth: 1, borderColor: colors.warning, gap: spacing.xs }}>
@@ -220,10 +229,7 @@ export function W9WithdrawScreen() {
                 label={t('wallet.home.goToKyc')}
                 variant="danger"
                 onPress={() =>
-                  navigation.getParent()?.navigate('AccountTab', {
-                    screen: 'MyDocuments',
-                    initial: false,
-                  })
+                  openAccountDocuments(navigation)
                 }
               />
             ) : blockInfo.code === 'DUES_HARD' ? (
@@ -318,12 +324,12 @@ export function W9WithdrawScreen() {
                   styles.chip,
                   {
                     borderRadius: radii.md,
-                    borderColor: colors.primary,
-                    backgroundColor: colors.primarySoft,
+                    borderColor: amountPaise === rs * 100 ? colors.goldOnInk : colors.border,
+                    backgroundColor: amountPaise === rs * 100 ? colors.primaryDark : colors.primarySoft,
                   },
                 ]}
               >
-                <Text style={{ color: colors.primary, fontWeight: '700' }}>₹{rs}</Text>
+                <Text style={{ color: amountPaise === rs * 100 ? '#FFFFFF' : colors.primary, fontWeight: '700' }}>₹{rs}</Text>
               </Pressable>
             ))}
             <Pressable
@@ -354,6 +360,7 @@ export function W9WithdrawScreen() {
           </View>
 
           <Card tinted>
+            <ListRow title={ui("Withdrawal amount")} right={<Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>{formatPaise(amountPaise)}</Text>} />
             <ListRow
               title={t('wallet.withdraw.feeRow')}
               right={
@@ -383,6 +390,10 @@ export function W9WithdrawScreen() {
         </Card>
       </View>
 
+      {asHome ? <Card style={{ marginTop: 16 }}>
+        <ListRow title={ui("Wallet management")} subtitle={ui("UPI, bank accounts and PIN")} icon="Settings" onPress={() => navigation.navigate('WalletPayoutMethods')} />
+        <ListRow title={ui("Wallet activity and dues")} subtitle={ui("Balance breakdown, statements and support")} icon="Wallet" hideDivider onPress={() => navigation.navigate('WalletOverview')} />
+      </Card> : null}
       <OtpPinSheet
         visible={otpOpen}
         title={t('wallet.withdraw.confirmTitle')}

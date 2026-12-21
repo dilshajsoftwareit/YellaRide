@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, StyleSheet, Text, View } from 'react-native';
@@ -80,6 +81,7 @@ export function FakeCheckoutSheet({
   payeeVpa = 'yellaride@okaxis',
   payeeName = 'YellaRide Collections',
 }: FakeCheckoutSheetProps) {
+  const ui = useUiText();
   const { colors, layout, radii, spacing, typography } = useTheme();
   const { t } = useTranslation();
   const showToast = useAppStore((s) => s.showToast);
@@ -216,7 +218,7 @@ export function FakeCheckoutSheet({
           setUpiIdError(null);
           setUpiIdInput(txt);
         }}
-        placeholder="name@okaxis"
+        placeholder={ui("name@okaxis")}
         autoCapitalize="none"
         error={upiIdError ?? undefined}
       />
@@ -367,12 +369,10 @@ export function FakeCheckoutSheet({
             <Text
               maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
               style={[typography.caption, { color: colors.textMuted, textAlign: 'center' }]}
-            >
-              Demo simulator
-            </Text>
+            >{ui("Demo simulator")}</Text>
             <View style={{ flexDirection: 'row', gap: spacing.xs }}>
               <AppButton
-                label="Simulate Success"
+                label={ui("Simulate Success")}
                 variant="secondary"
                 icon="CheckCircle2"
                 loading={loading}
@@ -380,7 +380,7 @@ export function FakeCheckoutSheet({
                 onPress={() => triggerOutcome('SUCCESS')}
               />
               <AppButton
-                label="Simulate Pending"
+                label={ui("Simulate Pending")}
                 variant="secondary"
                 icon="Clock"
                 disabled={loading}
@@ -390,14 +390,14 @@ export function FakeCheckoutSheet({
             </View>
             <View style={{ flexDirection: 'row', gap: spacing.xs }}>
               <AppButton
-                label="Simulate Failure"
+                label={ui("Simulate Failure")}
                 variant="ghost"
                 disabled={loading}
                 style={{ flex: 1 }}
                 onPress={() => triggerOutcome('FAILED')}
               />
               <AppButton
-                label="Simulate Expired"
+                label={ui("Simulate Expired")}
                 variant="ghost"
                 disabled={loading}
                 style={{ flex: 1 }}

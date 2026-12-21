@@ -1,4 +1,6 @@
+import { useUiText } from '../i18n/useUiText';
 import { useReducedEffects } from './glass/GlassBackground';
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useState } from 'react';
 import {
   Animated,
@@ -81,12 +83,45 @@ class SheetDragController {
   }
 }
 
+/** A separate handle-only resize controller; does not dismiss the ride request. */
+class ResizeDragController {
+  private dockHeight = 0;
+  private measuredHeight = 0;
+  private dragStart = 0;
+  private limit = 0.88;
+  readonly responder: { panHandlers: GestureResponderHandlers };
+  constructor(private setHeight: (height: number) => void) {
+    this.responder = PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 5 && Math.abs(g.dy) > Math.abs(g.dx),
+      onPanResponderGrant: () => { this.dragStart = this.measuredHeight; },
+      onPanResponderMove: (_, g) => this.move(this.dragStart - g.dy),
+    });
+  }
+  setLimit(value: number) { this.limit = value; }
+  setDockHeight(value: number) { this.dockHeight = value; }
+  setMeasuredHeight(value: number) { this.measuredHeight = value; }
+  private move(height: number) {
+    if (!this.dockHeight) return;
+    const max = this.dockHeight * this.limit;
+    const min = Math.min(max, this.dockHeight * 0.52);
+    this.setHeight(Math.max(min, Math.min(max, height)));
+  }
+  toggle() {
+    if (!this.dockHeight) return;
+    const max = this.dockHeight * this.limit;
+    const min = Math.min(max, this.dockHeight * 0.52);
+    this.move(this.measuredHeight > (max + min) / 2 ? min : max);
+  }
+}
+
 interface BottomSheetProps {
   visible: boolean;
   onClose?: () => void;
   children: React.ReactNode;
   dismissible?: boolean;
   footer?: React.ReactNode;
+  maxHeightFraction?: number;
+  resizable?: boolean;
 }
 
 export function BottomSheet({
@@ -95,12 +130,21 @@ export function BottomSheet({
   children,
   dismissible = true,
   footer,
+  maxHeightFraction,
+  resizable = false,
 }: BottomSheetProps) {
+  const ui = useUiText();
+  const { t } = useTranslation();
   const { colors, radii, spacing } = useTheme();
   const reduced = useReducedEffects();
   const insets = useSafeAreaInsets();
   const [slideAnim] = useState(() => new Animated.Value(300));
   const [drag] = useState(() => new SheetDragController(slideAnim));
+  // Only opt-in ride sheets resize. Other modal behavior is unchanged.
+  const [resizeHeight, setResizeHeight] = useState<number | undefined>();
+  const [resize] = useState(() => new ResizeDragController(setResizeHeight));
+  const resizeLimit = maxHeightFraction ?? 0.88;
+  useEffect(() => { resize.setLimit(resizeLimit); }, [resize, resizeLimit]);
 
   useEffect(() => {
     drag.sync(visible, dismissible, onClose);
@@ -135,14 +179,16 @@ export function BottomSheet({
         <Pressable
           style={styles.scrim}
           onPress={dismissible ? onClose : undefined}
-          accessibilityLabel="Close bottom sheet"
+          accessibilityLabel={ui("Close bottom sheet")}
         />
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           keyboardVerticalOffset={0}
           style={styles.sheetDock}
+          onLayout={e => { resize.setDockHeight(e.nativeEvent.layout.height); }}
         >
           <Animated.View
+            onLayout={e => { resize.setMeasuredHeight(e.nativeEvent.layout.height); }}
             style={[
               styles.sheet,
               {
@@ -160,6 +206,8 @@ export function BottomSheet({
                 paddingTop: spacing.sm,
                 paddingHorizontal: spacing.md,
                 maxWidth: CONTENT_MAX_WIDTH,
+                ...(maxHeightFraction ? { maxHeight: `${maxHeightFraction * 100}%` as `${number}%` } : {}),
+                ...(resizable && resizeHeight !== undefined ? { height: resizeHeight } : {}),
                 overflow: 'hidden',
                 opacity: slideAnim.interpolate({
                   inputRange: [0, 300, 600],
@@ -170,6 +218,13 @@ export function BottomSheet({
               },
             ]}
           >
+            {resizable ? (
+              <View {...resize.responder.panHandlers}>
+                <Pressable accessibilityRole="button" accessibilityLabel={t('ride.resizePanel')} onPress={() => resize.toggle()} style={[styles.handleZone, { paddingVertical: 12 }]}>
+                  <View style={[styles.handle, { backgroundColor: colors.borderStrong }]} />
+                </Pressable>
+              </View>
+            ) : (
             <View
               {...drag.responder.panHandlers}
               accessible={false}
@@ -178,7 +233,10 @@ export function BottomSheet({
             >
               <View style={[styles.handle, { backgroundColor: colors.borderStrong }]} />
             </View>
+            )}
             <ScrollView
+              style={{ flexGrow: resizable && resizeHeight !== undefined ? 1 : 0, flexShrink: 1, minHeight: 0 }}
+              contentContainerStyle={{ paddingBottom: spacing.sm }}
               bounces={false}
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
@@ -186,7 +244,7 @@ export function BottomSheet({
               {children}
             </ScrollView>
             {footer ? (
-              <View style={{ paddingTop: 16, borderTopWidth: 1, borderColor: colors.border }}>
+              <View style={{ paddingTop: 10, borderTopWidth: 1, borderColor: colors.border, flexShrink: 0 }}>
                 {footer}
               </View>
             ) : null}
@@ -220,6 +278,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     width: '100%',
     maxHeight: '88%',
+    flexShrink: 1,
+    minHeight: 0,
   },
   handleZone: {
     alignSelf: 'stretch',

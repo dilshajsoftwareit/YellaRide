@@ -13,6 +13,7 @@ import { schedulingApi } from '../services/scheduling';
 import { useAppStore } from '../store/useAppStore';
 import { RideStatus } from '../types';
 import { AuthStack } from './AuthStack';
+import { canEnterDriverHome } from './driverEntryGate';
 import { navigationLinking } from './linking';
 import { MainTabs } from './MainTabs';
 import { navigationRef } from './navigationRef';
@@ -62,7 +63,9 @@ export function RootNavigator() {
   const isHydrated = useAppStore((s) => s.isHydrated);
   const isAuthenticated = useAppStore((s) => s.isAuthenticated);
   const driver = useAppStore((s) => s.driver);
+  const overallKycStatus = useAppStore((s) => s.kycProfile.overall_status);
   const activeRide = useAppStore((s) => s.activeRide);
+  const incomingRideId = useAppStore((s) => s.incomingRide?.id);
   const systemBlock = useAppStore((s) => s.systemBlock);
   const evaluateScheduledRemindersNow = useAppStore((s) => s.evaluateScheduledRemindersNow);
   const recalculateScheduledRemindersOnResume = useAppStore(
@@ -73,10 +76,7 @@ export function RootNavigator() {
   const prevRideIdRef = useRef<string | null>(null);
   const pendingDeepLinkRideIdRef = useRef<string | null>(null);
 
-  const isApproved =
-    Boolean(isAuthenticated) &&
-    driver?.kycStatus === 'APPROVED' &&
-    Boolean(driver?.trainingCompleted);
+  const isApproved = canEnterDriverHome(isAuthenticated, driver, overallKycStatus);
 
   const handleScheduledNotificationTap = useCallback(
     async (rideId: string) => {
@@ -187,6 +187,7 @@ export function RootNavigator() {
         activeRide.status,
         activeRide.paymentStatus === 'completed',
       );
+      navigationRef.navigate('Main', { screen: 'HomeTab', params: { screen: 'Home' } });
       navigationRef.navigate('RideFlow', { screen: targetScreen });
       return;
     }
@@ -198,6 +199,14 @@ export function RootNavigator() {
       }
     }
   }, [isHydrated, isApproved, navReady, activeRide]);
+
+  useEffect(() => {
+    if (!isHydrated || !isApproved || !navReady || !incomingRideId || activeRide || !navigationRef.isReady()) return;
+    const route = navigationRef.getCurrentRoute()?.name;
+    if (route !== 'Home' && route !== 'OnlineRides' && route !== 'SOS') {
+      navigationRef.navigate('Main', { screen: 'HomeTab', params: { screen: 'Home' } });
+    }
+  }, [incomingRideId, activeRide, isHydrated, isApproved, navReady]);
 
   if (!isHydrated) {
     return <SplashScreen />;
@@ -219,14 +228,15 @@ export function RootNavigator() {
       >
         {!isAuthenticated ? (
           <Stack.Screen name="Auth" component={AuthStack} />
+        ) : !isApproved ? (
+          <Stack.Screen name="Onboarding" component={OnboardingStack} />
         ) : (
           <>
             <Stack.Screen name="Main" component={MainTabs} />
-            <Stack.Screen name="Onboarding" component={OnboardingStack} />
             <Stack.Screen
               name="RideFlow"
               component={RideOverlayStack}
-              options={{ presentation: 'fullScreenModal' }}
+              options={{ presentation: 'transparentModal', contentStyle: { backgroundColor: 'transparent' } }}
             />
             <Stack.Screen name="SOS" component={SOSScreen} options={{ presentation: 'modal' }} />
           </>

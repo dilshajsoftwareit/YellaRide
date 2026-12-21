@@ -67,9 +67,8 @@ class SwipeController {
           if (armed) void Haptics.selectionAsync().catch(() => undefined);
         }
       },
-      onPanResponderRelease: (_e, g) => {
-        const flung = g.vx > 1.1 && g.dx > this.settings.maxTravel * 0.45;
-        if (this.armed || flung) this.confirm();
+      onPanResponderRelease: () => {
+        if (this.armed) this.confirm();
         else this.springBack();
       },
       onPanResponderTerminate: () => this.springBack(),

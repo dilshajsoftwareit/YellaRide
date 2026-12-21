@@ -72,13 +72,15 @@ export interface RideService {
   getRideHistory(): Promise<Ride[]>;
   simulateIncomingRequest(
     vehicleType?: Vehicle['type'],
-    options?: { forceMode?: RideMode; commissionDiscountPct?: number },
+    options?: { forceMode?: RideMode; commissionDiscountPct?: number; withStops?: boolean },
   ): Promise<Ride>;
   acceptRide(rideId: string): Promise<Ride>;
   declineRide(rideId: string): Promise<void>;
   markArrived(rideId: string): Promise<Ride>;
   verifyAndStartRide(rideId: string, codeOrOtp: string): Promise<Ride>;
   completeRide(rideId: string): Promise<Ride>;
+  completeRideStop?(rideId: string, stopId: string, routeRevision: number): Promise<Ride>;
+  simulatePassengerStop?(rideId: string): Promise<Ride>;
   confirmPayment(
     rideId: string,
     simulateFailure?: boolean,
@@ -88,7 +90,7 @@ export interface RideService {
   validateQueuedRide?(rideId: string): Promise<{ valid: boolean; reason?: string }>;
   registerScheduledActiveRide?(ride: Ride): Promise<Ride>;
   syncSharedRideState?(rideId: string, sharedRide: SharedRide): Promise<Ride>;
-  rateRider(rideId: string, rating: number, tags: string[], comment?: string): Promise<Ride>;
+  rateRider(rideId: string, rating: number, tags: string[], comment?: string, keepForSettlement?: boolean): Promise<Ride>;
   cancelRide(rideId: string, reason: string, isNoShow?: boolean): Promise<Ride>;
 }
 

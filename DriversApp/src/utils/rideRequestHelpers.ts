@@ -19,8 +19,8 @@ export function computeRideRequestSummary(ride: Ride): RideRequestDisplaySummary
   const pickupDistanceKm = Number(Math.max(0.3, ride.etaMinutes * 0.45).toFixed(1));
   const isShared = ride.rideMode === 'shared' && Boolean(ride.sharedRide);
   const grossFareRupees = isShared && ride.sharedRide
-    ? Math.round(ride.sharedRide.totalFarePaise / 100)
-    : Math.round(ride.fareBreakdown.grossTotal ?? ride.fare);
+    ? ride.sharedRide.totalFarePaise / 100
+    : ride.fareBreakdown.grossTotal ?? ride.fare;
   const commissionRupees = isShared && ride.sharedRide
     ? Math.round(ride.sharedRide.commissionPaise / 100)
     : Math.round(
@@ -28,10 +28,10 @@ export function computeRideRequestSummary(ride: Ride): RideRequestDisplaySummary
           grossFareRupees * COMMISSION_POLICY.commissionRate,
       );
   const estimatedNetRupees = isShared && ride.sharedRide
-    ? Math.max(0, Math.round(ride.sharedRide.driverNetPaise / 100))
+    ? Math.max(0, ride.sharedRide.driverNetPaise / 100)
     : Math.max(
         0,
-        Math.round(ride.fareBreakdown.netEarnings ?? grossFareRupees - commissionRupees),
+        ride.fareBreakdown.netEarnings ?? grossFareRupees - commissionRupees,
       );
 
   return {

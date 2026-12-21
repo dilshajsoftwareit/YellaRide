@@ -391,9 +391,11 @@ export interface WalletPrototypeStoreState {
     category?: string;
   }) => Promise<DisputeTicket>;
   markNotificationRead: (id: string) => void;
+  dismissNotification: (id: string) => void;
   markAllNotificationsRead: () => void;
 
   // Session & Demo Controls
+  rememberRidePaymentOrder: (order: PaymentOrder) => void;
   syncDriverSession: (driver: Driver, seedDemo?: boolean) => Promise<void> | void;
   clearSessionData: () => void;
   setDemoControls: (patch: Partial<DemoControlsState>) => void;
@@ -1410,6 +1412,14 @@ export const useWalletPrototypeStore = create<WalletPrototypeStoreState>((set, g
       return created.ticket;
     },
 
+    dismissNotification(id) {
+      const state = get();
+      const next = state.notifications.filter((n) => n.id !== id);
+      disputeApi.hydrate(state.disputes, next);
+      set({ notifications: next });
+      persistCurrentState();
+    },
+
     markNotificationRead(id) {
       const next = disputeApi.markNotificationRead(id);
       set({ notifications: next });
@@ -1419,6 +1429,12 @@ export const useWalletPrototypeStore = create<WalletPrototypeStoreState>((set, g
     markAllNotificationsRead() {
       const next = disputeApi.markAllNotificationsRead();
       set({ notifications: next });
+      persistCurrentState();
+    },
+
+    rememberRidePaymentOrder(order) {
+      if (order.purpose !== 'RIDE_PAYMENT') return;
+      set(s => ({ paymentOrders: [order, ...s.paymentOrders.filter(o => o.orderId !== order.orderId)] }));
       persistCurrentState();
     },
 

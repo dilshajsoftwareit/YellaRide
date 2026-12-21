@@ -1,7 +1,8 @@
+import { useUiText } from '../../i18n/useUiText';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 
 import {
   AppButton,
@@ -27,6 +28,7 @@ import { KYC_DOC_META } from '../../utils/kycStateMachine';
 type Props = NativeStackScreenProps<AccountStackParamList, 'MyDocuments'>;
 
 export function MyDocumentsScreen({ navigation }: Props) {
+  const ui = useUiText();
   const { colors, spacing, typography } = useTheme();
   useHardwareBackFallback(navigation, 'Account');
   const { t } = useTranslation();
@@ -59,7 +61,7 @@ export function MyDocumentsScreen({ navigation }: Props) {
       case 'AADHAAR':
       case 'PAN':
       case 'DL':
-        navigation.navigate('IdentityVerification', { isReupload: true, inAccountFlow: true });
+        navigation.navigate('IdentityVerification', { isReupload: true, inAccountFlow: true, reuploadDocType: docType });
         break;
       case 'VEHICLE':
         navigation.navigate('VehicleDetails', { isReupload: true, inAccountFlow: true });
@@ -109,9 +111,7 @@ export function MyDocumentsScreen({ navigation }: Props) {
           <Text
             maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
             style={[typography.bodyStrong, { color: colors.danger }]}
-          >
-            Ride Acceptance Blocked
-          </Text>
+          >{ui("Ride Acceptance Blocked")}</Text>
           <Text
             maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
             style={[typography.caption, { color: colors.textSecondary }]}
@@ -120,7 +120,7 @@ export function MyDocumentsScreen({ navigation }: Props) {
           </Text>
           {compliance.blockDocType ? (
             <AppButton
-              label="Renew Document Now"
+              label={ui("Renew Document Now")}
               variant="danger"
               icon="RefreshCw"
               onPress={() => openRenewScreen(compliance.blockDocType!)}
@@ -140,9 +140,7 @@ export function MyDocumentsScreen({ navigation }: Props) {
           <Text
             maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
             style={[typography.bodyStrong, { color: colors.warning }]}
-          >
-            Upcoming Expiry Reminder
-          </Text>
+          >{ui("Upcoming Expiry Reminder")}</Text>
           {compliance.reminders.map((rem) => (
             <Text
               key={rem.key}
@@ -189,13 +187,16 @@ export function MyDocumentsScreen({ navigation }: Props) {
                 hideDivider
                 right={<StatusChip label={badgeLabel} tone={meta.tone} />}
               />
-              {needsAttention ? (
-                <AppButton
-                  label="Renew / Fix Document"
-                  variant="primary"
-                  onPress={() => openRenewScreen(doc.type)}
-                />
-              ) : null}
+              <AppButton
+                label={needsAttention ? 'Renew / Fix document' : isStageADoc ? 'Re-upload identity documents' : 'Re-upload document'}
+                variant={needsAttention ? 'primary' : 'secondary'}
+                icon="RefreshCw"
+                onPress={() => Alert.alert(
+                  'Re-upload document?',
+                  isStageADoc ? 'Identity documents are submitted together. Have your Aadhaar, PAN and driving licence ready, including the replacement images.' : 'Replacing a document may require verification again. Continue only if you have the updated document ready.',
+                  [{ text: 'Cancel', style: 'cancel' }, { text: 'Continue', onPress: () => openRenewScreen(doc.type) }],
+                )}
+              />
             </Card>
             </FadeUp>
           );
@@ -210,11 +211,11 @@ export function MyDocumentsScreen({ navigation }: Props) {
           >
             Active Vehicle & RC Dates ({kycVehicle.reg_no})
           </Text>
-          <ListRow title="RC Status" subtitle={kycVehicle.rc_status ?? 'ACTIVE'} icon="ShieldCheck" />
-          <ListRow title="Fitness Expiry" subtitle={kycVehicle.fitness_exp ?? '—'} icon="Calendar" />
-          <ListRow title="Insurance Expiry" subtitle={kycVehicle.insurance_exp ?? '—'} icon="Calendar" />
-          <ListRow title="Permit Expiry" subtitle={kycVehicle.permit_exp ?? '—'} icon="Calendar" />
-          <ListRow title="PUC Expiry" subtitle={kycVehicle.puc_exp ?? '—'} icon="Calendar" hideDivider />
+          <ListRow title={ui("RC Status")} subtitle={kycVehicle.rc_status ?? 'ACTIVE'} icon="ShieldCheck" />
+          <ListRow title={ui("Fitness Expiry")} subtitle={kycVehicle.fitness_exp ?? '—'} icon="Calendar" />
+          <ListRow title={ui("Insurance Expiry")} subtitle={kycVehicle.insurance_exp ?? '—'} icon="Calendar" />
+          <ListRow title={ui("Permit Expiry")} subtitle={kycVehicle.permit_exp ?? '—'} icon="Calendar" />
+          <ListRow title={ui("PUC Expiry")} subtitle={kycVehicle.puc_exp ?? '—'} icon="Calendar" hideDivider />
         </Card>
       ) : null}
 
@@ -231,7 +232,7 @@ export function MyDocumentsScreen({ navigation }: Props) {
         isDemoMode() &&
         (compliance.blocked || needsRestoration) ? (
           <AppButton
-            label="Demo: Approve & Restore KYC"
+            label={ui("Demo: Approve & Restore KYC")}
             variant="secondary"
             icon="BadgeCheck"
             onPress={() => void handleDemoRestore()}

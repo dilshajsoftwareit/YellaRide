@@ -1,3 +1,4 @@
+import { useUiText } from '../i18n/useUiText';
 import React, { useEffect, useState } from 'react';
 import { Animated, Easing, Text, View } from 'react-native';
 
@@ -120,12 +121,13 @@ function Bar({
 }
 
 export function BarChart({ data, height = 172 }: { data: BarDatum[]; height?: number }) {
+  const ui = useUiText();
   const reduced = useReducedEffects();
   const max = Math.max(1, ...data.map((d) => d.value));
   const trackHeight = height - 56;
   return (
     <View
-      accessibilityLabel="Earnings chart"
+      accessibilityLabel={ui("Earnings chart")}
       style={{ flexDirection: 'row', gap: 8, paddingTop: 8, minHeight: height }}
     >
       {data.map((d, i) => (

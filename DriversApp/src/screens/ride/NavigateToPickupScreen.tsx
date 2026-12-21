@@ -1,27 +1,29 @@
+import { getRideStops } from '../../utils/rideStops';
+import { RouteTimeline } from '../../components/RouteTimeline';
+import { useUiText } from '../../i18n/useUiText';
 import { CompositeNavigationProp, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import * as Linking from 'expo-linking';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   AppButton,
-  ScreenHeader,
+  Card,
   Avatar,
   BottomSheet,
   Icon,
   IconButton,
   InnerTile,
-  ListRow,
   QueuedNextRideBanner,
   SeatDotsIndicator,
   SharedRideChip,
   SharedStopsPreview,
-  StatusChip,
+  TextField,
 } from '../../components';
-import { LiveNavMap, vehicleKindFromType } from '../../components/LiveNavMap';
+import { recenterRideMap, useRideRouteEstimate } from '../../components/rideMapSignal';
 import { PulseHalo } from '../../components/motion/PulseHalo';
 import { SwipeToConfirm } from '../../components/motion/SwipeToConfirm';
 import { GlassBackdrop, GlassBackground } from '../../components/glass/GlassBackground';
@@ -35,7 +37,7 @@ import { RideOverlayStackParamList, RootStackParamList } from '../../navigation/
 import { locationService } from '../../services/location/locationService';
 import { useAppStore } from '../../store/useAppStore';
 import { MAX_FONT_SCALE_DENSE } from '../../theme';
-import { formatDistance, formatINR, formatMinutes, formatPaise } from '../../utils/format';
+import { formatDistance, formatMinutes } from '../../utils/format';
 import { getNextPendingSharedStop } from '../../utils/rideStateMachine';
 import {
   calculateDistanceMeters,
@@ -48,22 +50,23 @@ type Nav = CompositeNavigationProp<
 >;
 
 const CANCEL_REASONS = [
-  'Heavy traffic / road blocked',
-  'Rider requested cancellation',
+  'Passenger is taking too long',
+  'Wrong or unreachable pickup',
+  'Unable to contact passenger',
   'Vehicle issue',
-  'Pickup location unsafe',
+  'Other (specify)',
 ];
 
 export function NavigateToPickupScreen() {
+  const ui = useUiText();
   const navigation = useNavigation<Nav>();
   const { colors, radii, spacing, typography } = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
 
   const activeRide = useAppStore((s) => s.activeRide);
-  const coords = useAppStore((s) => s.coords);
-  const vehicleType = useAppStore((s) => s.driver?.vehicle?.type);
+  const estimate = useRideRouteEstimate();
+  const routeInfo = estimate?.rideId === (activeRide?.id ?? '') + activeRide?.status ? estimate : null;
   const unreadChatCount = useAppStore((s) => s.unreadChatCount);
   const markArrived = useAppStore((s) => s.markArrived);
   const cancelActiveRide = useAppStore((s) => s.cancelActiveRide);
@@ -71,11 +74,12 @@ export function NavigateToPickupScreen() {
 
   const [cancelSheetOpen, setCancelSheetOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [recenterSignal, setRecenterSignal] = useState(0);
-  const [overviewSignal, setOverviewSignal] = useState(0);
+  const [cancelReason, setCancelReason] = useState('');
+  const [otherReason, setOtherReason] = useState('');
+  const [cancelling, setCancelling] = useState(false);
 
   useAndroidBackGuard(true, () => {
-    showToast('Complete or cancel the active ride before leaving.', 'info');
+    showToast(ui("Complete or cancel the active ride before leaving."), 'info');
   });
 
   const handleArrived = useDebouncePress(async () => {
@@ -120,96 +124,29 @@ export function NavigateToPickupScreen() {
   });
 
   const handleCancelReason = async (reason: string) => {
-    setCancelSheetOpen(false);
+    if (cancelling) return;
+    setCancelling(true);
     try {
       const cancelled = await cancelActiveRide(reason, false);
       if (cancelled) {
+        setCancelSheetOpen(false);
         navigation.replace('Cancelled', { ride: cancelled });
       }
     } catch {
       showToast(t('system.genericErrorBody'), 'warning');
-    }
+    } finally { setCancelling(false); }
   };
 
   if (!activeRide) return null;
 
   // Navigation stays inside the app: this re-centres and follows the driver.
-  const followRoute = () => setRecenterSignal((n) => n + 1);
+  const followRoute = recenterRideMap;
 
-  const fuelLiters = `${Math.max(0.2, activeRide.distanceKm * 0.08).toFixed(1)} L`;
-  const mapHeight = Math.min(240, Math.max(150, Math.round(height * 0.28)));
+
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <GlassBackground variant="plain" />
-      <View style={{ paddingTop: insets.top }}>
-        <ScreenHeader
-          title="Navigate to pickup"
-          subtitle="Drive to the pickup location to meet your rider."
-          onBack={() => setCancelSheetOpen(true)}
-          right={
-            <IconButton
-              icon="ShieldAlert"
-              variant="danger"
-              accessibilityLabel={t('ride.sos')}
-              onPress={() => navigation.navigate('SOS', { rideId: activeRide.id })}
-            />
-          }
-        />
-      </View>
-
-      {/* 1–4. Full-bleed Pale Map filling top ~45–50%, transparent status bar area */}
-      <View
-        style={{
-          height: mapHeight,
-          marginHorizontal: spacing.md,
-          marginBottom: 12,
-          borderRadius: radii.xl,
-          overflow: 'hidden',
-        }}
-      >
-        <LiveNavMap
-          driverCoords={coords}
-          destination={activeRide.pickup}
-          vehicleKind={vehicleKindFromType(vehicleType as string | undefined)}
-          height={mapHeight}
-          style={{ borderRadius: radii.xl }}
-          recenterSignal={recenterSignal}
-          overviewSignal={overviewSignal}
-          leftStackOverlay={
-            <View
-              style={[
-                styles.stackedPill,
-                {
-                  backgroundColor: colors.glassFallback,
-                  borderColor: colors.glassBorder,
-                  borderRadius: radii.md,
-                  shadowColor: colors.glassShadow,
-                },
-              ]}
-            >
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Show whole route"
-                onPress={() => setOverviewSignal((n) => n + 1)}
-                style={styles.stackedBtn}
-              >
-                <Icon name="Route" size={18} color={colors.textPrimary} strokeWidth={1.75} />
-              </Pressable>
-              <View style={[styles.stackDivider, { backgroundColor: colors.borderStrong }]} />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Recenter map on driver"
-                onPress={followRoute}
-                style={styles.stackedBtn}
-              >
-                <Icon name="LocateFixed" size={18} color={colors.textPrimary} strokeWidth={1.75} />
-              </Pressable>
-            </View>
-          }
-        />
-      </View>
-
       {/* 5–7. Bottom Frosted Glass Sheet overlapping map */}
       <View
         style={[
@@ -228,6 +165,7 @@ export function NavigateToPickupScreen() {
         <ScrollView
           bounces={false}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             padding: spacing.lg,
             paddingBottom: spacing.sm,
@@ -244,6 +182,12 @@ export function NavigateToPickupScreen() {
             }
           />
 
+          {getRideStops(activeRide).length ? (
+            <Card style={{ gap: spacing.xs }}>
+              <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>{t('ride.passengerStopsTitle')}</Text>
+              <RouteTimeline pickupLabel={t('ride.pickup')} pickupAddress={activeRide.pickup.address} stops={getRideStops(activeRide)} dropLabel={t('ride.drop')} dropAddress={activeRide.drop.address} />
+            </Card>
+          ) : null}
           {/* a) Pickup Location Row (with shared next-stop badge when shared) */}
           {activeRide.rideMode === 'shared' && activeRide.sharedRide ? (
             <View style={{ gap: spacing.xs }}>
@@ -254,12 +198,6 @@ export function NavigateToPickupScreen() {
                 <SeatDotsIndicator
                   filled={activeRide.sharedRide.seatsFilled}
                   capacity={activeRide.sharedRide.seatCapacity}
-                />
-                <StatusChip
-                  label={t('shared.totalPayoutChip', {
-                    amount: formatPaise(activeRide.sharedRide.driverNetPaise),
-                  })}
-                  tone="online"
                 />
               </View>
               {(() => {
@@ -299,9 +237,7 @@ export function NavigateToPickupScreen() {
               <Text
                 maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
                 style={[typography.caption, { color: colors.textSecondary }]}
-              >
-                Pickup in
-              </Text>
+              >{ui("Pickup in")}</Text>
               <Text
                 maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
                 numberOfLines={1}
@@ -316,20 +252,20 @@ export function NavigateToPickupScreen() {
                   },
                 ]}
               >
-                {formatMinutes(activeRide.etaMinutes)}
+                {routeInfo ? formatMinutes(Math.ceil(routeInfo.durationS / 60)) : formatMinutes(activeRide.etaMinutes)}
               </Text>
               <Text
                 maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
                 numberOfLines={1}
                 style={[typography.caption, { color: colors.textSecondary }]}
               >
-                {formatDistance(activeRide.distanceKm)} away · fuel {fuelLiters}
+                {routeInfo ? formatDistance(routeInfo.distanceM / 1000) : 'Route distance unavailable'} away
               </Text>
             </View>
             <PulseHalo color={colors.primary} size={56} spread={1.7}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Follow route to pickup"
+                accessibilityLabel={ui("Follow route to pickup")}
                 onPress={followRoute}
                 style={[styles.navFab, { backgroundColor: colors.primary }]}
               >
@@ -361,20 +297,17 @@ export function NavigateToPickupScreen() {
                 >
                   {activeRide.rider.name}
                 </Text>
-                <StatusChip label={formatINR(activeRide.fare)} tone="online" />
               </View>
               <Text
                 maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
                 style={[typography.caption, { color: colors.textSecondary }]}
-              >
-                Pickup Rider
-              </Text>
+              >{ui("Pickup Rider")}</Text>
             </View>
             <View>
               <IconButton
                 icon="MessageSquare"
                 variant="surface"
-                accessibilityLabel="Chat with rider"
+                accessibilityLabel={ui("Chat with rider")}
                 onPress={() =>
                   navigation.navigate('Chat', {
                     rideId: activeRide.id,
@@ -389,7 +322,7 @@ export function NavigateToPickupScreen() {
             <IconButton
               icon="Phone"
               variant="surface"
-              accessibilityLabel="Call rider"
+              accessibilityLabel={ui("Call rider")}
               onPress={() => {
                 const phone = String(activeRide.rider.phone ?? '').replace(/[^\d+]/g, '');
                 if (!phone) {
@@ -410,12 +343,13 @@ export function NavigateToPickupScreen() {
         <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.xs, gap: spacing.xs }}>
           <View style={styles.primaryCtaRow}>
             <AppButton
-              label="Start navigation"
+              label={ui("Start navigation")}
               variant="secondary"
               icon="Navigation"
               onPress={followRoute}
               style={{ flex: 1 }}
             />
+            <IconButton icon="ShieldAlert" variant="danger" accessibilityLabel={t('ride.sos')} onPress={() => navigation.navigate('SOS', { rideId: activeRide.id })} />
             <IconButton
               icon="X"
               variant="danger"
@@ -424,36 +358,31 @@ export function NavigateToPickupScreen() {
             />
           </View>
           <SwipeToConfirm
-            label={loading ? 'Confirming…' : 'Swipe when arrived'}
+            label={loading ? ui("Confirming…") : ui("Swipe when arrived")}
             accessibilityLabel={t('ride.arrivedAtPickup')}
             icon="MapPin"
             disabled={loading}
             resetAfterMs={1500}
             onConfirm={() => void handleArrived()}
           />
+
         </View>
       </View>
 
-      <BottomSheet visible={cancelSheetOpen} onClose={() => setCancelSheetOpen(false)}>
-        <Text
-          maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-          style={[
-            typography.title,
-            { color: colors.textPrimary, marginBottom: spacing.sm, textAlign: 'center' },
-          ]}
-        >
-          {t('ride.cancelReasonTitle')}
-        </Text>
-        {CANCEL_REASONS.map((reason, idx) => (
-          <ListRow
-            key={reason}
-            title={reason}
-            icon="XCircle"
-            iconTone="danger"
-            hideDivider={idx === CANCEL_REASONS.length - 1}
-            onPress={() => void handleCancelReason(reason)}
-          />
-        ))}
+      <BottomSheet visible={cancelSheetOpen} onClose={() => { if (!cancelling) { setCancelSheetOpen(false); setCancelReason(''); setOtherReason(''); } }} dismissible={!cancelling} resizable maxHeightFraction={0.78}
+        footer={<View style={{ gap: 8 }}>
+          <AppButton label={ui("Confirm cancellation")} variant="danger" loading={cancelling} disabled={!cancelReason || (cancelReason === 'Other (specify)' && !otherReason.trim())} onPress={() => void handleCancelReason(cancelReason === 'Other (specify)' ? otherReason.trim() : cancelReason)} />
+          <AppButton label={ui("Keep ride")} variant="secondary" disabled={cancelling} onPress={() => { setCancelSheetOpen(false); setCancelReason(''); setOtherReason(''); }} />
+        </View>}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={[typography.title, { color: colors.textPrimary }]}>{ui("Cancel ride")}</Text>
+          <IconButton icon="X" accessibilityLabel={ui("Close cancellation")} onPress={() => { if (!cancelling) setCancelSheetOpen(false); }} />
+        </View>
+        <Text style={[typography.caption, { color: colors.textSecondary, marginVertical: 8 }]}>{ui("Select one reason. Cancellation may affect your cancellation record; any applicable fee is determined by the service.")}</Text>
+        {CANCEL_REASONS.map(reason => <Pressable key={reason} accessibilityRole="radio" accessibilityState={{ checked: reason === cancelReason }} onPress={() => setCancelReason(reason)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, marginBottom: 6, borderWidth: 1, borderRadius: 12, borderColor: reason === cancelReason ? colors.primary : colors.border, backgroundColor: reason === cancelReason ? colors.primarySoft : colors.surface }}>
+          <Icon name={reason === cancelReason ? 'CheckCircle2' : 'XCircle'} color={colors.primary} size={20} /><Text style={[typography.body, { flex: 1, color: colors.textPrimary }]}>{ui(reason)}</Text>
+        </Pressable>)}
+        {cancelReason === 'Other (specify)' ? <TextField label={ui("Cancellation reason")} value={otherReason} onChangeText={setOtherReason} /> : null}
       </BottomSheet>
     </View>
   );

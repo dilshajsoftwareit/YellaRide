@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import React from 'react';
 import { Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -24,23 +25,24 @@ const distribution = [
 export function RatingsScreen({
   navigation,
 }: NativeStackScreenProps<AccountStackParamList, 'Ratings'>) {
+  const ui = useUiText();
   const { colors, typography } = useTheme();
   const driver = useAppStore((s) => s.driver);
   return (
     <ScreenContainer
-      header={<ScreenHeader title="Ratings & feedback" onBack={() => navigation.goBack()} />}
+      header={<ScreenHeader title={ui("Ratings & feedback")} onBack={() => navigation.goBack()} />}
     >
       <FadeUp>
       <Card style={{ flexDirection: 'row', gap: 24, marginBottom: 24 }}>
         <View style={{ gap: 8, justifyContent: 'center', flex: 1 }}>
-          <Text style={[typography.caption, { color: colors.textPrimary }]}>RIDER RATING</Text>
+          <Text style={[typography.caption, { color: colors.textPrimary }]}>{ui("RIDER RATING")}</Text>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
             <Text style={[typography.largeNumber, { color: colors.textPrimary }]}>
               {(driver?.rating ?? 0).toFixed(2)}
             </Text>
             <Icon name="Star" color={colors.primary} size={24} />
           </View>
-          <Text style={[typography.caption, { color: colors.online }]}>Driver partner</Text>
+          <Text style={[typography.caption, { color: colors.online }]}>{ui("Driver partner")}</Text>
         </View>
         <View style={{ flex: 1.4, gap: 12 }}>
           {distribution.map((r) => (
@@ -57,30 +59,28 @@ export function RatingsScreen({
               </Text>
             </View>
           ))}
-          <Text style={[typography.caption, { color: colors.textSecondary }]}>
-            Rating distribution
-          </Text>
+          <Text style={[typography.caption, { color: colors.textSecondary }]}>{ui("Rating distribution")}</Text>
         </View>
       </Card>
       </FadeUp>
-      <SectionHeader title="Your driving record" />
+      <SectionHeader title={ui("Your driving record")} />
       <FadeUp delay={150}>
       <Card style={{ marginBottom: 24 }}>
         <ListRow
           title={`${driver?.totalTrips ?? 0} completed trips`}
-          subtitle="Your total completed journeys"
+          subtitle={ui("Your total completed journeys")}
           icon="Car"
           hideDivider
         />
         <ListRow
           title={`${driver?.acceptanceRate ?? 0}% acceptance rate`}
-          subtitle="Keep accepting trips you can complete safely"
+          subtitle={ui("Keep accepting trips you can complete safely")}
           icon="CheckCircle2"
           hideDivider
         />
       </Card>
       </FadeUp>
-      <SectionHeader title="Tips to improve" />
+      <SectionHeader title={ui("Tips to improve")} />
       <FadeUp delay={300}>
       <Card>
         {[
@@ -102,8 +102,8 @@ export function RatingsScreen({
         ].map((item, i) => (
           <ListRow
             key={item.title}
-            title={item.title}
-            subtitle={item.body}
+            title={ui(item.title)}
+            subtitle={ui(item.body)}
             icon={item.icon}
             hideDivider={i === 2}
             onPress={() => navigation.navigate('Support')}

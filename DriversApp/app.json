@@ -1,93 +1,98 @@
 {
-  "expo": {
-    "name": "YellaRide Driver",
-    "slug": "yellaride-driver",
-    "scheme": "yellaride",
-    "version": "1.0.0",
-    "orientation": "portrait",
-    "userInterfaceStyle": "automatic",
-    "plugins": [
-      [
-        "expo-image-picker",
-        {
-          "cameraPermission": "Allow YellaRide Driver to take a photo for identity and document verification.",
-          "photosPermission": "Allow YellaRide Driver to choose a photo of your identity document.",
-          "microphonePermission": false
-        }
-      ],
-      [
-        "expo-camera",
-        {
-          "cameraPermission": "Allow YellaRide Driver to scan rider QR codes and capture documents."
-        }
-      ],
-      [
-        "expo-location",
-        {
-          "locationAlwaysAndWhenInUsePermission": "Allow YellaRide Driver to track your location for ride dispatch and live trip sharing.",
-          "locationWhenInUsePermission": "Allow YellaRide Driver to access your location while driving.",
-          "isAndroidBackgroundLocationEnabled": true,
-          "isAndroidForegroundServiceEnabled": true
-        }
-      ],
-      [
-        "expo-notifications",
-        {
-          "color": "#F9B800"
-        }
-      ],
-      [
-  "expo-build-properties",
-  {
-    "android": {
-      "extraProguardRules": "-keep class * extends androidx.room.RoomDatabase { <init>(); }\n-keep class * extends androidx.work.InputMerger { <init>(); }"
-    }
-  }
-],
-      "expo-asset",
-      "expo-secure-store",
-      "expo-localization",
-      "expo-build-properties"
-    ],
-    "android": {
-      "package": "com.yellaride.driver",
-      "permissions": [
-        "android.permission.ACCESS_COARSE_LOCATION",
-        "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.ACCESS_BACKGROUND_LOCATION",
-        "android.permission.FOREGROUND_SERVICE",
-        "android.permission.CAMERA",
-        "android.permission.RECORD_AUDIO",
-        "android.permission.RECEIVE_BOOT_COMPLETED",
-        "android.permission.FOREGROUND_SERVICE_LOCATION",
-        "android.permission.POST_NOTIFICATIONS"
-      ]
-    },
-    "ios": {
-      "bundleIdentifier": "com.yellaride.driver",
-      "supportsTablet": true,
-      "infoPlist": {
-        "CFBundleLocalizations": [
-          "en",
-          "hi",
-          "te"
-        ],
-        "LSApplicationQueriesSchemes": [
-          "upi",
-          "tez",
-          "phonepe",
-          "paytmmp",
-          "bhim"
-        ],
-        "NSLocationWhenInUseUsageDescription": "YellaRide Driver uses your location to match nearby rides and navigate to riders.",
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "YellaRide Driver tracks your route in the background during active trips.",
-        "NSCameraUsageDescription": "YellaRide Driver uses your camera to scan rider QR codes and capture KYC documents."
-      }
-    },
-    "extra": {
-      "eas": {
-        "projectId": "978adf87-2e18-4d92-8c09-e6c43dcb7598"
-      }
-    }
-  }
+    "expo":  {
+                 "name":  "YellaRide Driver",
+                 "slug":  "yellaride-driver",
+                 "scheme":  "yellaride",
+                 "version":  "1.0.0",
+                 "orientation":  "portrait",
+                 "userInterfaceStyle":  "automatic",
+                 "plugins":  [
+                                 [
+                                     "expo-image-picker",
+                                     {
+                                         "cameraPermission":  "Allow YellaRide Driver to take a photo for identity and document verification.",
+                                         "photosPermission":  "Allow YellaRide Driver to choose a photo of your identity document.",
+                                         "microphonePermission":  false
+                                     }
+                                 ],
+                                 [
+                                     "expo-camera",
+                                     {
+                                         "cameraPermission":  "Allow YellaRide Driver to scan rider QR codes and capture documents."
+                                     }
+                                 ],
+                                 [
+                                     "expo-location",
+                                     {
+                                         "locationAlwaysAndWhenInUsePermission":  "Allow YellaRide Driver to track your location for ride dispatch and live trip sharing.",
+                                         "locationWhenInUsePermission":  "Allow YellaRide Driver to access your location while driving.",
+                                         "isAndroidBackgroundLocationEnabled":  true,
+                                         "isAndroidForegroundServiceEnabled":  true
+                                     }
+                                 ],
+                                 [
+                                     "expo-notifications",
+                                     {
+                                         "color":  "#F9B800"
+                                     }
+                                 ],
+                                 [
+                                     "expo-build-properties",
+                                     {
+                                         "android":  {
+                                                         "extraProguardRules":  "-keep class * extends androidx.room.RoomDatabase { \u003cinit\u003e(); }\n-keep class * extends androidx.work.InputMerger { \u003cinit\u003e(); }"
+                                                     }
+                                     }
+                                 ],
+                                 "expo-asset",
+                                 "expo-secure-store",
+                                 "expo-localization",
+                                 "expo-build-properties"
+                             ],
+                 "android":  {
+                                 "package":  "com.yellaride.driver",
+                                 "permissions":  [
+                                                     "android.permission.ACCESS_COARSE_LOCATION",
+                                                     "android.permission.ACCESS_FINE_LOCATION",
+                                                     "android.permission.ACCESS_BACKGROUND_LOCATION",
+                                                     "android.permission.FOREGROUND_SERVICE",
+                                                     "android.permission.CAMERA",
+                                                     "android.permission.RECORD_AUDIO",
+                                                     "android.permission.RECEIVE_BOOT_COMPLETED",
+                                                     "android.permission.FOREGROUND_SERVICE_LOCATION",
+                                                     "android.permission.POST_NOTIFICATIONS"
+                                                 ],
+                                 "adaptiveIcon":  {
+                                                      "foregroundImage":  "./assets/yellaride/adaptive-icon.png",
+                                                      "backgroundColor":  "#07156A"
+                                                  }
+                             },
+                 "ios":  {
+                             "bundleIdentifier":  "com.yellaride.driver",
+                             "supportsTablet":  true,
+                             "infoPlist":  {
+                                               "CFBundleLocalizations":  [
+                                                                             "en",
+                                                                             "hi",
+                                                                             "te"
+                                                                         ],
+                                               "LSApplicationQueriesSchemes":  [
+                                                                                   "upi",
+                                                                                   "tez",
+                                                                                   "phonepe",
+                                                                                   "paytmmp",
+                                                                                   "bhim"
+                                                                               ],
+                                               "NSLocationWhenInUseUsageDescription":  "YellaRide Driver uses your location to match nearby rides and navigate to riders.",
+                                               "NSLocationAlwaysAndWhenInUseUsageDescription":  "YellaRide Driver tracks your route in the background during active trips.",
+                                               "NSCameraUsageDescription":  "YellaRide Driver uses your camera to scan rider QR codes and capture KYC documents."
+                                           }
+                         },
+                 "extra":  {
+                               "eas":  {
+                                           "projectId":  "978adf87-2e18-4d92-8c09-e6c43dcb7598"
+                                       }
+                           },
+                 "icon":  "./assets/yellaride/icon.png"
+             }
 }

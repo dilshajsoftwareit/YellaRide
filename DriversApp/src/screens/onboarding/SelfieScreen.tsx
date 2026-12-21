@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
@@ -16,6 +17,7 @@ import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
 type Props = NativeStackScreenProps<OnboardingStackParamList, 'Selfie'>;
 
 export function SelfieScreen({ navigation }: Props) {
+  const ui = useUiText();
   const { colors, spacing, typography } = useTheme();
   const { t } = useTranslation();
   const driver = useAppStore((s) => s.driver);
@@ -78,11 +80,7 @@ export function SelfieScreen({ navigation }: Props) {
         return;
       }
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
-      if (driver?.trainingCompleted) {
-        navigation.navigate('KycReviewSubmit');
-      } else {
-        navigation.navigate('Training');
-      }
+      navigation.navigate('KycReviewSubmit');
     } finally {
       setLoading(false);
     }
@@ -118,7 +116,7 @@ export function SelfieScreen({ navigation }: Props) {
             </View>
             {process.env.EXPO_PUBLIC_DEMO_MODE !== 'false' && isDemoMode() ? (
               <AppButton
-                label="Demo: Simulate liveness failure"
+                label={ui("Demo: Simulate liveness failure")}
                 variant="ghost"
                 onPress={() => void handleVerifyAndContinue(true)}
               />
@@ -134,7 +132,7 @@ export function SelfieScreen({ navigation }: Props) {
             />
             {process.env.EXPO_PUBLIC_DEMO_MODE !== 'false' && isDemoMode() ? (
               <AppButton
-                label="Demo: Use sample selfie"
+                label={ui("Demo: Use sample selfie")}
                 variant="secondary"
                 onPress={() => {
                   setLivenessError(null);

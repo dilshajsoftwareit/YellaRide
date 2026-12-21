@@ -1,19 +1,13 @@
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import * as Haptics from 'expo-haptics';
+import { useUiText } from '../../i18n/useUiText';
 import React, { useRef, useState } from 'react';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
-
-import { AppButton, Card, IconBadge, ScreenContainer } from '../../components';
-import { DriverWordmark } from '../../components/DriverWordmark';
-import { IconName } from '../../components/Icon';
-import { PageDot } from '../../components/guided/ProgressVisuals';
-import { IntroKind, IntroScene } from '../../components/intro/IntroScenes';
-import { FadeUp } from '../../components/ScreenMotion';
-import { useTheme } from '../../hooks/useTheme';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Icon, IconName } from '../../components/Icon';
+import { UrbanHero, UrbanWordmark, urban } from '../../components/auth/UrbanAuthLayout';
 import { AuthStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 
-type Feature = { icon: IconName; title: string; body: string };
 type SlideCopy = { title: string; body: string; features?: { title: string; body: string }[] };
 type Copy = {
   language: string;
@@ -24,7 +18,7 @@ type Copy = {
 };
 
 /** What each slide shows. The words live in COPY below, one set per language. */
-const SLIDE_SETUP: { kind: IntroKind; icons?: IconName[] }[] = [
+const SLIDE_SETUP: { kind: string; icons?: IconName[] }[] = [
   { kind: 'taxi' },
   { kind: 'driver', icons: ['Clock', 'Coins', 'ShieldCheck'] },
   { kind: 'safety', icons: ['KeyRound', 'MapPin', 'ShieldAlert'] },
@@ -37,7 +31,7 @@ const COPY: Record<'en' | 'hi' | 'te', Copy> = {
     next: 'Continue',
     start: 'Get started',
     slides: [
-      { title: 'Drive more.\nEarn more.', body: 'Join drivers earning better with every ride.' },
+      { title: 'Drive your future\nforward.', body: 'Join YellaRide and turn every journey into an opportunity.' },
       {
         title: 'Welcome,\ndriver.',
         body: 'Take control of your time and earn on your own terms.',
@@ -120,160 +114,55 @@ const COPY: Record<'en' | 'hi' | 'te', Copy> = {
   },
 };
 
-export function WelcomeScreen({
-  navigation,
-}: NativeStackScreenProps<AuthStackParamList, 'Welcome'>) {
-  const { colors, typography } = useTheme();
-  const { height } = useWindowDimensions();
+export function WelcomeScreen({ navigation }: NativeStackScreenProps<AuthStackParamList, 'Welcome'>) {
+  const ui = useUiText();
   const language = useAppStore((s) => s.language);
   const copy = COPY[language as keyof typeof COPY] ?? COPY.en;
-  const sceneHeight = Math.min(280, Math.max(210, Math.round(height * 0.3)));
-  const [width, setWidth] = useState(0);
   const [index, setIndex] = useState(0);
+  const { width } = useWindowDimensions();
   const pager = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const lastSlide = SLIDE_SETUP.length - 1;
-
-  const go = (i: number) => {
-    setIndex(i);
-    pager.current?.scrollTo({ x: i * width, animated: true });
+  const pageCount = copy.slides.length;
+  const go = (next: number) => {
+    const target = Math.max(0, Math.min(pageCount - 1, next));
+    pager.current?.scrollTo({ x: target * width, animated: true });
+    setIndex(target);
   };
-  const changeIndex = (next: number) => {
-    if (next !== index) void Haptics.selectionAsync().catch(() => undefined);
-    setIndex(next);
-  };
-
   return (
-    <ScreenContainer
-      sceneVariant="welcome"
-      scroll={false}
-      contentStyle={{ padding: 0 }}
-      footer={
-        <AppButton
-          label={index === lastSlide ? copy.start : copy.next}
-          onPress={() => (index === lastSlide ? navigation.navigate('Login') : go(index + 1))}
-        />
-      }
-    >
-      <View
-        style={{ paddingHorizontal: 16, flexDirection: 'row', justifyContent: 'space-between' }}
-      >
-        <AppButton
-          label={copy.language}
-          icon="Globe"
-          variant="ghost"
-          onPress={() => navigation.navigate('Language', { nextRoute: 'Welcome' })}
-        />
-        <AppButton label={copy.skip} variant="ghost" onPress={() => navigation.navigate('Login')} />
+    <SafeAreaView style={{ flex: 1, backgroundColor: urban.navy }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 10 }}>
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Language', { nextRoute: 'Welcome' })} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 8 }}>
+          <Icon name="Globe" color="#FFFFFF" size={18} /><Text style={{ color: '#FFFFFF', fontWeight: '600' }}>{copy.language}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Login')} style={{ padding: 10 }}><Text style={{ color: '#D5E2F0', fontWeight: '600' }}>{copy.skip}</Text></Pressable>
       </View>
-      <View style={{ flex: 1 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-        {width > 0 ? (
-          <ScrollView
-            ref={pager}
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-            scrollEventThrottle={16}
-            onScroll={(e) => {
-              // Dots follow the swipe instead of waiting for it to settle.
-              const next = Math.round(e.nativeEvent.contentOffset.x / width);
-              if (next !== index && next >= 0 && next <= lastSlide) changeIndex(next);
-            }}
-            onMomentumScrollEnd={(e) =>
-              changeIndex(Math.round(e.nativeEvent.contentOffset.x / width))
-            }
-          >
-            {SLIDE_SETUP.map((setup, i) => {
-              const slide = copy.slides[i];
-              const features: Feature[] | undefined = slide.features?.map((f, j) => ({
-                icon: setup.icons?.[j] ?? 'ShieldCheck',
-                title: f.title,
-                body: f.body,
-              }));
-              // Changing the key when a slide becomes active replays its entrance.
-              const phase = index === i ? 'on' : 'off';
-              return (
-                <View key={setup.kind} style={{ width }}>
-                  <ScrollView
-                    contentContainerStyle={{
-                      paddingHorizontal: 20,
-                      paddingVertical: 8,
-                      flexGrow: 1,
-                      justifyContent: 'center',
-                      gap: 18,
-                    }}
-                    showsVerticalScrollIndicator={false}
-                  >
-                    {i === 0 ? (
-                      <View style={{ alignItems: 'center', paddingBottom: 4 }}>
-                        <DriverWordmark />
-                      </View>
-                    ) : null}
-                    <FadeUp key={`scene-${phase}`} distance={24}>
-                      <IntroScene kind={setup.kind} height={sceneHeight} />
-                    </FadeUp>
-                    <FadeUp key={`copy-${phase}`} delay={120} style={{ gap: 8 }}>
-                      <Text
-                        accessibilityRole="header"
-                        style={[
-                          typography.display,
-                          { color: colors.textPrimary, fontSize: 34, lineHeight: 44 },
-                        ]}
-                      >
-                        {slide.title}
-                      </Text>
-                      <Text style={[typography.body, { color: colors.textSecondary, fontSize: 15, lineHeight: 22 }]}>
-                        {slide.body}
-                      </Text>
-                    </FadeUp>
-                    {features ? (
-                      <Card padding={6} style={{ gap: 0 }}>
-                        {features.map((item, j) => (
-                          <FadeUp key={`${item.icon}-${phase}`} delay={240 + j * 90} distance={12}>
-                            <View
-                              style={{
-                                flexDirection: 'row',
-                                gap: 14,
-                                alignItems: 'center',
-                                paddingVertical: 12,
-                                paddingHorizontal: 12,
-                                borderBottomWidth: j === features.length - 1 ? 0 : 1,
-                                borderColor: colors.borderStrong,
-                              }}
-                            >
-                              <IconBadge icon={item.icon} tone="primary" size={44} />
-                              <View style={{ flex: 1, gap: 2 }}>
-                                <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>
-                                  {item.title}
-                                </Text>
-                                <Text style={[typography.caption, { color: colors.textSecondary }]}>
-                                  {item.body}
-                                </Text>
-                              </View>
-                            </View>
-                          </FadeUp>
-                        ))}
-                      </Card>
-                    ) : null}
-                  </ScrollView>
-                </View>
-              );
-            })}
+      <ScrollView ref={pager} horizontal pagingEnabled bounces={false} showsHorizontalScrollIndicator={false}
+        onMomentumScrollEnd={(e) => setIndex(Math.max(0, Math.min(pageCount - 1, Math.round(e.nativeEvent.contentOffset.x / width))))}
+        style={{ flex: 1 }} contentContainerStyle={{ alignItems: 'stretch' }}>
+        {copy.slides.map((slide, i) => (
+          <ScrollView key={i} style={{ width }} contentContainerStyle={{ flexGrow: 1, paddingBottom: 20 }} showsVerticalScrollIndicator={false} nestedScrollEnabled>
+            {i === 0 ? <UrbanHero><View style={{ paddingTop: 24, paddingBottom: 160 }}><UrbanWordmark /></View></UrbanHero> : <View style={{ alignItems: 'center', paddingVertical: 24 }}><UrbanWordmark compact /></View>}
+            <View style={{ paddingHorizontal: 26, paddingTop: 22, gap: 16 }}>
+              <Text accessibilityRole="header" style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 32, lineHeight: 40, textAlign: 'center' }}>
+                {i === 0 && language === 'en' ? <>Drive your future <Text style={{ color: urban.yellow }}>forward.</Text></> : slide.title}
+              </Text>
+              <Text style={{ color: '#CBD9EA', fontSize: 16, lineHeight: 24, textAlign: 'center' }}>{slide.body}</Text>
+              {slide.features?.map((feature, j) => <View key={feature.title} style={{ flexDirection: 'row', paddingVertical: 12, gap: 14, alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#3A5575' }}>
+                <Icon name={SLIDE_SETUP[i].icons?.[j] ?? 'ShieldCheck'} color={urban.yellow} size={25} />
+                <View style={{ flex: 1, gap: 4 }}><Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>{feature.title}</Text><Text style={{ color: '#CBD9EA', fontSize: 14 }}>{feature.body}</Text></View>
+              </View>)}
+            </View>
           </ScrollView>
-        ) : null}
-      </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, padding: 16 }}>
-        {SLIDE_SETUP.map((setup, i) => (
-          <Pressable
-            key={setup.kind}
-            accessibilityRole="button"
-            accessibilityLabel={`${i + 1} / ${SLIDE_SETUP.length}`}
-            hitSlop={10}
-            onPress={() => go(i)}
-          >
-            <PageDot active={index === i} />
-          </Pressable>
         ))}
+      </ScrollView>
+      <View style={{ gap: 12, paddingHorizontal: 24, paddingVertical: 14 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 7 }}>
+          {Array.from({ length: pageCount }, (_, i) => <Pressable key={i} accessibilityRole="button" accessibilityLabel={`Page ${i + 1}`} onPress={() => go(i)} hitSlop={8}><View style={{ height: 4, width: i === index ? 24 : 9, backgroundColor: i === index ? urban.yellow : '#55708D', borderRadius: 3 }} /></Pressable>)}
+        </View>
+        <Pressable accessibilityRole="button" onPress={() => index === pageCount - 1 ? navigation.navigate('Login') : go(index + 1)} style={{ backgroundColor: urban.yellow, borderRadius: 16, minHeight: 56, justifyContent: 'center', alignItems: 'center', flexDirection: 'row', gap: 12 }}>
+          <Text style={{ color: urban.navy, fontSize: 17, fontWeight: '700' }}>{index === pageCount - 1 ? copy.start : copy.next}</Text><Icon name="ArrowRight" size={20} color={urban.navy} />
+        </Pressable>
+        {index > 0 ? <Pressable accessibilityRole="button" onPress={() => go(index - 1)} style={{ padding: 8, alignSelf: 'center' }}><Text style={{ color: '#FFFFFF' }}>{ui("Back")}</Text></Pressable> : null}
       </View>
-    </ScreenContainer>
+    </SafeAreaView>
   );
 }

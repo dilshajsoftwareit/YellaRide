@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CarFront } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
@@ -12,6 +13,7 @@ const SOFT_WHITE = '#F1F7FC';
 // Uses system fonts so the first frame can render while brand fonts load.
 // The background matches the animated splash, so the two screens feel like one.
 export function LoadingScreen() {
+  const ui = useUiText();
   const { colors } = useTheme();
   const reduced = useReducedEffects();
   const [enter] = useState(() => new Animated.Value(reduced ? 1 : 0));
@@ -61,7 +63,7 @@ export function LoadingScreen() {
             },
           ]}
           accessible
-          accessibilityLabel="YellaRide Driver"
+          accessibilityLabel={ui("YellaRide Driver")}
         >
           <View style={styles.logoWrap}>
             {reduced ? null : (
@@ -88,15 +90,15 @@ export function LoadingScreen() {
           <Text adjustsFontSizeToFit numberOfLines={1} style={styles.name}>
             Yella<Text style={{ color: colors.goldOnInk }}>Ride</Text>
           </Text>
-          <Text style={styles.subtitle}>DRIVER</Text>
+          <Text style={styles.subtitle}>{ui("DRIVER")}</Text>
         </Animated.View>
         <View
           style={styles.loading}
           accessibilityRole="progressbar"
-          accessibilityLabel="Loading YellaRide"
+          accessibilityLabel={ui("Loading YellaRide")}
         >
           <ActivityIndicator size="small" color={colors.goldOnInk} />
-          <Text style={styles.loadingText}>Loading YellaRide…</Text>
+          <Text style={styles.loadingText}>{ui("Loading YellaRide…")}</Text>
         </View>
       </SafeAreaView>
     </LinearGradient>

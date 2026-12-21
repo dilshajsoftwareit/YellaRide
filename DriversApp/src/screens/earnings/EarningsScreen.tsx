@@ -84,7 +84,7 @@ export function EarningsScreen({ navigation }: Props) {
     <ScreenContainer
       edges={['top']}
       contentStyle={{ paddingBottom: spacing.lg }}
-      header={<ScreenHeader title={t('earnings.title')} />}
+      header={<ScreenHeader title={t('earnings.title')} onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined} />}
     >
       <ReferenceBalance
         label={t('earnings.netEarnings')}

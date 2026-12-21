@@ -27,7 +27,7 @@ export function OnboardingStack() {
   const permissionsDone = useAppStore((s) => Boolean(s.kycDrafts.onboardingPermissionsDone));
 
   const initialRoute: keyof OnboardingStackParamList =
-    kycStatus === 'APPROVED' && !trainingCompleted
+    kycStatus === 'APPROVED' && !trainingCompleted && overallStatus !== 'AUTO_APPROVED'
       ? 'Training'
       : overallStatus === 'AUTO_APPROVED' ||
           overallStatus === 'APPROVED' ||

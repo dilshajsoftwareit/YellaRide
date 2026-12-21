@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
@@ -28,6 +29,7 @@ export function DigiLockerModal({
   onClose,
   onApprove,
 }: DigiLockerModalProps) {
+  const ui = useUiText();
   const { colors, radii, spacing, typography } = useTheme();
   const { t } = useTranslation();
   const isMock = isMockKycProvider() && isDemoMode();
@@ -47,7 +49,7 @@ export function DigiLockerModal({
       <View style={{ gap: spacing.md }}>
         <View style={{ alignItems: 'center', gap: spacing.xs }}>
           <IconBadge icon="ShieldCheck" tone="primary" size={52} />
-          <StatusChip label={isMock ? 'DIGILOCKER SANDBOX' : 'DIGILOCKER'} tone="info" />
+          <StatusChip label={isMock ? 'DIGILOCKER SANDBOX' : ui("DIGILOCKER")} tone="info" />
           <Text
             maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
             style={[typography.title, { color: colors.textPrimary, textAlign: 'center' }]}

@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
+import { isDemoMode } from '../../config/policy';
 import { createRealAdapter } from './realAdapter';
 import { BackendAdapter } from './types';
 
@@ -28,7 +29,7 @@ function createUnconfiguredBackend(): BackendAdapter {
 
 export const apiService: BackendAdapter = apiUrl
   ? createRealAdapter(apiUrl)
-  : process.env.EXPO_PUBLIC_DEMO_MODE !== 'false'
+  : isDemoMode()
     ? (require('./mockAdapter') as typeof import('./mockAdapter')).createMockAdapter()
     : createUnconfiguredBackend();
 

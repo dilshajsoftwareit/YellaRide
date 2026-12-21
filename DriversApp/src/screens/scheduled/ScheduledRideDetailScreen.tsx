@@ -199,7 +199,7 @@ export function ScheduledRideDetailScreen({
       <ScreenContainer
         header={<ScreenHeader title={t('scheduled.detailTitle')} onBack={() => navigation.goBack()} />}
       >
-        <EmptyState
+        <EmptyState compact
           icon="Calendar"
           title={t('scheduled.notFoundTitle')}
           body={t('scheduled.notFoundBody')}

@@ -18,6 +18,8 @@ interface NavObjectShape {
   push?: RouteInvoker;
   replace?: RouteInvoker;
   isFocused?: () => boolean;
+  getState?: () => { type?: string; index?: number; routeNames?: readonly string[]; routes?: readonly { name: string }[] };
+  getParent?: () => NavObjectShape | undefined;
 }
 
 /**
@@ -30,7 +32,8 @@ export function safeGoBack<
     goBack: () => void;
   },
 >(navigation: N, fallbackRoute?: BackFallbackTarget): boolean {
-  if (navigation.canGoBack()) {
+  const navObj = navigation as unknown as NavObjectShape;
+  if (navigation.canGoBack() && !preferLocalFallback(navObj, fallbackRoute)) {
     navigation.goBack();
     return true;
   }
@@ -38,8 +41,6 @@ export function safeGoBack<
   if (!fallbackRoute) {
     return false;
   }
-
-  const navObj = navigation as unknown as NavObjectShape;
 
   if (typeof fallbackRoute === 'string') {
     if (typeof navObj.replace === 'function') {
@@ -99,7 +100,7 @@ export function useHardwareBackFallback<
       if (onCustomBack && onCustomBack()) {
         return true;
       }
-      if (navigation.canGoBack()) {
+      if (navigation.canGoBack() && !preferLocalFallback(navObj, fallbackRoute)) {
         return false;
       }
       if (!fallbackRoute) {
@@ -109,4 +110,22 @@ export function useHardwareBackFallback<
     });
     return () => sub.remove();
   }, [fallbackRoute, navigation, onCustomBack]);
+}
+
+/** Parent tabs can report canGoBack even when this native stack has no history. */
+function preferLocalFallback(navigation: NavObjectShape, fallback?: BackFallbackTarget): boolean {
+  const state = navigation.getState?.();
+  const name = typeof fallback === 'string' ? fallback : fallback?.screen;
+  return Boolean(name && state?.type === 'stack' && state.index === 0 &&
+    state.routeNames?.includes(name) && state.routes?.[0]?.name !== name);
+}
+
+/** Preserve Wallet -> KYC history inside Account; legacy wallet entry points still work. */
+export function openAccountDocuments(navigation: { goBack: () => void }): void {
+  const nav = navigation as unknown as NavObjectShape;
+  if (nav.getState?.().routeNames?.includes('MyDocuments')) {
+    pushScreen(navigation, 'MyDocuments');
+  } else {
+    nav.getParent?.()?.navigate?.('AccountTab', { screen: 'MyDocuments', initial: false });
+  }
 }

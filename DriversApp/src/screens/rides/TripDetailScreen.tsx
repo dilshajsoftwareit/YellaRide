@@ -1,3 +1,5 @@
+import { getRideStops } from '../../utils/rideStops';
+import { useUiText } from '../../i18n/useUiText';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -29,6 +31,7 @@ import { formatINR, formatPaise, formatShortDate, formatTimeOnly } from '../../u
 type Props = NativeStackScreenProps<RidesStackParamList, 'TripDetail'>;
 
 export function TripDetailScreen({ navigation, route }: Props) {
+  const ui = useUiText();
   const { rideId } = route.params;
   const { colors, spacing, typography } = useTheme();
   const { t } = useTranslation();
@@ -41,7 +44,7 @@ export function TripDetailScreen({ navigation, route }: Props) {
       <ScreenContainer
         header={<ScreenHeader title={t('rides.detailTitle')} onBack={() => navigation.goBack()} />}
       >
-        <EmptyState icon="Route" title="Trip not found" body="This ride record is unavailable." />
+        <EmptyState compact icon="Route" title={ui("Trip not found")} body={ui("This ride record is unavailable.")} />
       </ScreenContainer>
     );
   }
@@ -104,7 +107,7 @@ export function TripDetailScreen({ navigation, route }: Props) {
             </Text>
           </View>
         </View>
-        <RouteTimeline
+        <RouteTimeline stops={getRideStops(ride)}
           pickupLabel={t('ride.pickup')}
           pickupAddress={ride.pickup.address}
           dropLabel={t('ride.drop')}
@@ -114,9 +117,9 @@ export function TripDetailScreen({ navigation, route }: Props) {
         />
         <View style={[styles.facts, { borderColor: colors.border }]}>
           {facts.map((item) => (
-            <View key={item.label} style={{ flexGrow: 1, flexBasis: 80, gap: 4 }}>
+            <View key={ui(item.label)} style={{ flexGrow: 1, flexBasis: 80, gap: 4 }}>
               <Text style={[typography.caption, { color: colors.textSecondary }]}>
-                {item.label}
+                {ui(item.label)}
               </Text>
               <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>
                 {item.value}

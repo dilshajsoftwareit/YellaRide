@@ -2,7 +2,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Linking from 'expo-linking';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Share, StyleSheet, Text, View } from 'react-native';
 
@@ -34,6 +34,7 @@ export function SOSScreen({ navigation, route }: Props) {
   const [holding, setHolding] = useState(false);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasActiveRide = Boolean(route.params?.rideId);
+  useEffect(() => () => { if (holdTimer.current) clearTimeout(holdTimer.current); }, []);
 
   const triggerSos = async () => {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined);
@@ -56,11 +57,12 @@ export function SOSScreen({ navigation, route }: Props) {
   };
 
   const handlePressIn = () => {
-    if (sosStatus === 'sending') return;
+    if (sosStatus === 'sending' || holdTimer.current) return;
     setHolding(true);
     holdTimer.current = setTimeout(() => {
+      holdTimer.current = null;
       void triggerSos();
-    }, 1500);
+    }, 2000);
   };
 
   const handlePressOut = () => {

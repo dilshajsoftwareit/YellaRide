@@ -1,3 +1,4 @@
+import { useUiText } from '../i18n/useUiText';
 import React, { useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import Svg, { G, Line, Path, Rect } from 'react-native-svg';
@@ -47,6 +48,7 @@ export function MockMap({
   topRightOverlay,
   leftStackOverlay,
 }: UnifiedMapProps) {
+  const ui = useUiText();
   const { colors, radii, typography } = useTheme();
   const reduced = useReducedEffects();
   const [ringAnim] = useState(() => new Animated.Value(0));
@@ -111,7 +113,7 @@ export function MockMap({
   return (
     <View
       accessible
-      accessibilityLabel="Interactive driver map"
+      accessibilityLabel={ui("Interactive driver map")}
       style={[
         styles.container,
         {

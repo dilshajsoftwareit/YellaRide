@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -34,6 +35,7 @@ export function VehiclePhotoRowCard({
   onCapture,
   onRemove,
 }: VehiclePhotoRowCardProps) {
+  const ui = useUiText();
   const { colors, radii, typography } = useTheme();
   const [previewOpen, setPreviewOpen] = useState(false);
   const reduced = useReducedEffects();
@@ -119,9 +121,7 @@ export function VehiclePhotoRowCard({
                     typography.caption,
                     { color: verified ? colors.online : colors.danger, fontSize: 11 },
                   ]}
-                >
-                  Preview
-                </Text>
+                >{ui("Preview")}</Text>
               ) : null}
             </View>
           )}
@@ -164,9 +164,7 @@ export function VehiclePhotoRowCard({
                 maxFontSizeMultiplier={1.25}
                 numberOfLines={1}
                 style={[typography.caption, { color: colors.danger }]}
-              >
-                Remove
-              </Text>
+              >{ui("Remove")}</Text>
             </Pressable>
           ) : null}
         </View>

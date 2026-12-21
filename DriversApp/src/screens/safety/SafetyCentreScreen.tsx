@@ -1,19 +1,11 @@
-import { CompositeNavigationProp, useNavigation } from '@react-navigation/native';
+import { pushScreen } from '../../navigation/safeGoBack';
+import { useUiText } from '../../i18n/useUiText';
+import { CompositeNavigationProp, useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import React, { useCallback, useState } from 'react';
 import { Share, Text, View } from 'react-native';
-
-import {
-  AppButton,
-  Card,
-  Icon,
-  IconBadge,
-  ScreenContainer,
-  ScreenHeader,
-  SectionHeader,
-  TextField,
-} from '../../components';
+import { AppButton, Card, Icon, IconName, ScreenContainer, SectionHeader, TextField } from '../../components';
+import { UrbanSectionHeader } from '../../components/UrbanSectionHeader';
 import { useTheme } from '../../hooks/useTheme';
 import { HomeStackParamList, RootStackParamList } from '../../navigation/types';
 import { apiService } from '../../services/api';
@@ -23,27 +15,28 @@ type Nav = CompositeNavigationProp<
   NativeStackNavigationProp<HomeStackParamList, 'SafetyCentre'>,
   NativeStackNavigationProp<RootStackParamList>
 >;
-
-const SAFETY_TIPS = [
-  'Verify rider boarding PIN or QR before unlocking doors.',
-  'Use the SOS button anytime you feel unsafe during a pickup or drop.',
-  'Take a 15-minute rest break every 3 hours of continuous driving.',
-];
-
 export function SafetyCentreScreen() {
+  const ui = useUiText();
   const navigation = useNavigation<Nav>();
   const { colors, spacing, typography } = useTheme();
-  const { t } = useTranslation();
   const coords = useAppStore((s) => s.coords);
+  const contacts = useAppStore((s) => s.emergencyContacts);
+  const loadContacts = useAppStore((s) => s.loadEmergencyContacts);
   const showToast = useAppStore((s) => s.showToast);
-
+  const [contactsLoaded, setContactsLoaded] = useState(false);
+  const [reportVisible, setReportVisible] = useState(false);
   const [subject, setSubject] = useState('');
   const [description, setDescription] = useState('');
   const [loading, setLoading] = useState(false);
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    void loadContacts().then(() => { if (active) setContactsLoaded(true); }).catch(() => { if (active) setContactsLoaded(false); });
+    return () => { active = false; };
+  }, [loadContacts]));
 
   const handleReport = async () => {
     if (!subject.trim() || !description.trim()) {
-      showToast('Enter issue summary and details.', 'warning');
+      showToast(ui("Enter issue summary and details."), 'warning');
       return;
     }
     setLoading(true);
@@ -51,141 +44,55 @@ export function SafetyCentreScreen() {
       await apiService.safety.reportSafetyIssue(subject.trim(), description.trim());
       setSubject('');
       setDescription('');
-      showToast('Safety report submitted to 24/7 response team.', 'success');
+      setReportVisible(false);
+      showToast(ui("Safety report submitted."), 'success');
+    } catch {
+      showToast(ui("Report could not be sent. Please try again."), 'warning');
     } finally {
       setLoading(false);
     }
   };
-
+  const shareLocation = async () => {
+    try {
+      await Share.share({ message: `My YellaRide Driver location: https://maps.google.com/?q=${coords.latitude},${coords.longitude}` });
+    } catch {
+      showToast(ui("Could not open location sharing."), 'warning');
+    }
+  };
+  const actions: { title: string; subtitle: string; icon: IconName; action: () => void }[] = [
+    { title: 'Driver support', subtitle: 'Contact the support team', icon: 'HelpCircle', action: () => navigation.getState().routeNames.some(name => String(name) === 'Support') ? pushScreen(navigation, 'Support') : navigation.navigate('Main', { screen: 'AccountTab', params: { screen: 'Support', initial: false } }) },
+    { title: contactsLoaded ? `${ui("Trusted contacts")} (${contacts.length})` : ui("Trusted contacts"), subtitle: 'Manage emergency contacts', icon: 'Users', action: () => navigation.navigate('EmergencyContacts') },
+    { title: 'Location sharing', subtitle: 'Share current location', icon: 'MapPin', action: () => void shareLocation() },
+    { title: 'Report an issue', subtitle: 'Submit a safety concern', icon: 'FileText', action: () => setReportVisible(v => !v) },
+  ];
   return (
-    <ScreenContainer
-      header={<ScreenHeader title={t('safety.title')} onBack={() => navigation.goBack()} />}
-    >
-      <Text style={[typography.body, { color: colors.textPrimary, marginBottom: 16 }]}>
-        Access quick support and safety features.
-      </Text>
-      <Card
-        ink
-        padding={18}
-        style={{
-          flexDirection: 'row',
-          gap: 14,
-          alignItems: 'center',
-          marginBottom: 24,
-        }}
-      >
-        <IconBadge icon="ShieldCheck" tone="primary" size={50} />
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text style={[typography.title, { color: colors.onInk }]}>
-            Your safety is our priority.
-          </Text>
-          <Text style={[typography.caption, { color: colors.onInkMuted }]}>
-            Use any option if you need help.
-          </Text>
-        </View>
-      </Card>
-      <SectionHeader title="Quick actions" />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 24 }}>
-        {[
-          {
-            title: 'Emergency',
-            subtitle: 'Access emergency help',
-            icon: 'ShieldAlert' as const,
-            bg: colors.dangerSoft,
-            fg: colors.danger,
-            action: () => navigation.navigate('SOS'),
-          },
-          {
-            title: 'Driver support',
-            subtitle: 'Get help from our support team',
-            icon: 'HelpCircle' as const,
-            bg: colors.primarySoft,
-            fg: colors.textPrimary,
-            action: () =>
-              navigation.navigate('Main', { screen: 'AccountTab', params: { screen: 'Support' } }),
-          },
-          {
-            title: 'Trusted contacts',
-            subtitle: 'Keep your emergency contacts ready',
-            icon: 'Users' as const,
-            bg: colors.infoSoft,
-            fg: colors.info,
-            action: () => navigation.navigate('EmergencyContacts'),
-          },
-          {
-            title: 'Share location',
-            subtitle: 'Share your location with loved ones',
-            icon: 'Share2' as const,
-            bg: colors.onlineSoft,
-            fg: colors.online,
-            action: () =>
-              void Share.share({
-                message: `My YellaRide Driver location: https://maps.google.com/?q=${coords.latitude},${coords.longitude}`,
-              }),
-          },
-        ].map((item) => (
-          <Card
-            key={item.title}
-            onPress={item.action}
-            style={{
-              width: '48%',
-              flexGrow: 1,
-              minHeight: 150,
-              backgroundColor: item.bg,
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 12,
-            }}
-          >
-            <Icon name={item.icon} color={item.fg} size={28} />
-            <Text
-              style={[
-                typography.sectionTitle,
-                { color: colors.textPrimary, textAlign: 'center', fontSize: 16 },
-              ]}
-            >
-              {item.title}
-            </Text>
-            <Text style={[typography.caption, { color: colors.textPrimary, textAlign: 'center' }]}>
-              {item.subtitle}
-            </Text>
-          </Card>
-        ))}
-      </View>
-
-      <SectionHeader title={t('safety.tipsTitle')} />
-      <Card tinted style={{ gap: spacing.sm, marginBottom: spacing.md }}>
-        {SAFETY_TIPS.map((tip) => (
-          <View key={tip} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
-            <Icon name="ShieldCheck" size={18} color={colors.primary} />
-            <Text style={[typography.body, { color: colors.textPrimary, flex: 1 }]}>{tip}</Text>
+    <ScreenContainer header={<UrbanSectionHeader title={ui("Safety Centre")} onBack={() => navigation.goBack()} />}>
+      <Card style={{ backgroundColor: '#A7152D', borderColor: '#A7152D', gap: 14, marginBottom: spacing.lg }} padding={18}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+          <Icon name="ShieldAlert" size={38} color="#FFFFFF" />
+          <View style={{ flex: 1, gap: 5 }}>
+            <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 21 }}>{ui("Emergency assistance")}</Text>
+            <Text style={{ color: '#FFFFFF', lineHeight: 21 }}>{ui("Get help in case of danger or a safety threat.")}</Text>
           </View>
-        ))}
+        </View>
+        <AppButton label={ui("Open SOS")} icon="Phone" variant="secondary" onPress={() => navigation.navigate('SOS')} />
+        <Text style={{ color: '#FFFFFF', fontSize: 12 }}>{ui("Hold the SOS control on the next screen for 2 seconds to send an alert.")}</Text>
       </Card>
-
-      <SectionHeader title={t('safety.reportIssue')} />
-      <Card>
-        <TextField
-          label="Issue summary"
-          placeholder="e.g. Unsafe pickup zone"
-          value={subject}
-          onChangeText={setSubject}
-        />
-        <TextField
-          label="Details"
-          placeholder="Describe what happened..."
-          value={description}
-          onChangeText={setDescription}
-          multiline
-        />
-        <AppButton
-          label={t('common.submit')}
-          variant="primary"
-          icon="Send"
-          loading={loading}
-          onPress={() => void handleReport()}
-        />
-      </Card>
+      <SectionHeader title={ui("Safety services")} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: spacing.lg }}>
+        {actions.map(item => <Card key={item.title} onPress={item.action} style={{ width: '48%', flexGrow: 1, minHeight: 120, gap: 8 }} padding={13}>
+          <View style={{ width: 46, height: 46, borderRadius: 12, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}><Icon name={item.icon} size={23} color={colors.primary} /></View>
+          <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>{ui(item.title)}</Text>
+          <Text style={[typography.caption, { color: colors.textSecondary }]}>{ui(item.subtitle)}</Text>
+        </Card>)}
+      </View>
+      {reportVisible ? <Card style={{ gap: 10, marginBottom: spacing.lg }}>
+        <SectionHeader title={ui("Report an issue")} />
+        <TextField label={ui("Issue summary")} placeholder={ui("e.g. Unsafe pickup zone")} value={subject} onChangeText={setSubject} />
+        <TextField label={ui("Details")} placeholder={ui("Describe what happened…")} value={description} onChangeText={setDescription} multiline />
+        <AppButton label={ui("Submit report")} icon="Send" loading={loading} onPress={() => void handleReport()} />
+        <AppButton label={ui("Cancel")} variant="secondary" onPress={() => setReportVisible(false)} />
+      </Card> : null}
     </ScreenContainer>
   );
 }

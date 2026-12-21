@@ -22,6 +22,7 @@ class SocketClient {
   private listeners = new Map<SocketEventName, Set<Listener<SocketEventName>>>();
 
   connect(wsUrl: string | undefined, accessToken?: string): void {
+    this.disconnect();
     this.manuallyClosed = false;
     this.token = accessToken ?? null;
 
@@ -35,17 +36,20 @@ class SocketClient {
   }
 
   private openSocket(): void {
-    if (!this.url) return;
+    if (!this.url || this.manuallyClosed) return;
     try {
-      const target = this.token ? `${this.url}?token=${encodeURIComponent(this.token)}` : this.url;
-      this.ws = new WebSocket(target);
+      const target = this.token ? `${this.url}${this.url.includes('?') ? '&' : '?'}token=${encodeURIComponent(this.token)}` : this.url;
+      const socket = new WebSocket(target);
+      this.ws = socket;
 
-      this.ws.onopen = () => {
+      socket.onopen = () => {
+        if (this.ws !== socket) return;
         this.reconnectAttempts = 0;
         this.startHeartbeat();
       };
 
-      this.ws.onmessage = (event) => {
+      socket.onmessage = (event) => {
+        if (this.ws !== socket) return;
         try {
           const parsed = JSON.parse(String(event.data)) as {
             event: SocketEventName;
@@ -57,7 +61,9 @@ class SocketClient {
         }
       };
 
-      this.ws.onclose = () => {
+      socket.onclose = () => {
+        if (this.ws !== socket) return;
+        this.ws = null;
         this.stopHeartbeat();
         if (!this.manuallyClosed) {
           const backoff = Math.min(15000, 1000 * 2 ** this.reconnectAttempts);
@@ -66,8 +72,8 @@ class SocketClient {
         }
       };
 
-      this.ws.onerror = () => {
-        this.ws?.close();
+      socket.onerror = () => {
+        if (this.ws === socket) socket.close();
       };
     } catch {
       // Fallback safely if WebSocket fails
@@ -118,8 +124,12 @@ class SocketClient {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
     }
-    this.ws?.close();
+    const socket = this.ws;
     this.ws = null;
+    this.url = null;
+    this.token = null;
+    this.reconnectAttempts = 0;
+    socket?.close();
   }
 }
 

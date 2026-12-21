@@ -579,14 +579,7 @@ export function SubscriptionScreen({ navigation }: Props) {
             checkoutPricePaise,
           ).remainderPaise;
           setCheckoutTier(null);
-          (navigation.getParent() as { navigate?: (...args: unknown[]) => void } | undefined)?.navigate?.(
-            'EarningsTab',
-            {
-              screen: 'WalletAddMoney',
-              params: { prefillPaise: shortfall > 0 ? shortfall : checkoutPricePaise },
-              initial: false,
-            },
-          );
+          navigation.push('WalletAddMoney', { prefillPaise: shortfall > 0 ? shortfall : checkoutPricePaise });
         }}
         onWalletCheckout={handleWalletCheckout}
         onClose={() => setCheckoutTier(null)}

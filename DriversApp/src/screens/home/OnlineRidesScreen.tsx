@@ -1,3 +1,5 @@
+import { checkNetworkOffline } from '../../utils/networkReadiness';
+import { useUiText } from '../../i18n/useUiText';
 import { CompositeNavigationProp } from '@react-navigation/native';
 import { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as Haptics from 'expo-haptics';
@@ -45,6 +47,7 @@ type ModeFilter = 'all' | 'solo' | 'shared';
 type SortKey = 'nearest' | 'highest_fare';
 
 export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav } & Pick<Props, 'route'>) {
+  const ui = useUiText();
   useKeepAwake();
   const { colors, layout, radii, spacing, typography } = useTheme();
   const { t } = useTranslation();
@@ -142,7 +145,11 @@ export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav }
   }, [incomingRequests, filter, modeFilter, sortBy]);
 
   const handleAccept = useDebouncePress(async (id: string) => {
-    await acceptIncomingRide(id);
+    try {
+      await acceptIncomingRide(id);
+    } catch {
+      showToast(ui("Unable to accept request. Try again before it expires."), 'warning');
+    }
   });
 
   const handleDecline = useCallback(
@@ -187,7 +194,7 @@ export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav }
       }
     >
       {!onlineAvailability.canReceiveRides ? (
-        <EmptyState
+        <EmptyState compact
           icon="Lock"
           title={onlineAvailability.reasonTitle ?? t('onlineRides.offlineTitle')}
           body={onlineAvailability.reasonMessage ?? t('onlineRides.offlineBody')}
@@ -204,12 +211,12 @@ export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav }
                 initial: false,
               });
             } else if (onlineAvailability.fixTarget === 'reconnect') {
-              setOffline(false);
+              void checkNetworkOffline().then(setOffline);
             }
           }}
         />
       ) : !isOnline ? (
-        <EmptyState
+        <EmptyState compact
           icon="Radio"
           title={t('onlineRides.offlineTitle')}
           body={t('onlineRides.offlineBody')}
@@ -231,18 +238,18 @@ export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav }
               value={`${driver?.onlineHoursToday ?? 4.5}h`}
               icon="Clock"
               sparkline={[3.4, 4.1, 5.2, 4.8, 6.1, 5.0, Math.max(1, driver?.onlineHoursToday ?? 4.5)]}
-              progressCaption="today"
+              progressCaption={ui("today")}
               style={styles.summaryTile}
             />
 </FadeUp>
             <FadeUp delay={90} style={styles.summaryTile}>
 <StatTile
               compactColumns
-              label="Requests"
+              label={ui("Requests")}
               value={String(requestsSeenToday)}
               icon="Radio"
               sparkline={[3, 5, 4, 6, 5, 8, Math.max(1, requestsSeenToday)]}
-              progressCaption="seen today"
+              progressCaption={ui("seen today")}
               style={styles.summaryTile}
             />
 </FadeUp>
@@ -411,14 +418,20 @@ export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav }
               onlineAvailability.canReceiveRides ? (
                 <View style={{ width: '100%', gap: spacing.xs }}>
                   <AppButton
-                    label="Simulate Ride Request"
+                    label={ui("Simulate Ride Request")}
                     variant="secondary"
                     icon="Sparkles"
                     onPress={() => void triggerSimulatedRequest({ manualDemo: true })}
                   />
+                  <AppButton
+                    label={t('ride.demoMultiStopRequest')}
+                    variant="secondary"
+                    icon="Route"
+                    onPress={() => void triggerSimulatedRequest({ manualDemo: true, forceMode: 'solo', withStops: true })}
+                  />
                   {sharedEligible && acceptSharedRides ? (
                     <AppButton
-                      label="Simulate Shared Request"
+                      label={ui("Simulate Shared Request")}
                       variant="primary"
                       icon="Users"
                       onPress={() => void triggerSimulatedSharedRequest({ manualDemo: true })}

@@ -1,3 +1,5 @@
+import { getRideStops } from '../../utils/rideStops';
+import { useUiText } from '../../i18n/useUiText';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as Haptics from 'expo-haptics';
 import React, { useEffect } from 'react';
@@ -8,10 +10,10 @@ import {
   AppButton,
   Card,
   ListRow,
-  MapView,
   QueuedNextRideBanner,
   ScreenContainer,
   ScreenHeader,
+  RouteTimeline,
   SeatDotsIndicator,
   SharedRideChip,
   StatusChip,
@@ -20,25 +22,27 @@ import { AnimatedNumber } from '../../components/DrivioControls';
 import { FadeUp } from '../../components/ScreenMotion';
 import { TripSuccessMark } from '../../components/motion/TripSuccessMark';
 import { COMMISSION_POLICY } from '../../config/policy';
+import { useAndroidBackGuard } from '../../hooks/useAndroidBackGuard';
 import { useTheme } from '../../hooks/useTheme';
 import { RideOverlayStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import { MAX_FONT_SCALE_DENSE } from '../../theme';
-import { formatINR } from '../../utils/format';
+import { formatDistance, formatINR } from '../../utils/format';
 import { getEffectiveCommissionPct } from '../../utils/subscriptionHelpers';
 import { formatPaise } from '../../utils/walletCalculator';
 
 type Props = NativeStackScreenProps<RideOverlayStackParamList, 'TripCompleted'>;
 
 export function TripCompletedScreen({ navigation }: Props) {
+  const ui = useUiText();
   const { colors, spacing, typography } = useTheme();
   const { t } = useTranslation();
-  const coords = useAppStore((s) => s.coords);
   const activeRide = useAppStore((s) => s.activeRide);
   const rewardSummary = useAppStore((s) => s.lastTripRewardSummary);
   const subscription = useAppStore((s) => s.subscription);
 
   const hasRide = Boolean(activeRide);
+  useAndroidBackGuard(hasRide);
   useEffect(() => {
     if (!hasRide) return;
     // Timed to land as the check mark finishes drawing.
@@ -95,12 +99,12 @@ export function TripCompletedScreen({ navigation }: Props) {
   ];
 
   return (
-    <ScreenContainer
+    <ScreenContainer edges={['top', 'bottom']}
       header={<ScreenHeader title={t('ride.tripCompleted')} />}
       footer={
         <AppButton
-          label={t('ride.paymentTitle')}
-          variant="primary"
+          label={ui("Continue to payment")}
+          variant="gold"
           icon="ArrowRight"
           onPress={() => navigation.replace('Payment')}
         />
@@ -134,6 +138,14 @@ export function TripCompletedScreen({ navigation }: Props) {
         </Text>
       </Card>
 
+      <Card style={{ marginBottom: spacing.md, gap: spacing.sm }}>
+        <RouteTimeline stops={getRideStops(activeRide)} pickupLabel="Pickup" pickupAddress={activeRide.pickup.address} dropLabel="Drop" dropAddress={activeRide.drop.address} />
+        <Text style={[typography.body, { color: colors.textSecondary }]}>Trip {activeRide.id} · {formatDistance(activeRide.distanceKm)}{activeRide.startedAt && activeRide.completedAt ? ` · ${Math.max(0, Math.round((Date.parse(activeRide.completedAt) - Date.parse(activeRide.startedAt)) / 60000))} min` : ''}</Text>
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <View style={{ flex: 1, padding: 12, backgroundColor: colors.primarySoft, borderRadius: 12 }}><Text style={{ color: colors.textSecondary }}>{ui("Passenger fare")}</Text><Text style={[typography.title, { color: colors.textPrimary }]}>{formatINR(b.grossTotal)}</Text></View>
+          <View style={{ flex: 1, padding: 12, backgroundColor: colors.onlineSoft, borderRadius: 12 }}><Text style={{ color: colors.textSecondary }}>{ui("Driver net")}</Text><Text style={[typography.title, { color: colors.online }]}>{formatPaise(netPaise)}</Text></View>
+        </View>
+      </Card>
       {rewardSummary ? (
         <Card tinted style={{ marginBottom: spacing.md }}>
           <ListRow
@@ -208,16 +220,6 @@ export function TripCompletedScreen({ navigation }: Props) {
         </Card>
       ) : null}
 
-      <FadeUp delay={900}>
-      <Card padding={4} style={{ marginBottom: spacing.md }}>
-        <MapView
-          driverCoords={coords}
-          pickup={activeRide.pickup}
-          drop={activeRide.drop}
-          height={140}
-        />
-      </Card>
-      </FadeUp>
 
       <FadeUp delay={1050}>
       <Card style={{ gap: spacing.xs }}>
@@ -234,7 +236,7 @@ export function TripCompletedScreen({ navigation }: Props) {
                 maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
                 style={[typography.body, { color: colors.textPrimary }]}
               >
-                {row.label}
+                {ui(row.label)}
               </Text>
               {'hint' in row && row.hint ? (
                 <Text

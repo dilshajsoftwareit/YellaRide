@@ -118,7 +118,7 @@ export function MainTabs() {
           options={{
             title: t('tabs.rides'),
             tabBarIcon: ({ focused, color, size }) => (
-              <TabBarIcon name="Route" focused={focused} color={color} size={size} />
+              <TabBarIcon name="CarFront" focused={focused} color={color} size={size} />
             ),
           }}
         />

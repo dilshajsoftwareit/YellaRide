@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +26,7 @@ import { formatINR, formatShortDate } from '../../utils/format';
 type Props = NativeStackScreenProps<HomeStackParamList, 'Referral'>;
 
 export function ReferralScreen({ navigation }: Props) {
+  const ui = useUiText();
   const { colors, radii, spacing, typography } = useTheme();
   const { t } = useTranslation();
   const driver = useAppStore((s) => s.driver);
@@ -89,9 +91,7 @@ export function ReferralScreen({ navigation }: Props) {
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
           style={[typography.caption, { color: colors.textSecondary, textAlign: 'center' }]}
-        >
-          Earn ₹500 per referred driver
-        </Text>
+        >{ui("Earn ₹500 per referred driver")}</Text>
         <AppButton
           label={t('rewards.shareCode')}
           variant="primary"
@@ -105,8 +105,8 @@ export function ReferralScreen({ navigation }: Props) {
       {referrals.length === 0 ? (
         <EmptyState
           icon="Users"
-          title="No referrals yet"
-          body="Invite fellow drivers to earn referral rewards."
+          title={ui("No referrals yet")}
+          body={ui("Invite fellow drivers to earn referral rewards.")}
         />
       ) : (
         <Card style={{ gap: spacing.xs }}>

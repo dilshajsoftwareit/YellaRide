@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
@@ -19,6 +20,7 @@ import { formatStoredPaymentMethodLabel } from '../../utils/walletCalculator';
 type Nav = NativeStackNavigationProp<EarningsStackParamList, 'WalletPaymentResult'>;
 
 export function W8PaymentResultScreen() {
+  const ui = useUiText();
   const navigation = useNavigation<Nav>();
   const { colors, spacing, typography } = useTheme();
   const { t } = useTranslation();
@@ -105,7 +107,7 @@ export function W8PaymentResultScreen() {
         <WalletHeader
           title={t('wallet.result.paymentTitle')}
           subtitle={result.orderId}
-          onBack={() => navigation.navigate('WalletHome')}
+          onBack={() => safeGoBack(navigation, 'WalletHome')}
           onHelpPress={() =>
             navigation.navigate('WalletDisputes', {
               openNew: true,
@@ -167,14 +169,14 @@ export function W8PaymentResultScreen() {
           <Card tinted style={{ gap: spacing.xs }}>
             <View style={{ flexDirection: 'row', gap: spacing.xs }}>
               <AppButton
-                label="Resolve Success"
+                label={ui("Resolve Success")}
                 variant="online"
                 loading={loading}
                 style={{ flex: 1 }}
                 onPress={() => void handleResolve('SUCCESS')}
               />
               <AppButton
-                label="Resolve Failed"
+                label={ui("Resolve Failed")}
                 variant="danger"
                 loading={loading}
                 style={{ flex: 1 }}

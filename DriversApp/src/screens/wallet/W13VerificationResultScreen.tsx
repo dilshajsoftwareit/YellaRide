@@ -63,7 +63,7 @@ export function W13VerificationResultScreen() {
       header={
         <WalletHeader
           title={t('wallet.payout.resultTitle')}
-          onBack={() => navigation.navigate('WalletPayoutMethods')}
+          onBack={() => safeGoBack(navigation, 'WalletPayoutMethods')}
           onHelpPress={() =>
             navigation.navigate('WalletDisputes', {
               openNew: true,

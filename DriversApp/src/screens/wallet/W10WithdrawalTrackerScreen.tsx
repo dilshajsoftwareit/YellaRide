@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
@@ -28,6 +29,7 @@ type Nav = NativeStackNavigationProp<EarningsStackParamList, 'WalletWithdrawalTr
 type Route = RouteProp<EarningsStackParamList, 'WalletWithdrawalTracker'>;
 
 export function W10WithdrawalTrackerScreen() {
+  const ui = useUiText();
   const navigation = useNavigation<Nav>();
   const route = useRoute<Route>();
   const { withdrawalId } = route.params;
@@ -118,7 +120,7 @@ export function W10WithdrawalTrackerScreen() {
         <WalletHeader
           title={t('wallet.result.withdrawalTitle')}
           subtitle={withdrawal.id}
-          onBack={() => navigation.navigate('WalletHome')}
+          onBack={() => safeGoBack(navigation, 'WalletHome')}
           onHelpPress={() =>
             navigation.navigate('WalletDisputes', {
               openNew: true,
@@ -217,7 +219,7 @@ export function W10WithdrawalTrackerScreen() {
 
         {!isTerminal && process.env.EXPO_PUBLIC_DEMO_MODE !== 'false' && isDemoMode() ? (
           <AppButton
-            label="Demo: Advance Step"
+            label={ui("Demo: Advance Step")}
             variant="secondary"
             onPress={() => advanceWithdrawalSimulation(withdrawal.id)}
           />

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect } from 'react';
 
 import { DISPATCH_THROTTLE_POLICY, isDemoMode } from '../config/policy';
@@ -10,6 +11,7 @@ import { evaluateDriverOnlineAvailability } from '../utils/goOnlineAvailability'
 import { canAddSharedPassenger, evaluateOfferThrottle } from '../utils/rideStateMachine';
 
 export function useRideStream() {
+  const { t } = useTranslation();
   const isAuthenticated = useAppStore((s) => s.isAuthenticated);
   const tokens = useAppStore((s) => s.tokens);
   const driver = useAppStore((s) => s.driver);
@@ -50,7 +52,7 @@ export function useRideStream() {
 
   useEffect(() => {
     if (isOnline && !availability.canReceiveRides) {
-      void setOnline(false);
+      void setOnline(false).catch(() => undefined);
       if (availability.reasonMessage) {
         showToast(availability.reasonMessage, 'warning');
       }
@@ -64,7 +66,7 @@ export function useRideStream() {
   ]);
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated || (!isMockBackend() && !tokens?.accessToken)) {
       socketClient.disconnect();
       return;
     }
@@ -73,6 +75,17 @@ export function useRideStream() {
 
     const unsubReq = socketClient.on('ride.request', (ride) => {
       setIncomingRide(ride);
+    });
+
+    const unsubUpdate = socketClient.on('ride.updated', update => {
+      const previous = useAppStore.getState().activeRide;
+      useAppStore.getState().receiveRideStopUpdate(update);
+      const current = useAppStore.getState().activeRide;
+      if (previous && current && previous.id === current.id &&
+          previous.routeRevision !== current.routeRevision &&
+          current.stops?.some(stop => !previous.stops?.some(old => old.id === stop.id))) {
+        showToast(t('ride.passengerRouteUpdated'), 'info');
+      }
     });
 
     const unsubSharedJoin = socketClient.on('ride.shared_join', (offer) => {
@@ -96,6 +109,7 @@ export function useRideStream() {
 
     return () => {
       unsubReq();
+      unsubUpdate();
       unsubSharedJoin();
       unsubCancel();
       unsubChat();
@@ -109,6 +123,7 @@ export function useRideStream() {
     markNextRideCancelled,
     receiveNextRideChatMessage,
     showToast,
+    t,
   ]);
 
   useEffect(() => {
@@ -179,7 +194,7 @@ export function useRideStream() {
     const delayMs = Math.max(jitterMs, throttle.retryAfterMs);
 
     const timer = setTimeout(() => {
-      void triggerSimulatedRequest();
+      void triggerSimulatedRequest().catch(() => undefined);
     }, delayMs);
     return () => clearTimeout(timer);
   }, [

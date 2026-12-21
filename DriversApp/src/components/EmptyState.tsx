@@ -1,12 +1,11 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '../hooks/useTheme';
 import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../theme';
 import { AppButton } from './AppButton';
 import { Card } from './Card';
-import { Icon, IconName } from './Icon';
+import { IconName } from './Icon';
 import { IconBadge } from './IconBadge';
 
 interface EmptyStateProps {
@@ -15,45 +14,24 @@ interface EmptyStateProps {
   body: string;
   actionLabel?: string;
   onAction?: () => void;
+  compact?: boolean;
 }
 
-export function EmptyState({ icon, title, body, actionLabel, onAction }: EmptyStateProps) {
+export function EmptyState({ icon, title, body, actionLabel, onAction, compact = false }: EmptyStateProps) {
   const { colors, radii, spacing, typography } = useTheme();
 
   return (
     <Card hero style={[styles.wrap, { paddingVertical: spacing.xl, paddingHorizontal: spacing.md }]}>
-      <View
-        accessible={false}
-        importantForAccessibility="no-hide-descendants"
-        style={[
-          styles.routeScene,
-          {
-            backgroundColor: colors.surfaceTinted,
-            borderColor: colors.border,
-            borderRadius: radii.xl,
-          },
-        ]}
-      >
-        <Svg width="100%" height="100%" viewBox="0 0 280 112" preserveAspectRatio="none">
-          <Path
-            d="M 12 86 C 56 86 48 24 105 24 S 154 87 202 87 S 227 34 268 34"
-            fill="none"
-            stroke={colors.primary}
-            strokeWidth="3"
-            strokeDasharray="5 7"
-            strokeLinecap="round"
-            opacity={0.54}
-          />
-          <Circle cx="18" cy="86" r="6" fill={colors.online} />
-          <Circle cx="262" cy="34" r="6" fill={colors.accent} />
-        </Svg>
-        <View style={styles.routeBadge}>
-          <IconBadge icon={icon} tone="primary" size={52} />
+      {compact ? (
+        <View accessible={false} importantForAccessibility="no-hide-descendants"
+          style={[styles.photoFrame, { borderRadius: radii.lg, backgroundColor: colors.surfaceTinted }]}>
+          <Image source={require('../assets/premium/urban-hero.png')}
+            style={styles.photo} resizeMode="cover" />
+          <View style={[styles.photoBadge, { backgroundColor: colors.surface }]}>
+            <IconBadge icon={icon} tone="primary" size={38} />
+          </View>
         </View>
-        <View style={[styles.carBadge, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Icon name="CarFront" size={18} color={colors.primary} />
-        </View>
-      </View>
+      ) : <IconBadge icon={icon} tone="primary" size={56} />}
       <Text
         maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
         style={[
@@ -76,7 +54,7 @@ export function EmptyState({ icon, title, body, actionLabel, onAction }: EmptySt
         <AppButton
           label={actionLabel}
           onPress={onAction}
-          variant="secondary"
+          variant={compact ? "gold" : "secondary"}
           style={{ marginTop: spacing.md, minWidth: 180 }}
         />
       ) : null}
@@ -91,27 +69,21 @@ const styles = StyleSheet.create({
     width: '100%',
     gap: 0,
   },
-  routeScene: {
+  photoFrame: {
     width: '100%',
-    maxWidth: 280,
-    height: 112,
-    borderWidth: 1,
+    aspectRatio: 1.82,
+    maxWidth: 440,
     overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
-  routeBadge: {
-    position: 'absolute',
+  photo: {
+    width: '100%',
+    height: '100%',
   },
-  carBadge: {
+  photoBadge: {
     position: 'absolute',
-    right: 12,
-    bottom: 10,
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    top: 10,
+    right: 10,
+    borderRadius: 24,
+    padding: 3,
   },
 });

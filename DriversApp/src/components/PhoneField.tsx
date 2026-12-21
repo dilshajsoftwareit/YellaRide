@@ -1,3 +1,4 @@
+import { useUiText } from '../i18n/useUiText';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 
@@ -35,6 +36,7 @@ interface PhoneFieldProps extends TextInputProps {
 
 /** Mobile number field with a tappable country-code chip that opens a country list. */
 export function PhoneField({ label, error, helperText, style, onFocus, onBlur, ...rest }: PhoneFieldProps) {
+  const ui = useUiText();
   const { colors, radii, spacing, typography } = useTheme();
   const [focused, setFocused] = useState(false);
   const [open, setOpen] = useState(false);
@@ -112,9 +114,7 @@ export function PhoneField({ label, error, helperText, style, onFocus, onBlur, .
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
           style={[typography.title, { color: colors.textPrimary, marginBottom: spacing.sm }]}
-        >
-          Select country
-        </Text>
+        >{ui("Select country")}</Text>
         {COUNTRIES.map((c) => {
           const selected = c.dial === country.dial;
           return (
@@ -145,9 +145,7 @@ export function PhoneField({ label, error, helperText, style, onFocus, onBlur, .
                   {c.name}
                 </Text>
                 {!c.supported ? (
-                  <Text style={[typography.caption, { color: colors.textSecondary }]}>
-                    Coming soon
-                  </Text>
+                  <Text style={[typography.caption, { color: colors.textSecondary }]}>{ui("Coming soon")}</Text>
                 ) : null}
               </View>
               <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>{c.dial}</Text>

@@ -99,6 +99,8 @@ export interface PaymentProviderApi {
     failureReason?: string,
     nowMs?: number,
   ): Promise<PaymentOrder>;
+  /** Atomically invalidate an unpaid ride QR, or return SUCCESS if payment won the race. */
+  cancelRideOrder(referenceId: string): Promise<PaymentOrder | undefined>;
   getOrder(orderId: string): PaymentOrder | undefined;
   findOrderByReference(referenceId: string): PaymentOrder | undefined;
   listPendingOrders(): PaymentOrder[];

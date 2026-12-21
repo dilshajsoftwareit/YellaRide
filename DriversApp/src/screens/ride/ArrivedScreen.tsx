@@ -1,4 +1,7 @@
-import { CompositeNavigationProp, useNavigation } from '@react-navigation/native';
+import { getRideStops } from '../../utils/rideStops';
+import { RouteTimeline } from '../../components/RouteTimeline';
+import { useUiText } from '../../i18n/useUiText';
+import { CompositeNavigationProp, useIsFocused, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,7 +25,6 @@ import { RideOverlayStackParamList, RootStackParamList } from '../../navigation/
 import { useAppStore } from '../../store/useAppStore';
 import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
 import { computeArrivedWaitState } from '../../utils/arrivedTimer';
-import { LiveNavMap, vehicleKindFromType } from '../../components/LiveNavMap';
 import { callRider } from '../../utils/callRider';
 import { formatDurationSeconds } from '../../utils/format';
 import { getNextPendingSharedStop } from '../../utils/rideStateMachine';
@@ -33,12 +35,12 @@ type Nav = CompositeNavigationProp<
 >;
 
 export function ArrivedScreen() {
+  const ui = useUiText();
   const navigation = useNavigation<Nav>();
+  const focused = useIsFocused();
   const { colors, spacing, typography } = useTheme();
   const { t } = useTranslation();
 
-  const coords = useAppStore((s) => s.coords);
-  const vehicleType = useAppStore((s) => s.driver?.vehicle?.type);
   const activeRide = useAppStore((s) => s.activeRide);
   const unreadChatCount = useAppStore((s) => s.unreadChatCount);
   const markArrived = useAppStore((s) => s.markArrived);
@@ -50,7 +52,7 @@ export function ArrivedScreen() {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [noShowLoading, setNoShowLoading] = useState(false);
 
-  useAndroidBackGuard(true, () => {
+  useAndroidBackGuard(focused, () => {
     showToast(t('ride.completeOrCancelToast'), 'info');
   });
 
@@ -123,7 +125,7 @@ export function ArrivedScreen() {
   };
 
   return (
-    <ScreenContainer
+    <ScreenContainer edges={['bottom']} nativeKeyboardResize contentStyle={{ paddingTop: 4, paddingBottom: 4 }}
       header={
         <ScreenHeader
           title={t('ride.arrivedAtPickup')}
@@ -142,22 +144,21 @@ export function ArrivedScreen() {
         <View style={{ gap: spacing.xs }}>
           <AppButton
             label={t('ride.verifyTitle')}
-            variant="primary"
+            variant="gold"
             icon="QrCode"
+            disabled={noShowLoading}
             onPress={() => navigation.navigate('VerifyRide')}
           />
-          {canNoShow ? (
-            <AppButton
-              label={t('ride.markNoShow')}
-              variant="danger"
-              loading={noShowLoading}
-              onPress={() => void handleNoShow()}
-            />
-          ) : null}
+          {canNoShow ? <AppButton
+            label={t('ride.markNoShow')}
+            variant="danger"
+            loading={noShowLoading}
+            onPress={() => void handleNoShow()}
+          /> : null}
         </View>
       }
     >
-      <QueuedNextRideBanner />
+      <Card tinted style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}><IconBadge icon="CheckCircle2" tone="online" size={32} /><View style={{ flex: 1 }}><Text style={[typography.bodyStrong, { color: colors.online }]}>{ui("Arrived at pickup")}</Text><Text style={[typography.caption, { color: colors.textSecondary }]}>{ui("Waiting for passenger verification")}</Text></View></Card>
 
       {shared ? (
         <Card
@@ -180,27 +181,19 @@ export function ArrivedScreen() {
         </Card>
       ) : null}
 
-      <Card style={{ padding: 6, marginBottom: spacing.md }}>
-        <LiveNavMap
-          driverCoords={coords}
-          destination={activeRide.drop}
-          vehicleKind={vehicleKindFromType(vehicleType as string | undefined)}
-          height={210}
-          style={{ borderRadius: 16 }}
-        />
-      </Card>
 
       <Card
         hero
         animateIn
         style={{
           alignItems: 'center',
-          paddingVertical: spacing.xl,
-          gap: spacing.sm,
-          marginBottom: spacing.md,
+          paddingVertical: spacing.sm,
+          gap: spacing.xs,
+          marginBottom: spacing.sm,
         }}
       >
-        <IconBadge icon="Clock" tone={canNoShow ? 'warning' : 'online'} size={56} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <IconBadge icon="Clock" tone={canNoShow ? 'warning' : 'online'} size={34} />
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
           style={[typography.caption, { color: colors.textPrimary, opacity: 0.85, textAlign: 'center' }]}
@@ -209,10 +202,11 @@ export function ArrivedScreen() {
         </Text>
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-          style={[typography.largeNumber, { color: colors.textPrimary, textAlign: 'center' }]}
+          style={[typography.title, { color: colors.textPrimary, textAlign: 'center', fontVariant: ['tabular-nums'] }]}
         >
           {formatDurationSeconds(waitState.elapsedSeconds)}
         </Text>
+        </View>
         <StatusChip
           label={
             canNoShow
@@ -232,23 +226,23 @@ export function ArrivedScreen() {
         </Text>
       </Card>
 
-      <Card style={{ gap: spacing.sm }}>
+      <Card style={{ gap: spacing.xs, flexDirection: 'row', alignItems: 'center' }}>
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
-          style={[typography.bodyStrong, { color: colors.textPrimary }]}
+          style={[typography.bodyStrong, { color: colors.textPrimary, flex: 1 }]}
         >
           {activeRide.pickup.address}
         </Text>
         <View style={[styles.row, { gap: spacing.sm }]}>
           <IconButton
-            accessibilityLabel="Call Rider"
+            accessibilityLabel={ui("Call Rider")}
             variant="tinted"
             icon="Phone"
             onPress={() => callRider(activeRide.rider.phone, showToast)}
           />
           <View>
             <IconButton
-              accessibilityLabel="Chat"
+              accessibilityLabel={ui("Chat")}
               variant="tinted"
               icon="MessageSquare"
               onPress={() =>
@@ -274,6 +268,8 @@ export function ArrivedScreen() {
           </View>
         </View>
       </Card>
+      {getRideStops(activeRide).length ? <RouteTimeline pickupLabel={t('ride.pickup')} pickupAddress={activeRide.pickup.address} stops={getRideStops(activeRide)} dropLabel={t('ride.drop')} dropAddress={activeRide.drop.address} /> : null}
+      <QueuedNextRideBanner />
     </ScreenContainer>
   );
 }

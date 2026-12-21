@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import { CompositeNavigationProp } from '@react-navigation/native';
 import { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -45,6 +46,7 @@ type Nav = CompositeNavigationProp<
 type SegmentKey = 'upcoming' | 'available' | 'past';
 
 export function ScheduledRidesScreen({ navigation }: { navigation: Nav } & Pick<Props, 'route'>) {
+  const ui = useUiText();
   const { colors, spacing, typography } = useTheme();
   const { t } = useTranslation();
 
@@ -58,6 +60,7 @@ export function ScheduledRidesScreen({ navigation }: { navigation: Nav } & Pick<
   const showToast = useAppStore((s) => s.showToast);
   const hasPan = useWalletPrototypeStore((s) => s.driver.panPresent);
 
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [segment, setSegment] = useState<SegmentKey>('upcoming');
   const [refreshing, setRefreshing] = useState(false);
   const [nowMs, setNowMs] = useState(() => schedulingApi.nowMs());
@@ -114,6 +117,7 @@ export function ScheduledRidesScreen({ navigation }: { navigation: Nav } & Pick<
       header={
         <ScreenHeader
           title={t('scheduled.title')}
+          onBack={() => { if (navigation.canGoBack()) navigation.goBack(); else navigation.navigate('RidesTab', { screen: 'Rides' }); }}
           subtitle={t('scheduled.subtitle')}
           right={
             scheduledOffers.length > 0 ? (
@@ -171,7 +175,7 @@ export function ScheduledRidesScreen({ navigation }: { navigation: Nav } & Pick<
           <Skeleton height={138} />
         </View>
       ) : scheduledError && segment === 'available' ? (
-        <EmptyState
+        <EmptyState compact
           icon="WifiOff"
           title={t('scheduled.errorTitle')}
           body={scheduledError}
@@ -180,7 +184,7 @@ export function ScheduledRidesScreen({ navigation }: { navigation: Nav } & Pick<
         />
       ) : segment === 'upcoming' ? (
         upcomingGroups.length === 0 ? (
-          <EmptyState
+          <EmptyState compact
             icon="Calendar"
             title={t('scheduled.emptyTitle')}
             body={t('scheduled.emptyBody', {
@@ -231,7 +235,7 @@ export function ScheduledRidesScreen({ navigation }: { navigation: Nav } & Pick<
         )
       ) : segment === 'available' ? (
         scheduledOffers.length === 0 ? (
-          <EmptyState
+          <EmptyState compact
             icon="Calendar"
             title={t('scheduled.emptyTitle')}
             body={t('scheduled.emptyBody', {
@@ -254,7 +258,7 @@ export function ScheduledRidesScreen({ navigation }: { navigation: Nav } & Pick<
           </View>
         )
       ) : pastRides.length === 0 ? (
-        <EmptyState
+        <EmptyState compact
           icon="Clock"
           title={t('scheduled.pastEmptyTitle')}
           body={t('scheduled.pastEmptyBody')}
@@ -274,7 +278,8 @@ export function ScheduledRidesScreen({ navigation }: { navigation: Nav } & Pick<
         </View>
       )}
 
-      {showPreviewControls ? (
+      {showPreviewControls ? <AppButton label={previewOpen ? ui("Hide demo timeline tools") : ui("Demo timeline tools")} variant="ghost" onPress={() => setPreviewOpen(v => !v)} /> : null}
+      {showPreviewControls && previewOpen ? (
         <Card tinted style={{ marginTop: spacing.lg, gap: spacing.xs }}>
           <Text
             maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}

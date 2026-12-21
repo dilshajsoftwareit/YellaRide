@@ -24,8 +24,8 @@ export function CancelledScreen({ navigation, route }: Props) {
   const { t } = useTranslation();
 
   return (
-    <ScreenContainer
-      header={<ScreenHeader title={t('ride.cancelledTitle')} />}
+    <ScreenContainer edges={['bottom']}
+      header={<ScreenHeader title={t('ride.cancelledTitle')} onBack={() => navigation.getParent()?.goBack()} />}
       footer={
         <AppButton
           label={t('tabs.home')}

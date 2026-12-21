@@ -1,8 +1,10 @@
+import { getNextRideStop, getRideStops, rideRouteLegKey } from '../../utils/rideStops';
+import { useUiText } from '../../i18n/useUiText';
 import { CompositeNavigationProp, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Share, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Share, StyleSheet, Text, View } from 'react-native';
 
 import {
   AppButton,
@@ -10,7 +12,7 @@ import {
   Card,
   IconButton,
   InnerTile,
-  OTPInput,
+  TextField,
   QueuedNextRideBanner,
   ScreenContainer,
   ScreenHeader,
@@ -22,13 +24,13 @@ import {
   TimelineStep,
 } from '../../components';
 import { Icon } from '../../components/Icon';
-import { LiveNavMap, vehicleKindFromType } from '../../components/LiveNavMap';
 import { PulseHalo } from '../../components/motion/PulseHalo';
 import { SwipeToConfirm } from '../../components/motion/SwipeToConfirm';
 import { isDemoMode } from '../../config/policy';
 import { ScheduledReminderBanner } from '../../components/scheduled/ScheduledReminderBanner';
 import { useAndroidBackGuard } from '../../hooks/useAndroidBackGuard';
 import { useDebouncePress } from '../../hooks/useDebouncePress';
+import { useRideRouteEstimate } from '../../components/rideMapSignal';
 import { useTheme } from '../../hooks/useTheme';
 import { RideOverlayStackParamList, RootStackParamList } from '../../navigation/types';
 import { apiService } from '../../services/api';
@@ -36,7 +38,7 @@ import { useAppStore } from '../../store/useAppStore';
 import { NextRideRequestSheet } from './NextRideRequestSheet';
 import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
 import { RideStatus, SharedPassenger } from '../../types';
-import { formatDistance, formatINR, formatMinutes, formatPaise } from '../../utils/format';
+import { formatDistance, formatMinutes } from '../../utils/format';
 import {
   buildSharedTripStopsCountLabel,
   getNextPendingSharedStop,
@@ -49,15 +51,18 @@ type Nav = CompositeNavigationProp<
 >;
 
 export function ActiveTripScreen() {
+  const ui = useUiText();
   const navigation = useNavigation<Nav>();
   const { colors, spacing, typography } = useTheme();
   const { t } = useTranslation();
 
   const activeRide = useAppStore((s) => s.activeRide);
+  const estimate = useRideRouteEstimate();
+  const routeInfo = estimate?.rideId === rideRouteLegKey(activeRide) ? estimate : null;
   const nextRide = useAppStore((s) => s.nextRide);
-  const coords = useAppStore((s) => s.coords);
-  const vehicleType = useAppStore((s) => s.driver?.vehicle?.type);
   const completeTrip = useAppStore((s) => s.completeTrip);
+  const completeRideStop = useAppStore(s => s.completeRideStop);
+  const simulatePassengerStop = useAppStore(s => s.simulatePassengerStop);
   const verifySharedPickup = useAppStore((s) => s.verifySharedPickup);
   const dropSharedPassenger = useAppStore((s) => s.dropSharedPassenger);
   const cancelSharedPassenger = useAppStore((s) => s.cancelSharedPassenger);
@@ -65,7 +70,10 @@ export function ActiveTripScreen() {
   const showToast = useAppStore((s) => s.showToast);
 
   const [loading, setLoading] = useState(false);
+  const [stopBusy, setStopBusy] = useState(false);
+  const stopBusyRef = useRef(false);
   const [otpTargetPax, setOtpTargetPax] = useState<SharedPassenger | null>(null);
+  const [paxVerifying, setPaxVerifying] = useState(false);
   const [paxOtp, setPaxOtp] = useState('');
   const [paxOtpError, setPaxOtpError] = useState<string | undefined>();
   const completionStartedRef = useRef(false);
@@ -87,6 +95,7 @@ export function ActiveTripScreen() {
       showToast(t('shared.completeBlockedToast'), 'warning');
       return;
     }
+    if (getNextRideStop(useAppStore.getState().activeRide)) { showToast(t('ride.completeStopsFirst'), 'warning'); return; }
     if (completionStartedRef.current) return;
     completionStartedRef.current = true;
     setLoading(true);
@@ -101,24 +110,47 @@ export function ActiveTripScreen() {
     }
   });
 
-  if (!activeRide) return null;
-
-  const isShared = activeRide.rideMode === 'shared' && Boolean(activeRide.sharedRide);
-  const shared = activeRide.sharedRide;
-  const nextStop = shared ? getNextPendingSharedStop(shared) : null;
-  const sharedAllDone = shared ? isSharedRideAllCompleted(shared) : true;
-
-  const handleVerifyPassengerOtp = async () => {
-    if (!otpTargetPax) return;
+  const handleVerifyPassengerOtp = useDebouncePress(async () => {
+    if (!otpTargetPax || paxVerifying || !/^\d{4}$/.test(paxOtp)) return;
+    Keyboard.dismiss();
+    setPaxVerifying(true);
+    try {
     const ok = await verifySharedPickup(otpTargetPax.id, paxOtp);
     if (!ok) {
       setPaxOtpError(t('ride.invalidPin'));
+      setPaxOtp('');
       return;
     }
     setOtpTargetPax(null);
     setPaxOtp('');
     setPaxOtpError(undefined);
     showToast(t('shared.passengerBoardedToast', { name: otpTargetPax.name }), 'success');
+    } catch { setPaxOtpError(t('system.genericErrorBody')); } finally { setPaxVerifying(false); }
+  });
+
+  if (!activeRide) return null;
+
+  const isShared = activeRide.rideMode === 'shared' && Boolean(activeRide.sharedRide);
+  const shared = activeRide.sharedRide;
+  const nextStop = shared ? getNextPendingSharedStop(shared) : null;
+  const sharedAllDone = shared ? isSharedRideAllCompleted(shared) : true;
+  const orderedStops = getRideStops(activeRide);
+  const nextSoloStop = getNextRideStop(activeRide);
+  const stopNumber = nextSoloStop ? orderedStops.findIndex(stop => stop.id === nextSoloStop.id) + 1 : 0;
+  const nextDestination = nextSoloStop ?? activeRide.drop;
+  const handleStopReached = async () => {
+    if (!nextSoloStop || stopBusyRef.current) return;
+    stopBusyRef.current = true;
+    setStopBusy(true);
+    try {
+      await completeRideStop(nextSoloStop.id);
+      showToast(t('ride.stopReachedToast'), 'success');
+    } catch {
+      showToast(t('ride.stopUpdateFailed'), 'warning');
+    } finally {
+      stopBusyRef.current = false;
+      setStopBusy(false);
+    }
   };
 
   const handleShareTrip = async () => {
@@ -129,11 +161,11 @@ export function ActiveTripScreen() {
   };
 
   return (
-    <ScreenContainer
+    <ScreenContainer edges={['bottom']}
       header={
         <ScreenHeader
           title={t('ride.activeTrip')}
-          subtitle={`${formatMinutes(activeRide.etaMinutes)} • ${formatDistance(activeRide.distanceKm)}`}
+          subtitle={nextSoloStop ? t('ride.passengerStopNumber', { number: stopNumber }) + ': ' + nextDestination.address : t('ride.drop') + ': ' + activeRide.drop.address.split(',')[0]}
           right={
             <IconButton
               icon="ShieldAlert"
@@ -146,18 +178,20 @@ export function ActiveTripScreen() {
       }
       footer={
         <SwipeToConfirm
+          key={nextSoloStop?.id ?? 'complete-trip'}
           label={
+            stopBusy ? t('ride.stopUpdating') : nextSoloStop ? t('ride.swipeStopReached', { number: stopNumber }) :
             loading
               ? 'Completing…'
               : isShared && !sharedAllDone
                 ? 'Drop all riders to finish'
                 : 'Swipe to complete trip'
           }
-          accessibilityLabel={t('ride.completeTrip')}
+          accessibilityLabel={nextSoloStop ? t('ride.swipeStopReached', { number: stopNumber }) : t('ride.completeTrip')}
           icon="CheckCircle2"
-          disabled={loading || (isShared && !sharedAllDone)}
+          disabled={loading || stopBusy || (isShared && !sharedAllDone)}
           resetAfterMs={1500}
-          onConfirm={() => void handleComplete()}
+          onConfirm={() => void (nextSoloStop ? handleStopReached() : handleComplete())}
         />
       }
     >
@@ -173,14 +207,14 @@ export function ActiveTripScreen() {
             numberOfLines={1}
             style={[typography.title, { color: colors.onInk }]}
           >
-            Dropping {activeRide.rider.name.split(' ')[0]}
+            {nextSoloStop ? t('ride.passengerStopNumber', { number: stopNumber }) : t('ride.drop') + ' · ' + activeRide.rider.name.split(' ')[0]}
           </Text>
           <Text
             maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
             numberOfLines={1}
             style={[typography.caption, { color: colors.onInkMuted }]}
           >
-            {activeRide.drop.address}
+            {nextDestination.address}
           </Text>
         </View>
         <View style={{ alignItems: 'flex-end' }}>
@@ -191,24 +225,15 @@ export function ActiveTripScreen() {
               { color: colors.onInk, fontSize: 24, lineHeight: 28, fontVariant: ['tabular-nums'] },
             ]}
           >
-            {formatMinutes(activeRide.etaMinutes)}
+            {routeInfo ? formatMinutes(Math.ceil(routeInfo.durationS / 60)) : nextSoloStop ? "—" : formatMinutes(activeRide.etaMinutes)}
           </Text>
           <Text
             maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
             style={[typography.caption, { color: colors.onInkMuted }]}
           >
-            {formatDistance(activeRide.distanceKm)}
+            {routeInfo ? formatDistance(routeInfo.distanceM / 1000) : 'Route distance unavailable'}
           </Text>
         </View>
-      </Card>
-      <Card style={{ padding: 6, marginBottom: spacing.md }}>
-        <LiveNavMap
-          driverCoords={coords}
-          destination={activeRide.drop}
-          vehicleKind={vehicleKindFromType(vehicleType as string | undefined)}
-          height={240}
-          style={{ borderRadius: 16 }}
-        />
       </Card>
 
       {isShared && shared ? (
@@ -360,7 +385,7 @@ export function ActiveTripScreen() {
                         maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
                         style={[typography.caption, { color: colors.textSecondary }]}
                       >
-                        {formatPaise(pax.fareSplitPaise)} • {pax.paymentMethod.toUpperCase()}
+                        {pax.status}
                       </Text>
                     </View>
                     <StatusChip label={pax.status} tone={tone} />
@@ -382,7 +407,7 @@ export function ActiveTripScreen() {
             }}
           >
             <StatusChip
-              label={`${activeRide.rider.name} • ${formatINR(activeRide.fare)}`}
+              label={activeRide.rider.name}
               tone="online"
             />
             <AppButton
@@ -392,14 +417,27 @@ export function ActiveTripScreen() {
               onPress={() => void handleShareTrip()}
             />
           </View>
+          {orderedStops.length ? <StatusChip label={t('ride.passengerStopsProgress', { visited: orderedStops.filter(stop => stop.completedAt).length, total: orderedStops.length })} tone="info" /> : null}
           <StepTimeline
             steps={[
               { label: t('ride.pickup'), detail: activeRide.pickup.address, state: 'done' },
-              { label: t('ride.drop'), detail: activeRide.drop.address, state: 'active' },
+              ...orderedStops.map((stop, index): TimelineStep => ({
+                label: t('ride.passengerStopNumber', { number: index + 1 }),
+                detail: stop.address,
+                state: stop.completedAt ? 'done' : stop.id === nextSoloStop?.id ? 'active' : 'pending',
+              })),
+              { label: t('ride.drop'), detail: activeRide.drop.address, state: nextSoloStop ? 'pending' : 'active' },
             ]}
           />
         </Card>
       )}
+
+      {!isShared && isDemoMode() && apiService.mode === 'mock' ? <AppButton
+        label={t('ride.demoAddPassengerStop')}
+        variant="secondary"
+        disabled={stopBusy || loading}
+        onPress={() => void simulatePassengerStop().catch(() => showToast(t('ride.stopUpdateFailed'), 'warning'))}
+      /> : null}
 
       <SharedJoinOfferSheet
         offer={shared?.pendingJoinOffer}
@@ -407,7 +445,7 @@ export function ActiveTripScreen() {
         onDecline={() => void respondSharedJoinOffer(false)}
       />
 
-      <BottomSheet visible={Boolean(otpTargetPax)} onClose={() => setOtpTargetPax(null)}>
+      <BottomSheet visible={Boolean(otpTargetPax)} dismissible={!paxVerifying} maxHeightFraction={0.95} onClose={() => { if (!paxVerifying) setOtpTargetPax(null); }}>
         <View style={{ gap: spacing.sm, alignItems: 'center' }}>
           <Text
             maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
@@ -421,15 +459,13 @@ export function ActiveTripScreen() {
           >
             {t('ride.verifySubtitle')}
           </Text>
-          <OTPInput
-            length={4}
-            value={paxOtp}
-            onChange={(val) => {
-              setPaxOtpError(undefined);
-              setPaxOtp(val);
-            }}
-            error={paxOtpError}
-          />
+          <View style={{ width: '100%' }}>
+            <TextField label={t('ride.enterPin')} value={paxOtp} keyboardType="number-pad"
+              maxLength={4} editable={!paxVerifying} autoCorrect={false} placeholder="– – – –"
+              style={{ textAlign: 'center', fontSize: 28, letterSpacing: 12, fontVariant: ['tabular-nums'] }}
+              onChangeText={(val) => { setPaxOtpError(undefined); setPaxOtp(val.replace(/\D/g, '').slice(0, 4)); }}
+              error={paxOtpError} />
+          </View>
           {process.env.EXPO_PUBLIC_DEMO_MODE !== 'false' && isDemoMode() && otpTargetPax ? (
             <Text
               maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
@@ -441,7 +477,8 @@ export function ActiveTripScreen() {
           <AppButton
             label={t('shared.confirmBoardedCta')}
             variant="primary"
-            disabled={paxOtp.length !== 4}
+            disabled={paxOtp.length !== 4 || paxVerifying}
+            loading={paxVerifying}
             onPress={() => void handleVerifyPassengerOtp()}
             style={{ width: '100%' }}
           />
@@ -464,9 +501,7 @@ export function ActiveTripScreen() {
       <Text
         maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
         style={[typography.caption, { color: colors.textMuted, textAlign: 'center' }]}
-      >
-        Hardware back is locked while a trip is in progress.
-      </Text>
+      >{ui("Hardware back is locked while a trip is in progress.")}</Text>
     </ScreenContainer>
   );
 }

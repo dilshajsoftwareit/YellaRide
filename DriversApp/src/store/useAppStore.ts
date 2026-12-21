@@ -3,6 +3,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { secureStorage } from '../services/storage/secureStorage';
+import { AuthTokens } from '../types';
 import { isDemoMode } from '../config/policy';
 import { changeAppLanguage } from '../i18n';
 import { createAuthSlice } from './authSlice';
@@ -120,6 +122,7 @@ export const useAppStore = create<AppStore>()(
         themeMode: state.themeMode,
         navigationApp: state.navigationApp,
         notificationsEnabled: state.notificationsEnabled,
+        dismissedNotificationIds: state.dismissedNotificationIds,
         acceptSharedRides: state.acceptSharedRides,
         subscription: state.subscription,
         expenses: state.expenses,
@@ -153,23 +156,39 @@ export const useAppStore = create<AppStore>()(
         scheduledNotifPermissionDismissed: state.scheduledNotifPermissionDismissed,
       }),
       onRehydrateStorage: () => (state) => {
+        void (async () => {
+        try {
         if (state) {
-          void changeAppLanguage(state.language);
-          useAppStore.setState({ documents: normalizeKycDocuments(state.documents) });
-          useAppStore.getState().syncSubscriptionExpiry();
           if (state.isAuthenticated && state.driver) {
+            const raw = await secureStorage.getItem('yellaride_auth_tokens').catch(() => null);
+            let restored: AuthTokens | null = null;
+            try { restored = raw ? JSON.parse(raw) as AuthTokens : null; } catch { /* invalid stored session */ }
+            if (!restored?.accessToken || !restored.refreshToken) {
+              // Do not reopen privileged screens for an orphaned local session.
+              await useAppStore.getState().logout();
+            } else if (useAppStore.getState().driver?.id === state.driver.id) {
+              useAppStore.setState({ tokens: restored });
+            }
+          }
+          const current = useAppStore.getState();
+          await changeAppLanguage(current.language);
+          useAppStore.setState({ documents: normalizeKycDocuments(current.documents) });
+          useAppStore.getState().syncSubscriptionExpiry();
+          if (current.isAuthenticated && current.driver) {
             const isDemoSeed =
               process.env.EXPO_PUBLIC_DEMO_MODE !== 'false' &&
               isDemoMode() &&
-              state.driver.mobile ===
+              current.driver.mobile ===
                 (require('../mocks/driverData') as typeof import('../mocks/driverData')).DEMO_MOBILE;
-            void useWalletPrototypeStore
-              .getState()
-              .syncDriverSession(state.driver, isDemoSeed);
-            void useAppStore.getState().recalculateScheduledRemindersOnResume();
+            await Promise.resolve(useWalletPrototypeStore.getState().syncDriverSession(current.driver, isDemoSeed)).catch(() => undefined);
+            void useAppStore.getState().recalculateScheduledRemindersOnResume().catch(() => undefined);
+            if (!current.isOffline) void useAppStore.getState().flushQueuedActions();
           }
         }
-        useAppStore.setState({ isHydrated: true });
+        } finally {
+          useAppStore.setState({ isHydrated: true });
+        }
+        })().catch(() => undefined);
       },
     },
   ),

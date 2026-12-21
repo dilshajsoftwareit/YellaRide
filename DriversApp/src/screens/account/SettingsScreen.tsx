@@ -1,5 +1,5 @@
+import { useUiText } from '../../i18n/useUiText';
 import * as Haptics from 'expo-haptics';
-import { navigationRef } from '../../navigation/navigationRef';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -37,6 +37,7 @@ const NAV_APPS: { key: NavigationAppOption; label: string }[] = [
 ];
 
 export function SettingsScreen({ navigation }: Props) {
+  const ui = useUiText();
   const { colors, layout, radii, spacing, typography } = useTheme();
   useHardwareBackFallback(navigation, 'Account');
   const { t } = useTranslation();
@@ -66,14 +67,11 @@ export function SettingsScreen({ navigation }: Props) {
     >
       <Card style={{ marginBottom: spacing.md }}>
         <ListRow
-          title="Wallet"
-          subtitle="Balance, withdrawals and payout methods"
+          title={ui("Wallet")}
+          subtitle={ui("Balance, withdrawals and payout methods")}
           icon="Wallet"
           onPress={() =>
-            navigationRef.navigate('Main', {
-              screen: 'EarningsTab',
-              params: { screen: 'WalletHome', initial: false },
-            })
+            navigation.push('WalletHome')
           }
         />
       </Card>
@@ -147,7 +145,7 @@ export function SettingsScreen({ navigation }: Props) {
                     { color: selected ? colors.onPrimary : colors.textPrimary, fontWeight: '700' },
                   ]}
                 >
-                  {item.label}
+                  {item.key === "in_app" ? ui(item.label) : item.label}
                 </Text>
               </Pressable>
             );

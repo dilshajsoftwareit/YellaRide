@@ -1,7 +1,8 @@
+import { useUiText } from '../../i18n/useUiText';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Card, Icon, IconButton, ScreenContainer, ScreenHeader } from '../../components';
 import { GlassPressable as Pressable } from '../../components/glass/GlassPressable';
@@ -15,10 +16,12 @@ import { formatIstTime, getChatStage, getQuickReplyKeysForStage, isChatReadOnly 
 type Props = NativeStackScreenProps<RideOverlayStackParamList, 'Chat'>;
 
 export function ChatScreen({ navigation, route }: Props) {
+  const ui = useUiText();
   const { rideId, riderName } = route.params;
   const { colors, layout, radii, spacing, typography } = useTheme();
   const { t } = useTranslation();
 
+  const showToast = useAppStore(s => s.showToast);
   const activeRide = useAppStore((s) => s.activeRide);
   const scheduledRide = useAppStore((s) => s.scheduledRides.find((r) => r.id === rideId));
   const isOffline = useAppStore((s) => s.isOffline);
@@ -29,6 +32,14 @@ export function ChatScreen({ navigation, route }: Props) {
   const retryChatMessage = useAppStore((s) => s.retryChatMessage);
   const markChatRead = useAppStore((s) => s.markChatRead);
 
+  const listRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => { setKeyboardOpen(true); setEmojiOpen(false); listRef.current?.scrollToEnd({ animated: false }); });
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardOpen(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
   const [text, setText] = useState('');
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -73,7 +84,8 @@ export function ChatScreen({ navigation, route }: Props) {
       scroll={false}
       header={
         <ScreenHeader
-          title={t('ride.chatTitle', { name: riderName })}
+          title={riderName}
+          subtitle={readOnly ? ui("Ride conversation") : ui("Ongoing ride")}
           onBack={() => navigation.goBack()}
         />
       }
@@ -123,6 +135,9 @@ export function ChatScreen({ navigation, route }: Props) {
       ) : null}
 
       <ScrollView
+        ref={listRef}
+        keyboardShouldPersistTaps="handled"
+        onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
         style={{ flex: 1 }}
         contentContainerStyle={{ gap: spacing.xs, paddingBottom: spacing.md }}
       >
@@ -256,12 +271,13 @@ export function ChatScreen({ navigation, route }: Props) {
         </Card>
       ) : (
         <>
-          <ScrollView
+          {!keyboardOpen ? <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             style={{ maxHeight: 56, marginBottom: spacing.xs }}
             contentContainerStyle={{ gap: spacing.xs, alignItems: 'center', paddingRight: spacing.sm }}
           >
+            {stage === 'to_pickup' ? ['I’m arriving', 'Please wait'].map(label => <Pressable key={label} accessibilityRole="button" onPress={() => void handleSend(ui(label))} style={{ backgroundColor: colors.primarySoft, borderColor: colors.border, borderWidth: 1, borderRadius: 14, padding: 12 }}><Text style={{ color: colors.primary, fontWeight: '700' }}>{ui(label)}</Text></Pressable>) : null}
             {quickReplyKeys.map((key) => {
               const label = t(`ride.quickReplies.${key}`);
               return (
@@ -290,9 +306,11 @@ export function ChatScreen({ navigation, route }: Props) {
                 </Pressable>
               );
             })}
-          </ScrollView>
+          </ScrollView> : null}
+          {emojiOpen ? <View style={{ flexDirection: 'row', gap: 12, padding: 8 }}>{['🙂','👍','🙏'].map(emoji => <Pressable key={emoji} onPress={() => { setText(v => v + emoji); setEmojiOpen(false); }}><Text style={{ fontSize: 26 }}>{emoji}</Text></Pressable>)}</View> : null}
 
           <View style={[styles.composer, { gap: spacing.xs }]}>
+            <IconButton icon="MessageSquare" accessibilityLabel={ui("Choose emoji")} onPress={() => setEmojiOpen(v => !v)} />
             <TextInput
               accessibilityLabel={t('ride.chatInputLabel')}
               placeholder={t('ride.chatInputPlaceholder')}
@@ -312,6 +330,7 @@ export function ChatScreen({ navigation, route }: Props) {
                 },
               ]}
             />
+            <IconButton icon="Image" accessibilityLabel={ui("Attachments")} onPress={() => showToast(ui('Attachments are unavailable until the chat upload service is connected.'), 'info')} />
             <IconButton
               icon="Send"
               variant="tinted"
@@ -324,7 +343,7 @@ export function ChatScreen({ navigation, route }: Props) {
               <IconButton
                 icon="AlertTriangle"
                 variant="danger"
-                accessibilityLabel="Demo fail send"
+                accessibilityLabel={ui("Demo fail send")}
                 onPress={() => void handleSend(text, true)}
               />
             ) : null}

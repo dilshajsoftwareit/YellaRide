@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -24,6 +25,7 @@ import { Offer, Streak } from '../../types';
 type Props = NativeStackScreenProps<HomeStackParamList, 'Rewards'>;
 
 export function RewardsScreen({ navigation }: Props) {
+  const ui = useUiText();
   const { colors, spacing, typography } = useTheme();
   const { t } = useTranslation();
   const streakState = useAppStore((s) => s.streakState);
@@ -145,7 +147,7 @@ export function RewardsScreen({ navigation }: Props) {
             />
             <ListRow
               title={t('rewards.referralTitle')}
-              subtitle="Earn ₹500 per referred driver"
+              subtitle={ui("Earn ₹500 per referred driver")}
               icon="Gift"
               iconTone="online"
               hideDivider

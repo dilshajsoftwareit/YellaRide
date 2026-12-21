@@ -75,7 +75,7 @@ export function ExpensesHomeScreen({ navigation, route }: Props) {
   const fromAccount = Boolean(route.params?.fromAccount);
 
   const handleBackToOrigin = useCallback(() => {
-    if (fromAccount) {
+    if (fromAccount && !navigation.getState().routeNames.some(name => String(name) === 'Account')) {
       const parent = navigation.getParent() as
         | { navigate?: (tab: string, params?: Record<string, unknown>) => void }
         | undefined;

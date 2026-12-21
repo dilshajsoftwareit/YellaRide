@@ -271,27 +271,29 @@ export function createMockPaymentProviderApi(): PaymentProviderApi {
         (o) =>
           o.referenceId === input.referenceId &&
           o.purpose === input.purpose &&
-          (o.state === 'CREATED' || o.state === 'PENDING'),
+          (o.state === 'CREATED' || o.state === 'PENDING' || (o.purpose === 'RIDE_PAYMENT' && o.state === 'SUCCESS')),
       );
       if (existingActive) {
         return { order: { ...existingActive }, reused: true };
       }
 
-      // If retrying after a previous FAILED/EXPIRED order for the exact same referenceId, reuse orderId if pending check matches,
-      // or reuse referenceId safely with a clean pending order state while keeping the same reference.
+      // Top-up retries retain the existing contract; ride QR retries always receive a new order ID
+      // so a previously cancelled QR cannot settle a later collection attempt.
       const prevRetryable = Array.from(orders.values()).find(
         (o) =>
           o.referenceId === input.referenceId &&
-          o.purpose === input.purpose &&
+          o.purpose === input.purpose && input.purpose === 'WALLET_TOPUP' &&
           (o.state === 'FAILED' || o.state === 'EXPIRED'),
       );
 
       const nowMs = input.nowMs ?? Date.now();
       const nowIso = new Date(nowMs).toISOString();
-      orderSeq += 1;
-      const orderId =
-        prevRetryable?.orderId ??
-        `ORD-${nowMs.toString().slice(-5)}-${String(orderSeq).padStart(3, '0')}`;
+      let newOrderId: string;
+      do {
+        orderSeq += 1;
+        newOrderId = `ORD-${nowMs.toString().slice(-5)}-${String(orderSeq).padStart(3, '0')}`;
+      } while (orders.has(newOrderId));
+      const orderId = prevRetryable?.orderId ?? newOrderId;
       const cleanToken = orderId.toLowerCase().replace(/[^a-z0-9]/g, '');
       const merchantVpa =
         input.purpose === 'RIDE_PAYMENT'
@@ -321,7 +323,7 @@ export function createMockPaymentProviderApi(): PaymentProviderApi {
         duesClearedPaise: 0,
         creditedToWithdrawablePaise: 0,
         failureReason: undefined,
-        createdAt: prevRetryable?.createdAt ?? nowIso,
+        createdAt: nowIso,
         updatedAt: nowIso,
       };
       orders.set(orderId, order);
@@ -346,6 +348,10 @@ export function createMockPaymentProviderApi(): PaymentProviderApi {
         return this.applyWebhookEvent(orderId, simulatedOutcome, undefined, nowMs);
       }
 
+      if (existing.purpose === 'RIDE_PAYMENT' && nowMs - new Date(existing.createdAt).getTime() >= 5 * 60 * 1000) {
+        return this.applyWebhookEvent(orderId, 'EXPIRED', 'QR expired', nowMs);
+      }
+      if (existing.purpose === 'RIDE_PAYMENT') return { ...existing };
       // Default gateway poll: after brief processing delay (> 500ms) settles SUCCESS for mock ride/topup checks
       const ageMs = nowMs - new Date(existing.createdAt).getTime();
       if (ageMs >= 500) {
@@ -359,7 +365,12 @@ export function createMockPaymentProviderApi(): PaymentProviderApi {
       if (!existing) {
         throw new Error(`Payment order ${orderId} not found.`);
       }
-      // Idempotent webhook handling
+      // Terminal ride orders cannot be revived by a delayed event. Reattempts use new IDs.
+      if (existing.purpose === 'RIDE_PAYMENT' && (existing.state === 'FAILED' || existing.state === 'EXPIRED')) return { ...existing };
+      // Idempotent webhook handling. A late demo success cannot revive an expired QR.
+      if (existing.purpose === 'RIDE_PAYMENT' && outcome === 'SUCCESS' && (existing.state === 'EXPIRED' || nowMs - new Date(existing.createdAt).getTime() >= 5 * 60 * 1000) && existing.state !== 'SUCCESS') {
+        outcome = 'EXPIRED';
+      }
       if (existing.state === 'SUCCESS') {
         return { ...existing };
       }
@@ -377,6 +388,25 @@ export function createMockPaymentProviderApi(): PaymentProviderApi {
       };
       orders.set(orderId, next);
       return { ...next };
+    },
+
+    async cancelRideOrder(referenceId) {
+      const matching = Array.from(orders.values()).filter(
+        order => order.purpose === 'RIDE_PAYMENT' && order.referenceId === referenceId,
+      );
+      const paid = matching.find(order => order.state === 'SUCCESS');
+      if (paid) return { ...paid };
+      // All reads/writes occur before any await: cancellation and mock settlement are atomic.
+      const pending = matching.find(order => order.state === 'PENDING' || order.state === 'CREATED');
+      if (!pending) return undefined;
+      const cancelled: PaymentOrder = {
+        ...pending,
+        state: 'EXPIRED',
+        failureReason: 'PAYMENT_METHOD_CHANGED',
+        updatedAt: new Date().toISOString(),
+      };
+      orders.set(cancelled.orderId, cancelled);
+      return { ...cancelled };
     },
 
     getOrder(orderId) {

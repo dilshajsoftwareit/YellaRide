@@ -146,7 +146,7 @@ export interface ColorPalette {
   navIdle: string;
 
   /* ---------- Phase 1 additions ---------- */
-  /** Bright Blue (#287BFA) — hover/selected accents, chart highlights. */
+  /** Bright Blue (#1261C5) — hover/selected accents, chart highlights. */
   primaryBright: string;
   /** Colored shadow for primary CTAs and hero cards. */
   primaryGlow: string;
@@ -168,20 +168,20 @@ export const lightColors: ColorPalette = {
   mode: 'light',
 
   sceneStart: '#FFFFFF',
-  sceneMid: '#F5F9FF',
-  sceneEnd: '#EAF2FF',
+  sceneMid: '#F7F9FD',
+  sceneEnd: '#E7EFF5',
 
-  orbA: 'rgba(18,100,232,0.12)',
-  orbB: 'rgba(40,123,250,0.10)',
-  orbC: 'rgba(100,167,255,0.14)',
-  orbD: 'rgba(18,100,232,0.06)',
+  orbA: 'transparent',
+  orbB: 'transparent',
+  orbC: 'transparent',
+  orbD: 'transparent',
 
-  aiOrbStart: '#64A7FF',
-  aiOrbMid: '#287BFA',
-  aiOrbEnd: '#104BB5',
+  aiOrbStart: '#1261C5',
+  aiOrbMid: '#1261C5',
+  aiOrbEnd: '#083D91',
 
-  primaryGradientStart: '#1264E8',
-  primaryGradientEnd: '#287BFA',
+  primaryGradientStart: '#083D91',
+  primaryGradientEnd: '#1261C5',
 
   onlineGradientStart: '#1FC985',
   onlineGradientEnd: '#12A066',
@@ -190,77 +190,77 @@ export const lightColors: ColorPalette = {
   dangerGradientEnd: '#D63445',
 
   glassInnerGlow: 'rgba(255,255,255,0.92)',
-  glassSheen: 'rgba(255,255,255,0.60)',
+  glassSheen: 'transparent',
   glassSheenFade: 'rgba(255,255,255,0)',
   glassBlurTint: 'rgba(245,249,255,0.78)',
   glassClear: 'rgba(255,255,255,0.64)',
-  glassFrosted: 'rgba(255,255,255,0.90)',
+  glassFrosted: '#FFFFFF',
   glassFallback: '#FFFFFF',
-  glassTile: '#F2F7FF',
-  glassStrong: 'rgba(255,255,255,0.97)',
+  glassTile: '#F7F9FD',
+  glassStrong: '#FFFFFF',
   glassSolid: '#FFFFFF',
   glassBorderLight: 'rgba(255,255,255,0.95)',
   glassBorderDim: 'rgba(201,216,236,0.85)',
 
-  glow: '#1264E8',
+  glow: '#083D91',
   highlight: 'rgba(255,255,255,0.86)',
   transparent: 'transparent',
 
   glassFill: 'rgba(255,255,255,0.84)',
   glassFillStrong: 'rgba(255,255,255,0.96)',
   glassBorder: '#E7EDF5',
-  glassShadow: '#14243A',
+  glassShadow: '#10243C',
 
   bgGradientStart: '#FFFFFF',
-  bgGradientEnd: '#F0F6FF',
-  orbPowder: 'rgba(18,100,232,0.08)',
+  bgGradientEnd: '#F7F9FD',
+  orbPowder: 'transparent',
 
-  primary: '#1264E8',
-  primaryDark: '#104BB5',
+  primary: '#083D91',
+  primaryDark: '#09254F',
   primarySoft: 'rgba(18,100,232,0.10)',
   onPrimary: '#FFFFFF',
-  powderAccent: '#EAF2FF',
+  powderAccent: '#E7EFF5',
 
-  inputFill: '#F2F7FF',
+  inputFill: '#F7F9FD',
   inputBorder: '#C9D8EC',
 
   disabledBg: '#D6E4F8',
   disabledBorder: '#B4C9E8',
   disabledText: '#4F6584',
 
-  accent: '#287BFA',
-  accentHover: '#1264E8',
+  accent: '#1261C5',
+  accentHover: '#083D91',
   accentSoft: 'rgba(40,123,250,0.12)',
   onAccent: '#FFFFFF',
-  accentText: '#104BB5',
+  accentText: '#083D91',
 
   chartBar: '#E3ECF8',
-  chartYellow: '#F5A623',
+  chartYellow: '#FFC928',
 
-  background: '#F7FAFF',
+  background: '#F7F9FD',
   surface: '#FFFFFF',
-  surfaceTinted: '#F2F7FF',
+  surfaceTinted: '#F7F9FD',
   surfaceElevated: '#FFFFFF',
 
   border: '#E7EDF5',
   borderStrong: '#C9D8EC',
 
-  textPrimary: '#14243A',
+  textPrimary: '#10243C',
   textSecondary: '#66758A',
   // Brief value is #94A3B8, darkened slightly so captions stay readable on white.
-  textMuted: '#8291A6',
+  textMuted: '#64748B',
 
   online: '#0E8A57',
   onlineDot: '#19B978',
   onlineSoft: 'rgba(25,185,120,0.13)',
   onOnline: '#FFFFFF',
 
-  offline: '#C42B3A',
-  offlineDot: '#E94B59',
-  offlineSoft: 'rgba(233,75,89,0.12)',
+  offline: '#627487',
+  offlineDot: '#64748B',
+  offlineSoft: '#EEF1F5',
 
   warning: '#A15C00',
-  warningDot: '#F5A623',
+  warningDot: '#FFC928',
   warningSoft: 'rgba(245,166,35,0.15)',
 
   danger: '#D63445',
@@ -268,7 +268,7 @@ export const lightColors: ColorPalette = {
   dangerSoft: 'rgba(233,75,89,0.12)',
   onDanger: '#FFFFFF',
 
-  info: '#1264E8',
+  info: '#083D91',
   infoSoft: 'rgba(18,100,232,0.10)',
 
   mapWater: '#D4E5FB',
@@ -279,12 +279,12 @@ export const lightColors: ColorPalette = {
   overlay: 'rgba(20,36,58,0.42)',
 
   heroGradientStart: '#FFFFFF',
-  heroGradientEnd: '#EAF2FF',
+  heroGradientEnd: '#E7EFF5',
 
   qrForeground: '#000000',
   qrBackground: '#FFFFFF',
 
-  sharedGradientStart: '#1264E8',
+  sharedGradientStart: '#083D91',
   sharedGradientEnd: '#0D9488',
   sharedAccent: '#0F766E',
   sharedSoft: 'rgba(13,148,136,0.12)',
@@ -313,40 +313,40 @@ export const lightColors: ColorPalette = {
 
   chartTeal: '#0D9488',
   chartPink: '#EC4899',
-  chartIndigo: '#1264E8',
-  chartOrange: '#F5A623',
+  chartIndigo: '#083D91',
+  chartOrange: '#FFC928',
   chartEmerald: '#19B978',
   chartSlate: '#66758A',
 
   // "Ink" = the one prestige hero surface per screen → now the premium blue gradient.
-  inkStart: '#0E43A6',
-  inkMid: '#1264E8',
-  inkEnd: '#2A7DF7',
+  inkStart: '#083D91',
+  inkMid: '#083D91',
+  inkEnd: '#1261C5',
   onInk: '#FFFFFF',
   onInkMuted: 'rgba(255,255,255,0.80)',
   inkBorder: 'rgba(255,255,255,0.20)',
   inkGlow: 'rgba(18,100,232,0.34)',
 
-  goldStart: '#8EC0FF',
-  goldEnd: '#1264E8',
-  goldBorder: '#287BFA',
-  goldText: '#104BB5',
-  goldSoft: 'rgba(18,100,232,0.12)',
-  goldOnInk: '#D4E6FF',
+  goldStart: '#FFC928',
+  goldEnd: '#FFC928',
+  goldBorder: '#E3B439',
+  goldText: '#10243C',
+  goldSoft: '#FFF5D6',
+  goldOnInk: '#FFC928',
 
   hairlineTop: 'rgba(255,255,255,0.90)',
 
   navBar: '#FFFFFF',
   navBarBorder: '#E7EDF5',
-  navIdle: '#8291A6',
+  navIdle: '#64748B',
 
-  primaryBright: '#287BFA',
-  primaryGlow: '#1264E8',
-  premiumGradientStart: '#104BB5',
-  premiumGradientMid: '#287BFA',
-  premiumGradientEnd: '#64A7FF',
-  buttonSheen: 'rgba(255,255,255,0.22)',
-  shadowTint: '#14243A',
+  primaryBright: '#1261C5',
+  primaryGlow: '#083D91',
+  premiumGradientStart: '#083D91',
+  premiumGradientMid: '#1261C5',
+  premiumGradientEnd: '#1261C5',
+  buttonSheen: 'transparent',
+  shadowTint: '#10243C',
 };
 
 /* =========================================================
@@ -520,7 +520,7 @@ export const darkColors: ColorPalette = {
   goldBorder: '#4B91FF',
   goldText: '#A9CCFF',
   goldSoft: '#16294A',
-  goldOnInk: '#D4E6FF',
+  goldOnInk: '#F6C544',
 
   // A faint top highlight gives dark cards real depth instead of flat slabs.
   hairlineTop: 'rgba(255,255,255,0.06)',
@@ -551,21 +551,21 @@ export function getColors(mode: ThemeMode): ColorPalette {
 ========================================================= */
 
 export const startupColors = {
-  deepTwilight: '#14243A',
-  brightTealBlue: '#1264E8',
-  turquoiseSurf: '#287BFA',
+  deepTwilight: '#243B53',
+  brightTealBlue: '#102A43',
+  turquoiseSurf: '#2878B5',
   frostedBlue: '#EAF2FF',
-  lightCyan: '#F7FAFF',
+  lightCyan: '#F2F5F8',
 } as const;
 
 export const brand = {
-  yellow: '#1264E8',
-  pressed: '#104BB5',
-  cream: '#F2F7FF',
-  ink: '#14243A',
+  yellow: '#102A43',
+  pressed: '#102A43',
+  cream: '#F2F5F8',
+  ink: '#243B53',
   paper: '#FFFFFF',
-  background: '#F7FAFF',
+  background: '#F2F5F8',
   muted: '#66758A',
   line: '#E7EDF5',
-  surface: '#F2F7FF',
+  surface: '#F2F5F8',
 } as const;

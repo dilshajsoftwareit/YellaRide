@@ -10,7 +10,6 @@ import { KycStepperHeader } from '../../components/kyc/KycStepperHeader';
 import { Confetti, FadeUp, PopIn, PulseRing } from '../../components/ScreenMotion';
 import { useTheme } from '../../hooks/useTheme';
 import { OnboardingStackParamList } from '../../navigation/types';
-import { navigationRef } from '../../navigation/navigationRef';
 import { useAppStore } from '../../store/useAppStore';
 import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
 
@@ -22,6 +21,7 @@ export function KycApprovedScreen() {
   const { t } = useTranslation();
   const driver = useAppStore((s) => s.driver);
   const kycVehicle = useAppStore((s) => s.kycVehicle);
+  const overallStatus = useAppStore((s) => s.kycProfile.overall_status);
   const activateApprovedDriver = useAppStore((s) => s.activateApprovedDriver);
   const showToast = useAppStore((s) => s.showToast);
   const [loading, setLoading] = useState(false);
@@ -32,12 +32,17 @@ export function KycApprovedScreen() {
   }, []);
 
   const handleContinue = async () => {
+    if (driver?.kycStatus !== 'APPROVED' && overallStatus !== 'APPROVED' && overallStatus !== 'AUTO_APPROVED') {
+      showToast('Complete KYC verification first.', 'warning');
+      navigation.navigate('KycHub');
+      return;
+    }
     setLoading(true);
     try {
       await activateApprovedDriver();
       if (!trainingDone) {
         navigation.navigate('Training');
-      } else navigationRef.navigate('Main', { screen: 'HomeTab', params: { screen: 'Home' } });
+      }
     } catch {
       showToast(t('system.genericErrorBody'), 'warning');
     } finally {

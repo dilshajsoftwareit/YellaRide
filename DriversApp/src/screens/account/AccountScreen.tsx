@@ -1,8 +1,10 @@
+import { isMockBackend } from '../../services/api';
+import { useUiText } from '../../i18n/useUiText';
 import { CompositeNavigationProp } from '@react-navigation/native';
 import { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Icon } from '../../components/Icon';
 
 import {
@@ -62,15 +64,21 @@ function OnInkChip({ label, icon }: { label: string; icon: 'Star' | 'Clock' | 'C
 }
 
 export function AccountScreen({ navigation }: { navigation: AccountNav } & Pick<Props, 'route'>) {
+  const ui = useUiText();
   const { colors, spacing, typography } = useTheme();
   const { t } = useTranslation();
 
+  const showToast = useAppStore((s) => s.showToast);
+  const simulate = useAppStore((s) => s.triggerSimulatedRequest);
+  const simulateShared = useAppStore((s) => s.triggerSimulatedSharedRequest);
   const driver = useAppStore((s) => s.driver);
   const kycDocuments = useAppStore((s) => s.kycDocuments);
+  const contactsCount = useAppStore((s) => s.emergencyContacts.length);
   const subscription = useAppStore((s) => s.subscription);
   const logout = useAppStore((s) => s.logout);
   const deleteAccount = useAppStore((s) => s.deleteAccount);
 
+  const [expanded, setExpanded] = useState<string | null>(null);
   const [confirmMode, setConfirmMode] = useState<'logout' | 'delete' | null>(null);
 
   const verifiedCount = kycDocuments.filter((d) => d.status === 'VERIFIED').length;
@@ -82,7 +90,7 @@ export function AccountScreen({ navigation }: { navigation: AccountNav } & Pick<
     <ScreenContainer
       edges={['top']}
       contentStyle={{ paddingBottom: spacing.lg }}
-      header={<ScreenHeader title={t('account.title')} />}
+      header={<ScreenHeader title={t('account.title')} onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined} />}
     >
       <Card
         ink
@@ -103,19 +111,19 @@ export function AccountScreen({ navigation }: { navigation: AccountNav } & Pick<
             maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
             style={[typography.sectionTitle, { color: colors.onInk, fontSize: 21, lineHeight: 27 }]}
           >
-            {driver?.name ?? 'Driver Partner'}
+            {driver?.name ?? ui('Driver Partner')}
           </Text>
           <Text
             maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
             style={[typography.caption, { color: colors.onInkMuted }]}
           >
-            {driver?.vehicle?.model ?? 'Cab'} •{' '}
-            {driver?.vehicle?.registrationNumber ?? 'AP31EF4821'}
+            {driver?.vehicle?.model ?? ui('Vehicle not added')} •{' '}
+            {driver?.vehicle?.registrationNumber ?? ui('Not registered')}
           </Text>
           <View style={{ flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap', marginTop: 2 }}>
-            <OnInkChip label={`${(driver?.rating ?? 4.86).toFixed(2)} ★`} icon="Star" />
+            <OnInkChip label={`${(driver?.rating ?? 0).toFixed(2)} ★`} icon="Star" />
             <OnInkChip
-              label={`${verifiedCount}/${totalDocsCount} Docs`}
+              label={`${verifiedCount}/${totalDocsCount} ${ui("Docs")}`}
               icon={totalDocsCount > 0 && verifiedCount === totalDocsCount ? 'CheckCircle2' : 'Clock'}
             />
             {driver?.avatarStatus === 'PENDING_REVIEW' ? (
@@ -158,7 +166,7 @@ export function AccountScreen({ navigation }: { navigation: AccountNav } & Pick<
             <Text
               style={[typography.caption, { color: colors.textSecondary, textAlign: 'center' }]}
             >
-              {item.label}
+              {ui(item.label)}
             </Text>
           </View>
         ))}
@@ -168,6 +176,8 @@ export function AccountScreen({ navigation }: { navigation: AccountNav } & Pick<
       {[
         {
           title: 'Account',
+          icon: 'User' as const,
+          description: 'Profile, documents, vehicle and plan',
           rows: [
             {
               title: 'Profile',
@@ -180,16 +190,6 @@ export function AccountScreen({ navigation }: { navigation: AccountNav } & Pick<
               subtitle: 'Identity and vehicle verification',
               icon: 'FileText' as const,
               action: () => pushScreen(navigation, 'MyDocuments'),
-            },
-            {
-              title: 'Bank details',
-              subtitle: 'Manage payout accounts and UPI',
-              icon: 'Landmark' as const,
-              action: () =>
-                navigation.navigate('EarningsTab', {
-                  screen: 'WalletPayoutMethods',
-                  initial: false,
-                }),
             },
             {
               title: 'Vehicle',
@@ -207,7 +207,21 @@ export function AccountScreen({ navigation }: { navigation: AccountNav } & Pick<
         },
         {
           title: 'Earnings & Payments',
+          icon: 'Wallet' as const,
+          description: 'Wallet, earnings, payouts and rewards',
           rows: [
+            {
+              title: 'Rewards & Streaks',
+              subtitle: 'Driving activity, milestones and reward balance',
+              icon: 'Flame' as const,
+              action: () => pushScreen(navigation, 'Streaks'),
+            },
+            {
+              title: 'Earnings',
+              subtitle: 'View earnings and payouts',
+              icon: 'Wallet' as const,
+              action: () => pushScreen(navigation, 'Earnings'),
+            },
             {
               title: 'Performance',
               subtitle: 'Your driving statistics and ratings',
@@ -219,35 +233,42 @@ export function AccountScreen({ navigation }: { navigation: AccountNav } & Pick<
               subtitle: 'Balance and recent transactions',
               icon: 'Wallet' as const,
               action: () =>
-                navigation.navigate('EarningsTab', { screen: 'WalletHome', initial: false }),
+                pushScreen(navigation, 'WalletHome'),
+            },
+            {
+              title: 'Bank details',
+              subtitle: 'Manage payout accounts and UPI',
+              icon: 'Landmark' as const,
+              action: () =>
+                pushScreen(navigation, 'WalletPayoutMethods'),
             },
             {
               title: 'Payout history',
               subtitle: 'Track money sent to your bank',
               icon: 'Clock' as const,
               action: () =>
-                navigation.navigate('EarningsTab', { screen: 'PayoutHistory', initial: false }),
+                pushScreen(navigation, 'PayoutHistory'),
             },
             {
               title: 'Tax / Invoices',
               subtitle: 'Statements and tax documents',
               icon: 'FileText' as const,
               action: () =>
-                navigation.navigate('EarningsTab', { screen: 'WalletStatements', initial: false }),
+                pushScreen(navigation, 'WalletStatements'),
             },
             {
               title: 'Wallet PIN',
               subtitle: 'Set or change your security PIN',
               icon: 'KeyRound' as const,
               action: () =>
-                navigation.navigate('EarningsTab', { screen: 'WalletPinManage', initial: false }),
+                pushScreen(navigation, 'WalletPinManage'),
             },
             {
               title: 'Expenses',
               subtitle: 'Track your driving costs',
               icon: 'Receipt' as const,
               action: () =>
-                navigation.navigate('EarningsTab', { screen: 'ExpensesHome', initial: false }),
+                pushScreen(navigation, 'ExpensesHome'),
             },
             {
               title: 'My UPI QR',
@@ -259,13 +280,21 @@ export function AccountScreen({ navigation }: { navigation: AccountNav } & Pick<
         },
         {
           title: 'Safety & Support',
+          icon: 'ShieldCheck' as const,
+          description: 'Emergency contacts and driver assistance',
           rows: [
             {
-              title: 'Emergency contacts',
+              title: 'Safety Centre',
+              subtitle: 'Emergency assistance and safety services',
+              icon: 'ShieldCheck' as const,
+              action: () => pushScreen(navigation, 'SafetyCentre'),
+            },
+            {
+              title: `${ui("Trusted contacts")} (${contactsCount})`,
               subtitle: 'People you trust when you need help',
               icon: 'ShieldCheck' as const,
               action: () =>
-                navigation.navigate('HomeTab', { screen: 'EmergencyContacts', initial: false }),
+                pushScreen(navigation, 'EmergencyContacts'),
             },
             {
               title: 'Help',
@@ -278,12 +307,14 @@ export function AccountScreen({ navigation }: { navigation: AccountNav } & Pick<
               subtitle: 'Payment disputes and trip concerns',
               icon: 'MessageSquare' as const,
               action: () =>
-                navigation.navigate('EarningsTab', { screen: 'WalletDisputes', initial: false }),
+                pushScreen(navigation, 'WalletDisputes'),
             },
           ],
         },
         {
           title: 'Preferences',
+          icon: 'SlidersHorizontal' as const,
+          description: 'Language, alerts and appearance',
           rows: [
             {
               title: 'Language',
@@ -307,6 +338,8 @@ export function AccountScreen({ navigation }: { navigation: AccountNav } & Pick<
         },
         {
           title: 'Legal & About',
+          icon: 'FileText' as const,
+          description: 'Terms, privacy and app information',
           rows: [
             {
               title: 'Terms',
@@ -329,6 +362,14 @@ export function AccountScreen({ navigation }: { navigation: AccountNav } & Pick<
             ...(isDemoMode()
               ? [
                   {
+                    title: 'Simulate ride request', subtitle: 'Development only', icon: 'Route' as const,
+                    action: () => { if (!driver?.isOnline) { showToast(ui("Go online before simulating a ride."), 'info'); navigation.navigate('HomeTab', { screen: 'Home' }); return; } navigation.navigate('HomeTab', { screen: 'Home' }); void simulate({ manualDemo: true }); },
+                  },
+                  {
+                    title: 'Simulate shared ride', subtitle: 'Development only', icon: 'Users' as const,
+                    action: () => { if (!driver?.isOnline) { showToast(ui("Go online before simulating a ride."), 'info'); navigation.navigate('HomeTab', { screen: 'Home' }); return; } navigation.navigate('HomeTab', { screen: 'Home' }); void simulateShared({ manualDemo: true }); },
+                  },
+                  {
                     title: t('account.systemDemos'),
                     subtitle: 'Preview loading, offline and error screens',
                     icon: 'AlertTriangle' as const,
@@ -338,37 +379,38 @@ export function AccountScreen({ navigation }: { navigation: AccountNav } & Pick<
               : []),
           ],
         },
-      ].map((section, si) => (
-        <FadeUp key={section.title} delay={180 + si * 90} style={{ gap: 8, marginBottom: 24 }}>
-          <Text
-            style={[
-              typography.caption,
-              {
-                color: colors.textPrimary,
-                fontWeight: '800',
-                fontSize: 13,
-                letterSpacing: 0.6,
-                textTransform: 'uppercase',
-                paddingHorizontal: 4,
-              },
-            ]}
-          >
-            {section.title}
-          </Text>
-          <Card padding={16}>
-            {section.rows.map((row, i) => (
-              <ListRow
-                key={row.title}
-                title={row.title}
-                subtitle={row.subtitle}
-                icon={row.icon}
-                onPress={row.action}
-                hideDivider={i === section.rows.length - 1}
-              />
-            ))}
+      ].map((section) => {
+        const open = expanded === section.title;
+        return (
+          <Card key={section.title} padding={14} style={{ marginBottom: 10 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: open }}
+              accessibilityLabel={ui(section.title)}
+              onPress={() => setExpanded(open ? null : section.title)}
+              style={({ pressed }) => ({
+                flexDirection: 'row', alignItems: 'center', minHeight: 56, gap: 12,
+                opacity: pressed ? 0.75 : 1,
+              })}
+            >
+              <IconBadge icon={section.icon} tone="primary" size={44} />
+              <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>{ui(section.title)}</Text>
+                <Text style={[typography.caption, { color: colors.textSecondary }]}>{ui(section.description)}</Text>
+              </View>
+              <Icon name={open ? 'ChevronUp' : 'ChevronDown'} color={colors.primary} size={20} />
+            </Pressable>
+            {open ? (
+              <View style={{ borderTopWidth: 1, borderColor: colors.border, marginTop: 10, paddingTop: 4 }}>
+                {section.rows.map((row, i) => (
+                  <ListRow key={row.title} title={ui(row.title)} subtitle={ui(row.subtitle)}
+                    icon={row.icon} onPress={row.action} hideDivider={i === section.rows.length - 1} />
+                ))}
+              </View>
+            ) : null}
           </Card>
-        </FadeUp>
-      ))}
+        );
+      })}
 
       <View style={{ gap: spacing.sm }}>
         <AppButton
@@ -377,12 +419,29 @@ export function AccountScreen({ navigation }: { navigation: AccountNav } & Pick<
           icon="LogOut"
           onPress={() => setConfirmMode('logout')}
         />
-        <AppButton
-          label={t('account.deleteAccount')}
-          variant="danger"
-          icon="Trash2"
+        <Pressable
+          testID="account-delete-button"
+          accessibilityRole="button"
+          accessibilityLabel={t('account.deleteAccount')}
           onPress={() => setConfirmMode('delete')}
-        />
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: spacing.xs,
+            minHeight: 50,
+            borderWidth: 1,
+            borderRadius: 14,
+            borderColor: colors.danger,
+            backgroundColor: pressed ? colors.surface : 'transparent',
+            marginTop: spacing.xs,
+          })}
+        >
+          <Icon name="Trash2" size={20} color={colors.danger} />
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE_BODY} style={[typography.bodyStrong, { color: colors.danger }]}>
+            {t('account.deleteAccount')}
+          </Text>
+        </Pressable>
       </View>
 
       <BottomSheet visible={confirmMode !== null} onClose={() => setConfirmMode(null)}>
@@ -402,7 +461,7 @@ export function AccountScreen({ navigation }: { navigation: AccountNav } & Pick<
             { color: colors.textSecondary, marginBottom: spacing.md, textAlign: 'center' },
           ]}
         >
-          {confirmMode === 'delete' ? t('account.deleteConfirm') : t('account.logoutConfirm')}
+          {confirmMode === 'delete' ? t(isMockBackend() ? 'account.deleteConfirm' : 'account.deleteUnavailable') : t('account.logoutConfirm')}
         </Text>
         <View style={{ flexDirection: 'row', gap: spacing.sm }}>
           <AppButton
@@ -412,13 +471,21 @@ export function AccountScreen({ navigation }: { navigation: AccountNav } & Pick<
             style={{ flex: 1 }}
           />
           <AppButton
-            label={t('common.confirm')}
+            label={confirmMode === 'delete'
+              ? (isMockBackend() ? t('account.deleteAccount') : t('account.support'))
+              : t('common.confirm')}
             variant="danger"
             onPress={() => {
               const mode = confirmMode;
               setConfirmMode(null);
               if (mode === 'delete') {
-                void deleteAccount();
+                // Live server deletion isn't implemented in the API adapter. Offer
+                // the support screen rather than falsely claiming account removal.
+                if (!isMockBackend()) {
+                  pushScreen(navigation, 'Support');
+                  return;
+                }
+                void deleteAccount().catch(() => showToast(t('account.deleteUnavailable'), 'warning'));
               } else {
                 void logout();
               }

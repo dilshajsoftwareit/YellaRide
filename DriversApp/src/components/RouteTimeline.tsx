@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { RideStop } from '../types';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -12,6 +14,7 @@ interface RouteTimelineProps {
   dropLabel?: string;
   dropAddress: string;
   dropMeta?: string;
+  stops?: readonly RideStop[];
   singleLineAddresses?: boolean;
 }
 
@@ -23,9 +26,11 @@ export function RouteTimeline({
   dropLabel,
   dropAddress,
   dropMeta,
+  stops = [],
   singleLineAddresses = false,
 }: RouteTimelineProps) {
   const { colors, spacing, typography } = useTheme();
+  const { t } = useTranslation();
 
   return (
     <View>
@@ -72,6 +77,22 @@ export function RouteTimeline({
           </Text>
         </View>
       </View>
+
+      {stops.map((stop, index) => (
+        <View key={stop.id} style={styles.row}>
+          <View style={styles.rail}>
+            <View style={[styles.pinCircle, { backgroundColor: stop.completedAt ? colors.onlineSoft : colors.primarySoft, borderColor: stop.completedAt ? colors.online : colors.primary }]}>
+              {stop.completedAt ? <Icon name="CheckCircle2" size={14} color={colors.online} /> :
+                <Text style={{ color: colors.textPrimary, fontSize: 12, fontWeight: '700' }}>{index + 1}</Text>}
+            </View>
+            <View style={[styles.connector, { borderColor: colors.borderStrong }]} />
+          </View>
+          <View style={[styles.textCol, { paddingBottom: spacing.sm }]}>
+            <Text style={[typography.caption, { color: colors.textSecondary }]}>{t('ride.passengerStopNumber', { number: index + 1 })}{stop.completedAt ? ' · ' + t('ride.stopVisited') : ''}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_BODY} style={[typography.bodyStrong, { color: colors.textPrimary, marginTop: 2 }]}>{stop.address}</Text>
+          </View>
+        </View>
+      ))}
 
       <View style={styles.row}>
         <View style={styles.rail}>

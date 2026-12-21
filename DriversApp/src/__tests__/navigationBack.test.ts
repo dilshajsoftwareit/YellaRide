@@ -37,6 +37,30 @@ function createMockStackNavigation(initialRoute: string) {
 }
 
 describe('safeGoBack and stack navigation', () => {
+  it('uses the local Account fallback instead of popping to a previous tab', () => {
+    const goBack = jest.fn();
+    const replace = jest.fn();
+    const nav = {
+      canGoBack: () => true,
+      goBack, replace,
+      getState: () => ({ type: 'stack', index: 0, routeNames: ['Account', 'Settings'], routes: [{ name: 'Settings' }] }),
+    };
+    expect(safeGoBack(nav, 'Account')).toBe(true);
+    expect(replace).toHaveBeenCalledWith('Account');
+    expect(goBack).not.toHaveBeenCalled();
+  });
+
+  it('returns to Account through the actual earnings and wallet history', () => {
+    const nav = createMockStackNavigation('Account');
+    pushScreen(nav, 'Earnings');
+    pushScreen(nav, 'WalletHome');
+    pushScreen(nav, 'WalletPayoutMethods');
+    safeGoBack(nav, 'WalletHome');
+    safeGoBack(nav, 'Earnings');
+    safeGoBack(nav, 'Account');
+    expect(nav.getStack()).toEqual(['Account']);
+  });
+
   it('WalletHome -> ExpensesHome -> AddExpense -> back -> back lands on WalletHome', () => {
     const nav = createMockStackNavigation('Earnings');
 

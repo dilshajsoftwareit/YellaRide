@@ -1,3 +1,4 @@
+import { useUiText } from '../../i18n/useUiText';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -27,6 +28,7 @@ export function InAppCameraModal({
   onCaptured,
   allowPlateMismatchSim = false,
 }: InAppCameraModalProps) {
+  const ui = useUiText();
   const { colors, radii, spacing, typography } = useTheme();
   const { t } = useTranslation();
   const [permission, requestPermission] = useCameraPermissions();
@@ -89,7 +91,7 @@ export function InAppCameraModal({
             {isMock ? (
               <View style={{ gap: spacing.xs }}>
                 <AppButton
-                  label="Mock Camera: Capture Clear Photo"
+                  label={ui("Mock Camera: Capture Clear Photo")}
                   variant="secondary"
                   icon="CheckCircle2"
                   onPress={() => onCaptured(`camera://mock-valid-${Date.now()}.jpg`)}
@@ -97,13 +99,13 @@ export function InAppCameraModal({
                 {allowPlateMismatchSim ? (
                   <View style={{ flexDirection: 'row', gap: spacing.xs }}>
                     <AppButton
-                      label="Sim: Plate Mismatch"
+                      label={ui("Sim: Plate Mismatch")}
                       variant="ghost"
                       style={{ flex: 1 }}
                       onPress={() => onCaptured(`camera://mock-wrong_plate-${Date.now()}.jpg`)}
                     />
                     <AppButton
-                      label="Sim: Blur/Dark"
+                      label={ui("Sim: Blur/Dark")}
                       variant="ghost"
                       style={{ flex: 1 }}
                       onPress={() => onCaptured(`camera://mock-blur-${Date.now()}.jpg`)}
@@ -111,7 +113,7 @@ export function InAppCameraModal({
                   </View>
                 ) : (
                   <AppButton
-                    label="Sim: Blurry / Glare RC"
+                    label={ui("Sim: Blurry / Glare RC")}
                     variant="ghost"
                     onPress={() => onCaptured(`camera://mock-blur-glare-${Date.now()}.jpg`)}
                   />

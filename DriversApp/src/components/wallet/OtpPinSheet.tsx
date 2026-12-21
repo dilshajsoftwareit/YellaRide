@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { AppButton, BottomSheet, IconBadge, OTPInput, TextField } from '../index';
+import { isDemoMode } from '../../config/policy';
 import { useCountdown } from '../../hooks/useCountdown';
 import { useTheme } from '../../hooks/useTheme';
 import { authorizationApi, WalletAuthPurpose } from '../../services/wallet';
@@ -33,6 +34,7 @@ export function OtpPinSheet({
   const driver = useWalletPrototypeStore((s) => s.driver);
 
   const [otp, setOtp] = useState('');
+  const [focusRequest, setFocusRequest] = useState(0);
   const [pin, setPin] = useState('');
   const [pinConfigured, setPinConfigured] = useState(true);
   const [challengeId, setChallengeId] = useState<string | null>(null);
@@ -44,13 +46,15 @@ export function OtpPinSheet({
   const driverId = driver.id || 'drv';
 
   const handleClose = useCallback(() => {
+    setChallengeId(null);
+    setDevOtpPreview(undefined);
     setOtp('');
     setPin('');
     setError(undefined);
     onClose();
   }, [onClose]);
 
-  const initChallenge = useCallback(async () => {
+  const initChallenge = useCallback(async (focusAfterResend = false) => {
     const hasPin = await authorizationApi.hasWalletPin(driverId);
     setOtp('');
     setPin('');
@@ -67,6 +71,7 @@ export function OtpPinSheet({
       setChallengeId(challenge.challengeId);
       setDevOtpPreview(challenge.devOtpPreview);
       restart(challenge.cooldownSeconds);
+      if (focusAfterResend) setFocusRequest((current) => current + 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : t('wallet.pin.errRequestOtp'));
     }
@@ -122,7 +127,26 @@ export function OtpPinSheet({
   };
 
   return (
-    <BottomSheet visible={visible} onClose={handleClose} dismissible={!loading}>
+    <BottomSheet visible={visible} onClose={handleClose} dismissible={!loading}
+      maxHeightFraction={0.96}
+      footer={pinConfigured ? <View style={{ flexDirection: "row", gap: spacing.xs }}>
+            <AppButton
+              label={t('wallet.pin.sheetVerifyCta')}
+              style={{ flex: 2 }}
+              variant="primary"
+              icon="CheckCircle2"
+              loading={loading}
+              disabled={otp.length !== 6 || pin.length !== 4}
+              onPress={() => void handleConfirm()}
+            />
+            <AppButton
+              label={t('common.cancel')}
+              style={{ flex: 1 }}
+              variant="ghost"
+              disabled={loading}
+              onPress={handleClose}
+            />
+      </View> : undefined}>
       <View style={{ gap: spacing.sm }}>
         <View style={{ alignItems: 'center', gap: spacing.xs }}>
           <IconBadge icon="KeyRound" tone="primary" size={48} />
@@ -168,6 +192,7 @@ export function OtpPinSheet({
             </Text>
             <OTPInput
               value={otp}
+              focusRequest={focusRequest}
               length={6}
               onChange={(v) => {
                 setOtp(v);
@@ -175,7 +200,7 @@ export function OtpPinSheet({
               }}
             />
 
-            {devOtpPreview ? (
+            {isDemoMode() && devOtpPreview ? (
               <Text
                 maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
                 style={[typography.caption, { color: colors.textMuted, textAlign: 'center' }]}
@@ -192,7 +217,7 @@ export function OtpPinSheet({
               }
               variant="ghost"
               disabled={secondsLeft > 0 || loading}
-              onPress={() => void initChallenge()}
+              onPress={() => void initChallenge(true)}
             />
 
             <TextField
@@ -218,20 +243,7 @@ export function OtpPinSheet({
               </Text>
             ) : null}
 
-            <AppButton
-              label={t('wallet.pin.sheetVerifyCta')}
-              variant="primary"
-              icon="CheckCircle2"
-              loading={loading}
-              disabled={otp.length !== 6 || pin.length !== 4}
-              onPress={() => void handleConfirm()}
-            />
-            <AppButton
-              label={t('common.cancel')}
-              variant="ghost"
-              disabled={loading}
-              onPress={handleClose}
-            />
+
           </>
         )}
       </View>

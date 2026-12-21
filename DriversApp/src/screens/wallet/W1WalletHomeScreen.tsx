@@ -1,3 +1,5 @@
+import { useUiText } from '../../i18n/useUiText';
+import { W9WithdrawScreen } from './W9WithdrawScreen';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
@@ -24,7 +26,7 @@ import { WalletStatusChip } from '../../components/wallet/WalletStatusChip';
 import { isDemoMode } from '../../config/policy';
 import { useTheme } from '../../hooks/useTheme';
 import { LedgerEntry } from '../../mock/wallet/types';
-import { safeGoBack, useHardwareBackFallback } from '../../navigation/safeGoBack';
+import { safeGoBack, useHardwareBackFallback, openAccountDocuments } from '../../navigation/safeGoBack';
 import { EarningsStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import {
@@ -72,7 +74,10 @@ function getFriendlyEntryLabel(entry: LedgerEntry, t: (k: string) => string): st
   }
 }
 
-export function W1WalletHomeScreen() {
+export function W1WalletHomeScreen() { return <W9WithdrawScreen asHome />; }
+
+export function WalletActivityOverview() {
+  const ui = useUiText();
   const navigation = useNavigation<Nav>();
   useHardwareBackFallback(navigation, 'Earnings');
   const { colors, spacing, typography } = useTheme();
@@ -204,7 +209,7 @@ export function W1WalletHomeScreen() {
             </Text>
 
             <AppButton
-              label="Add bank"
+              label={ui("Add bank")}
               variant="secondary"
               icon="Landmark"
               onPress={() => navigation.navigate('WalletAddPayoutMethod', { initialKind: 'BANK' })}
@@ -252,10 +257,7 @@ export function W1WalletHomeScreen() {
                 label={t('wallet.home.goToKyc')}
                 variant="danger"
                 onPress={() =>
-                  navigation.getParent()?.navigate('AccountTab', {
-                    screen: 'MyDocuments',
-                    initial: false,
-                  })
+                  openAccountDocuments(navigation)
                 }
               />
             </Card>

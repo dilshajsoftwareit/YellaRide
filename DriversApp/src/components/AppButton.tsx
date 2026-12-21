@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -99,9 +98,9 @@ export function AppButton({
         colors.premiumGradientMid,
         colors.premiumGradientEnd,
       ] as const,
-      solid: colors.primary,
-      pressed: colors.primaryDark,
-      text: colors.onPrimary,
+      solid: '#F6C544',
+      pressed: '#E4B43D',
+      text: '#10243C',
       border: 'transparent',
     },
     accent: {
@@ -141,14 +140,6 @@ export function AppButton({
     },
   }[variant];
 
-  const gradient = !isDisabled && palette.gradient ? palette.gradient : null;
-
-  const isDark = colors.mode === 'dark';
-  const glossTop = isDark ? 'rgba(255,255,255,0.20)' : 'rgba(255,255,255,0.40)';
-  const glossBottom = isDark ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.06)';
-  const shadeBottom = isDark ? 'rgba(0,0,0,0.22)' : 'rgba(0,20,70,0.16)';
-  const edgeLight = isDark ? 'rgba(255,255,255,0.30)' : 'rgba(255,255,255,0.65)';
-
   const resolvedBorder = isDisabled
     ? variant === 'ghost'
       ? 'transparent'
@@ -164,7 +155,7 @@ export function AppButton({
   const shadow = isDisabled
     ? elevation.none
     : variant === 'primary' || variant === 'gold' || variant === 'accent'
-      ? elevation.glow
+      ? elevation.sm
       : isFilled
         ? elevation.sm
         : elevation.none;
@@ -222,9 +213,7 @@ export function AppButton({
           {
             minHeight,
             height: style?.height,
-            backgroundColor: gradient
-              ? palette.solid
-              : isDisabled
+            backgroundColor: isDisabled
                 ? variant === 'ghost'
                   ? 'transparent'
                   : colors.disabledBg
@@ -239,42 +228,8 @@ export function AppButton({
           },
         ]}
       >
-        {({ pressed }) => (
+        {() => (
           <>
-            {gradient ? (
-              <>
-                <LinearGradient
-                  pointerEvents="none"
-                  colors={gradient}
-                  start={{ x: 0, y: 0.2 }}
-                  end={{ x: 1, y: 0.8 }}
-                  style={StyleSheet.absoluteFill}
-                />
-                {/* Glossy finish: bright upper half, soft shade at the base, crisp top edge. */}
-                <LinearGradient
-                  pointerEvents="none"
-                  colors={[glossTop, glossBottom]}
-                  start={{ x: 0.5, y: 0 }}
-                  end={{ x: 0.5, y: 1 }}
-                  style={styles.glossHalf}
-                />
-                <LinearGradient
-                  pointerEvents="none"
-                  colors={['rgba(0,0,0,0)', shadeBottom]}
-                  start={{ x: 0.5, y: 0 }}
-                  end={{ x: 0.5, y: 1 }}
-                  style={styles.shadeBase}
-                />
-                <View pointerEvents="none" style={[styles.topEdge, { backgroundColor: edgeLight }]} />
-                {pressed ? (
-                  <View
-                    pointerEvents="none"
-                    style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.10)' }]}
-                  />
-                ) : null}
-              </>
-            ) : null}
-
             <Animated.View style={[styles.row, { gap: spacing.xs, opacity: contentFade }]}>
               {icon ? (
                 <Icon name={icon} size={iconSize} color={resolvedText} strokeWidth={2.2} />
