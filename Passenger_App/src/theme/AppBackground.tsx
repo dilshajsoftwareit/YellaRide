@@ -12,11 +12,14 @@ for (const image of Object.values(images)) {
   if (source?.uri.startsWith('http')) void Image.prefetch(source.uri).catch(() => false);
 }
 
-const lightPages = new Set(['ProfileSetup', 'Login', 'Otp', 'Language', 'Intro', 'Permissions', 'NotificationPermissions', 'RideStreak', 'WelcomeBack']);
+export const profilePages = new Set(['ReferEarn', 'YellaGames', 'YellaGame']);
+const lightPages = new Set([...profilePages, 'ProfileSetup', 'Login', 'Otp', 'Language', 'Intro', 'Permissions', 'NotificationPermissions', 'RideStreak', 'WelcomeBack']);
 
-export function AppBackground({ routeName }: { routeName: string }) {
-  const { wallpaper: selected, dark } = useAppTheme();
-  const wallpaper = selected ?? (routeName === 'ProfileSetup' ? 'Male' : null);
+export function AppBackground({ routeName, onReady }: { routeName: string; onReady?: () => void }) {
+  const { wallpaper: selected, profileTheme, dark } = useAppTheme();
+  const wallpaper = profilePages.has(routeName)
+    ? profileTheme.wallpaper
+    : selected ?? (routeName === 'ProfileSetup' ? 'Male' : null);
   // adjustResize changes the window when the IME opens. Only track the physical display.
   const [screen, setScreen] = useState(() => Dimensions.get('screen'));
   useEffect(() => {
@@ -38,9 +41,11 @@ export function AppBackground({ routeName }: { routeName: string }) {
     >
       <Image
         accessible={false}
+        key={profilePages.has(routeName) ? wallpaper : undefined}
         source={images[wallpaper]}
         resizeMode="stretch"
         fadeDuration={0}
+        onLoadEnd={onReady}
         style={[StyleSheet.absoluteFill, styles.image, shade && styles.dim]}
       />
     </View>

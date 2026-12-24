@@ -1,3 +1,4 @@
+import { useAppTheme } from '../theme/ThemeProvider';
 import { memo, useState, useRef, useLayoutEffect, useCallback } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Alert, Animated, AppState, Pressable, Text, View, StyleSheet } from 'react-native';
@@ -17,10 +18,9 @@ import {
   type Progress,
   type Level,
 } from './merge';
-import { blue, navy, s, Pop } from './ui';
+import { navy, s, Pop } from './ui';
 
 const red = '#BF203A';
-const fills = ['#D2F8CA', '#BEF4A2', '#A4ED92', '#8FEA88', '#D7E879', '#FFE06A', '#FFB655', '#FF924A'];
 const instruction = 'Merge identical neighbors until one number remains.';
 
 const Board = memo(function Board({
@@ -38,6 +38,7 @@ const Board = memo(function Board({
   scroll: Props['scroll'];
   play: (a: number, b: number) => boolean;
 }) {
+  const { profileTheme: theme } = useAppTheme();
   const { n } = levels[level];
   const d = Math.floor(size / n);
   const [selected, select] = useState(-1);
@@ -118,9 +119,9 @@ const Board = memo(function Board({
                     width: diameter,
                     height: diameter,
                     borderRadius: diameter / 2,
-                    backgroundColor: fills[power - 1],
+                    backgroundColor: theme.tiles[power - 1],
                     borderWidth: selected === i ? 3 : 0,
-                    borderColor: blue,
+                    borderColor: theme.accent,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
@@ -128,7 +129,7 @@ const Board = memo(function Board({
                   <Text
                     adjustsFontSizeToFit
                     numberOfLines={1}
-                    style={{ fontSize: Math.min(23, d * 0.245), fontWeight: '700', color: navy }}
+                    style={{ fontSize: Math.min(23, d * 0.245), fontWeight: '700', color: power >= 6 ? 'white' : theme.navy }}
                   >
                     {v}
                   </Text>
@@ -166,7 +167,7 @@ const Board = memo(function Board({
         >
           <View
             style={{
-              backgroundColor: fills[Math.log2(flight.value) - 1],
+              backgroundColor: theme.tiles[Math.log2(flight.value) - 1],
               width: d * 0.6,
               height: d * 0.6,
               borderRadius: d,
@@ -174,7 +175,7 @@ const Board = memo(function Board({
               justifyContent: 'center',
             }}
           >
-            <Text style={styles.stat}>{flight.value}</Text>
+            <Text style={[styles.stat, { color: flight.value >= 64 ? 'white' : theme.navy }]}>{flight.value}</Text>
           </View>
         </Animated.View>
       )}
@@ -183,6 +184,9 @@ const Board = memo(function Board({
 });
 
 export function Numbers({ progress, persist, size, scroll, rewardAttempt }: Props) {
+  const { profileTheme: theme } = useAppTheme();
+  const control = [styles.control, { backgroundColor: theme.fill, borderColor: theme.accent }];
+  const controlLabel = [styles.stat, { color: theme.navy }];
   const [state, set] = useState<Progress>(() => progress ?? { best: emptyBest });
   const [version, remount] = useState(0);
   const current = useRef(state);
@@ -286,7 +290,7 @@ export function Numbers({ progress, persist, size, scroll, rewardAttempt }: Prop
             >
               <View style={styles.line}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Text style={[s.title, { color: locked ? '#526176' : blue }]}>{level}</Text>
+                  <Text style={[s.title, { color: locked ? '#526176' : theme.accent }]}>{level}</Text>
                   {locked ? (
                     <Ionicons name="lock-closed" size={20} color="#526176" />
                   ) : index < completed ? (
@@ -299,7 +303,7 @@ export function Numbers({ progress, persist, size, scroll, rewardAttempt }: Prop
                 {n} × {n} · {count} circles · Target {target}
               </Text>
               {locked && <Text style={{ color: '#465368', fontWeight: '600' }}>{locked}</Text>}
-              <Text style={{ color: locked ? '#526176' : blue, fontWeight: '600' }}>
+              <Text style={{ color: locked ? '#526176' : theme.accent, fontWeight: '600' }}>
                 Best {best[level]}
               </Text>
             </Pressable>
@@ -310,7 +314,7 @@ export function Numbers({ progress, persist, size, scroll, rewardAttempt }: Prop
   if (r.result) return null;
   const limit = levels[r.level].seconds * 1000;
   const left = Math.max(0, limit - r.elapsed);
-  const color = left <= 5000 ? red : blue;
+  const color = left <= 5000 ? red : theme.accent;
   return (
     <View style={{ width: size, alignItems: 'center', gap: 9 }}>
       <Text style={s.label}>{instruction}</Text>
@@ -323,7 +327,7 @@ export function Numbers({ progress, persist, size, scroll, rewardAttempt }: Prop
         <Text style={{ color: navy }}>{r.started ? 'Time left' : 'First merge starts timer'}</Text>
         <Text style={[styles.stat, { color }]}>{Math.ceil(left / 1000)}s</Text>
       </View>
-      <View style={styles.track}>
+      <View style={[styles.track, { backgroundColor: theme.soft }]}>
         <View
           style={{
             backgroundColor: color,
@@ -350,20 +354,20 @@ export function Numbers({ progress, persist, size, scroll, rewardAttempt }: Prop
             const latest = current.current.round;
             if (latest && latest.initial === r.initial) replace(undo(latest));
           }}
-          style={[styles.control, { opacity: r.good ? 1 : 0.45 }]}
+          style={[control, { opacity: r.good ? 1 : 0.45 }]}
         >
-          <Text style={styles.stat}>Last good move</Text>
+          <Text style={controlLabel}>Last good move</Text>
         </Pressable>
         {!rewardAttempt && (
           <Pressable
             accessibilityRole="button"
-            style={styles.control}
+            style={control}
             onPress={() => {
               tick();
               if (!current.current.round?.result) replace(reset(r));
             }}
           >
-            <Text style={styles.stat}>Reset game</Text>
+            <Text style={controlLabel}>Reset game</Text>
           </Pressable>
         )}
       </View>
@@ -378,7 +382,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
   },
-  track: { width: '100%', borderRadius: 5, overflow: 'hidden', backgroundColor: '#C5D9FC' },
+  track: { width: '100%', borderRadius: 5, overflow: 'hidden' },
   stat: { color: navy, fontSize: 15, fontWeight: '700', textAlign: 'center' },
   control: {
     flex: 1,
@@ -387,7 +391,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: blue,
-    backgroundColor: 'white',
   },
 });

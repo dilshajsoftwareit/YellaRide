@@ -1,8 +1,9 @@
-import { AppBackground } from './src/theme/AppBackground';
 import { maintainGames } from './src/games/rewards';
 import { useStreakLifecycle } from './src/services/day31Reward';
 import { useEffect, useState } from 'react';
-import { AppState } from 'react-native';
+import { useFonts } from 'expo-font';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { ActivityIndicator, AppState, Button, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
@@ -86,14 +87,36 @@ function ReminderBridge() {
   return null;
 }
 
+const iconFonts = { ...Ionicons.font, ...MaterialCommunityIcons.font };
+
+// Older development builds still need to fetch these fonts. Handle errors
+// here before individual vector icons can start unhandled downloads.
+function IconStartup({ retry }: { retry: () => void }) {
+  const [loaded, error] = useFonts(iconFonts);
+  if (loaded) return <ThemedApp />;
+  return (
+    <View style={{ flex: 1, backgroundColor: '#FFFFFF', padding: 24, justifyContent: 'center', alignItems: 'center', gap: 16 }}>
+      {error ? (
+        <>
+          <Text accessibilityRole="alert" style={{ color: '#0B1F3A', textAlign: 'center' }}>
+            {__DEV__ ? 'Could not load icons. Check the connection to Metro and try again.' : 'Could not load app icons. Please try again.'}
+          </Text>
+          <Button title="Try again" onPress={retry} color="#0056FF" />
+        </>
+      ) : <ActivityIndicator color="#0056FF" />}
+    </View>
+  );
+}
+
 export default function App() {
+  const [attempt, setAttempt] = useState(0);
   useStreakLifecycle();
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ThemeProvider>
           <LanguageProvider>
-            <PickupProvider><ThemedApp /></PickupProvider>
+            <PickupProvider><IconStartup key={attempt} retry={() => setAttempt(n => n + 1)} /></PickupProvider>
           </LanguageProvider>
         </ThemeProvider>
       </SafeAreaProvider>
@@ -102,17 +125,14 @@ export default function App() {
 }
 
 function ThemedApp() {
-  const { dark, ready, waves } = useAppTheme();
+  const { dark, ready } = useAppTheme();
   const { ready: languageReady } = useLanguage();
-  const [route, setRoute] = useState('Splash');
-  const syncRoute = () => setRoute(navigationRef.getCurrentRoute()?.name ?? 'Splash');
   if (!ready || !languageReady) return null;
   const base = dark ? DarkTheme : DefaultTheme;
-  const navigationTheme = { ...base, colors: { ...base.colors, primary: colors.power, background: waves || route === 'ProfileSetup' ? 'transparent' : colors.background, card: colors.surface, text: colors.ink, border: colors.border, notification: colors.danger } };
+  const navigationTheme = { ...base, colors: { ...base.colors, primary: colors.power, background: '#FFFFFF', card: colors.surface, text: colors.ink, border: colors.border, notification: colors.danger } };
   return (
     <>
-      <AppBackground routeName={route} />
-      <NavigationContainer ref={navigationRef} theme={navigationTheme} onReady={syncRoute} onStateChange={syncRoute}>
+      <NavigationContainer ref={navigationRef} theme={navigationTheme}>
         <RootNavigator />
         <NotificationBanner />
       </NavigationContainer>

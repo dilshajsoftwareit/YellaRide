@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+import { stackLayout, sceneBase, ScreenWrapper } from './ScreenWrapper';
 import { TripGamesProvider, TripGameLayout } from '../games/TripGameLayout';
 import RideStreakScreen from '../screens/home/RideStreakScreen';
 import { YellaGamesScreen } from '../games/GameLibrary';
@@ -80,7 +82,14 @@ export default function RootNavigator() {
   return (
     <RidePlanProvider><IntercityTripProvider><ParcelDraftProvider><TripGamesProvider><Stack.Navigator
       initialRouteName="Splash"
-      screenOptions={{ headerShown: false }}
+      screenLayout={stackLayout}
+      screenOptions={{
+        headerShown: false,
+        contentStyle: sceneBase,
+        presentation: 'card',
+        animation: Platform.OS === 'ios' ? 'simple_push' : 'slide_from_right',
+        animationDuration: 250,
+      }}
     >
       <Stack.Screen name="Splash" component={SplashScreen} />
       <Stack.Screen name="Language" component={LanguageScreen} />
@@ -105,8 +114,8 @@ export default function RootNavigator() {
       <Stack.Screen name="NoDriver" component={NoDriverScreen} options={{ gestureEnabled: false }} />
       <Stack.Screen name="DriverAssigned" component={DriverAssignedScreen} options={{ gestureEnabled: false }} />
       <Stack.Screen name="LiveTracking" component={LiveTrackingScreen} options={{ gestureEnabled: false }} />
-      <Stack.Screen name="ShareTrip" component={ShareTripScreen} options={{ presentation: 'modal' }} />
-      <Stack.Screen name="CancelRide" component={CancelRideScreen} options={{ presentation: 'modal' }} />
+      <Stack.Screen name="ShareTrip" component={ShareTripScreen} />
+      <Stack.Screen name="CancelRide" component={CancelRideScreen} />
       <Stack.Screen name="TripSummary" component={TripSummaryScreen} options={{ gestureEnabled: false }} />
       <Stack.Screen name="Rating" component={RatingScreen} options={{ gestureEnabled: false }} />
       <Stack.Screen name="ParcelBooking" component={ParcelBookingScreen} />
@@ -118,7 +127,7 @@ export default function RootNavigator() {
       <Stack.Screen name="ParcelAddress" component={ParcelAddressScreen} />
       <Stack.Screen name="ParcelTracking" component={ParcelTrackingScreen} options={{ gestureEnabled: false }} />
       <Stack.Screen name="ParcelDelivery" component={ParcelDeliveryScreen} options={{ gestureEnabled: false }} />
-      <Stack.Screen name="ParcelCancel" component={ParcelCancelScreen} options={{ presentation: 'modal' }} />
+      <Stack.Screen name="ParcelCancel" component={ParcelCancelScreen} />
       <Stack.Screen name="ParcelPayment" component={ParcelPaymentScreen} options={{ gestureEnabled: false }} />
       <Stack.Screen name="ParcelRating" component={ParcelRatingScreen} options={{ gestureEnabled: false }} />
       <Stack.Screen name="Intercity" component={IntercityScreen} />
@@ -144,8 +153,12 @@ export default function RootNavigator() {
       <Stack.Screen name="EmergencyContacts" component={EmergencyContactsScreen} />
       <Stack.Screen name="RideStreak" component={RideStreakScreen} />
       <Stack.Screen name="ReferEarn" component={ReferEarnScreen} />
-      <Stack.Screen name="YellaGames" component={YellaGamesScreen} layout={({ children }) => <TripGameLayout>{children}</TripGameLayout>} />
-      <Stack.Screen name="YellaGame" component={YellaGameScreen} layout={({ children }) => <TripGameLayout>{children}</TripGameLayout>} options={{ gestureEnabled: false }} />
+      <Stack.Screen name="YellaGames" component={YellaGamesScreen} layout={({ route, children }) => (
+        <ScreenWrapper route={route}><TripGameLayout>{children}</TripGameLayout></ScreenWrapper>
+      )} />
+      <Stack.Screen name="YellaGame" component={YellaGameScreen} layout={({ route, children }) => (
+        <ScreenWrapper route={route}><TripGameLayout>{children}</TripGameLayout></ScreenWrapper>
+      )} options={{ gestureEnabled: false }} />
       <Stack.Screen name="MyRewards" component={MyRewardsScreen} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
       <Stack.Screen name="SharedAuto" component={SharedAutoScreen} />

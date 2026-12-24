@@ -17,7 +17,8 @@ $sdk=$env:ANDROID_HOME
 $tools="$sdk\build-tools\37.0.0"
 $env:PATH="$env:JAVA_HOME\bin;$sdk\platform-tools;$sdk\cmdline-tools\latest\bin;$tools;$env:PATH"
 $env:ANDROID_SDK_ROOT=$sdk
-$apk="$root\android\app\build\outputs\apk\debug\app-debug.apk"
+# Keep the standalone installer separate from Metro's development APK.
+$apk="$root\YellaRide-offline.apk"
 $out="$root\FINAL_ANDROID_BUILD"
 if (Test-Path "$PSScriptRoot\SOURCE_CODE\Android-Project.zip") { $out=$PSScriptRoot }
 if (!(Test-Path $apk) -and (Test-Path "$out\APK\app-debug.apk")) { $apk="$out\APK\app-debug.apk" }
@@ -37,3 +38,16 @@ if (!$ToolsOnly) {
     } finally { Pop-Location }
 }
 
+
+function Assert-StandaloneApk([string]$Path, [string[]]$DeviceAbis) {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip=[IO.Compression.ZipFile]::OpenRead($Path)
+    try {
+        if (!$zip.GetEntry('assets/index.android.bundle').Length -or !$zip.GetEntry('classes.dex')) {
+            throw 'Missing embedded JavaScript or DEX. Run build-apk.ps1 to create a standalone APK.'
+        }
+        if ($DeviceAbis -and !($DeviceAbis | Where-Object { $zip.GetEntry("lib/$_/libreactnative.so") })) {
+            throw "APK is incompatible with $($DeviceAbis -join ', '). Run build-apk.ps1 for this device."
+        }
+    } finally { $zip.Dispose() }
+}

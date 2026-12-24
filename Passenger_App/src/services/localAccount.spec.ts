@@ -1,3 +1,4 @@
+import { getProfileTheme } from '../theme/colors';
 import { expect, it, vi } from 'vitest';
 import { getProfile, loginAs, saveProfile } from './userProfile';
 import { getData, saveData } from './storageService';
@@ -86,4 +87,32 @@ it('allows only one choice after skipping gender, including simultaneous saves',
   ]);
   expect(results.map(r => r.status)).toEqual(['fulfilled', 'rejected']);
   expect((await getProfile()).gender).toBe('Prefer not to say');
+});
+
+it('selects the shared referral and games palette from each restored account, including skipped gender', async () => {
+  db.clear();
+  const cases = [
+    ['9000000020', 'Female'],
+    ['9000000021', 'Male'],
+    ['9000000022', 'Other'],
+    ['9000000023', 'Prefer not to say'],
+    ['9000000024', undefined],
+  ] as const;
+  for (const [phone, gender] of cases) {
+    await loginAs(phone);
+    await saveProfile({ name: 'Test Rider', gender });
+    await logoutCurrentAccount();
+  }
+  for (const [phone, gender] of [...cases, cases[0], cases[1], cases[0]]) {
+    await loginAs(phone);
+    const profile = await getProfile();
+    expect(profile.gender).toBe(gender ?? '');
+    const expected = gender === 'Female'
+      ? { wallpaper: 'Female', fill: '#FBC4DA', soft: '#FFE8F1', accent: '#A8195B' }
+      : { wallpaper: 'Male', fill: '#B3E3F8', soft: '#E3F5FD', accent: '#0369A1' };
+    const theme = getProfileTheme(profile.gender);
+    expect(new Set(theme.tiles).size).toBe(8); // Distinct merge tiles from 2 through 256.
+    expect(theme).toMatchObject({ ...expected, navy: '#0B1B3A' });
+    await logoutCurrentAccount();
+  }
 });

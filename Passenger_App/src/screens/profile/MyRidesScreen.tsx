@@ -1,7 +1,7 @@
 import { PageGradient, usePageStyle } from '../../theme/AppBackground';
 import { localizedAlert, LocalizedText as Text, LocalizedPressable as Pressable } from '../../i18n/Localized';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -119,7 +119,6 @@ export default function MyRidesScreen(props: Props) {
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [now, setNow] = useState(0);
-  const [contentOpacity] = useState(() => new Animated.Value(1));
   const upcomingListRef = useRef<FlatList<ScheduledRide>>(null);
   const historyListRef = useRef<FlatList<HistoryItem>>(null);
   const scrollOffsets = useRef<Record<string, number>>({});
@@ -162,17 +161,6 @@ export default function MyRidesScreen(props: Props) {
   );
   const upcomingShown = upcoming.filter((ride) => (parcelOnly ? isParcelRide(ride) : !isParcelRide(ride)));
   const positionKey = `${tab}-${parcelOnly ? 'parcel' : 'rides'}`;
-
-  useEffect(() => {
-    contentOpacity.setValue(0);
-    const animation = Animated.timing(contentOpacity, {
-      toValue: 1,
-      duration: 150,
-      useNativeDriver: true,
-    });
-    animation.start();
-    return () => animation.stop();
-  }, [contentOpacity, parcelOnly, tab]);
 
   const onRequestOlder = () => setHistorySheet(true);
 
@@ -458,7 +446,7 @@ export default function MyRidesScreen(props: Props) {
         })}
       </View>
 
-      <Animated.View style={[styles().listStage, { opacity: contentOpacity }]}>
+      <View style={styles().listStage}>
       {loading ? (
         <FlatList
           data={[]}
@@ -524,7 +512,7 @@ export default function MyRidesScreen(props: Props) {
           ListFooterComponent={historyFooter}
         />
       )}
-      </Animated.View>
+      </View>
 
 
       {tab === 'upcoming' && !loading && !loadError ? (

@@ -1,16 +1,16 @@
+import { useAppTheme } from '../theme/ThemeProvider';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Pressable, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import AppBackButton from '../components/ui/AppBackButton';
 import type { RootStackParamList } from '../navigation/types';
 import { catalog, type GameId } from './registry';
 import { levelOrder, type Progress } from './merge';
 import { loadLibrary, startAttempt, RETENTION, type RideReward } from './rewards';
-import { blue, navy, s, Button } from './ui';
+import { navy, s, Button } from './ui';
 
 const tabs = ['Games', 'Ride Reward', 'History'] as const;
 const date = (at: number) => new Date(at).toLocaleString();
@@ -21,6 +21,7 @@ function remaining(ms: number) {
     .join(':');
 }
 function MergeScores({ best }: { best: Progress['best'] }) {
+  const { profileTheme: theme } = useAppTheme();
   return (
     <View style={{ gap: 8 }}>
       <Text style={[s.label, { textAlign: 'left' }]}>Best scores</Text>
@@ -34,13 +35,13 @@ function MergeScores({ best }: { best: Progress['best'] }) {
               paddingVertical: 10,
               alignItems: 'center',
               gap: 4,
-              backgroundColor: '#EEF4FF',
+              backgroundColor: theme.soft,
               borderRadius: 12,
             }}
           >
             <Text style={{ color: navy }}>{level}</Text>
             {best[level] > 0 ? (
-              <Text style={[s.title, { color: blue }]}>{best[level]}</Text>
+              <Text style={[s.title, { color: theme.accent }]}>{best[level]}</Text>
             ) : (
               <Text style={{ fontSize: 12, textAlign: 'center', color: '#475B78' }}>Not played yet</Text>
             )}
@@ -57,10 +58,11 @@ function Heading({
   game: (typeof catalog)[number];
   description?: boolean;
 }) {
+  const { profileTheme: theme } = useAppTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <View style={{ padding: 12, backgroundColor: '#E7F0FF', borderRadius: 16 }}>
-        <Ionicons name={game.icon} size={32} color={blue} />
+      <View style={{ padding: 12, backgroundColor: theme.soft, borderRadius: 16 }}>
+        <Ionicons name={game.icon} size={32} color={theme.accent} />
       </View>
       <View style={{ flex: 1, gap: 4 }}>
         <Text style={[s.title, { textAlign: 'left' }]}>{game.name}</Text>
@@ -74,6 +76,7 @@ export function YellaGamesScreen({
   navigation,
   route,
 }: NativeStackScreenProps<RootStackParamList, 'YellaGames'>) {
+  const { profileTheme: theme } = useAppTheme();
   const selected = route.params?.ride;
   const [tab, select] = useState<(typeof tabs)[number]>(selected ? 'Ride Reward' : 'Games');
   const [player, setPlayer] = useState<Progress>();
@@ -153,7 +156,7 @@ export function YellaGamesScreen({
   );
   if (!history) visible?.sort((a, b) => Number(b.ride === selected) - Number(a.ride === selected));
   return (
-    <LinearGradient colors={['#DCEAFF', '#EEF4FF', '#FFFFFF']} style={{ flex: 1 }}>
+    <View style={{ flex: 1 }}>
       <SafeAreaView style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 }}>
           <AppBackButton color={navy} />
@@ -184,10 +187,10 @@ export function YellaGamesScreen({
                 alignItems: 'center',
                 justifyContent: 'center',
                 borderRadius: 14,
-                backgroundColor: tab === name ? blue : 'transparent',
+                backgroundColor: tab === name ? theme.fill : 'transparent',
               }}
             >
-              <Text style={[s.label, { fontSize: 14, color: tab === name ? 'white' : navy }]}>
+              <Text style={[s.label, { fontSize: 14, color: tab === name ? theme.navy : navy }]}>
                 {name}
               </Text>
             </Pressable>
@@ -202,7 +205,7 @@ export function YellaGamesScreen({
                   player ? (
                     <MergeScores best={player.best} />
                   ) : (
-                    <ActivityIndicator color={blue} />
+                    <ActivityIndicator color={theme.accent} />
                   )
                 ) : (
                   <Text style={[s.label, { textAlign: 'left' }]}>
@@ -219,7 +222,7 @@ export function YellaGamesScreen({
             <>
               {history && <Text style={s.label}>History is kept for 30 days</Text>}
               {error && <Button label="Retry loading games" press={() => refresh.current()} />}
-              {!visible && !error && <ActivityIndicator color={blue} />}
+              {!visible && !error && <ActivityIndicator color={theme.accent} />}
               {!error && visible?.length === 0 && (
                 <Text style={s.label}>
                   {history ? 'No reward history yet' : 'Complete a ride to get a game reward'}
@@ -233,7 +236,7 @@ export function YellaGamesScreen({
                     key={row.ride}
                     style={[
                       card,
-                      !history && row.ride === selected && { borderColor: blue, borderWidth: 2 },
+                      !history && row.ride === selected && { borderColor: theme.accent, borderWidth: 2 },
                     ]}
                   >
                     {game ? <Heading game={game} /> : <Text style={s.title}>{String(row.game) === 'rock-paper-scissors' ? 'Rock Paper Scissors' : row.game}</Text>}
@@ -247,7 +250,7 @@ export function YellaGamesScreen({
                       </>
                     ) : (
                       <>
-                        <Text style={[s.label, { color: blue, fontVariant: ['tabular-nums'] }]}>
+                        <Text style={[s.label, { color: theme.accent, fontVariant: ['tabular-nums'] }]}>
                           Expires in {remaining(row.expires - now)}
                         </Text>
                         <Button label="Play" disabled={busy || error || !game} press={() => play(row)} />
@@ -260,6 +263,6 @@ export function YellaGamesScreen({
           )}
         </ScrollView>
       </SafeAreaView>
-    </LinearGradient>
+    </View>
   );
 }

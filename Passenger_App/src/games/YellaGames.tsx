@@ -1,3 +1,4 @@
+import { useAppTheme } from '../theme/ThemeProvider';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Text, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -15,11 +16,12 @@ import {
   finishAttempt,
   type Attempt,
 } from './rewards';
-import { blue, s, Button } from './ui';
+import { s, Button } from './ui';
 function reportSaveError() {
   Alert.alert('Could not save game result', 'Check available storage on your phone.');
 }
 function useMergeProgress() {
+  const { profileTheme: theme } = useAppTheme();
   const [player, setPlayer] = useState<Progress>();
   const [error, setError] = useState(false);
   const request = useRef(0);
@@ -48,7 +50,7 @@ function useMergeProgress() {
     placeholder: error ? (
       <Button label="Retry loading scores" press={refresh} />
     ) : !player ? (
-      <ActivityIndicator color={blue} />
+      <ActivityIndicator color={theme.accent} />
     ) : null,
   };
 }
@@ -73,6 +75,7 @@ export function YellaGameScreen({
 type PlayerProps = { game: (typeof catalog)[number]; attempt?: Attempt; onBack: () => void };
 
 function MiniGame({ game, onBack, attempt }: PlayerProps) {
+  const { profileTheme: theme } = useAppTheme();
   const { width, height } = useWindowDimensions();
   const size = gameSize(width, height);
   const [scroll, setScroll] = useState(true);
@@ -104,7 +107,7 @@ function MiniGame({ game, onBack, attempt }: PlayerProps) {
         <View style={s.center}>
           <Text style={s.title}>{result.failed ? 'Game over' : 'Congratulations!'}</Text>
           {result.detail && <Text style={s.label}>{result.detail}</Text>}
-          {points != null && <Text style={s.label}>Score {points}</Text>}
+          {points != null && <Text style={[s.label, { color: theme.accent }]}>Score {points}</Text>}
           {game.id === 'yellaride-logo-puzzle-18' && <CompletedLogo width={size * 0.8} />}
           {attempt ? (
             result.failed && <Button label="View Ride Reward" press={onBack} />
@@ -132,6 +135,7 @@ function MiniGame({ game, onBack, attempt }: PlayerProps) {
   );
 }
 function MergeScreen({ game, onBack, attempt }: PlayerProps) {
+  const { profileTheme: theme } = useAppTheme();
   const { width, height } = useWindowDimensions();
   const { player, placeholder } = useMergeProgress();
   const [scroll, setScroll] = useState(true);
@@ -178,6 +182,7 @@ function MergeScreen({ game, onBack, attempt }: PlayerProps) {
       <Text style={s.title}>{game.name}</Text>
       {result ? (
         <View style={s.card}>
+          <View pointerEvents="none" style={{ position: 'absolute', inset: 0, borderRadius: 22, borderWidth: 2, borderColor: theme.fill }} />
           <Text style={s.title}>
             {attempt
               ? won(result)

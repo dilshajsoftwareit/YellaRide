@@ -1,3 +1,4 @@
+import { useAppTheme } from '../theme/ThemeProvider';
 import { Activity, createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -34,6 +35,7 @@ export function useTripGames(key: string, params: Trip['params'], minutes: numbe
 }
 
 export function TripGameLayout({ children }: { children: ReactNode }) {
+  const { profileTheme: theme } = useAppTheme();
   const trip = useContext(CurrentTrip);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
@@ -49,10 +51,10 @@ export function TripGameLayout({ children }: { children: ReactNode }) {
 
   return (
     <View style={styles.page}>
-      <View style={[styles.bar, { paddingTop: insets.top + 6, paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }]}>
+      <View style={[styles.bar, { backgroundColor: theme.soft, paddingTop: insets.top + 6, paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }]}>
         <Pressable accessibilityRole="button" onPress={backToTrip} style={styles.link}>
-          <Ionicons name="arrow-back" size={20} color="#084DB7" />
-          <Text style={styles.linkText}>Back to trip{arrived ? '' : ` · ${trip.minutes} min`}</Text>
+          <Ionicons name="arrow-back" size={20} color={theme.accent} />
+          <Text style={[styles.linkText, { color: theme.accent }]}>Back to trip{arrived ? '' : ` · ${trip.minutes} min`}</Text>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="SOS emergency" style={styles.sos}
           onPress={() => navigation.navigate('SosActive', { ...trip.params, auto: true })}>
@@ -68,8 +70,8 @@ export function TripGameLayout({ children }: { children: ReactNode }) {
       {arrived && (
         <View style={[styles.arrival, { paddingBottom: insets.bottom }]}>
           <Text accessibilityRole="header" accessibilityLiveRegion="assertive" style={styles.title}>You&apos;ve arrived</Text>
-          <Pressable accessibilityRole="button" style={styles.returnButton} onPress={backToTrip}>
-            <Text style={styles.buttonText}>Back to trip</Text>
+          <Pressable accessibilityRole="button" style={[styles.returnButton, { backgroundColor: theme.fill }]} onPress={backToTrip}>
+            <Text style={[styles.buttonText, { color: theme.navy }]}>Back to trip</Text>
           </Pressable>
         </View>
       )}
@@ -78,13 +80,13 @@ export function TripGameLayout({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#FFFFFF' },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 6, backgroundColor: '#EAF2FF' },
+  page: { flex: 1 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 6 },
   link: { flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  linkText: { flexShrink: 1, fontSize: 15, fontWeight: '600', color: '#084DB7' },
+  linkText: { flexShrink: 1, fontSize: 15, fontWeight: '600' },
   sos: { backgroundColor: '#BE2026', borderRadius: 24, paddingHorizontal: 16, minHeight: 44, justifyContent: 'center' },
   buttonText: { color: '#FFFFFF', fontWeight: '700', fontSize: 16 },
   arrival: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20 },
   title: { fontSize: 26, fontWeight: '700', color: '#0B1F3A' },
-  returnButton: { backgroundColor: '#084DB7', paddingHorizontal: 24, paddingVertical: 15, borderRadius: 24 },
+  returnButton: { paddingHorizontal: 24, paddingVertical: 15, borderRadius: 24 },
 });

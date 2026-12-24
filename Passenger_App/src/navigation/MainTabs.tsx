@@ -1,10 +1,11 @@
+import { sceneBase, tabBarHeight, tabLayout } from './ScreenWrapper';
 import { useCallback } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { pendingRating, claimInvitation } from '../games/rewards';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { Alert, View, StyleSheet } from 'react-native';
+import { Alert, Easing, View, StyleSheet, useWindowDimensions } from 'react-native';
 import { colors } from '../theme/colors';
 import { useAppTheme } from '../theme/ThemeProvider';
 import { useLanguage } from '../i18n/LanguageProvider';
@@ -49,11 +50,13 @@ export default function MainTabs({navigation}: {navigation: NativeStackNavigatio
   useAppTheme();
   const { t } = useLanguage();
   const insets = useSafeAreaInsets();
-  const tabHeight = 64 + insets.bottom;
+  const { width } = useWindowDimensions();
+  const tabHeight = tabBarHeight + insets.bottom;
 
   return (
     <Tab.Navigator
-      screenOptions={({ route }) => {
+      screenLayout={tabLayout}
+      screenOptions={({ route, navigation: tabNavigation }) => {
         const label = route.name === 'Ride' ? 'Home' : route.name;
         return {
           headerShown: false,
@@ -61,8 +64,23 @@ export default function MainTabs({navigation}: {navigation: NativeStackNavigatio
           tabBarAccessibilityLabel: t(label),
           tabBarActiveTintColor: colors.power,
           tabBarInactiveTintColor: colors.muted,
-          // Reserve the tab space once, outside each scroll viewport.
-          sceneStyle: { paddingBottom: tabHeight, backgroundColor: 'transparent' },
+          sceneStyle: sceneBase,
+          transitionSpec: {
+            animation: 'timing',
+            config: { duration: 250, easing: Easing.inOut(Easing.ease) },
+          },
+          sceneStyleInterpolator: ({ current }) => {
+            // Progress can start at either -1 or +1 depending on tab order.
+            const state = tabNavigation.getState();
+            const edge = state.routes[state.index].key === route.key ? width : -width;
+            return {
+              sceneStyle: {
+                transform: [{ translateX: current.progress.interpolate({
+                  inputRange: [-1, 0, 1], outputRange: [edge, 0, edge],
+                }) }],
+              },
+            };
+          },
           tabBarStyle: {
             position: 'absolute',
             height: tabHeight,

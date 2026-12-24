@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { applyColorScheme } from './colors';
+import { applyColorScheme, getProfileTheme } from './colors';
 
 export type ThemePreference = 'auto' | 'light' | 'dark';
 const LEGACY_STORAGE_KEY = 'appThemePreference';
@@ -12,6 +12,7 @@ type ThemeContextValue = {
   activateUser: (phone: string) => Promise<void>;
   clearUser: () => void;
   userPhone: string | null;
+  profileTheme: ReturnType<typeof getProfileTheme>;
   waves: boolean;
   wallpaper: 'Male' | 'Female' | null;
   setPreviewGender: (value: string | null) => void;
@@ -28,6 +29,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // loginAs restores userGender from the active account's local profile snapshot.
   const [gender, setSavedGender] = useState('');
   const [previewGender, setPreviewGender] = useState<string | null>(null);
+  const profileTheme = getProfileTheme(userPhone ? gender : null);
   const selection = previewGender ?? (userPhone ? gender : '');
   const wallpaper: ThemeContextValue['wallpaper'] =
     selection === 'Male' || selection === 'Female' ? selection : null;
@@ -83,7 +85,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setPreferenceState(value);
     await AsyncStorage.setItem(preferenceKey(userPhone), value);
   }, [userPhone]);
-  const value = useMemo(() => ({ wallpaper, setPreviewGender, waves, setSavedGender, preference, setPreference, activateUser, clearUser, userPhone, ready, dark }), [wallpaper, waves, preference, setPreference, activateUser, clearUser, userPhone, ready, dark]);
+  const value = useMemo(() => ({ profileTheme, wallpaper, setPreviewGender, waves, setSavedGender, preference, setPreference, activateUser, clearUser, userPhone, ready, dark }), [profileTheme, wallpaper, waves, preference, setPreference, activateUser, clearUser, userPhone, ready, dark]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 

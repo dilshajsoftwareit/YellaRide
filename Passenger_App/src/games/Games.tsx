@@ -1,3 +1,4 @@
+import { useAppTheme } from '../theme/ThemeProvider';
 import { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import {
   View,
@@ -12,7 +13,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import type { Progress } from './merge';
 import { range, shuffle, solution, clues } from './logic';
-import { Button, Grid, Pop, blue, navy, gold, s } from './ui';
+import { Button, Grid, Pop, navy, s } from './ui';
 export type Finish = { failed: boolean; detail?: string };
 export type Props = {
   size: number;
@@ -50,6 +51,7 @@ export function CompletedLogo({ width }: { width: number }) {
   );
 }
 function Confetti() {
+  const { profileTheme: theme } = useAppTheme();
   const [y] = useState(() => new Animated.Value(0));
   useEffect(() => {
     const anim = Animated.timing(y, { toValue: 280, duration: 1400, useNativeDriver: true });
@@ -75,7 +77,7 @@ function Confetti() {
             width: 7,
             height: 11,
             marginTop: (i * i) % 40,
-            backgroundColor: [gold, blue, '#13B480'][i % 3],
+            backgroundColor: [theme.fill, theme.accent, theme.soft][i % 3],
             transform: [{ rotate: i * 41 + 'deg' }],
           }}
         />
@@ -113,6 +115,7 @@ function scrambled() {
   return a;
 }
 export function Puzzle({ size, persist, scroll, rewardAttempt }: Props) {
+  const { profileTheme: theme } = useAppTheme();
   const [tiles, set] = useState(scrambled);
   const [selected, select] = useState(-1);
   const [dragging, drag] = useState(-1);
@@ -191,7 +194,7 @@ export function Puzzle({ size, persist, scroll, rewardAttempt }: Props) {
                   style={{
                     flex: 1,
                     borderWidth: selected === i || i === v ? 3 : 1,
-                    borderColor: selected === i ? blue : i === v ? '#078453' : '#CFDFFF',
+                    borderColor: selected === i ? theme.accent : i === v ? '#078453' : theme.fill,
                   }}
                 >
                   <Text
@@ -212,7 +215,6 @@ export function Puzzle({ size, persist, scroll, rewardAttempt }: Props) {
       )}
       <Button
         label="Instructions"
-        bg={gold}
         press={() =>
           Alert.alert(
             'Logo puzzle',
@@ -234,6 +236,7 @@ export function Puzzle({ size, persist, scroll, rewardAttempt }: Props) {
   );
 }
 export function Sudoku({ size, persist, rewardAttempt }: Props) {
+  const { profileTheme: theme } = useAppTheme();
   const [b, set] = useState(clues);
   const [active, select] = useState(1);
   const d = Math.floor(size / 4);
@@ -266,9 +269,9 @@ export function Sudoku({ size, persist, rewardAttempt }: Props) {
                 v !== '0' && v !== solution[i]
                   ? '#FFB7B7'
                   : i === active
-                    ? gold
+                    ? theme.fill
                     : clues[i] !== '0'
-                      ? '#CADDF8'
+                      ? theme.soft
                       : 'white',
               )}
             >
@@ -300,6 +303,7 @@ function deck() {
   return shuffle([...icons, ...icons]);
 }
 export function Memory({ size, persist, rewardAttempt }: Props) {
+  const { profileTheme: theme } = useAppTheme();
   const [cards, deal] = useState(deck);
   const [open, flip] = useState<number[]>([]);
   const [matched, keep] = useState<number[]>([]);
@@ -342,9 +346,12 @@ export function Memory({ size, persist, rewardAttempt }: Props) {
           const show = open.includes(i) || matched.includes(i);
           return (
             <Pressable key={i} style={cell(d)} onPress={() => play(i, performance.now())}>
-              <View style={face(show ? 'white' : blue)}>
+              <View style={[
+                face(matched.includes(i) ? theme.soft : show ? 'white' : theme.fill),
+                show && { borderColor: theme.accent, borderWidth: matched.includes(i) ? 2 : 1 },
+              ]}>
                 <Pop key={String(show)}>
-                  <Ionicons size={d * 0.48} name={show ? icon : 'help'} color={show ? blue : 'white'} />
+                  <Ionicons size={d * 0.48} name={show ? icon : 'help'} color={show ? theme.accent : theme.navy} />
                 </Pop>
               </View>
             </Pressable>
@@ -404,6 +411,7 @@ function target(size: number) {
   };
 }
 export function QuickTap({ size, persist }: Props) {
+  const { profileTheme: theme } = useAppTheme();
   const [spot, move] = useState(() => target(size));
   const [score, set] = useState(0);
   const [best, record] = useState(Infinity);
@@ -446,9 +454,9 @@ export function QuickTap({ size, persist }: Props) {
                 width: 60,
                 height: 60,
                 borderRadius: 30,
-                backgroundColor: gold,
+                backgroundColor: theme.fill,
                 borderWidth: 10,
-                borderColor: blue,
+                borderColor: theme.accent,
               }}
             />
           </View>
