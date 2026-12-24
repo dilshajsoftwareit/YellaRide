@@ -1,9 +1,9 @@
+import { usePageStyle } from '../../theme/AppBackground';
 import {
   LocalizedText as Text,
   LocalizedPressable as Pressable,
   LocalizedTextInput as TextInput
 } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
 import { useMemo, useState } from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -12,7 +12,6 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { TOPICS, LAST_RIDE } from '../../data/helpTopics';
 import { colors, spacing, radius } from '../../theme/colors';
-import PlanFooter from '../../components/ui/PlanFooter';
 import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Help'>;
@@ -30,7 +29,7 @@ function topicColor(hex: string): string {
 }
 
 export default function HelpScreen({ navigation }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<string | null>(null);
@@ -50,7 +49,7 @@ export default function HelpScreen({ navigation }: Props) {
   }, [q]);
 
   return (
-    <View style={[styles().container, { paddingTop: insets.top }]}>
+    <View style={[styles().container, { paddingTop: insets.top, paddingBottom: insets.bottom }, pageStyle]}>
       <View style={styles().header}>
         <Pressable style={styles().back} onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color={colors.ink} />
@@ -62,7 +61,7 @@ export default function HelpScreen({ navigation }: Props) {
         </Pressable>
       </View>
 
-      <ScrollView
+      <ScrollView automaticallyAdjustKeyboardInsets
         contentContainerStyle={styles().content}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -158,14 +157,13 @@ export default function HelpScreen({ navigation }: Props) {
           )}
         </View>
       </ScrollView>
-      <PlanFooter />
     </View>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   back: { padding: 10 },
   headerTitle: { flex: 1, fontSize: 24, fontWeight: '800', color: colors.ink, marginLeft: 4 },
   ticketsBtn: {

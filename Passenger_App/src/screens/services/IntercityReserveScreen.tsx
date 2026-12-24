@@ -1,3 +1,4 @@
+import { usePageStyle } from '../../theme/AppBackground';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,7 +18,6 @@ import {
   returnTimeProblem,
 } from '../../utils/intercitySchedule';
 import TimeWheel from '../../components/TimeWheel';
-import { useAppTheme } from '../../theme/ThemeProvider';
 import { colors, radius, spacing } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
@@ -36,7 +36,7 @@ function msOf(dateKey: string | null, timeKey: string | null): number | null {
 }
 
 export default function IntercityReserveScreen({ navigation, route }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
   const { trip, updateTrip } = useIntercityTrip();
   const pickup = trip.pickup ?? route.params.pickup;
@@ -123,7 +123,7 @@ export default function IntercityReserveScreen({ navigation, route }: Props) {
   const primaryLabel = isRoundTrip && tab === 'departure' ? 'Next: return time' : 'Confirm reservation';
 
   return (
-    <View style={[styles().container, { paddingTop: insets.top }]}>
+    <View style={[styles().container, { paddingTop: insets.top }, pageStyle]}>
       <View style={styles().header}>
         <Pressable style={styles().backButton} onPress={backToTimeSheet} accessibilityRole="button" accessibilityLabel="Back to pickup time options">
           <Ionicons name="arrow-back" size={24} color={colors.ink} />
@@ -178,7 +178,7 @@ export default function IntercityReserveScreen({ navigation, route }: Props) {
         <Text style={styles().note}>Driver is assigned closer to pickup time.</Text>
       </View>
 
-      <View style={[styles().footer, { paddingBottom: insets.bottom + 10 }]}>
+      <View style={[styles().footer, pageStyle, { paddingBottom: insets.bottom + 10 }]}>
         <Pressable
           style={[styles().primaryButton, !canContinue && styles().disabled]}
           onPress={onPrimary}

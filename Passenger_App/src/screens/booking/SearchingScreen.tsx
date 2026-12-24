@@ -4,7 +4,7 @@ import {
 } from '../../i18n/Localized';
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, ActivityIndicator, Image, useWindowDimensions } from 'react-native';
+import { ScrollView, View, StyleSheet, ActivityIndicator } from 'react-native';
 import MapView, { Circle, Marker } from '../../components/maps/AppMap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -15,17 +15,11 @@ import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Searching'>;
 
-// Same footer picture as the other screens.
-const footerImage = require('../../../assets/plan/footer-wave.png');
-const footerImageDark = require('../../../assets/plan/footer-wave-dark.png');
 
 export default function SearchingScreen({ navigation, route }: Props) {
   useAppTheme();
   const { ride, rideId } = route.params;
   const insets = useSafeAreaInsets();
-  const { width: screenW } = useWindowDimensions();
-  const footerH = Math.round(screenW * 0.30);     // visible footer height (above the system bar)
-  const footerImgH = Math.round(screenW / 1.988); // footer-wave.png is 815x410
   const cancelled = useRef(false);
   // If a result arrives while the Cancel screen is open, hold it until the person comes back.
   const pendingResult = useRef<(() => void) | null>(null);
@@ -105,37 +99,30 @@ export default function SearchingScreen({ navigation, route }: Props) {
         <Marker coordinate={ride.pickup} title="Pickup" pinColor="green" />
       </MapView>
 
-      <View style={styles().sheet}>
-        <View style={styles().handle} />
-        <View style={styles().statusRow}>
-          <ActivityIndicator color={colors.power} />
-          <View style={styles().statusText}>
-            <Text style={styles().title}>Finding your driver...</Text>
-            <Text style={styles().muted}>
-              {widened ? 'Widening the search area' : 'Contacting drivers near you'}
-            </Text>
+      <View style={[styles().sheet, { maxHeight: '65%', paddingBottom: insets.bottom + spacing.md }]}>
+        <ScrollView keyboardShouldPersistTaps="handled">
+          <View style={styles().handle} />
+          <View style={styles().statusRow}>
+            <ActivityIndicator color={colors.power} />
+            <View style={styles().statusText}>
+              <Text style={styles().title}>Finding your driver...</Text>
+              <Text style={styles().muted}>
+                {widened ? 'Widening the search area' : 'Contacting drivers near you'}
+              </Text>
+            </View>
           </View>
-        </View>
 
-        <View style={styles().summary}>
-          <Text style={styles().summaryTop} numberOfLines={1} translate={false}>
-            {v.name} {'\u00B7'} {'\u20B9'}{v.fare} {'\u00B7'} {ride.paymentMethod}
-          </Text>
-          <Text style={styles().muted} numberOfLines={1} translate={false}>To {ride.destination.name}</Text>
-        </View>
+          <View style={styles().summary}>
+            <Text style={styles().summaryTop} numberOfLines={1} translate={false}>
+              {v.name} {'\u00B7'} {'\u20B9'}{v.fare} {'\u00B7'} {ride.paymentMethod}
+            </Text>
+            <Text style={styles().muted} numberOfLines={1} translate={false}>To {ride.destination.name}</Text>
+          </View>
 
-        <Pressable style={styles().cancel} onPress={onCancel}>
-          <Text style={styles().cancelText}>Cancel</Text>
-        </Pressable>
-
-        {/* Footer picture */}
-        <View style={[styles().footerWrap, { height: footerH + insets.bottom }]} pointerEvents="none">
-          <Image
-            source={colors.scheme === 'dark' ? footerImageDark : footerImage}
-            style={[styles().footerImage, { width: screenW, height: footerImgH }]}
-            resizeMode="cover"
-          />
-        </View>
+          <Pressable style={styles().cancel} onPress={onCancel}>
+            <Text style={styles().cancelText}>Cancel</Text>
+          </Pressable>
+        </ScrollView>
       </View>
     </View>
   );
@@ -148,8 +135,6 @@ const styles = themedStyles(() => StyleSheet.create({
     borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: spacing.md,
     paddingTop: spacing.sm, elevation: 14, overflow: 'hidden',
   },
-  footerWrap: { marginHorizontal: -spacing.md, marginTop: spacing.md, overflow: 'hidden' },
-  footerImage: { position: 'absolute', left: 0, bottom: 0 },
   handle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: colors.border, marginBottom: spacing.md },
   statusRow: { flexDirection: 'row', alignItems: 'center' },
   statusText: { marginLeft: spacing.md },

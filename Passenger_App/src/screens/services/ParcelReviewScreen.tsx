@@ -1,9 +1,9 @@
+import { PageGradient } from '../../theme/AppBackground';
 import { LocalizedText as Text, LocalizedPressable as Pressable } from '../../i18n/Localized';
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { ActivityIndicator, Image, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -20,8 +20,6 @@ import { addScheduledRide } from '../../services/scheduled';
 import { notify } from '../../services/notifications';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ParcelReview'>;
-const FOOTER = require('../../../assets/plan/footer-wave.png');
-const FOOTER_DARK = require('../../../assets/plan/footer-wave-dark.png');
 const DARK_PAGE = '#0E121B';
 
 function phone(value: string) {
@@ -48,9 +46,6 @@ function validPickupSchedule(schedule: ParcelDraft['scheduledPickup']): boolean 
 export default function ParcelReviewScreen({ navigation, route }: Props) {
   useAppTheme();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const footerSource = Image.resolveAssetSource(FOOTER);
-  const footerH = footerSource?.width && footerSource?.height ? Math.round((width * footerSource.height) / footerSource.width) : Math.round(width * 0.4);
   const { language } = useLanguage();
   const { draft, setDraft } = useParcelDraft();
   const [loading, setLoading] = useState(false);
@@ -166,7 +161,7 @@ export default function ParcelReviewScreen({ navigation, route }: Props) {
   };
 
   return (
-    <LinearGradient colors={bgGradient} style={[styles().screen, { paddingTop: insets.top }]}>
+    <PageGradient colors={bgGradient} style={[styles().screen, { paddingTop: insets.top }]}>
       <View style={styles().header}><Pressable style={styles().back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back"><Ionicons name="arrow-back" size={24} color={colors.ink} /></Pressable><Text style={styles().title}>Review parcel</Text></View>
       <ScrollView contentContainerStyle={[styles().content, { paddingBottom: spacing.md }]}>
         <Text style={styles().intro}>Check your booking details</Text>
@@ -190,15 +185,14 @@ export default function ParcelReviewScreen({ navigation, route }: Props) {
         {estimate ? <View style={styles().fare}><View><Text style={styles().cardTitle}>Estimated fare</Text><Text style={styles().muted}>{estimate.km} km · {weight.label}</Text></View><View style={{ alignItems: 'flex-end' }}><Text style={styles().fareValue}>{'₹'}{finalFare}</Text>{discount > 0 ? <Text style={styles().muted}>{coupon} saves {'₹'}{discount}</Text> : null}</View></View> : null}
         {!!(error || issue) ? <Text style={styles().error} accessibilityRole="alert">{error || issue}</Text> : null}
       </ScrollView>
-      <View style={[styles().footer, { paddingBottom: 4 }]}><Pressable style={[styles().button, (!!issue || loading) && styles().disabled]} disabled={!!issue || loading} onPress={() => { void book(); }} accessibilityRole="button" accessibilityState={{ disabled: !!issue || loading }} accessibilityHint={issue || 'Confirm this parcel booking'}>{loading ? <ActivityIndicator color={colors.white} /> : <Text style={styles().buttonText}>Confirm booking</Text>}</Pressable>
+      <View style={[styles().footer, { paddingBottom: insets.bottom + spacing.sm }]}><Pressable style={[styles().button, (!!issue || loading) && styles().disabled]} disabled={!!issue || loading} onPress={() => { void book(); }} accessibilityRole="button" accessibilityState={{ disabled: !!issue || loading }} accessibilityHint={issue || 'Confirm this parcel booking'}>{loading ? <ActivityIndicator color={colors.white} /> : <Text style={styles().buttonText}>Confirm booking</Text>}</Pressable>
         <Pressable style={styles().cancelButton} disabled={loading} onPress={cancelOrder} accessibilityRole="button" accessibilityHint="Clears this parcel order and goes back home"><Text style={styles().cancelText}>Cancel order</Text></Pressable>
       </View>
-      <Image source={colors.scheme === 'dark' ? FOOTER_DARK : FOOTER} style={{ width, height: footerH }} resizeMode="stretch" pointerEvents="none" />
-    </LinearGradient>
+    </PageGradient>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.surface }, header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.xs }, back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, title: { marginLeft: spacing.sm, color: colors.ink, fontSize: 20, fontWeight: '800' }, content: { padding: spacing.md }, intro: { color: colors.muted, fontSize: 15, marginBottom: spacing.md }, card: { padding: spacing.md, marginBottom: spacing.md, borderRadius: 22, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.scheme === 'dark' ? colors.border : 'transparent', elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }, cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, cardTitle: { color: colors.ink, fontSize: 16, fontWeight: '800' }, edit: { color: colors.power, fontSize: 14, fontWeight: '700' }, value: { color: colors.ink, fontSize: 15, fontWeight: '700', marginTop: spacing.sm }, muted: { color: colors.muted, fontSize: 13, marginTop: 3 }, contact: { color: colors.ink, fontSize: 14, fontWeight: '600', marginTop: spacing.sm }, fare: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: spacing.md, borderRadius: 22, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.scheme === 'dark' ? colors.border : 'transparent', elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }, fareValue: { color: colors.ink, fontSize: 25, fontWeight: '900' }, error: { color: colors.danger, fontSize: 13, marginBottom: spacing.md }, footer: { paddingHorizontal: spacing.md, paddingTop: spacing.sm }, button: { minHeight: 54, borderRadius: radius.button, backgroundColor: colors.power, alignItems: 'center', justifyContent: 'center' }, buttonText: { color: colors.white, fontSize: 16, fontWeight: '800' }, disabled: { backgroundColor: colors.disabledSurface },
+  screen: { flex: 1, backgroundColor: colors.surface }, header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm }, back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, title: { marginLeft: spacing.sm, color: colors.ink, fontSize: 20, fontWeight: '800' }, content: { padding: spacing.md }, intro: { color: colors.muted, fontSize: 15, marginBottom: spacing.md }, card: { padding: spacing.md, marginBottom: spacing.md, borderRadius: 22, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.scheme === 'dark' ? colors.border : 'transparent', elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }, cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, cardTitle: { color: colors.ink, fontSize: 16, fontWeight: '800' }, edit: { color: colors.power, fontSize: 14, fontWeight: '700' }, value: { color: colors.ink, fontSize: 15, fontWeight: '700', marginTop: spacing.sm }, muted: { color: colors.muted, fontSize: 13, marginTop: 3 }, contact: { color: colors.ink, fontSize: 14, fontWeight: '600', marginTop: spacing.sm }, fare: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: spacing.md, borderRadius: 22, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.scheme === 'dark' ? colors.border : 'transparent', elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }, fareValue: { color: colors.ink, fontSize: 25, fontWeight: '900' }, error: { color: colors.danger, fontSize: 13, marginBottom: spacing.md }, footer: { paddingHorizontal: spacing.md, paddingTop: spacing.sm }, button: { minHeight: 54, borderRadius: radius.button, backgroundColor: colors.power, alignItems: 'center', justifyContent: 'center' }, buttonText: { color: colors.white, fontSize: 16, fontWeight: '800' }, disabled: { backgroundColor: colors.disabledSurface },
   cancelButton: { minHeight: 48, marginTop: spacing.xs, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center' }, cancelText: { color: colors.danger, fontSize: 16, fontWeight: '700' },
 }));

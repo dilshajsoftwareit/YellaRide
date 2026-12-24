@@ -100,7 +100,7 @@ async function readAll(): Promise<ScheduledRide[]> {
   const raw = await AsyncStorage.getItem(await storageKey());
   if (!raw) return [];
   // Normalize records written by earlier app versions that had no explicit lifecycle status.
-  return (JSON.parse(raw) as Array<Partial<ScheduledRide> & Pick<ScheduledRide, 'id' | 'at' | 'repeat' | 'pickup' | 'pickupName' | 'destination' | 'vehicleName' | 'vehicleIcon' | 'fare' | 'paymentMethod' | 'rider'>>).map((ride) => ({
+  return (JSON.parse(raw) as (Partial<ScheduledRide> & Pick<ScheduledRide, 'id' | 'at' | 'repeat' | 'pickup' | 'pickupName' | 'destination' | 'vehicleName' | 'vehicleIcon' | 'fare' | 'paymentMethod' | 'rider'>)[]).map((ride) => ({
     ...ride,
     pickupAddress: ride.pickupAddress ?? ride.pickupName,
     serviceType: ride.serviceType ?? 'passenger',

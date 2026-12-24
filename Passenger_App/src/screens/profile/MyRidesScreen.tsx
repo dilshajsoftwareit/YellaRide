@@ -1,9 +1,8 @@
+import { PageGradient, usePageStyle } from '../../theme/AppBackground';
 import { localizedAlert, LocalizedText as Text, LocalizedPressable as Pressable } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, FlatList, RefreshControl, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -20,7 +19,6 @@ import VehicleIllustration from '../../components/VehicleIllustration';
 import { formatParcelPickup } from '../../services/parcels';
 import { useLanguage } from '../../i18n/LanguageProvider';
 import { colors, radius, spacing } from '../../theme/colors';
-import PlanFooter, { FOOTER_HEIGHT_RATIO } from '../../components/ui/PlanFooter';
 import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MyRides'> | {
@@ -112,9 +110,9 @@ function SkeletonCards() {
 }
 
 export default function MyRidesScreen(props: Props) {
+  const pageStyle = usePageStyle();
   const { navigation, route } = props;
   const isTab = 'isTab' in props && props.isTab;
-  useAppTheme();
   const { language } = useLanguage();
   const insets = useSafeAreaInsets();
   const [loading, setLoading] = useState(true);
@@ -391,12 +389,10 @@ export default function MyRidesScreen(props: Props) {
     />
   );
 
-  const { width: screenWidth } = useWindowDimensions();
-  const footerH = Math.round(screenWidth * FOOTER_HEIGHT_RATIO);
 
   return (
-    <View style={styles().container}>
-      <LinearGradient
+    <View style={[styles().container, pageStyle]}>
+      <PageGradient
         pointerEvents="none"
         colors={colors.scheme === 'dark' ? ['rgba(14,18,27,0.96)', 'rgba(14,18,27,0)'] : ['rgba(255,255,255,0.96)', 'rgba(255,255,255,0)']}
         style={[styles().statusScrim, { height: insets.top + 16 }]}
@@ -522,7 +518,7 @@ export default function MyRidesScreen(props: Props) {
             animated: false,
           })}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void loadRides(true)} tintColor={colors.power} />}
-          contentContainerStyle={[styles().listContent, !shown.length && styles().emptyList]}
+          contentContainerStyle={[styles().listContent, { paddingBottom: (isTab ? 0 : insets.bottom) + spacing.lg }, !shown.length && styles().emptyList]}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={emptyComponent}
           ListFooterComponent={historyFooter}
@@ -530,13 +526,12 @@ export default function MyRidesScreen(props: Props) {
       )}
       </Animated.View>
 
-      <PlanFooter />
 
       {tab === 'upcoming' && !loading && !loadError ? (
         <Pressable
           style={[
             styles().scheduleBtn,
-            { bottom: footerH + (isTab ? spacing.md : insets.bottom + spacing.md) },
+            { bottom: isTab ? spacing.md : insets.bottom + spacing.md },
           ]}
           onPress={() => (parcelOnly ? navigation.navigate('ParcelBooking') : navigation.navigate('Search', { later: true }))}
           accessibilityRole="button"
@@ -574,7 +569,7 @@ const styles = themedStyles(() => StyleSheet.create({
     paddingBottom: spacing.md, minHeight: 112,
   },
   headerCopy: { flex: 1 },
-  headerTitle: { fontSize: 28, lineHeight: 34, fontWeight: '800', color: colors.ink },
+  headerTitle: { flexShrink: 1, fontSize: 28, lineHeight: 34, fontWeight: '800', color: colors.ink },
   headerSubtitle: { marginTop: 2, fontSize: 13, lineHeight: 18, color: colors.muted },
   back: { width: 44, height: 48, justifyContent: 'center', marginRight: spacing.xs },
   support: {
@@ -643,7 +638,7 @@ const styles = themedStyles(() => StyleSheet.create({
   editLink: { color: colors.power, fontSize: 12, fontWeight: '700' },
   cancelLink: { color: colors.danger, fontSize: 12, fontWeight: '700' },
   detailsText: { color: colors.power, fontSize: 12, fontWeight: '700' },
-  empty: { flexGrow: 1, minHeight: 330, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg },
+  empty: { flexGrow: 1, minHeight: 330, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md },
   emptyWithPinnedAction: { paddingBottom: spacing.lg },
   emptyIllustration: {
     width: 148, height: 148, borderRadius: 74, alignItems: 'center', justifyContent: 'center',

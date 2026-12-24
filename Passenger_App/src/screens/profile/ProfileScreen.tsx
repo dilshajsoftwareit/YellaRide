@@ -1,3 +1,4 @@
+import { usePageStyle } from '../../theme/AppBackground';
 import {
   LocalizedText as Text,
   LocalizedPressable as Pressable,
@@ -37,12 +38,14 @@ const ITEMS: Item[] = [
   { id: 'safety', label: 'Safety', icon: 'shield-checkmark-outline', route: 'Safety' },
   { id: 'refer', label: 'Refer and Earn', sub: 'Get \u20B950', icon: 'gift-outline', route: 'ReferEarn' },
   { id: 'rewards', label: 'My Rewards', icon: 'ribbon-outline', route: 'MyRewards' },
+  { id: 'games', label: 'YellaGames', sub: 'Play and have fun', icon: 'game-controller-outline', route: 'YellaGames' },
   { id: 'coins', label: 'Yella Coins', icon: 'disc-outline', route: 'YellaCoins' },
   { id: 'notifications', label: 'Notifications', icon: 'notifications-outline', route: 'Notifications' },
   { id: 'settings', label: 'Settings', icon: 'settings-outline', route: 'Settings' },
 ];
 
 export default function ProfileScreen() {
+  const pageStyle = usePageStyle();
   const { clearUser } = useAppTheme();
   const { setDraft } = useParcelDraft();
   const { resetTrip } = useIntercityTrip();
@@ -98,10 +101,9 @@ export default function ProfileScreen() {
     ]);
 
   return (
-    <View style={[styles().container, { paddingTop: insets.top + 8 }]}>
-      <Text style={styles().title}>Profile</Text>
-
+    <View style={[styles().container, { paddingTop: insets.top + 8 }, pageStyle]}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles().content}>
+        <Text style={styles().title}>Profile</Text>
         <View style={styles().card}>
           <Pressable style={styles().profileMain} onPress={() => navigation.navigate('EditProfile')} accessibilityRole="button" accessibilityLabel={t('Open profile details')}>
             <Avatar uri={profile.photo} name={profile.name} size={56} />
@@ -179,7 +181,7 @@ export default function ProfileScreen() {
 
 const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  title: { fontSize: 28, fontWeight: '800', color: colors.ink, paddingHorizontal: spacing.md, marginBottom: spacing.md },
+  title: { fontSize: 28, fontWeight: '800', color: colors.ink, marginBottom: spacing.md },
   content: { paddingHorizontal: spacing.md, paddingBottom: spacing.xl },
   card: {
     paddingHorizontal: spacing.md, borderRadius: radius.card,

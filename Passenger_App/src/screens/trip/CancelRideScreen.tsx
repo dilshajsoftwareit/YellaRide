@@ -1,12 +1,12 @@
-import { localizedAlert } from '../../i18n/Localized';
-import {
+import { PageGradient } from '../../theme/AppBackground';
+import { localizedAlert ,
   LocalizedText as Text,
   LocalizedPressable as Pressable
 } from '../../i18n/Localized';
+
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { useState } from 'react';
-import { View, StyleSheet, ScrollView, ActivityIndicator, Image, useWindowDimensions } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { View, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -18,12 +18,8 @@ import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CancelRide'>;
 
-// Page colour in dark theme (same as the top edge of footer-wave-dark.png).
 const DARK_BG: [string, string, string] = ['#0E121B', '#0E121B', '#0E121B'];
 
-// Same footer picture as the other screens.
-const footerImage = require('../../../assets/plan/footer-wave.png');
-const footerImageDark = require('../../../assets/plan/footer-wave-dark.png');
 
 // Reasons while the app is still looking for a driver.
 const SEARCH_REASONS = [
@@ -51,9 +47,6 @@ export default function CancelRideScreen({ navigation, route }: Props) {
   useAppTheme();
   const { ride, rideId, feeApplies, stage = 'assigned' } = route.params;
   const insets = useSafeAreaInsets();
-  const { width: screenW } = useWindowDimensions();
-  const footerH = Math.round(screenW * 0.30);     // visible footer height (above the system bar)
-  const footerImgH = Math.round(screenW / 1.988); // footer-wave.png is 815x410
   const [reason, setReason] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -75,17 +68,17 @@ export default function CancelRideScreen({ navigation, route }: Props) {
       // Save to My Rides. Runs in the background so the screen never waits for it.
       if (ride) recordRide(ride, rideId, 'cancelled', { fee: fee ? FEE + waitCharge : 0 }).catch(() => {});
       navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
-    } catch (e) {
+    } catch {
       setBusy(false);
       localizedAlert('Could not cancel', 'Please try again.');
     }
   };
 
   return (
-    <LinearGradient
+    <PageGradient
       colors={colors.scheme === 'dark' ? DARK_BG : ['#DCEAFF', '#EEF4FF', '#FFFFFF']}
       locations={[0, 0.45, 1]}
-      style={[styles().container, { paddingTop: insets.top + spacing.md, paddingBottom: footerH + insets.bottom + spacing.sm }]}
+      style={[styles().container, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.md }]}
     >
       <Text style={styles().title}>{searching ? 'Cancel search?' : 'Cancel ride?'}</Text>
 
@@ -129,22 +122,12 @@ export default function CancelRideScreen({ navigation, route }: Props) {
         {busy ? <ActivityIndicator color={colors.white} /> : <Text style={styles().cancelText}>Cancel ride</Text>}
       </Pressable>
 
-      {/* Footer picture below the buttons */}
-      <View style={[styles().footerWrap, { height: footerH + insets.bottom }]} pointerEvents="none">
-        <Image
-          source={colors.scheme === 'dark' ? footerImageDark : footerImage}
-          style={[styles().footerImage, { width: screenW, height: footerImgH }]}
-          resizeMode="cover"
-        />
-      </View>
-    </LinearGradient>
+    </PageGradient>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, padding: spacing.lg, paddingBottom: 0 },
-  footerWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden' },
-  footerImage: { position: 'absolute', left: 0, bottom: 0 },
+  container: { flex: 1, padding: spacing.md, paddingBottom: 0 },
   title: { fontSize: 24, fontWeight: '800', color: colors.ink },
   notice: {
     flexDirection: 'row', alignItems: 'center', marginTop: spacing.md, padding: spacing.md,

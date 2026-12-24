@@ -1,8 +1,8 @@
+import { usePageStyle } from '../../theme/AppBackground';
 import {
   LocalizedText as Text,
   LocalizedPressable as Pressable,
 } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
 import { getMyRating, type MyRating } from '../../services/ratings';
 import { useCallback, useState } from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
@@ -36,7 +36,7 @@ const GUIDANCE: { icon: keyof typeof Ionicons.glyphMap; title: string; body: str
 ];
 
 export default function MyRatingScreen() {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const [rating, setRating] = useState<MyRating | null>(null);
@@ -48,7 +48,7 @@ export default function MyRatingScreen() {
   );
 
   return (
-    <View style={[styles().container, { paddingTop: insets.top }]}>
+    <View style={[styles().container, { paddingTop: insets.top }, pageStyle]}>
       <View style={styles().header}>
         <Pressable style={styles().back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back">
           <Ionicons name="arrow-back" size={24} color={colors.ink} />

@@ -1,3 +1,4 @@
+import { PageGradient } from '../../theme/AppBackground';
 import {
   localizedAlert,
   LocalizedText as Text,
@@ -18,39 +19,16 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
-import YellaRideLogo from '../../components/brand/YellaRideLogo';
-import CitySkylineFooter from '../../components/brand/CitySkylineFooter';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { sendOtp, verifyOtp } from '../../services/auth';
 import { getBackendUserId, getProfile, loginAs } from '../../services/userProfile';
 import { clearLastAccount, saveLastAccount } from '../../services/authStorage';
-import { colors, spacing, radius } from '../../theme/colors';
-import { themedStyles } from '../../theme/runtime';
+import { colors } from '../../theme/colors';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Otp'>;
-
-function OtpIllustration() {
-  return (
-    <Svg width={210} height={148} viewBox="0 0 220 160" accessibilityLabel="Phone displaying an OTP with a security shield">
-      <Ellipse cx="110" cy="91" rx="91" ry="62" fill={colors.powerLight} />
-      <Circle cx="32" cy="45" r="5" fill="#D9E8FF" />
-      <Circle cx="184" cy="49" r="4" fill="#D9E8FF" />
-      <Rect x="68" y="17" width="79" height="128" rx="13" fill={colors.surface} stroke={colors.section} strokeWidth="5" />
-      <Rect x="94" y="22" width="27" height="5" rx="2.5" fill={colors.section} />
-      <Path d="M91 61h49a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8h-18l-11 10v-10H91a8 8 0 0 1-8-8V69a8 8 0 0 1 8-8Z" fill={colors.surface} stroke={colors.section} strokeWidth="4" strokeLinejoin="round" />
-      <Path d="M101 76h28M101 85h18" stroke={colors.section} strokeWidth="4" strokeLinecap="round" />
-      <Path d="M151 94 179 104v21c0 18-12 28-28 35-16-7-28-17-28-35v-21l28-10Z" fill="#FFC107" stroke={colors.surface} strokeWidth="4" strokeLinejoin="round" />
-      <Rect x="143" y="119" width="17" height="14" rx="3" fill={colors.surface} />
-      <Path d="M147 119v-4a4.5 4.5 0 0 1 9 0v4" fill="none" stroke={colors.surface} strokeWidth="4" strokeLinecap="round" />
-      <Circle cx="151.5" cy="126" r="1.5" fill={colors.section} />
-      <Rect x="96" y="134" width="24" height="4" rx="2" fill={colors.section} />
-    </Svg>
-  );
-}
 
 export default function OtpScreen({ navigation, route }: Props) {
   const { activateUser } = useAppTheme();
@@ -71,6 +49,21 @@ export default function OtpScreen({ navigation, route }: Props) {
   const [resending, setResending] = useState(false);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [seconds, setSeconds] = useState(30);
+
+  const scrollRef = useRef<ElementRef<typeof ScrollView>>(null);
+  const [viewport, setViewport] = useState(0);
+  const [card, setCard] = useState({ y: 0, height: 0 });
+
+  const [noteHeight, setNoteHeight] = useState(0);
+  const remaining = viewport - card.y - card.height;
+  const noteGap = keyboardVisible && remaining > 16 && remaining < noteHeight + 16 ? remaining : 16;
+
+  useEffect(() => {
+    if (!viewport || !card.height) return;
+    // Keep the form in view without hiding more of the header than necessary.
+    const offset = Math.min(card.y, Math.max(0, card.y + card.height + 8 - viewport));
+    scrollRef.current?.scrollTo({ y: keyboardVisible ? offset : 0, animated: true });
+  }, [keyboardVisible, viewport, card.y, card.height]);
 
   const isEmail = method === 'email';
   const isComplete = code.length === 6;
@@ -121,7 +114,7 @@ export default function OtpScreen({ navigation, route }: Props) {
     });
     const hide = Keyboard.addListener('keyboardDidHide', () => {
       setKeyboardVisible(false);
-      if (!reopeningKeyboard.current) inputRef.current?.blur();
+      if (!reopeningKeyboard.current && !Keyboard.isVisible()) inputRef.current?.blur();
     });
     return () => {
       show.remove();
@@ -247,277 +240,243 @@ export default function OtpScreen({ navigation, route }: Props) {
   const secondsLabel = `0${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
   return (
-    <SafeAreaView style={styles().safeArea} edges={['top', 'left', 'right', 'bottom']}>
-      <KeyboardAvoidingView
-        style={styles().keyboardArea}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView
-          contentContainerStyle={styles().content}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
+    <PageGradient colors={['#EAF2FF', '#FFFFFF']} style={styles.fill}>
+      <SafeAreaView style={styles.fill}>
+        <KeyboardAvoidingView
+          style={styles.fill}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          <View style={styles().topBar}>
-            <Pressable
-              style={styles().backButton}
-              onPress={() => navigation.goBack()}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-              hitSlop={8}
-            >
-              <Ionicons name="arrow-back" size={25} color={colors.ink} />
-            </Pressable>
-            <YellaRideLogo />
-          </View>
-
-          {!keyboardVisible && (
-            <View style={styles().hero}>
-              <OtpIllustration />
-            </View>
-          )}
-
-          <Text style={styles().title}>{isEmail ? 'Verify your email' : 'Verify your number'}</Text>
-          <Text style={styles().subtitle}>
-            Demo OTP 123456 for
-          </Text>
-
-          <View style={[styles().contactRow, keyboardVisible && styles().compactGap]}>
-            <View style={styles().contactPill} accessibilityLabel={isEmail ? value : `+91 ${maskedPhone}`}>
-              <Ionicons
-                name={isEmail ? 'mail-outline' : 'call'}
-                size={20}
-                color={colors.muted}
-              />
-              <Text style={styles().contactText} translate={false}>
-                {isEmail ? target : `+91 ${maskedPhone}`}
-              </Text>
-            </View>
-            {!welcomeBack ? (
+          <ScrollView
+            ref={scrollRef}
+            removeClippedSubviews={false}
+            style={styles.fill}
+            onLayout={event => setViewport(event.nativeEvent.layout.height)}
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={styles.topBar}>
               <Pressable
-                style={styles().editButton}
+                style={styles.backButton}
                 onPress={() => navigation.goBack()}
                 accessibilityRole="button"
-                accessibilityLabel={isEmail ? 'Edit email address' : 'Edit phone number'}
+                accessibilityLabel="Go back"
                 hitSlop={8}
               >
-                <Ionicons name="create-outline" size={19} color={colors.power} />
-                <Text style={styles().editText}>{'Edit'}</Text>
+                <Ionicons name="arrow-back" size={25} color={navy} />
               </Pressable>
-            ) : null}
-          </View>
+            </View>
+            <View style={[styles.brand, keyboardVisible && styles.compactBrand]} accessible accessibilityRole="image" accessibilityLabel="YellaRide logo">
+              <View style={[styles.badge, keyboardVisible && styles.compactBadge]}>
+                <Ionicons name="shield-checkmark" size={keyboardVisible ? 28 : 40} color={blue} />
+              </View>
+              {!keyboardVisible && <Text style={styles.wordmark} translate={false}>YellaRide</Text>}
+            </View>
 
-          <View style={[styles().otpRow, keyboardVisible && styles().compactGap]}>
-            <View style={styles().boxes}>
-              {Array.from({ length: 6 }).map((_, index) => (
-                <View
-                  key={index}
-                  style={[
-                    styles().box,
-                    Math.min(code.length, 5) === index && styles().boxActive,
-                    codeError && styles().boxError,
-                  ]}
+            <Text style={styles.title}>{isEmail ? 'Verify your email' : 'Verify your number'}</Text>
+            <Text style={styles.subtitle}>
+              Demo OTP 123456 for
+            </Text>
+
+            <View style={styles.contactRow}>
+              <View style={styles.contactPill} accessibilityLabel={isEmail ? value : `+91 ${maskedPhone}`}>
+                <Ionicons
+                  name={isEmail ? 'mail-outline' : 'call'}
+                  size={20}
+                  color={muted}
+                />
+                <Text style={styles.contactText} translate={false}>
+                  {isEmail ? target : `+91 ${maskedPhone}`}
+                </Text>
+              </View>
+              {!welcomeBack ? (
+                <Pressable
+                  style={styles.editButton}
+                  onPress={() => navigation.goBack()}
+                  accessibilityRole="button"
+                  accessibilityLabel={isEmail ? 'Edit email address' : 'Edit phone number'}
+                  hitSlop={8}
                 >
-                  <Text style={styles().boxText}>{code[index] ?? ''}</Text>
-                  {Math.min(code.length, 5) === index && !loading ? (
-                    <Animated.View style={[styles().cursor, { opacity: cursorOpacity }]} />
-                  ) : null}
+                  <Ionicons name="create-outline" size={19} color={blue} />
+                  <Text style={styles.editText}>{'Edit'}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+
+            <View
+              collapsable={false}
+              style={[styles.card, keyboardVisible && styles.compactCard]}
+              onLayout={({ nativeEvent: { layout } }) => setCard({ y: layout.y, height: layout.height })}
+            >
+              <View style={styles.otpRow} collapsable={false}>
+                <View style={styles.boxes} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                  {Array.from({ length: 6 }).map((_, index) => (
+                    <View
+                      key={index}
+                      style={[
+                        styles.box,
+                        index < code.length && styles.boxFilled,
+                        code.length === index && styles.boxActive,
+                        codeError && styles.boxError,
+                      ]}
+                    >
+                      <Text translate={false} style={styles.boxText} adjustsFontSizeToFit numberOfLines={1}>{code[index] ?? ''}</Text>
+                      {code.length === index && !loading ? (
+                        <Animated.View style={[styles.cursor, { opacity: cursorOpacity }]} />
+                      ) : null}
+                    </View>
+                  ))}
                 </View>
-              ))}
-            </View>
-            <TextInput
-              keyboardAppearance={colors.scheme}
-              ref={inputRef}
-              style={styles().hiddenInput}
-              value={code}
-              selection={selection}
-              onChangeText={onCodeChange}
-              onPressIn={focusOtpInput}
-              keyboardType="number-pad"
-              maxLength={6}
-              underlineColorAndroid="transparent"
-              caretHidden
-              textContentType="oneTimeCode"
-              autoComplete="sms-otp"
-              accessibilityLabel={`Verification code, ${code.length} of 6 digits entered`}
-              accessibilityHint="Tap to enter the six-digit verification code"
-            />
-          </View>
+                <TextInput
+                  keyboardAppearance={colors.scheme}
+                  ref={inputRef}
+                  style={styles.hiddenInput}
+                  value={code}
+                  selection={selection}
+                  onChangeText={onCodeChange}
+                  keyboardType="number-pad"
+                  maxLength={6}
+                  underlineColorAndroid="transparent"
+                  caretHidden
+                  cursorColor="transparent"
+                  selectionColor="transparent"
+                  autoCorrect={false}
+                  spellCheck={false}
+                  textContentType="oneTimeCode"
+                  autoComplete="sms-otp"
+                  accessibilityLabel={`Verification code, ${code.length} of 6 digits entered`}
+                  accessibilityHint="Tap to enter the six-digit verification code"
+                />
+              </View>
 
-          {!!error && <Text style={styles().errorText}>{error}</Text>}
+              {!!error && <Text style={styles.errorText} accessibilityRole="alert">{error}</Text>}
 
-          <View style={[styles().resendCard, keyboardVisible && styles().compactGap]}>
-            <View style={styles().resendPrompt}>
-              <Ionicons name="time-outline" size={21} color={colors.muted} />
-              <Text style={styles().resendPromptText}>Didn&apos;t receive the code?</Text>
-            </View>
-            {seconds > 0 ? (
-              <Text style={styles().timerText}>Resend OTP in {secondsLabel}</Text>
-            ) : (
+              <View style={[styles.resendCard, keyboardVisible && styles.compactGap]}>
+                <View style={styles.resendPrompt}>
+                  <Ionicons name="time-outline" size={21} color={muted} />
+                  <Text style={styles.resendPromptText}>Didn&apos;t receive the code?</Text>
+                </View>
+                {seconds > 0 ? (
+                  <Text style={styles.timerText}>Resend OTP in {secondsLabel}</Text>
+                ) : (
+                  <Pressable
+                    onPress={onResend}
+                    disabled={resending || loading}
+                    accessibilityRole="button"
+                    accessibilityLabel="Resend verification code"
+                    accessibilityState={{ disabled: resending || loading }}
+                    hitSlop={8}
+                  >
+                    <Text style={[styles.timerText, styles.link]}>{resending ? 'Sending...' : 'Resend OTP'}</Text>
+                  </Pressable>
+                )}
+              </View>
+
               <Pressable
-                onPress={onResend}
-                disabled={resending || loading}
+                style={[
+                  styles.verifyButton,
+                  keyboardVisible && styles.compactGap,
+                  (!isComplete || loading || resending) && styles.verifyDisabled,
+                ]}
+                onPress={() => { void onVerify(); }}
+                disabled={!isComplete || loading || resending}
                 accessibilityRole="button"
-                accessibilityLabel="Resend verification code"
-                accessibilityState={{ disabled: resending || loading }}
-                hitSlop={8}
+                accessibilityLabel="Verify and continue"
+                accessibilityState={{ disabled: !isComplete || loading || resending, busy: loading }}
               >
-                <Text style={styles().timerText}>{resending ? 'Sending...' : 'Resend OTP'}</Text>
+                {loading ? (
+                  <ActivityIndicator color={colors.white} />
+                ) : (
+                  <Text style={styles.verifyText}>Verify &amp; Continue</Text>
+                )}
               </Pressable>
-            )}
-          </View>
-
-          <Pressable
-            style={[
-              styles().verifyButton,
-              keyboardVisible && styles().compactGap,
-              !isComplete && styles().verifyDisabled,
-            ]}
-            onPress={() => { void onVerify(); }}
-            disabled={!isComplete || loading || resending}
-            accessibilityRole="button"
-            accessibilityLabel="Verify and continue"
-            accessibilityState={{ disabled: !isComplete || loading || resending, busy: loading }}
-          >
-            {loading ? (
-              <ActivityIndicator color={colors.white} />
-            ) : (
-              <Text style={styles().verifyText}>Verify &amp; Continue</Text>
-            )}
-          </Pressable>
-
-          {!keyboardVisible && (
-            <View style={styles().securityNote}>
-              <Ionicons name="shield-checkmark-outline" size={19} color={colors.muted} />
-              <Text style={styles().securityText}>Your verification code is private and secure.</Text>
             </View>
-          )}
 
-          {!keyboardVisible ? <Text style={styles().debugHint}>Local demo. No message sent</Text> : null}
-        </ScrollView>
+            <View style={{ marginTop: noteGap }} onLayout={event => setNoteHeight(event.nativeEvent.layout.height)}>
+              <View style={styles.securityNote}>
+                <Ionicons name="shield-checkmark-outline" size={19} color={muted} />
+                <Text style={styles.securityText}>Your verification code is private and secure.</Text>
+              </View>
+              <Text style={styles.debugHint}>Local demo. No message sent</Text>
+            </View>
+          </ScrollView>
 
-        {!keyboardVisible ? (
-          <View style={styles().footer} pointerEvents="none">
-            <CitySkylineFooter />
-          </View>
-        ) : null}
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </PageGradient>
   );
 }
 
-const styles = themedStyles(() => StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: colors.surface },
-  keyboardArea: { flex: 1 },
-  content: {
-    flexGrow: 1,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.sm,
-  },
-  topBar: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+const navy = '#0B1F3A';
+const muted = '#596879';
+const blue = '#0B57D0';
+const danger = '#BB263B';
+const shadow = {
+  shadowColor: '#163C78', shadowOpacity: 0.1, shadowRadius: 14,
+  shadowOffset: { width: 0, height: 5 }, elevation: 4,
+};
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  content: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24 },
+  topBar: { position: 'absolute', top: 10, left: 16, zIndex: 2 },
+  compactBrand: { marginTop: 0, marginBottom: 8 },
+  compactBadge: { width: 48, height: 48, borderRadius: 24 },
+  compactCard: { marginTop: 12 },
+  compactGap: { marginTop: 12 },
   backButton: {
-    position: 'absolute',
-    left: 0,
-    width: 44,
-    height: 44,
-    alignItems: 'flex-start',
-    justifyContent: 'center',
+    ...shadow, width: 44, height: 44, borderRadius: 22, backgroundColor: '#FFFFFF',
+    alignItems: 'center', justifyContent: 'center',
   },
-  hero: { height: 148, alignItems: 'center', justifyContent: 'center', marginTop: spacing.xs },
-  title: { color: colors.ink, fontSize: 27, fontWeight: '800', textAlign: 'center' },
-  subtitle: {
-    color: colors.muted,
-    fontSize: 15,
-    lineHeight: 21,
-    textAlign: 'center',
-    marginTop: spacing.xs,
+  brand: { alignItems: 'center', gap: 8, marginTop: 52, marginBottom: 16 },
+  badge: {
+    ...shadow, width: 72, height: 72, borderRadius: 36, backgroundColor: '#FFFFFF',
+    alignItems: 'center', justifyContent: 'center',
   },
+  wordmark: { fontSize: 20, fontWeight: '700', color: navy },
+  title: { fontSize: 26, fontWeight: '700', color: navy, textAlign: 'center' },
+  subtitle: { fontSize: 15, color: muted, textAlign: 'center', marginTop: 8 },
   contactRow: {
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: spacing.md,
-    gap: spacing.sm,
+    alignSelf: 'center', maxWidth: '100%', flexDirection: 'row', alignItems: 'center',
+    marginTop: 12, paddingHorizontal: 16, minHeight: 44, borderRadius: 24, backgroundColor: '#FFFFFF',
   },
-  contactPill: {
-    minHeight: 46,
-    maxWidth: '78%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.largeButton,
-    backgroundColor: colors.subtleSurface,
+  contactPill: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10 },
+  contactText: { flexShrink: 1, color: navy, fontWeight: '600', fontSize: 15 },
+  editButton: {
+    flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 12,
+    marginLeft: 12, borderLeftWidth: 1, borderLeftColor: '#D6DFED', minHeight: 24,
   },
-  contactText: { color: colors.ink, fontSize: 16, fontWeight: '700', flexShrink: 1 },
-  editButton: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingVertical: spacing.xs },
-  editText: { color: colors.power, fontSize: 15, fontWeight: '700' },
-  otpRow: { position: 'relative', marginTop: spacing.md },
-  compactGap: { marginTop: spacing.sm },
-  boxes: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.xs },
+  editText: { color: blue, fontWeight: '600', fontSize: 15 },
+  card: { ...shadow, backgroundColor: '#FFFFFF', marginTop: 24, borderRadius: 24, padding: 20 },
+  otpRow: { height: 56 },
+  boxes: { flex: 1, flexDirection: 'row', gap: 8 },
   box: {
-    flex: 1,
-    height: 56,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    borderRadius: 14,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
+    flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center',
+    borderRadius: 12, borderWidth: 1, borderColor: '#C7D4E6',
   },
-  boxActive: { borderColor: colors.power, backgroundColor: colors.powerLight },
-  boxError: { borderColor: colors.danger },
-  boxText: { color: colors.ink, fontSize: 22, fontWeight: '700' },
-  cursor: { width: 2, height: 25, borderRadius: 1, backgroundColor: colors.power, marginLeft: 1 },
+  boxFilled: { borderColor: blue },
+  boxActive: { borderColor: blue, borderWidth: 2, backgroundColor: '#EAF2FF' },
+  boxError: { borderColor: danger, borderWidth: 2, backgroundColor: '#FFFFFF' },
+  boxText: { width: '100%', textAlign: 'center', fontSize: 22, fontWeight: '700', color: navy },
+  cursor: { position: 'absolute', width: 2, height: 26, borderRadius: 1, backgroundColor: blue },
+  // Hide the native Android text layer too, including autofill and composing text.
   hiddenInput: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    width: '100%',
-    height: '100%',
-    opacity: 0,
-    zIndex: 2,
-    padding: 0,
-    borderWidth: 0,
-    backgroundColor: 'transparent',
-    color: 'transparent',
+    position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', zIndex: 2,
+    opacity: 0.001, padding: 0, borderWidth: 0, color: 'transparent', backgroundColor: 'transparent',
   },
-  errorText: { color: colors.danger, fontSize: 13, textAlign: 'center', marginTop: spacing.xs },
-  resendCard: {
-    minHeight: 54,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.xs,
-    marginTop: spacing.md,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.button,
-    backgroundColor: colors.subtleSurface,
-  },
-  resendPrompt: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  resendPromptText: { color: colors.ink, fontSize: 13, fontWeight: '600', flexShrink: 1 },
-  timerText: { color: colors.power, fontSize: 13, fontWeight: '700', textAlign: 'right' },
+  errorText: { marginTop: 8, fontSize: 13, color: danger, textAlign: 'center' },
+  resendCard: { marginTop: 16, alignItems: 'center', gap: 8 },
+  resendPrompt: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  resendPromptText: { flexShrink: 1, fontSize: 14, textAlign: 'center', color: muted },
+  timerText: { fontSize: 14, fontWeight: '600', textAlign: 'center', color: blue },
+  link: { textDecorationLine: 'underline' },
   verifyButton: {
-    minHeight: 54,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: spacing.md,
-    borderRadius: radius.button,
-    backgroundColor: colors.power,
+    marginTop: 20, minHeight: 54, paddingVertical: 8, borderRadius: 16,
+    backgroundColor: blue, alignItems: 'center', justifyContent: 'center',
   },
-  verifyDisabled: { backgroundColor: colors.disabledSurface },
-  verifyText: { color: colors.white, fontSize: 17, fontWeight: '800' },
-  securityNote: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    marginTop: spacing.md,
-  },
-  securityText: { color: colors.muted, fontSize: 12, textAlign: 'center' },
-  debugHint: { color: colors.muted, fontSize: 11, textAlign: 'center', marginTop: spacing.xs },
-  footer: { width: '100%', height: 98, marginTop: 'auto' },
-}));
+  verifyDisabled: { backgroundColor: '#A9C4F5' },
+  verifyText: { color: '#FFFFFF', fontSize: 17, fontWeight: '700', textAlign: 'center' },
+  securityNote: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  securityText: { flexShrink: 1, fontSize: 13, color: muted, textAlign: 'center' },
+  debugHint: { marginTop: 8, fontSize: 13, color: muted, textAlign: 'center' },
+});

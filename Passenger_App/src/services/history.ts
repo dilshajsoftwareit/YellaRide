@@ -1,3 +1,4 @@
+import { updateStreak } from './rideStreak';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import { distanceKm, type Coord } from '../utils/distance';
@@ -59,7 +60,7 @@ async function readAll(): Promise<HistoryItem[]> {
   try {
     const raw = await AsyncStorage.getItem(await storageKey());
     return raw ? (JSON.parse(raw) as HistoryItem[]) : [];
-  } catch (e) {
+  } catch {
     return [];
   }
 }
@@ -95,7 +96,7 @@ async function describePlace(c: Coord): Promise<{ name: string; address: string 
       ) as string[];
       return { name, address: Array.from(new Set(rest)).join(', ') };
     }
-  } catch (e) {
+  } catch {
     // fall through
   }
   return { name: 'Pickup location', address: '' };
@@ -113,6 +114,9 @@ export async function recordRide(
   status: HistoryStatus,
   opts?: { driver?: Driver; fee?: number; tip?: number }
 ): Promise<void> {
+  if (status === 'completed') {
+    await updateStreak('completed').catch(error => console.warn('Could not save ride streak', error));
+  }
   const v = ride.vehicle;
   const from = await describePlace(ride.pickup);
   const { km, mins } = tripEstimate(ride.pickup, ride.destination);

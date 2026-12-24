@@ -1,12 +1,12 @@
-import { localizedAlert } from '../../i18n/Localized';
-import {
+import { PageGradient } from '../../theme/AppBackground';
+import { localizedAlert ,
   LocalizedText as Text,
   LocalizedPressable as Pressable
 } from '../../i18n/Localized';
+
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { useCallback, useState } from 'react';
-import { View, StyleSheet, ScrollView, ActivityIndicator, Image, useWindowDimensions } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { View, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -14,18 +14,14 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { PAY_OPTIONS, getPaymentPrefs, saveMethod, type PayOption } from '../../services/paymentPrefs';
 import { getBalance } from '../../services/wallet';
-import { colors, spacing, radius } from '../../theme/colors';
+import { colors, spacing } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Payments'>;
 
 const LOW_BALANCE = 50;
 
-// Same footer picture as the other screens.
-const planImages = {
-  footer: require('../../../assets/plan/footer-wave.png'),
-  footerDark: require('../../../assets/plan/footer-wave-dark.png'),
-};
+
 const DARK_PAGE = '#0E121B';
 const edge = () => (colors.scheme === 'dark' ? colors.border : 'transparent');
 
@@ -53,10 +49,6 @@ function OptionRow({
 export default function PaymentsScreen({ navigation }: Props) {
   useAppTheme();
   const insets = useSafeAreaInsets();
-  const { width: screenW } = useWindowDimensions();
-  // Picture sizes as a share of screen width.
-  const footerH = Math.round(screenW * 0.30);      // visible footer height (above the system bar)
-  const footerImgH = Math.round(screenW / 1.988);  // footer-wave.png is 815x410
   const [loading, setLoading] = useState(true);
   const [method, setMethod] = useState('Cash');
   const [balance, setBalance] = useState(0);
@@ -98,19 +90,11 @@ export default function PaymentsScreen({ navigation }: Props) {
     o.id === 'wallet' ? (low ? 'Low balance: ' : 'Balance: ') + '\u20B9' + balance : o.sub;
 
   return (
-    <LinearGradient
+    <PageGradient
       colors={colors.scheme === 'dark' ? [DARK_PAGE, DARK_PAGE, DARK_PAGE] : ['#DCEAFF', '#EEF4FF', '#FFFFFF']}
       locations={[0, 0.45, 1]}
       style={[styles().container, { paddingTop: insets.top }]}
     >
-      {/* Footer picture at the bottom of the screen */}
-      <View style={[styles().footerWrap, { height: footerH + insets.bottom }]} pointerEvents="none">
-        <Image
-          source={colors.scheme === 'dark' ? planImages.footerDark : planImages.footer}
-          style={[styles().footerImage, { width: screenW, height: footerImgH }]}
-          resizeMode="cover"
-        />
-      </View>
 
       <View style={styles().header}>
         <Pressable style={styles().back} onPress={() => navigation.goBack()}>
@@ -124,7 +108,7 @@ export default function PaymentsScreen({ navigation }: Props) {
       </View>
 
       <ScrollView
-        contentContainerStyle={[styles().content, { paddingBottom: footerH + insets.bottom + spacing.lg }]}
+        contentContainerStyle={[styles().content, { paddingBottom: insets.bottom + spacing.md }]}
         showsVerticalScrollIndicator={false}
       >
         <Text style={styles().section}>Pay with</Text>
@@ -172,18 +156,16 @@ export default function PaymentsScreen({ navigation }: Props) {
           </Pressable>
         </View>
       </ScrollView>
-    </LinearGradient>
+    </PageGradient>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1 },
   center: { flex: 1, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
-  footerWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden' },
-  footerImage: { position: 'absolute', left: 0, bottom: 0 },
 
   // Top bar
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   back: { padding: 10 },
   headerTitle: { flex: 1, fontSize: 24, fontWeight: '800', color: colors.ink, marginLeft: 6 },
   helpBtn: {
@@ -216,7 +198,7 @@ const styles = themedStyles(() => StyleSheet.create({
   balanceLow: { color: colors.danger },
   addMoney: {
     flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', minHeight: 44,
-    paddingHorizontal: spacing.lg, borderRadius: 22, backgroundColor: colors.powerLight,
+    paddingHorizontal: spacing.md, borderRadius: 22, backgroundColor: colors.powerLight,
     marginVertical: spacing.md,
   },
   addMoneyText: { marginLeft: 8, fontSize: 16, fontWeight: '800', color: colors.power },

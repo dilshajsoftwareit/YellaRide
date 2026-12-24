@@ -1,3 +1,4 @@
+import { usePageStyle } from '../../theme/AppBackground';
 import { getData, saveData } from '../../services/storageService';
 import {
   localizedAlert,
@@ -20,7 +21,6 @@ import { emptyParcelDraft } from '../../types/parcelDraft';
 import { useIntercityTrip } from '../../context/IntercityTripContext';
 import HomeButton from '../../components/HomeButton';
 import { colors, spacing, radius } from '../../theme/colors';
-import PlanFooter from '../../components/ui/PlanFooter';
 import { themedStyles } from '../../theme/runtime';
 import { useAppTheme, type ThemePreference } from '../../theme/ThemeProvider';
 
@@ -56,6 +56,7 @@ function Section({ title, rows }: { title: string; rows: Row[] }) {
 }
 
 export default function SettingsScreen({ navigation }: Props) {
+  const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
   const [alerts, setAlerts] = useState(true);
   const [phone, setPhone] = useState('');
@@ -164,7 +165,7 @@ export default function SettingsScreen({ navigation }: Props) {
   ];
 
   return (
-    <View style={[styles().container, { paddingTop: insets.top }]}>
+    <View style={[styles().container, { paddingTop: insets.top, paddingBottom: insets.bottom }, pageStyle]}>
       <View style={styles().header}>
         <Pressable style={styles().back} onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color={colors.ink} />
@@ -202,14 +203,13 @@ export default function SettingsScreen({ navigation }: Props) {
           </View>
         </View>
       </Modal>
-      <PlanFooter />
     </View>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   back: { padding: 10 },
   headerTitle: { flex: 1, fontSize: 24, fontWeight: '800', color: colors.ink, marginLeft: 4 },
   helpBtn: {

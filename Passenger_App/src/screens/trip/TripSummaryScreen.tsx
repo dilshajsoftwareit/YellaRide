@@ -1,12 +1,12 @@
-import { localizedAlert } from '../../i18n/Localized';
-import {
+import { PageGradient } from '../../theme/AppBackground';
+import { recordPaidRide } from '../../games/rewards';
+import { localizedAlert ,
   LocalizedText as Text,
   LocalizedPressable as Pressable
 } from '../../i18n/Localized';
 import { useAppTheme } from '../../theme/ThemeProvider';
-import { useCallback, useState } from 'react';
-import { View, StyleSheet, ScrollView, ActivityIndicator, Image, useWindowDimensions } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { useCallback, useRef, useState } from 'react';
+import { View, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -22,16 +22,11 @@ import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'TripSummary'>;
 
-// Page colour in dark theme (same as the top edge of footer-wave-dark.png).
 const DARK_BG: [string, string, string] = ['#0E121B', '#0E121B', '#0E121B'];
 
 const TIPS = [0, 10, 20, 30];
 
-// Same pictures as the other screens.
-const planImages = {
-  footer: require('../../../assets/plan/footer-wave.png'),
-  footerDark: require('../../../assets/plan/footer-wave-dark.png'),
-};
+
 
   const Row = ({ label, value }: { label: string; value: string }) => (
     <View style={styles().breakRow}>
@@ -44,9 +39,24 @@ export default function TripSummaryScreen({ navigation, route }: Props) {
   useAppTheme();
   const { ride, rideId, driver } = route.params;
   const insets = useSafeAreaInsets();
-  const { width: screenW } = useWindowDimensions();
-  const footerH = Math.round(screenW * 0.30);     // visible footer height (above the system bar)
-  const footerImgH = Math.round(screenW / 1.988); // footer-wave.png is 815x410
+  const saving = useRef<ReturnType<typeof recordPaidRide> | null>(null);
+  const continuing = useRef(false);
+  const proceed = async () => {
+    if (continuing.current) return;
+    continuing.current = true;
+    try {
+      const paidRide = await (saving.current ?? recordPaidRide(route.params));
+      if (navigation.isFocused()) {
+        if (paidRide.pending) navigation.replace('Rating', paidRide.pending);
+        else navigation.reset({index:0,routes:[{name:'Main'}]});
+      }
+    } catch {
+      saving.current = null;
+      localizedAlert('Could not save ride', 'Please try again.');
+    } finally {
+      continuing.current = false;
+    }
+  };
   const v = ride.vehicle;
   // The method can be changed here, for example to Cash when the wallet is short.
   const [method, setMethod] = useState(ride.paymentMethod);
@@ -112,6 +122,8 @@ export default function TripSummaryScreen({ navigation, route }: Props) {
       return;
     }
     setPaying(false);
+    saving.current = recordPaidRide({ride: {...ride, paymentMethod: method}, rideId, driver});
+    void saving.current.catch(() => { saving.current = null; });
     setPaid(true);
     // Save to My Rides with the method that was really used and the tip. Runs in the background.
     recordRide({ ...ride, paymentMethod: method }, rideId, 'completed', { driver, tip }).catch(() => {});
@@ -135,10 +147,8 @@ export default function TripSummaryScreen({ navigation, route }: Props) {
     setReceiptOpen(true);
   };
 
-
-
   return (
-    <LinearGradient
+    <PageGradient
       colors={colors.scheme === 'dark' ? DARK_BG : ['#DCEAFF', '#EEF4FF', '#FFFFFF']}
       locations={[0, 0.45, 1]}
       style={[styles().container, { paddingTop: insets.top + 8 }]}
@@ -234,9 +244,9 @@ export default function TripSummaryScreen({ navigation, route }: Props) {
         </View>
       </ScrollView>
 
-      <View style={styles().footer}>
+      <View style={[styles().footer, { paddingBottom: insets.bottom + spacing.md }]}>
         {paid ? (
-          <Pressable style={styles().button} onPress={() => navigation.replace('Rating', { ride, rideId, driver })}>
+          <Pressable style={styles().button} onPress={proceed}>
             <Text style={styles().buttonText}>Continue</Text>
           </Pressable>
         ) : (
@@ -260,14 +270,6 @@ export default function TripSummaryScreen({ navigation, route }: Props) {
           </Pressable>
         )}
 
-        {/* Footer picture below the main button */}
-        <View style={[styles().footerWrap, { height: footerH + insets.bottom }]} pointerEvents="none">
-          <Image
-            source={colors.scheme === 'dark' ? planImages.footerDark : planImages.footer}
-            style={[styles().footerImage, { width: screenW, height: footerImgH }]}
-            resizeMode="cover"
-          />
-        </View>
       </View>
 
       <ReceiptSheet
@@ -276,14 +278,14 @@ export default function TripSummaryScreen({ navigation, route }: Props) {
         label={'#RD' + rideId}
         onClose={() => setReceiptOpen(false)}
       />
-    </LinearGradient>
+    </PageGradient>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1 },
   scroll: { flex: 1 },
-  content: { padding: spacing.lg, alignItems: 'center' },
+  content: { padding: spacing.md, alignItems: 'center' },
   doneIcon: {
     width: 80, height: 80, borderRadius: 40, backgroundColor: colors.success,
     alignItems: 'center', justifyContent: 'center', marginTop: spacing.md,
@@ -337,8 +339,6 @@ const styles = themedStyles(() => StyleSheet.create({
   },
   linkBtnText: { marginLeft: 6, fontSize: 14, fontWeight: '700', color: colors.power },
   footer: { paddingTop: spacing.sm },
-  footerWrap: { marginTop: spacing.md, overflow: 'hidden' },
-  footerImage: { position: 'absolute', left: 0, bottom: 0 },
   button: { marginHorizontal: spacing.md, backgroundColor: colors.power, borderRadius: radius.button, paddingVertical: 16, alignItems: 'center' },
   disabled: { backgroundColor: colors.disabledSurface },
   buttonText: { color: colors.white, fontSize: 16, fontWeight: '700' },

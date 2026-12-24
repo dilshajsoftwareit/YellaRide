@@ -6,8 +6,8 @@ import {
 } from '../../i18n/Localized';
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, ActivityIndicator, ScrollView, Keyboard, Image, useWindowDimensions } from 'react-native';
-import MapView, { type Region } from '../../components/maps/AppMap';
+import { View, StyleSheet, ActivityIndicator, ScrollView, Keyboard } from 'react-native';
+import MapView, { type MapViewHandle, type Region } from '../../components/maps/AppMap';
 import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,9 +23,6 @@ import { useRidePlan } from '../../context/RidePlanContext';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MapPin'>;
 
-// Same footer picture as the other screens.
-const footerImage = require('../../../assets/plan/footer-wave.png');
-const footerImageDark = require('../../../assets/plan/footer-wave-dark.png');
 
 export default function MapPinScreen({ navigation, route }: Props) {
   useAppTheme();
@@ -33,11 +30,8 @@ export default function MapPinScreen({ navigation, route }: Props) {
   const { setPlan } = useRidePlan();
   const { start, destination, target, field = 'pickup', parcelDraft } = route.params;
   const insets = useSafeAreaInsets();
-  const { width: screenW } = useWindowDimensions();
-  const footerH = Math.round(screenW * 0.30);     // visible footer height (above the system bar)
-  const footerImgH = Math.round(screenW / 1.988); // footer-wave.png is 815x410
   const [cardHeight, setCardHeight] = useState(0); // keeps the locate button just above the card
-  const mapRef = useRef<MapView>(null);
+  const mapRef = useRef<MapViewHandle>(null);
   const requestId = useRef(0);
 
   const [center, setCenter] = useState<Coord>(start);
@@ -263,7 +257,7 @@ export default function MapPinScreen({ navigation, route }: Props) {
         {searchLoading ? <ActivityIndicator color={colors.power} /> : query.length > 0 ? <Pressable onPress={() => { setQuery(''); setResults([]); Keyboard.dismiss(); }} hitSlop={8} accessibilityLabel="Clear map search"><Ionicons name="close-circle" size={20} color={colors.muted} /></Pressable> : null}
       </View>
       {results.length > 0 && (
-        <ScrollView style={[styles().results, { top: insets.top + 114 }]} keyboardShouldPersistTaps="handled">
+        <ScrollView automaticallyAdjustKeyboardInsets style={[styles().results, { top: insets.top + 114 }]} keyboardShouldPersistTaps="handled">
           {results.map((place) => (
             <Pressable key={place.id} style={styles().result} onPress={() => {
               const next = { latitude: place.latitude, longitude: place.longitude };
@@ -303,43 +297,36 @@ export default function MapPinScreen({ navigation, route }: Props) {
         <Ionicons name="locate" size={24} color={colors.power} />
       </Pressable>
 
-      <View style={styles().card} onLayout={(e) => setCardHeight(e.nativeEvent.layout.height)}>
-        <Text style={styles().cardTitle}>{title}</Text>
-        <View style={styles().addressRow}>
-          <View style={styles().dot} />
-          {loading ? (
-            <ActivityIndicator color={colors.power} />
-          ) : (
-            <Text style={styles().address} numberOfLines={2} accessibilityLiveRegion="polite" accessibilityLabel={`${title}: ${address || 'Address unavailable; coordinates will be saved.'}`} translate={false}>
-              {address || 'Address unavailable; coordinates will be saved.'}
+      <View style={[styles().card, { maxHeight: '65%', paddingBottom: insets.bottom + spacing.md }]} onLayout={(e) => setCardHeight(e.nativeEvent.layout.height)}>
+        <ScrollView keyboardShouldPersistTaps="handled">
+          <Text style={styles().cardTitle}>{title}</Text>
+          <View style={styles().addressRow}>
+            <View style={styles().dot} />
+            {loading ? (
+              <ActivityIndicator color={colors.power} />
+            ) : (
+              <Text style={styles().address} numberOfLines={2} accessibilityLiveRegion="polite" accessibilityLabel={`${title}: ${address || 'Address unavailable; coordinates will be saved.'}`} translate={false}>
+                {address || 'Address unavailable; coordinates will be saved.'}
+              </Text>
+            )}
+          </View>
+          <Text style={styles().hint}>Drag the map to move the pin</Text>
+          <Pressable
+            style={[styles().button, loading && styles().buttonDisabled]}
+            onPress={onConfirm}
+            disabled={loading}
+            accessibilityRole="button"
+            accessibilityLabel={`${title}: ${address}`}
+          >
+            <Text style={styles().buttonText}>
+              {target === 'ride-stop'
+                ? 'Confirm stop'
+                : target === 'search' || target === 'parcel'
+                  ? 'Confirm location'
+                  : 'Confirm pickup'}
             </Text>
-          )}
-        </View>
-        <Text style={styles().hint}>Drag the map to move the pin</Text>
-        <Pressable
-          style={[styles().button, loading && styles().buttonDisabled]}
-          onPress={onConfirm}
-          disabled={loading}
-          accessibilityRole="button"
-          accessibilityLabel={`${title}: ${address}`}
-        >
-          <Text style={styles().buttonText}>
-            {target === 'ride-stop'
-              ? 'Confirm stop'
-              : target === 'search' || target === 'parcel'
-                ? 'Confirm location'
-                : 'Confirm pickup'}
-          </Text>
-        </Pressable>
-
-        {/* Footer picture */}
-        <View style={[styles().footerWrap, { height: footerH + insets.bottom }]} pointerEvents="none">
-          <Image
-            source={colors.scheme === 'dark' ? footerImageDark : footerImage}
-            style={[styles().footerImage, { width: screenW, height: footerImgH }]}
-            resizeMode="cover"
-          />
-        </View>
+          </Pressable>
+        </ScrollView>
       </View>
     </View>
   );
@@ -401,8 +388,6 @@ const styles = themedStyles(() => StyleSheet.create({
     overflow: 'hidden',
     elevation: 14,
   },
-  footerWrap: { marginHorizontal: -spacing.md, marginTop: spacing.md, overflow: 'hidden' },
-  footerImage: { position: 'absolute', left: 0, bottom: 0 },
   cardTitle: { fontSize: 18, fontWeight: '800', color: colors.ink },
   addressRow: {
     flexDirection: 'row',

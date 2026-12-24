@@ -17,20 +17,32 @@ import {
   useWindowDimensions,
   type StyleProp,
   type ViewStyle,
-} from 'react-native';
+ NativeSyntheticEvent } from 'react-native';
 import {
   Camera,
   GeoJSONSource,
   Layer,
+  LogManager,
   Map as MapLibreMap,
+  TransformRequestManager,
   UserLocation,
   ViewAnnotation,
   type CameraRef,
   type MapRef,
   type ViewStateChangeEvent,
 } from '@maplibre/maplibre-react-native';
-import type { NativeSyntheticEvent } from 'react-native';
+
 import type { Feature, LineString, Polygon } from 'geojson';
+import { handleTileLog } from './tileLog';
+
+// Register once for the shared native client, before any map starts loading.
+TransformRequestManager.addHeader({
+  id: 'yellaride-osm-user-agent',
+  match: /^https:\/\/tile\.openstreetmap\.org\//,
+  name: 'User-Agent',
+  value: 'YellaRidePassenger (com.yellaride.passenger)',
+});
+LogManager.onLog(handleTileLog);
 
 export type Region = {
   latitude: number;
@@ -74,6 +86,7 @@ export type MapViewHandle = {
 };
 
 type MapViewProps = {
+  androidView?: 'surface' | 'texture';
   style?: StyleProp<ViewStyle>;
   initialRegion: Region;
   children?: ReactNode;
@@ -162,6 +175,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(props, 
 
   return (
     <MapLibreMap
+      androidView={props.androidView}
       ref={mapRef}
       style={style}
       mapStyle={OSM_STYLE}
@@ -190,8 +204,6 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(props, 
   );
 });
 
-// Lets screens keep writing useRef<MapView>(null) exactly as before.
-type MapView = MapViewHandle;
 export default MapView;
 
 // ---------- Marker ----------

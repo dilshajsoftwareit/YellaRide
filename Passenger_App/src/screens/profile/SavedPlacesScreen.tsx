@@ -1,10 +1,10 @@
-import { localizedAlert } from '../../i18n/Localized';
-import {
+import { usePageStyle } from '../../theme/AppBackground';
+import { localizedAlert ,
   LocalizedText as Text,
   LocalizedPressable as Pressable,
   LocalizedTextInput as TextInput
 } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
+
 import { useEffect, useState } from 'react';
 import { View, StyleSheet, ScrollView, ActivityIndicator, Keyboard, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,7 +17,6 @@ import type { Place } from '../../data/places';
 import { searchLocal } from '../../services/places';
 import { savedPlaceImages } from '../../data/savedPlaceImages';
 import { colors, spacing, radius } from '../../theme/colors';
-import PlanFooter from '../../components/ui/PlanFooter';
 import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SavedPlaces'>;
@@ -29,7 +28,7 @@ const SLOTS: { id: Slot; label: string; icon: keyof typeof Ionicons.glyphMap; ke
 ];
 
 export default function SavedPlacesScreen({ navigation }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
   const [saved, setSaved] = useState<Record<Slot, Place | null>>({ home: null, work: null });
   const [editing, setEditing] = useState<Slot | null>(null);
@@ -68,7 +67,7 @@ export default function SavedPlacesScreen({ navigation }: Props) {
     try {
       if (place) await accountStorage.setItem(key, JSON.stringify(place));
       else await accountStorage.removeItem(key);
-    } catch (e) {
+    } catch {
       localizedAlert('Could not save', 'Please try again.');
       return;
     }
@@ -106,11 +105,11 @@ export default function SavedPlacesScreen({ navigation }: Props) {
           name = a.name || a.street || a.district || name;
           address = [a.street, a.district, a.city, a.region, a.postalCode].filter(Boolean).join(', ');
         }
-      } catch (e) {
+      } catch {
         // keep the plain name
       }
       pickPlace({ id: 'gps-' + Date.now(), name, address, latitude, longitude });
-    } catch (e) {
+    } catch {
       localizedAlert('Could not get your location', 'Please try again, or search for the place.');
     } finally {
       setLocating(false);
@@ -121,7 +120,7 @@ export default function SavedPlacesScreen({ navigation }: Props) {
   const q = query.trim();
 
   return (
-    <View style={[styles().container, { paddingTop: insets.top }]}>
+    <View style={[styles().container, { paddingTop: insets.top, paddingBottom: insets.bottom }, pageStyle]}>
       <View style={styles().header}>
         <Pressable style={styles().back} onPress={() => (editing ? closeEditor() : navigation.goBack())}>
           <Ionicons name="arrow-back" size={24} color={colors.ink} />
@@ -164,7 +163,7 @@ export default function SavedPlacesScreen({ navigation }: Props) {
             </View>
           )}
 
-          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             {q.length >= 2 && results.length === 0 && (
               <Text style={styles().hint}>No places found. Try a different name.</Text>
             )}
@@ -186,7 +185,7 @@ export default function SavedPlacesScreen({ navigation }: Props) {
           </ScrollView>
         </View>
       ) : (
-        <View style={styles().content}>
+        <ScrollView contentContainerStyle={{ padding: spacing.md }}>
           {SLOTS.map((s) => {
             const place = saved[s.id];
             return (
@@ -214,19 +213,18 @@ export default function SavedPlacesScreen({ navigation }: Props) {
               </Pressable>
             );
           })}
-        </View>
+        </ScrollView>
       )}
-      {!editing ? <PlanFooter /> : null}
     </View>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   back: { padding: 10 },
-  headerTitle: { fontSize: 22, fontWeight: '800', color: colors.ink, marginLeft: 4 },
-  content: { flex: 1, padding: spacing.lg },
+  headerTitle: { flexShrink: 1, fontSize: 22, fontWeight: '800', color: colors.ink, marginLeft: 4 },
+  content: { flex: 1, padding: spacing.md },
   card: {
     flexDirection: 'row', alignItems: 'center', padding: spacing.md, marginBottom: spacing.md,
     borderRadius: radius.card, borderWidth: 1.5, borderColor: colors.border,

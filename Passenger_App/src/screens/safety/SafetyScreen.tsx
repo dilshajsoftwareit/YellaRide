@@ -1,11 +1,11 @@
-import { localizedAlert } from '../../i18n/Localized';
-import {
+import { usePageStyle } from '../../theme/AppBackground';
+import { localizedAlert ,
   LocalizedText as Text,
   LocalizedPressable as Pressable
 } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
+
 import { useCallback, useState } from 'react';
-import { View, StyleSheet, FlatList, useWindowDimensions, type NativeSyntheticEvent, type NativeScrollEvent } from 'react-native';
+import { useWindowDimensions, ScrollView, View, StyleSheet, FlatList, type NativeSyntheticEvent, type NativeScrollEvent } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -13,7 +13,6 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { getEmergencyContact, type EmergencyContact } from '../../services/emergency';
 import { colors, spacing, radius } from '../../theme/colors';
-import PlanFooter from '../../components/ui/PlanFooter';
 import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Safety'>;
@@ -31,7 +30,7 @@ const getSafetyCards = (): SafetyCard[] => [
 const GAP = 14;
 
 export default function SafetyScreen({ navigation }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const cardW = Math.round(width * 0.62);
@@ -61,7 +60,7 @@ export default function SafetyScreen({ navigation }: Props) {
     );
 
   return (
-    <View style={[styles().container, { paddingTop: insets.top }]}>
+    <View style={[styles().container, { paddingTop: insets.top, paddingBottom: insets.bottom }, pageStyle]}>
       <View style={styles().header}>
         <Pressable style={styles().back} onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color={colors.ink} />
@@ -76,56 +75,57 @@ export default function SafetyScreen({ navigation }: Props) {
         <Text style={styles().know}>Know more</Text>
       </Pressable>
 
-      <FlatList
-        data={cards}
-        keyExtractor={(c) => c.id}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        snapToInterval={cardW + GAP}
-        decelerationRate="fast"
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        style={styles().carousel}
-        contentContainerStyle={{ paddingHorizontal: spacing.md }}
-        renderItem={({ item }) => (
-          <View style={{ width: cardW, marginRight: GAP }}>
-            <View style={[styles().card, { backgroundColor: item.bg }]}>
-              <Ionicons name={item.icon} size={92} color={item.fg} />
-              {item.big ? <Text style={[styles().big, { color: item.fg }]}>{item.big}</Text> : null}
+      <ScrollView contentContainerStyle={{ paddingBottom: spacing.md }}>
+        <FlatList
+          data={cards}
+          keyExtractor={(c) => c.id}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          snapToInterval={cardW + GAP}
+          decelerationRate="fast"
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          style={styles().carousel}
+          contentContainerStyle={{ paddingHorizontal: spacing.md }}
+          renderItem={({ item }) => (
+            <View style={{ width: cardW, marginRight: GAP }}>
+              <View style={[styles().card, { backgroundColor: item.bg }]}>
+                <Ionicons name={item.icon} size={92} color={item.fg} />
+                {item.big ? <Text style={[styles().big, { color: item.fg }]}>{item.big}</Text> : null}
+              </View>
+              <Text style={styles().caption} numberOfLines={2}>{item.title}</Text>
             </View>
-            <Text style={styles().caption} numberOfLines={2}>{item.title}</Text>
-          </View>
-        )}
-      />
+          )}
+        />
 
-      <View style={styles().dots}>
-        {cards.map((c, i) => (
-          <View key={c.id} style={[styles().dot, i === index && styles().dotOn]} />
-        ))}
-      </View>
-
-      <Text style={styles().section}>Settings</Text>
-      <Pressable style={styles().setting} onPress={() => navigation.navigate('EmergencyContacts')}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles().settingTitle}>Trusted contacts</Text>
-          <Text style={styles().settingSub} translate={false}>
-            {contact
-              ? contact.name + ' \u2022 +91 ' + contact.phone
-              : 'Share ride trip details with your loved ones in a single tap'}
-          </Text>
+        <View style={styles().dots}>
+          {cards.map((c, i) => (
+            <View key={c.id} style={[styles().dot, i === index && styles().dotOn]} />
+          ))}
         </View>
-        <Ionicons name="chevron-forward" size={22} color={colors.ink} />
-      </Pressable>
-      <PlanFooter style={{ marginTop: 'auto' }} />
+
+        <Text style={styles().section}>Settings</Text>
+        <Pressable style={styles().setting} onPress={() => navigation.navigate('EmergencyContacts')}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles().settingTitle}>Trusted contacts</Text>
+            <Text style={styles().settingSub} translate={false}>
+              {contact
+                ? contact.name + ' \u2022 +91 ' + contact.phone
+                : 'Share ride trip details with your loved ones in a single tap'}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={22} color={colors.ink} />
+        </Pressable>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   back: { padding: 10 },
-  headerTitle: { fontSize: 26, fontWeight: '800', color: colors.ink, marginLeft: 6 },
+  headerTitle: { flexShrink: 1, fontSize: 26, fontWeight: '800', color: colors.ink, marginLeft: 6 },
   intro: { fontSize: 18, color: colors.ink, lineHeight: 26, paddingHorizontal: spacing.md, marginTop: spacing.sm },
   know: { fontSize: 18, fontWeight: '600', color: colors.power, paddingHorizontal: spacing.md, marginTop: 6 },
   carousel: { flexGrow: 0, marginTop: spacing.lg },

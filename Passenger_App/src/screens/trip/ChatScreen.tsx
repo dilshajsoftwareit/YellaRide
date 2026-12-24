@@ -1,10 +1,10 @@
-import { localizedAlert } from '../../i18n/Localized';
-import {
+import { usePageStyle } from '../../theme/AppBackground';
+import { localizedAlert ,
   LocalizedText as Text,
   LocalizedTextInput as TextInput,
   LocalizedPressable as Pressable
 } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
+
 import { useEffect, useRef, useState, type ElementRef } from 'react';
 import { View, StyleSheet, ScrollView, KeyboardAvoidingView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -22,7 +22,7 @@ import { themedStyles } from '../../theme/runtime';
 type Props = NativeStackScreenProps<RootStackParamList, 'Chat'>;
 
 export default function ChatScreen({ navigation, route }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const { rideId, driver } = route.params;
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ElementRef<typeof ScrollView>>(null);
@@ -46,13 +46,13 @@ export default function ChatScreen({ navigation, route }: Props) {
       } finally {
         setWaiting((n) => n - 1);
       }
-    } catch (e) {
+    } catch {
       localizedAlert('Message not sent', 'Please try again.');
     }
   };
 
   return (
-    <KeyboardAvoidingView style={styles().container} behavior="padding">
+    <KeyboardAvoidingView style={[styles().container, pageStyle]} behavior="padding">
       <View style={[styles().header, { paddingTop: insets.top + 8 }]}>
         <Pressable style={styles().iconBtn} onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color={colors.ink} />

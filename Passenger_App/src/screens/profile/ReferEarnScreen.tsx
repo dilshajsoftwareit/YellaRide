@@ -1,10 +1,10 @@
-import { localizedAlert } from '../../i18n/Localized';
-import {
+import { usePageStyle } from '../../theme/AppBackground';
+import { localizedAlert ,
   LocalizedText as Text,
   LocalizedPressable as Pressable,
   LocalizedTextInput as TextInput
 } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
+
 import { useEffect, useMemo, useState } from 'react';
 import { View, StyleSheet, ScrollView, FlatList, Modal, ActivityIndicator, Share, Linking } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
@@ -40,7 +40,7 @@ function buildMessage(code: string): string {
 }
 
 export default function ReferEarnScreen({ navigation }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
   const [code, setCode] = useState('YELLA2026');
   const [ownPhone, setOwnPhone] = useState('');
@@ -96,7 +96,7 @@ export default function ReferEarnScreen({ navigation }: Props) {
   const shareOther = async () => {
     try {
       await Share.share({ message: buildMessage(code) });
-    } catch (e) {
+    } catch {
       localizedAlert('Could not share', 'Please try again.');
     }
   };
@@ -106,7 +106,7 @@ export default function ReferEarnScreen({ navigation }: Props) {
     const url = 'https://wa.me/' + (phone ? '91' + phone : '') + '?text=' + encodeURIComponent(buildMessage(code));
     try {
       await Linking.openURL(url);
-    } catch (e) {
+    } catch {
       shareOther();
     }
   };
@@ -156,7 +156,7 @@ export default function ReferEarnScreen({ navigation }: Props) {
     );
 
   return (
-    <View style={[styles().container, { paddingTop: insets.top }]}>
+    <View style={[styles().container, { paddingTop: insets.top }, pageStyle]}>
       <View style={styles().header}>
         <Pressable style={styles().back} onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color={colors.ink} />
@@ -206,7 +206,7 @@ export default function ReferEarnScreen({ navigation }: Props) {
         </View>
       </ScrollView>
 
-      <View style={[styles().footer, { paddingBottom: insets.bottom + 12 }]}>
+      <View style={[styles().footer, pageStyle, { paddingBottom: insets.bottom + 12 }]}>
         <Pressable style={styles().outline} onPress={openContacts} disabled={loading}>
           {loading ? (
             <ActivityIndicator color={colors.power} />

@@ -1,20 +1,18 @@
+import { usePageStyle } from '../../theme/AppBackground';
 import { LocalizedText as Text, LocalizedTextInput as TextInput, LocalizedPressable as Pressable } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
 import { useState } from 'react';
-import { Image, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
-import { PARCEL_TYPES, WEIGHTS } from '../../services/parcels';
-import { colors, radius, spacing } from '../../theme/colors';
+import { canCarry, PARCEL_TYPES, WEIGHTS } from '../../services/parcels';
+import { colors, spacing } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 import { useParcelDraft } from '../../context/ParcelDraftContext';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ParcelDetails'>;
 
-const FOOTER = require('../../../assets/plan/footer-wave.png');
-const FOOTER_DARK = require('../../../assets/plan/footer-wave-dark.png');
 const PAGE = '#EAF5FF';
 const DEEP = '#0B2A8A';
 const SOFT_BLUE = '#B5D3F5';
@@ -26,9 +24,8 @@ const deepColor = () => (isDark() ? DARK_DEEP : DEEP);
 const softColor = () => (isDark() ? colors.border : SOFT_BLUE);
 
 export default function ParcelDetailsScreen({ navigation, route }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
   const { draft, setDraft } = useParcelDraft();
   const baseDraft = route.params.draft;
   const [type, setType] = useState(baseDraft.type || draft.type);
@@ -37,24 +34,19 @@ export default function ParcelDetailsScreen({ navigation, route }: Props) {
   );
   const [notes, setNotes] = useState(baseDraft.notes || draft.notes);
 
-  // Footer picture height from the screen width. Falls back to a normal shape if the size is unknown.
-  const footerSource = Image.resolveAssetSource(FOOTER);
-  const footerW = footerSource?.width ?? 0;
-  const footerHt = footerSource?.height ?? 0;
-  const footerH = footerW > 0 && footerHt > 0 ? Math.round((width * footerHt) / footerW) : Math.round(width * 0.4);
-
-  const canContinue = !!type && weightIndex >= 0 && !!WEIGHTS[weightIndex]?.ok;
+  const canContinue = !!type && !!WEIGHTS[weightIndex];
 
   const save = () => {
-    if (!type || weightIndex < 0 || !WEIGHTS[weightIndex]?.ok) return;
+    if (!type || !WEIGHTS[weightIndex]) return;
     const next = { ...baseDraft, type, weightIndex, notes: notes.trim() };
     setDraft(next);
-    if (route.params.returnTo === 'ParcelReview') navigation.navigate('ParcelReview', { draft: next });
+    // A heavier weight may no longer suit the chosen vehicle, so choose again.
+    if (route.params.returnTo === 'ParcelReview' && canCarry(next.vehicleId, weightIndex)) navigation.navigate('ParcelReview', { draft: next });
     else navigation.navigate('ParcelVehicle', { draft: next });
   };
 
   return (
-    <View style={[styles().screen, { paddingTop: insets.top }]}>
+    <View style={[styles().screen, { paddingTop: insets.top }, pageStyle]}>
       <View style={styles().header}>
         <Pressable style={styles().back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back">
           <Ionicons name="arrow-back" size={26} color={deepColor()} />
@@ -63,7 +55,7 @@ export default function ParcelDetailsScreen({ navigation, route }: Props) {
         <Text style={styles().title}>Parcel details</Text>
       </View>
 
-      <ScrollView contentContainerStyle={[styles().content, { paddingBottom: footerH + 100 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles().content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={styles().card}>
           <Text style={styles().section}>Parcel type</Text>
           <View style={styles().chips}>
@@ -87,19 +79,16 @@ export default function ParcelDetailsScreen({ navigation, route }: Props) {
             {WEIGHTS.map((weight, index) => (
               <Pressable
                 key={weight.label}
-                style={[styles().chip, weightIndex === index && styles().chipOn, !weight.ok && styles().chipOff]}
+                style={[styles().chip, weightIndex === index && styles().chipOn]}
                 onPress={() => setWeightIndex(index)}
                 accessibilityRole="button"
-                accessibilityState={{ selected: weightIndex === index, disabled: !weight.ok }}
-                disabled={!weight.ok}
+                accessibilityState={{ selected: weightIndex === index }}
               >
                 <Text style={[styles().chipText, weightIndex === index && styles().chipTextOn]}>{weight.label}</Text>
               </Pressable>
             ))}
           </View>
-          {weightIndex >= 0 && !WEIGHTS[weightIndex]?.ok ? (
-            <Text style={styles().warning}>Parcels over 10 kg are too heavy for a bike. Choose a lighter parcel.</Text>
-          ) : null}
+          <Text style={styles().hint}>Maximum 30 kg. Available vehicles depend on parcel weight.</Text>
         </View>
 
         <View style={styles().card}>
@@ -118,7 +107,7 @@ export default function ParcelDetailsScreen({ navigation, route }: Props) {
         </View>
       </ScrollView>
 
-      <View style={styles().footer} pointerEvents="box-none">
+      <View style={{ paddingBottom: insets.bottom + spacing.sm }} pointerEvents="box-none">
         <View style={styles().footerButtonWrap}>
           <Pressable
             style={[styles().save, !canContinue && styles().disabled]}
@@ -130,7 +119,6 @@ export default function ParcelDetailsScreen({ navigation, route }: Props) {
             <Text style={styles().saveText}>Continue</Text>
           </Pressable>
         </View>
-        <Image source={isDark() ? FOOTER_DARK : FOOTER} style={{ width, height: footerH }} resizeMode="stretch" pointerEvents="none" />
       </View>
     </View>
   );
@@ -138,7 +126,7 @@ export default function ParcelDetailsScreen({ navigation, route }: Props) {
 
 const styles = themedStyles(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: pageColor() },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: spacing.xs },
   title: { fontSize: 22, fontWeight: '800', color: deepColor(), marginLeft: spacing.sm },
   content: { padding: spacing.md },
@@ -159,13 +147,11 @@ const styles = themedStyles(() => StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: { minHeight: 44, borderRadius: 22, borderWidth: 1, borderColor: softColor(), backgroundColor: colors.surface, paddingHorizontal: spacing.md, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: colors.powerLight, borderColor: colors.power, borderWidth: 1.5 },
-  chipOff: { opacity: 0.55 },
   chipText: { color: colors.ink, fontWeight: '700' },
   chipTextOn: { color: colors.power },
-  warning: { color: colors.danger, fontSize: 13, marginTop: spacing.sm },
+  hint: { color: colors.muted, fontSize: 13, marginTop: spacing.sm },
   notes: { minHeight: 120, borderRadius: 20, borderWidth: 1, borderColor: softColor(), backgroundColor: colors.surface, color: colors.ink, padding: spacing.md, fontSize: 15, textAlignVertical: 'top' },
   counter: { color: colors.muted, fontSize: 12, textAlign: 'right', marginTop: 4 },
-  footer: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   footerButtonWrap: { paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
   save: { minHeight: 56, borderRadius: 28, backgroundColor: colors.power, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.55 },

@@ -6,10 +6,11 @@ import type { ParcelVehicleId } from '../types/parcelDraft';
 export const PARCEL_TYPES = ['Documents', 'Food', 'Clothes', 'Electronics', 'Other'];
  
 export const WEIGHTS = [
-  { label: 'Up to 2 kg', extra: 0, ok: true },
-  { label: '2 to 5 kg', extra: 15, ok: true },
-  { label: '5 to 10 kg', extra: 35, ok: true },
-  { label: 'Over 10 kg', extra: 0, ok: false },
+  { label: 'Up to 2 kg', maxKg: 2, extra: 0, ok: true },
+  { label: '2 to 5 kg', maxKg: 5, extra: 15, ok: true },
+  { label: '5 to 10 kg', maxKg: 10, extra: 35, ok: true },
+  { label: '10 to 20 kg', maxKg: 20, extra: 60, ok: true },
+  { label: '20 to 30 kg', maxKg: 30, extra: 90, ok: true },
 ];
  
 export type Parcel = {
@@ -130,15 +131,20 @@ function randomDigits(n: number) {
  
 // Vehicles for parcels. Mock prices. Later: from the API.
 export const PARCEL_VEHICLES: {
-  id: ParcelVehicleId; name: string; subtitle: string; base: number; perKm: number; etaMin: number; speedKmh: number;
+  id: ParcelVehicleId; name: string; subtitle: string; base: number; perKm: number; etaMin: number; speedKmh: number; maxKg: number;
 }[] = [
-  { id: 'bike', name: 'Parcel on Bike', subtitle: 'Send up to 10 kg', base: 25, perKm: 8, etaMin: 2, speedKmh: 25 },
-  { id: 'scooty', name: 'Parcel on Scooty', subtitle: 'Send up to 10 kg', base: 32, perKm: 10, etaMin: 3, speedKmh: 25 },
-  { id: 'threeWheeler', name: 'Parcel on 3-wheeler', subtitle: 'Bigger parcels', base: 60, perKm: 18, etaMin: 2, speedKmh: 22 },
+  { id: 'bike', name: 'Parcel on Bike', subtitle: 'Send up to 10 kg', base: 25, perKm: 8, etaMin: 2, speedKmh: 25, maxKg: 10 },
+  { id: 'scooty', name: 'Parcel on Scooty', subtitle: 'Send up to 10 kg', base: 32, perKm: 10, etaMin: 3, speedKmh: 25, maxKg: 10 },
+  { id: 'threeWheeler', name: 'Parcel on 3-wheeler', subtitle: 'Send up to 30 kg', base: 60, perKm: 18, etaMin: 2, speedKmh: 22, maxKg: 30 },
 ];
 
 export function parcelVehicle(id: ParcelVehicleId | undefined) {
   return PARCEL_VEHICLES.find((v) => v.id === id) ?? PARCEL_VEHICLES[0];
+}
+
+// Can this vehicle carry the chosen weight? An unchosen weight (-1) does not block any vehicle.
+export function canCarry(id: ParcelVehicleId | undefined, weightIndex: number) {
+  return (WEIGHTS[weightIndex]?.maxKg ?? 0) <= parcelVehicle(id).maxKg;
 }
 
 // Mock rider vehicles. Later: the backend sends the real vehicle with the rider.

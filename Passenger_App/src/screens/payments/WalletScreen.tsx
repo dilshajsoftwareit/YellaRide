@@ -1,17 +1,16 @@
+import { usePageStyle } from '../../theme/AppBackground';
 import {
   LocalizedText as Text,
   LocalizedPressable as Pressable
 } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
 import { useCallback, useState } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { ScrollView, View, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { getBalance, topUp } from '../../services/wallet';
-import PlanFooter from '../../components/ui/PlanFooter';
 import HomeButton from '../../components/HomeButton';
 import { colors, spacing } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
@@ -22,7 +21,7 @@ const pageBg = () => (colors.scheme === 'dark' ? DARK_PAGE : colors.surface);
 type Props = NativeStackScreenProps<RootStackParamList, 'Wallet'>;
 
 export default function WalletScreen({ navigation }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
   const [balance, setBalance] = useState(0);
 
@@ -41,7 +40,7 @@ export default function WalletScreen({ navigation }: Props) {
   };
 
   return (
-    <View style={[styles().container, { paddingTop: insets.top }]}>
+    <View style={[styles().container, { paddingTop: insets.top, paddingBottom: insets.bottom }, pageStyle]}>
       <View style={styles().header}>
         <Pressable style={styles().back} onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color={colors.ink} />
@@ -54,34 +53,33 @@ export default function WalletScreen({ navigation }: Props) {
         </Pressable>
       </View>
 
-      <View style={{ flex: 1 }}>
-      <View style={styles().row}>
-        <Ionicons name="wallet-outline" size={32} color={colors.power} style={styles().icon} />
-        <View>
-          <Text style={styles().label}>Balance</Text>
-          <Text style={styles().balance}>{'\u20B9'}{balance.toFixed(1)}</Text>
+      <ScrollView contentContainerStyle={{ paddingBottom: spacing.md }}>
+        <View style={styles().row}>
+          <Ionicons name="wallet-outline" size={32} color={colors.power} style={styles().icon} />
+          <View>
+            <Text style={styles().label}>Balance</Text>
+            <Text style={styles().balance}>{'\u20B9'}{balance.toFixed(1)}</Text>
+          </View>
         </View>
-      </View>
 
-      <Pressable style={[styles().row, styles().rowBorder]} onPress={() => navigation.navigate('WalletTransactions')}>
-        <Ionicons name="swap-vertical-outline" size={32} color={colors.power} style={styles().icon} />
-        <Text style={[styles().label, { flex: 1 }]}>Wallet Transactions</Text>
-        <Ionicons name="chevron-forward" size={22} color={colors.ink} />
-      </Pressable>
+        <Pressable style={[styles().row, styles().rowBorder]} onPress={() => navigation.navigate('WalletTransactions')}>
+          <Ionicons name="swap-vertical-outline" size={32} color={colors.power} style={styles().icon} />
+          <Text style={[styles().label, { flex: 1 }]}>Wallet Transactions</Text>
+          <Ionicons name="chevron-forward" size={22} color={colors.ink} />
+        </Pressable>
 
-      <Pressable style={styles().addMoney} onPress={onAddMoney}>
-        <Ionicons name="add" size={24} color={colors.ink} />
-        <Text style={styles().addMoneyText}>Add Money</Text>
-      </Pressable>
-      </View>
-      <PlanFooter />
+        <Pressable style={styles().addMoney} onPress={onAddMoney}>
+          <Ionicons name="add" size={24} color={colors.ink} />
+          <Text style={styles().addMoneyText}>Add Money</Text>
+        </Pressable>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: pageBg() },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   back: { padding: 10 },
   headerTitle: { flex: 1, fontSize: 24, fontWeight: '800', color: colors.ink, marginLeft: 4 },
   helpBtn: {

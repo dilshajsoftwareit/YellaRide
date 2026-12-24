@@ -12,6 +12,10 @@ type ThemeContextValue = {
   activateUser: (phone: string) => Promise<void>;
   clearUser: () => void;
   userPhone: string | null;
+  waves: boolean;
+  wallpaper: 'Male' | 'Female' | null;
+  setPreviewGender: (value: string | null) => void;
+  setSavedGender: (gender: string) => void;
   ready: boolean;
   dark: boolean;
 };
@@ -21,6 +25,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const systemScheme = useColorScheme();
   const [preference, setPreferenceState] = useState<ThemePreference>('auto');
   const [userPhone, setUserPhone] = useState<string | null>(null);
+  // loginAs restores userGender from the active account's local profile snapshot.
+  const [gender, setSavedGender] = useState('');
+  const [previewGender, setPreviewGender] = useState<string | null>(null);
+  const selection = previewGender ?? (userPhone ? gender : '');
+  const wallpaper: ThemeContextValue['wallpaper'] =
+    selection === 'Male' || selection === 'Female' ? selection : null;
+  const waves = wallpaper !== null;
   const [ready, setReady] = useState(false);
   const dark = userPhone && preference !== 'auto'
     ? preference === 'dark'
@@ -35,6 +46,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
           await AsyncStorage.setItem(preferenceKey(phone), legacy);
           await AsyncStorage.removeItem(LEGACY_STORAGE_KEY);
         }
+        setSavedGender((await AsyncStorage.getItem('userGender')) ?? '');
         setUserPhone(phone);
         if (isThemePreference(saved)) setPreferenceState(saved);
       }
@@ -54,11 +66,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         await AsyncStorage.removeItem(LEGACY_STORAGE_KEY);
       }
     }
+    setSavedGender((await AsyncStorage.getItem('userGender')) ?? '');
     setUserPhone(phone);
     setPreferenceState(isThemePreference(saved) ? saved : 'auto');
   }, []);
 
   const clearUser = useCallback(() => {
+    setSavedGender('');
+    setPreviewGender(null);
     setUserPhone(null);
     setPreferenceState('auto');
   }, []);
@@ -68,7 +83,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setPreferenceState(value);
     await AsyncStorage.setItem(preferenceKey(userPhone), value);
   }, [userPhone]);
-  const value = useMemo(() => ({ preference, setPreference, activateUser, clearUser, userPhone, ready, dark }), [preference, setPreference, activateUser, clearUser, userPhone, ready, dark]);
+  const value = useMemo(() => ({ wallpaper, setPreviewGender, waves, setSavedGender, preference, setPreference, activateUser, clearUser, userPhone, ready, dark }), [wallpaper, waves, preference, setPreference, activateUser, clearUser, userPhone, ready, dark]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 

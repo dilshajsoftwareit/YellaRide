@@ -1,3 +1,4 @@
+import type { GameId } from '../games/registry';
 import type { Place } from '../data/places';
 import type { RideRequest, Driver } from '../types/ride';
 import type { Parcel } from '../services/parcels';
@@ -106,7 +107,10 @@ export type RootStackParamList = {
   RideDetails: { id: string };
   Safety: undefined;
   EmergencyContacts: undefined;
+  RideStreak: undefined;
   ReferEarn: undefined;
+  YellaGames: { ride: string } | undefined;
+  YellaGame: { gameId: GameId; attempt?: import('../games/rewards').Attempt };
   MyRewards: undefined;
   Notifications: undefined;
   SosActive: { ride?: RideRequest; rideId?: string; driver?: Driver; auto?: boolean } | undefined;

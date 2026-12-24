@@ -1,8 +1,7 @@
+import { PageGradient, usePageStyle } from '../../theme/AppBackground';
 import { LocalizedText as Text, LocalizedPressable as Pressable, LocalizedTextInput as TextInput, localizedAlert } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
 import { useState } from 'react';
-import { ActivityIndicator, Image, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -14,7 +13,6 @@ import { colors, radius, spacing } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ParcelCancel'>;
-const FOOTER = require('../../../assets/plan/footer-wave.png');
 
 
 // Before booking (on the Review screen).
@@ -27,11 +25,8 @@ const RIDER_REASONS = ['Rider is taking too long', 'Changed my plan', 'Booked by
 const FEE = 20; // mock fee after the rider has arrived. Later it comes from the API.
 
 export default function ParcelCancelScreen({ navigation, route }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const footerSource = Image.resolveAssetSource(FOOTER);
-  const footerH = footerSource?.width && footerSource?.height ? Math.round((width * footerSource.height) / footerSource.width) : Math.round(width * 0.4);
   const { setDraft } = useParcelDraft();
   const { parcel, stage, waitCharge = 0 } = route.params;
   const [reason, setReason] = useState<string | null>(null);
@@ -72,8 +67,8 @@ export default function ParcelCancelScreen({ navigation, route }: Props) {
   };
 
   return (
-    <LinearGradient colors={bgGradient} style={{ flex: 1 }}>
-    <View style={[styles().container, { paddingTop: insets.top + spacing.md, paddingBottom: spacing.sm }]}>
+    <PageGradient colors={bgGradient} style={{ flex: 1 }}>
+    <View style={[styles().container, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.md }, pageStyle]}>
       <Text style={styles().title}>{title}</Text>
 
       <View style={[styles().notice, fee ? styles().noticeFee : styles().noticeFree]}>
@@ -83,7 +78,7 @@ export default function ParcelCancelScreen({ navigation, route }: Props) {
 
       <Text style={styles().section}>Why are you cancelling?</Text>
       <View style={styles().list}>
-      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {reasons.map((item) => {
           const on = reason === item;
           return (
@@ -115,13 +110,12 @@ export default function ParcelCancelScreen({ navigation, route }: Props) {
         {busy ? <ActivityIndicator color={colors.danger} /> : <Text style={styles().cancelText}>{stage === 'review' ? 'Cancel order' : 'Cancel parcel'}</Text>}
       </Pressable>
     </View>
-    <Image source={FOOTER} style={{ width, height: footerH }} resizeMode="stretch" pointerEvents="none" />
-    </LinearGradient>
+    </PageGradient>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: 'transparent', padding: spacing.lg },
+  container: { flex: 1, backgroundColor: 'transparent', padding: spacing.md },
   title: { fontSize: 24, fontWeight: '800', color: colors.ink },
   notice: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.md, padding: spacing.md, borderRadius: 22, backgroundColor: colors.surface, elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
   noticeFree: {},

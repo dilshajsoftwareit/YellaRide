@@ -1,9 +1,9 @@
+import { usePageStyle } from '../../theme/AppBackground';
 import {
   localizedAlert,
   LocalizedText as Text,
   LocalizedPressable as Pressable
 } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   FlatList,
@@ -142,7 +142,7 @@ function buildRows(notes: AppNotification[], now: Date): Row[] {
 }
 
 export default function NotificationsScreen({ navigation }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
   const [notes, setNotes] = useState<AppNotification[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -250,7 +250,7 @@ export default function NotificationsScreen({ navigation }: Props) {
   const rows = buildRows(filteredNotes, now);
 
   return (
-    <View style={[styles().container, { paddingTop: insets.top }]}>
+    <View style={[styles().container, { paddingTop: insets.top }, pageStyle]}>
       <View style={styles().header}>
         <Pressable
           style={styles().back}

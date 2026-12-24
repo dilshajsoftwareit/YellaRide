@@ -12,6 +12,8 @@ import {
 } from 'react-native';
 import { accountStorage } from '../../services/storageService';
 import { FlatList as GestureHandlerFlatList } from 'react-native-gesture-handler';
+import Reanimated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import type { Region } from '../../components/maps/AppMap';
 import * as Location from 'expo-location';
@@ -28,6 +30,8 @@ import RecentPlaceRow from '../../components/home/RecentPlaceRow';
 import ExploreTile from '../../components/home/ExploreTile';
 import PlaceCarouselCard from '../../components/home/PlaceCarouselCard';
 import PromoBanner from '../../components/home/PromoBanner';
+import RewardCard from '../../components/home/RewardCard';
+import { useDay31Reward } from '../../services/day31Reward';
 import { defaultRegion, recentPlaces, type Place } from '../../data/places';
 import { famousPlaces, type FamousPlace } from '../../data/famousPlaces';
 import { getService } from '../../data/services';
@@ -69,7 +73,16 @@ function parseSavedPlace(raw: string | null): Place | null {
 }
 
 export default function HomeScreen() {
-  useAppTheme();
+  const { waves } = useAppTheme();
+  const { top } = useSafeAreaInsets();
+  const sheetPosition = useSharedValue(0);
+  // Clip the viewport without resizing the native map or changing its camera.
+  const mapClip = useAnimatedStyle(() => ({
+    top,
+    height: Math.max(0, sheetPosition.value - top),
+    // Fade the last strip of map and its controls as the sheet reaches the header.
+    opacity: Math.min(1, Math.max(0, (sheetPosition.value - top - 48) / 24)),
+  }));
   const navigation = useNavigation<any>();
   const { pickup, ready: pickupReady, addressStatus, setPickup, setAddressStatus, resolveAddress } = usePickup();
   const unread = useUnreadCount();
@@ -81,6 +94,7 @@ export default function HomeScreen() {
     work: null,
   });
   const [showBanner, setShowBanner] = useState(true);
+  const { reward, claiming, claimReward } = useDay31Reward();
   const [locationGranted, setLocationGranted] = useState(false);
   const [userLocation, setUserLocation] = useState<Coord | null>(null);
   const [mapRegion, setMapRegion] = useState<Region>({
@@ -95,7 +109,13 @@ export default function HomeScreen() {
   const [carouselScrollX] = useState(() => new Animated.Value(0));
   const geocodeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const geocodeRequest = useRef(0);
-  const snapPoints = useMemo(() => ['28%', '62%', '92%'], []);
+  // On compact displays the sheet can otherwise clip the 44dp recenter control
+  // (128dp from the safe top) and crowd the header, address and marker.
+  const compactMap = waves && mapHeight > 0 && mapHeight * 0.38 < top + 176;
+  const snapPoints = useMemo(() => {
+    const middle = compactMap ? Math.max(mapHeight * 0.3, mapHeight - top - 176) : '62%';
+    return ['28%', middle, '92%'];
+  }, [compactMap, mapHeight, top]);
   const exploreTileWidth = (width - spacing.md * 2 - spacing.sm * 3) / 4;
   const cardWidth = Math.round(width * 0.72);
   const carouselItemLength = cardWidth + CAROUSEL_GAP;
@@ -325,10 +345,15 @@ export default function HomeScreen() {
 
   const onInvite = () => Share.share({ message: translateCurrent('Safe rides. Fair fares.') });
   const visibleMapRatio = sheetIndex === 0 ? 0.72 : sheetIndex === 1 ? 0.38 : 0.08;
-  const pickupPillBottom = mapHeight > 0
-    ? mapHeight * (1 - visibleMapRatio / 2) - 22
-    : undefined;
-  const pickupMarkerTop = mapHeight > 0 ? mapHeight * (1 - visibleMapRatio) / 2 : undefined;
+  const compactMiddle = compactMap && sheetIndex === 1;
+  const pickupPillBottom = compactMiddle
+    ? mapHeight - top - 106
+    : mapHeight > 0
+      ? mapHeight * (1 - visibleMapRatio / 2) - 22
+      : undefined;
+  const pickupMarkerTop = compactMiddle
+    ? top + 134
+    : mapHeight > 0 ? mapHeight * (1 - visibleMapRatio) / 2 : undefined;
   const pickupAddress = pickup?.address
     || (pickup && addressStatus === 'failed'
       ? `${pickup.lat.toFixed(5)}, ${pickup.lng.toFixed(5)}`
@@ -337,23 +362,26 @@ export default function HomeScreen() {
   const addressError = addressStatus === 'failed';
 
   return (
-    <View style={styles().container} onLayout={onMapLayout}>
-      <HomeMap
-        initialRegion={mapRegion}
-        showUserLocation={locationGranted}
-        userLocation={userLocation}
-        pickupMarkerTop={pickupMarkerTop}
-        showPickupMarker={sheetIndex !== 2}
-        scrollEnabled
-        onRegionChangeComplete={onRegionChangeComplete}
-        onRecenter={onRecenter}
-      />
-
-      <AppHeader
-        onNotifications={() => navigation.navigate('Notifications')}
-        onSupport={() => navigation.navigate('Help')}
-        unreadCount={unread}
-      />
+    <View style={[styles().container, waves && styles().clear]} onLayout={onMapLayout}>
+      <Reanimated.View style={[styles().mapViewport, waves && mapClip]}>
+        <View style={waves ? { height: mapHeight, top: -top } : styles().mapFill}>
+          <HomeMap
+            initialRegion={mapRegion}
+            showUserLocation={locationGranted}
+            userLocation={userLocation}
+            pickupMarkerTop={pickupMarkerTop}
+            showPickupMarker={sheetIndex !== 2}
+            scrollEnabled
+            onRegionChangeComplete={onRegionChangeComplete}
+            onRecenter={onRecenter}
+          />
+          <AppHeader
+            onNotifications={() => navigation.navigate('Notifications')}
+            onSupport={() => navigation.navigate('Help')}
+            unreadCount={unread}
+          />
+        </View>
+      </Reanimated.View>
 
       {sheetIndex < 2 ? (
         <PickupPill
@@ -367,11 +395,12 @@ export default function HomeScreen() {
       <BottomSheet
         index={1}
         snapPoints={snapPoints}
+        animatedPosition={sheetPosition}
         enableDynamicSizing={false}
         enableContentPanningGesture
         onChange={setSheetIndex}
         onAnimate={(_fromIndex, toIndex) => setSheetIndex(toIndex)}
-        backgroundStyle={styles().sheetBackground}
+        backgroundStyle={[styles().sheetBackground, waves && styles().clear]}
         handleIndicatorStyle={styles().handle}
         handleStyle={styles().handleContainer}
         keyboardBehavior="interactive"
@@ -543,6 +572,11 @@ export default function HomeScreen() {
           {showBanner ? (
             <PromoBanner onInvite={onInvite} onDismiss={() => setShowBanner(false)} />
           ) : null}
+          {reward && (
+            <View style={{ marginTop: showBanner ? 0 : spacing.sm, marginBottom: spacing.md }}>
+              <RewardCard onOpen={() => navigation.navigate("RideStreak")} {...reward} requiredDays={30} rewardAmount={100} claiming={claiming} onClaim={claimReward} />
+            </View>
+          )}
         </BottomSheetScrollView>
       </BottomSheet>
       {showAllServices ? (
@@ -557,6 +591,9 @@ export default function HomeScreen() {
 
 const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
+  clear: { backgroundColor: 'transparent' },
+  mapViewport: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
+  mapFill: { flex: 1 },
   sheetBackground: {
     backgroundColor: colors.surface, borderTopLeftRadius: 26, borderTopRightRadius: 26,
   },

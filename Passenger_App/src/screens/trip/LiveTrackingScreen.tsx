@@ -1,9 +1,10 @@
+import { useTripGames } from '../../games/TripGameLayout';
 import {
   LocalizedText as Text,
   LocalizedPressable as Pressable
 } from '../../i18n/Localized';
 import { useAppTheme } from '../../theme/ThemeProvider';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import MapView, { Marker, Polyline } from '../../components/maps/AppMap';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -15,7 +16,7 @@ import type { RootStackParamList } from '../../navigation/types';
 import { distanceKm } from '../../utils/distance';
 import { callDriver } from '../../utils/callDriver';
 import { notify } from '../../services/notifications';
-import { colors, spacing, radius } from '../../theme/colors';
+import { colors, spacing } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'LiveTracking'>;
@@ -75,6 +76,18 @@ export default function LiveTrackingScreen({ navigation, route }: Props) {
   const km = Math.max(1, distanceKm(from, to) * 1.3);
   const travelMin = Math.max(5, Math.round((km / 25) * 60));
   const minsLeft = Math.max(1, Math.ceil(travelMin * (1 - t)));
+
+  useTripGames(route.key, route.params, progress >= STEPS ? 0 : minsLeft);
+  const openingGames = useRef(false);
+  useEffect(() => {
+    if (isFocused) openingGames.current = false;
+  }, [isFocused]);
+
+  function openGames() {
+    if (openingGames.current || progress >= STEPS || !navigation.isFocused()) return;
+    openingGames.current = true;
+    navigation.navigate('YellaGames');
+  }
 
   // Opens the SOS screen and starts its 5-second countdown straight away.
   const onSos = () => navigation.navigate('SosActive', { ride, rideId, driver, auto: true });
@@ -140,6 +153,12 @@ export default function LiveTrackingScreen({ navigation, route }: Props) {
               navigation.navigate('ShareTrip', { ride, rideId, driver })
             )}
           </View>
+          {progress < STEPS && (
+            <Pressable accessibilityRole="button" style={[styles().actionBtn, styles().games]} onPress={openGames}>
+              <Ionicons name="game-controller-outline" size={22} color={colors.power} />
+              <Text style={styles().gamesText}>Explore Games</Text>
+            </Pressable>
+          )}
         </LinearGradient>
       </View>
     </View>
@@ -194,5 +213,10 @@ const styles = themedStyles(() => StyleSheet.create({
     borderRadius: 22, backgroundColor: colors.surface,
     elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
   },
+  games: {
+    flex: 0, height: 52, minHeight: 52, marginTop: 12, marginHorizontal: 0,
+    flexDirection: 'row', gap: 8, backgroundColor: '#FFFFFF',
+  },
+  gamesText: { color: colors.power, fontWeight: '600', fontSize: 16 },
   actionText: { marginTop: 2, color: colors.power, fontSize: 13, fontWeight: '700' },
 }));

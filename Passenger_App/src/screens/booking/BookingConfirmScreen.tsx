@@ -1,3 +1,4 @@
+import { PageGradient } from '../../theme/AppBackground';
 import {
   localizedAlert,
   LocalizedText as Text,
@@ -5,8 +6,7 @@ import {
 } from '../../i18n/Localized';
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { useState } from 'react';
-import { View, StyleSheet, ScrollView, ActivityIndicator, Image, useWindowDimensions } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { View, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -20,15 +20,9 @@ import VehicleIllustration from '../../components/VehicleIllustration';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'BookingConfirm'>;
 
-// Page colour in dark theme (same as the top edge of footer-wave-dark.png).
 const DARK_BG: [string, string, string] = ['#0E121B', '#0E121B', '#0E121B'];
 
-// Same pictures as the other screens.
-const planImages = {
-  skyline: require('../../../assets/plan/offers-skyline-soft.png'),
-  footer: require('../../../assets/plan/footer-wave.png'),
-  footerDark: require('../../../assets/plan/footer-wave-dark.png'),
-};
+
 
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
@@ -62,11 +56,6 @@ export default function BookingConfirmScreen({ navigation, route }: Props) {
 
 function ConfirmView({ navigation, ride }: { navigation: Props['navigation']; ride: RideRequest }) {
   const insets = useSafeAreaInsets();
-  const { width: screenW } = useWindowDimensions();
-  const skylineW = Math.round(screenW * 0.6);
-  const skylineH = Math.round(skylineW / 2.667);  // offers-skyline-soft.png is 1024x384
-  const footerH = Math.round(screenW * 0.30);     // visible footer height (above the system bar)
-  const footerImgH = Math.round(screenW / 1.988); // footer-wave.png is 815x410
   const v = ride.vehicle;
 
   const [womenPriority, setWomenPriority] = useState(ride.womenPriority);
@@ -95,20 +84,11 @@ function ConfirmView({ navigation, ride }: { navigation: Props['navigation']; ri
   };
 
   return (
-    <LinearGradient
+    <PageGradient
       colors={colors.scheme === 'dark' ? DARK_BG : ['#DCEAFF', '#EEF4FF', '#FFFFFF']}
       locations={[0, 0.45, 1]}
       style={[styles().container, { paddingTop: insets.top }]}
     >
-      {/* City skyline next to the title (edges are faded inside the picture) */}
-      {colors.scheme !== 'dark' && (
-        <Image
-        source={planImages.skyline}
-        style={[styles().skyline, { top: insets.top + 84 - skylineH, width: skylineW, height: skylineH }]}
-        resizeMode="cover"
-        pointerEvents="none"
-      />
-      )}
 
       <View style={styles().header}>
         <Pressable style={styles().back} onPress={() => navigation.goBack()}>
@@ -187,7 +167,7 @@ function ConfirmView({ navigation, ride }: { navigation: Props['navigation']; ri
         </View>
       </ScrollView>
 
-      <View style={styles().footer}>
+      <View style={[styles().footer, { paddingBottom: insets.bottom + spacing.md }]}>
         <Pressable style={[styles().button, loading && styles().buttonDisabled]} onPress={onConfirm} disabled={loading}>
           {loading ? (
             <ActivityIndicator color={colors.white} />
@@ -196,22 +176,13 @@ function ConfirmView({ navigation, ride }: { navigation: Props['navigation']; ri
           )}
         </Pressable>
 
-        {/* Footer picture below the Confirm button */}
-        <View style={[styles().footerWrap, { height: footerH + insets.bottom }]} pointerEvents="none">
-          <Image
-            source={colors.scheme === 'dark' ? planImages.footerDark : planImages.footer}
-            style={[styles().footerImage, { width: screenW, height: footerImgH }]}
-            resizeMode="cover"
-          />
-        </View>
       </View>
-    </LinearGradient>
+    </PageGradient>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1 },
-  skyline: { position: 'absolute', right: 0 },
   scroll: { flex: 1 },
   missing: { flex: 1, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
   missingTitle: { fontSize: 20, fontWeight: '800', color: colors.ink, marginTop: spacing.md },
@@ -220,9 +191,9 @@ const styles = themedStyles(() => StyleSheet.create({
     marginTop: spacing.lg, backgroundColor: colors.power, borderRadius: radius.button,
     paddingVertical: 14, paddingHorizontal: spacing.xl, alignItems: 'center',
   },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   back: { padding: 10 },
-  headerTitle: { fontSize: 24, fontWeight: '800', color: colors.ink, marginLeft: 6 },
+  headerTitle: { flexShrink: 1, fontSize: 24, fontWeight: '800', color: colors.ink, marginLeft: 6 },
   content: { padding: spacing.md, paddingBottom: spacing.xl },
   card: {
     borderRadius: 22, padding: spacing.md, backgroundColor: colors.surface,
@@ -259,8 +230,6 @@ const styles = themedStyles(() => StyleSheet.create({
   chipText: { fontSize: 14, fontWeight: '600', color: colors.ink },
   chipTextOn: { color: colors.white },
   footer: { paddingTop: spacing.sm },
-  footerWrap: { marginTop: spacing.md, overflow: 'hidden' },
-  footerImage: { position: 'absolute', left: 0, bottom: 0 },
   button: { marginHorizontal: spacing.md, backgroundColor: colors.power, borderRadius: radius.button, paddingVertical: 16, alignItems: 'center' },
   buttonDisabled: { backgroundColor: colors.disabledSurface },
   buttonText: { color: colors.white, fontSize: 16, fontWeight: '700' },

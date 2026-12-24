@@ -2,6 +2,7 @@ export type LanguageCode = 'en' | 'te' | 'hi';
 
 // Reviewed UI translations. English remains the source string so missing entries are easy to spot.
 const te: Record<string, string> = {
+  'Demo OTP 123456. No SMS is sent.': 'డెమో OTP 123456. SMS పంపబడదు.',
   'SELECT DATE': 'తేదీని ఎంచుకోండి', CANCEL: 'రద్దు చేయండి', More: 'మరిన్ని', Date: 'తేదీ', 'Choose date from calendar': 'క్యాలెండర్ నుంచి తేదీని ఎంచుకోండి', 'Enter date directly': 'తేదీని నేరుగా నమోదు చేయండి', 'Enter date as year month day': 'సంవత్సరం-నెల-రోజు క్రమంలో తేదీని నమోదు చేయండి',
   'Pickup now': 'ఇప్పుడే పికప్', 'Schedule pickup': 'పికప్ షెడ్యూల్ చేయండి', Today: 'ఈరోజు', Tomorrow: 'రేపు', 'Select time': 'సమయాన్ని ఎంచుకోండి', 'Scheduled pickup': 'షెడ్యూల్ చేసిన పికప్', 'Loading pickup times...': 'పికప్ సమయాలు లోడ్ అవుతున్నాయి...', 'Could not load pickup times.': 'పికప్ సమయాలను లోడ్ చేయలేకపోయాం.', 'No pickup times available for this date.': 'ఈ తేదీకి పికప్ సమయాలు అందుబాటులో లేవు.', Retry: 'మళ్లీ ప్రయత్నించండి',
   'Choose your language': 'మీ భాషను ఎంచుకోండి', 'You can change this later in Settings': 'దీన్ని తర్వాత సెట్టింగ్‌లలో మార్చవచ్చు', Continue: 'కొనసాగించండి',
@@ -43,6 +44,7 @@ Object.assign(te, {
 });
 
 const hi: Record<string, string> = {
+  'Demo OTP 123456. No SMS is sent.': 'डेमो OTP 123456. कोई SMS नहीं भेजा जाता है।',
   'SELECT DATE': 'तारीख चुनें', CANCEL: 'रद्द करें', More: 'और', Date: 'तारीख', 'Choose date from calendar': 'कैलेंडर से तारीख चुनें', 'Enter date directly': 'तारीख सीधे दर्ज करें', 'Enter date as year month day': 'वर्ष-माह-दिन क्रम में तारीख दर्ज करें',
   'Pickup now': 'अभी पिकअप', 'Schedule pickup': 'पिकअप शेड्यूल करें', Today: 'आज', Tomorrow: 'कल', 'Select time': 'समय चुनें', 'Scheduled pickup': 'शेड्यूल किया गया पिकअप', 'Loading pickup times...': 'पिकअप समय लोड हो रहे हैं...', 'Could not load pickup times.': 'पिकअप समय लोड नहीं हो सके।', 'No pickup times available for this date.': 'इस तारीख के लिए पिकअप समय उपलब्ध नहीं हैं।', Retry: 'फिर कोशिश करें',
   'Choose your language': 'अपनी भाषा चुनें', 'You can change this later in Settings': 'आप इसे बाद में सेटिंग्स में बदल सकते हैं', Continue: 'जारी रखें',

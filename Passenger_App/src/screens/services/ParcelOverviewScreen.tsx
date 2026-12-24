@@ -1,8 +1,8 @@
+import { usePageStyle } from '../../theme/AppBackground';
 import { LocalizedText as Text, LocalizedPressable as Pressable, localizedAlert } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
 import { useCallback, useEffect, useState } from 'react';
-import { Image, Modal, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import Svg, { Line } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -18,20 +18,21 @@ import { useLanguage } from '../../i18n/LanguageProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ParcelBooking'>;
 
-const HERO = require('../../../assets/plan/parcel-hero.png'); // 1200 x 450
-const FOOTER = require('../../../assets/plan/footer-wave.png');
-const FOOTER_DARK = require('../../../assets/plan/footer-wave-dark.png');
 const DARK_PAGE = '#0E121B';
-const SKY = '#23C8FC';
 const PAGE = '#EEF7FE';
 const INK = '#0F1F4A';
 const DEEP = '#0B2A8A';
 const MUTED = '#5B6B8C';
 type Field = 'pickup' | 'delivery';
-// Colours for the body of the screen. The top banner keeps its own light colours.
 const T = () => (colors.scheme === 'dark'
   ? { page: DARK_PAGE, deep: '#8DB6FF', ink: colors.ink, muted: colors.muted, card: colors.surface, line: colors.border }
   : { page: PAGE, deep: DEEP, ink: INK, muted: MUTED, card: '#FFFFFF', line: '#E1EEFB' });
+
+const tips = [
+  { icon: 'cube-outline', label: 'Pack it securely' },
+  { icon: 'call-outline', label: 'Keep phone reachable' },
+  { icon: 'ban-outline', label: 'No prohibited items' },
+] as const;
 
 function distinct(a: Place | null, b: Place | null) {
   if (!a || !b) return false;
@@ -47,19 +48,18 @@ function AddressSummary({ field, place, person, phone, onPress }: { field: Field
       <View style={[styles().pin, pickup ? styles().pickupPin : styles().deliveryPin]}><Ionicons name={pickup ? 'location' : 'navigate'} size={18} color={colors.white} /></View>
       <View style={styles().summaryCopy}>
         <Text style={styles().summaryTitle}>{pickup ? 'Pickup from' : 'Drop to'}</Text>
-        <Text style={[styles().summaryName, !place && styles().placeholder]} numberOfLines={2} translate={false}>{place?.name || (pickup ? 'Choose pickup address' : 'Search or choose a drop address')}</Text>
-        {place?.address ? <Text style={styles().summaryAddress} numberOfLines={2} translate={false}>{place.address}</Text> : null}
-        {!!person ? <Text style={styles().person} numberOfLines={1} translate={false}>{person}{phone ? `  (${phone})` : ''}</Text> : null}
+        <Text style={[styles().summaryName, !place && styles().placeholder]} translate={false}>{place?.name || (pickup ? 'Choose pickup address' : 'Search or choose a drop address')}</Text>
+        {place?.address ? <Text style={styles().summaryAddress} translate={false}>{place.address}</Text> : null}
+        {!!person ? <Text style={styles().person} translate={false}>{person.replace(/(^|\s)\S/g, part => part.toUpperCase())}{phone ? `  (${phone})` : ''}</Text> : null}
       </View>
-      <Ionicons name="create-outline" size={21} color={colors.muted} />
+      <View style={styles().edit}><Ionicons name="create-outline" size={21} color={colors.muted} /></View>
     </Pressable>
   );
 }
 
 export default function ParcelOverviewScreen({ navigation, route }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
   const { language } = useLanguage();
   const { draft, setDraft } = useParcelDraft();
   const [profile, setProfile] = useState({ name: '', phone: '' });
@@ -97,66 +97,77 @@ export default function ParcelOverviewScreen({ navigation, route }: Props) {
     navigation.navigate('ParcelDetails', { draft });
   };
 
-  // Picture sizes, worked out from the screen width so nothing is stretched.
-  const heroH = Math.round(width * 450 / 1200);
-  const heroTop = insets.top + 76; // the banner starts below the back arrow and title
-  const skyH = heroTop + Math.round(heroH * 0.3);
-  const footerSource = Image.resolveAssetSource(FOOTER);
-  const footerW = footerSource?.width ?? 0;
-  const footerHt = footerSource?.height ?? 0;
-  // If the picture size cannot be read, fall back to a typical footer shape.
-  const footerH = footerW > 0 && footerHt > 0 ? Math.round((width * footerHt) / footerW) : Math.round(width * 0.4);
   const locale = language === 'te' ? 'te-IN' : language === 'hi' ? 'hi-IN' : 'en-US';
   const pickupScheduleLabel = draft.pickupType === 'scheduled' && draft.scheduledPickup
     ? formatParcelPickup(draft.scheduledPickup, locale)
     : '';
 
   return (
-    <View style={styles().screen}>
-      <ScrollView contentContainerStyle={styles().content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        {/* Top picture: sky colour, banner, back arrow, title and pickup time */}
-        <View style={{ height: heroTop + heroH }}>
-          <View style={[styles().sky, { height: skyH }]} />
-          <Image source={HERO} style={{ position: 'absolute', left: 0, top: heroTop, width, height: heroH }} resizeMode="stretch" />
-          {colors.scheme === 'dark' && (
-            <LinearGradient
-              colors={['rgba(14,18,27,0)', DARK_PAGE]}
-              style={{ position: 'absolute', left: 0, right: 0, top: heroTop + Math.round(heroH * 0.5), height: Math.round(heroH * 0.5) }}
-              pointerEvents="none"
-            />
-          )}
-          <View style={[styles().header, { paddingTop: insets.top }]}>
-            <Pressable style={styles().back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back"><Ionicons name="arrow-back" size={24} color={DEEP} /></Pressable>
-            <Text style={styles().headerTitle}>Parcel</Text>
+    <View style={[styles().screen, pageStyle]}>
+      <View style={[styles().header, { paddingTop: insets.top + spacing.sm }]}>
+        <Pressable style={styles().back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back">
+          <Ionicons name="arrow-back" size={24} color={T().deep} />
+        </Pressable>
+        <Text style={styles().headerTitle}>Parcel</Text>
+      </View>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles().content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <View>
+          <View style={styles().intro}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles().headline}>Your Parcel, <Text style={{ color: colors.power }}>Our Priority</Text></Text>
+              <View style={styles().underline} />
+            </View>
+            <View style={styles().parcelIcon}>
+              <Ionicons name="cube" size={44} color="#FFC107" />
+            </View>
           </View>
-          <Pressable style={[styles().pickupTiming, { top: insets.top + 60 }]} onPress={() => setTimingMenuOpen(true)} accessibilityRole="button" accessibilityLabel={draft.pickupType === 'scheduled' ? `Scheduled pickup, ${pickupScheduleLabel || 'choose a time'}. Change pickup time` : 'Pickup now. Change pickup time'}>
+          <Pressable style={styles().pickupTiming} onPress={() => setTimingMenuOpen(true)} accessibilityRole="button" accessibilityLabel={draft.pickupType === 'scheduled' ? `Scheduled pickup, ${pickupScheduleLabel || 'choose a time'}. Change pickup time` : 'Pickup now. Change pickup time'}>
             <Ionicons name="time-outline" size={17} color={T().ink} />
-            <Text style={styles().pickupTimingTitle} numberOfLines={1}>{draft.pickupType === 'scheduled' ? (pickupScheduleLabel || 'Schedule pickup') : 'Pickup now'}</Text>
+            <Text style={styles().pickupTimingTitle}>{draft.pickupType === 'scheduled' ? (pickupScheduleLabel || 'Schedule pickup') : 'Pickup now'}</Text>
             <Ionicons name="chevron-down" size={16} color={T().ink} />
           </Pressable>
         </View>
 
-        <View style={styles().body}>
-          <AddressSummary field="pickup" place={draft.pickup} person={draft.senderName || profile.name} phone={draft.senderPhone || profile.phone} onPress={() => openParty('pickup')} />
-          {!!draft.pickup && !!draft.delivery ? (
-            <Pressable style={styles().switchButton} onPress={() => setDraft((current) => ({ ...current, pickup: current.delivery, delivery: current.pickup, pickupBuilding: current.deliveryBuilding, deliveryBuilding: current.pickupBuilding }))} accessibilityRole="button" accessibilityLabel="Switch pickup and delivery addresses">
-              <Ionicons name="swap-vertical" size={18} color={T().ink} /><Text style={styles().switchText}>Switch</Text>
-            </Pressable>
-          ) : null}
-          <View style={{ height: spacing.sm }} />
-          <AddressSummary field="delivery" place={draft.delivery} person={draft.receiverName} phone={draft.receiverPhone} onPress={() => openParty('delivery')} />
-          {!!locationError ? <Text style={styles().locationError} accessibilityRole="alert">{locationError}</Text> : null}
-          <View style={styles().legal}>
-            <Text style={styles().legalText}>Read about <Text key="prohibited-items-link" style={styles().link} onPress={() => localizedAlert('Prohibited items', 'Hazardous, illegal, perishable and restricted goods cannot be sent by parcel.')} accessibilityRole="link">prohibited items</Text></Text>
-            <Text style={styles().legalText}>By continuing, you agree to our <Text key="terms-link" style={styles().link} onPress={() => localizedAlert('Terms and conditions', 'Parcel bookings are subject to YellaRide service terms.')} accessibilityRole="link">T&Cs</Text></Text>
+        <View style={styles().routeCard}>
+          <View>
+            <View pointerEvents="none" style={styles().connector}>
+              <Svg width="4" height="100%">
+                <Line x1="2" x2="2" y1="0" y2="100%" stroke={T().muted} strokeWidth={2} strokeDasharray="1 5" strokeLinecap="round" />
+              </Svg>
+            </View>
+            <AddressSummary field="pickup" place={draft.pickup} person={draft.senderName || profile.name} phone={draft.senderPhone || profile.phone} onPress={() => openParty('pickup')} />
+            {!!draft.pickup && !!draft.delivery ? (
+              <Pressable style={styles().switchButton} onPress={() => setDraft((current) => ({ ...current, pickup: current.delivery, delivery: current.pickup, pickupBuilding: current.deliveryBuilding, deliveryBuilding: current.pickupBuilding }))} accessibilityRole="button" accessibilityLabel="Switch pickup and delivery addresses">
+                <Ionicons name="swap-vertical" size={18} color={T().ink} /><Text style={styles().switchText}>Switch</Text>
+              </Pressable>
+            ) : null}
+            <View style={styles().divider} />
           </View>
+          <AddressSummary field="delivery" place={draft.delivery} person={draft.receiverName} phone={draft.receiverPhone} onPress={() => openParty('delivery')} />
+        </View>
+        {!!locationError && (
+          <View style={styles().warning} accessibilityRole="alert">
+            <Ionicons name="alert-circle-outline" size={18} color={colors.danger} />
+            <Text style={styles().locationError}>{locationError}</Text>
+          </View>
+        )}
+        <View style={styles().tips}>
+          {tips.map(({ icon, label }) => (
+            <View key={label} style={styles().tile}>
+              <Ionicons name={icon} size={24} color={colors.power} />
+              <Text style={styles().tipText}>{label}</Text>
+            </View>
+          ))}
         </View>
       </ScrollView>
 
-      <View style={styles().footer}>
+      <View style={[styles().footer, { paddingBottom: insets.bottom + 16 }]}>
+        <View style={styles().legal}>
+          <Text style={styles().legalText}>Read about <Text key="prohibited-items-link" style={styles().link} onPress={() => localizedAlert('Prohibited items', 'Hazardous, illegal, perishable and restricted goods cannot be sent by parcel.')} accessibilityRole="link">prohibited items</Text></Text>
+          <Text style={styles().legalText}>By continuing, you agree to our <Text key="terms-link" style={styles().link} onPress={() => localizedAlert('Terms and conditions', 'Parcel bookings are subject to YellaRide service terms.')} accessibilityRole="link">T&Cs</Text></Text>
+        </View>
         <Pressable style={[styles().primaryButton, !!locationError && styles().disabled]} disabled={!!locationError} onPress={continueToDetails} accessibilityRole="button" accessibilityState={{ disabled: !!locationError }} accessibilityHint={locationError || 'Continue to parcel details'}><Text style={styles().primaryText}>Continue</Text></Pressable>
       </View>
-      <Image source={colors.scheme === 'dark' ? FOOTER_DARK : FOOTER} style={{ width, height: footerH }} resizeMode="stretch" />
       <Modal visible={timingMenuOpen} transparent animationType="fade" onRequestClose={() => setTimingMenuOpen(false)}>
         <View style={styles().timingOverlay}>
           <Pressable style={styles().timingScrim} onPress={() => setTimingMenuOpen(false)} accessibilityRole="button" accessibilityLabel="Close pickup timing options" />
@@ -176,24 +187,60 @@ export default function ParcelOverviewScreen({ navigation, route }: Props) {
 
 const styles = themedStyles(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: T().page },
-  sky: { position: 'absolute', left: 0, right: 0, top: 0, backgroundColor: SKY },
-  header: { position: 'absolute', left: 0, right: 0, top: 0, flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingBottom: spacing.xs },
-  back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { marginLeft: spacing.sm, color: DEEP, fontSize: 21, fontWeight: '800' },
-  content: { flexGrow: 1 },
-  body: { flexGrow: 1, paddingHorizontal: spacing.md },
-  pickupTiming: { position: 'absolute', left: spacing.md, maxWidth: '75%', minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.md, borderRadius: 20, backgroundColor: colors.scheme === 'dark' ? colors.surface : 'rgba(255,255,255,0.92)', borderWidth: 1, borderColor: colors.scheme === 'dark' ? colors.border : 'transparent', elevation: 2 },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md },
+  back: { backgroundColor: T().card, borderRadius: 22, elevation: 2, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  headerTitle: { flexShrink: 1, marginLeft: spacing.sm, color: T().deep, fontSize: 22, fontWeight: '700' },
+  content: { padding: 16 },
+  intro: {
+    flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20,
+    backgroundColor: colors.scheme === 'dark' ? '#172D4F' : '#DCEBFF',
+  },
+  parcelIcon: { width: 60, height: 60, borderRadius: 30, backgroundColor: T().card, alignItems: 'center', justifyContent: 'center' },
+  headline: { color: T().deep, fontSize: 22, fontWeight: '800', fontStyle: 'italic' },
+  underline: { height: 3, width: 72, borderRadius: 3, backgroundColor: '#FFC107', marginTop: spacing.xs },
+  pickupTiming: { alignSelf: 'flex-start', marginVertical: spacing.md, paddingVertical: 8, minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.md, borderRadius: 20, backgroundColor: colors.scheme === 'dark' ? colors.surface : 'rgba(255,255,255,0.92)', borderWidth: 1, borderColor: colors.scheme === 'dark' ? colors.border : 'transparent', elevation: 2 },
   pickupTimingTitle: { flexShrink: 1, color: T().ink, fontSize: 14, fontWeight: '700' },
-  summaryCard: { flexDirection: 'row', alignItems: 'flex-start', padding: spacing.md, borderRadius: 28, backgroundColor: T().card, borderWidth: 1, borderColor: T().line, elevation: 3 },
-  pin: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginRight: spacing.sm, marginTop: 1 }, pickupPin: { backgroundColor: colors.success }, deliveryPin: { backgroundColor: colors.danger },
-  summaryCopy: { flex: 1, marginRight: spacing.sm }, summaryTitle: { color: T().deep, fontSize: 17, fontWeight: '800' },
-  summaryName: { color: T().ink, fontSize: 15, fontWeight: '600', marginTop: spacing.xs }, placeholder: { color: T().muted }, summaryAddress: { color: T().muted, fontSize: 13, marginTop: 2 },
-  person: { color: T().ink, fontSize: 13, fontWeight: '600', marginTop: spacing.sm },
-  switchButton: { alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 42, paddingHorizontal: spacing.md, borderRadius: 22, borderWidth: 1, borderColor: T().line, backgroundColor: T().card, marginTop: -spacing.sm, marginBottom: -spacing.sm, zIndex: 1 }, switchText: { color: T().ink, fontSize: 14, fontWeight: '700' },
-  locationError: { color: colors.danger, fontSize: 13, marginTop: spacing.sm },
-  legal: { marginTop: 'auto', paddingTop: spacing.xl, paddingBottom: spacing.md, alignItems: 'center' }, legalText: { color: T().muted, fontSize: 13, textAlign: 'center', lineHeight: 20 }, link: { color: colors.power, fontWeight: '700' },
-  footer: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.sm },
-  primaryButton: { minHeight: 54, borderRadius: radius.button, backgroundColor: colors.power, alignItems: 'center', justifyContent: 'center' }, primaryText: { color: colors.white, fontSize: 16, fontWeight: '800' }, disabled: { backgroundColor: colors.disabledSurface },
+  routeCard: {
+    backgroundColor: T().card, borderRadius: 20, elevation: 3, shadowColor: '#102E59',
+    shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.1, shadowRadius: 8,
+  },
+  summaryCard: { flexDirection: 'row', alignItems: 'flex-start', padding: 16, paddingRight: 8 },
+  pin: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  pickupPin: { backgroundColor: colors.success },
+  deliveryPin: { backgroundColor: colors.danger },
+  connector: { position: 'absolute', left: 32, top: 52, bottom: -16 },
+  divider: { height: 1, marginLeft: 64, marginRight: 16, backgroundColor: T().line },
+  edit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  summaryCopy: { flex: 1, gap: 4 },
+  summaryTitle: { color: T().muted, fontSize: 13 },
+  summaryName: { color: T().ink, fontSize: 17, fontWeight: '700' },
+  placeholder: { color: colors.power, fontSize: 15, fontWeight: '600' },
+  summaryAddress: { color: T().muted, fontSize: 13 },
+  person: { color: T().ink, fontSize: 13, fontWeight: '600', marginTop: 4 },
+  switchButton: {
+    alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44,
+    paddingHorizontal: 16, marginHorizontal: 16, marginBottom: 8, borderRadius: 22, borderWidth: 1, borderColor: T().line,
+  },
+  switchText: { flexShrink: 1, color: T().ink, fontSize: 14, fontWeight: '700' },
+  warning: {
+    alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8,
+    paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20,
+    backgroundColor: colors.scheme === 'dark' ? '#391D29' : '#FFEBEB',
+  },
+  locationError: { flexShrink: 1, color: colors.danger, fontSize: 13 },
+  tips: { flexDirection: 'row', gap: 8, marginTop: 16 },
+  tile: {
+    flex: 1, alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 4,
+    backgroundColor: T().card, borderRadius: 16, borderColor: T().line, borderWidth: 1,
+  },
+  tipText: { textAlign: 'center', fontSize: 12, color: T().ink, fontWeight: '600' },
+  legal: { alignItems: 'center', gap: 4 },
+  legalText: { color: T().muted, fontSize: 13, textAlign: 'center', lineHeight: 20 },
+  link: { color: colors.power, fontWeight: '700' },
+  footer: { paddingHorizontal: 16, paddingTop: 8, gap: 16 },
+  primaryButton: { minHeight: 54, borderRadius: 16, backgroundColor: '#0B57D0', alignItems: 'center', justifyContent: 'center' },
+  primaryText: { color: colors.white, fontSize: 16, fontWeight: '800', textAlign: 'center' },
+  disabled: { backgroundColor: '#A9C4F5' },
   timingOverlay: { flex: 1, alignItems: 'flex-start', paddingHorizontal: spacing.md, backgroundColor: 'rgba(0,0,0,0.22)' }, timingScrim: { ...StyleSheet.absoluteFill }, timingMenu: { width: 250, maxWidth: '100%', paddingHorizontal: spacing.md, borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.scheme === 'dark' ? colors.border : 'transparent', elevation: 12 },
   timingOption: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.divider }, timingOptionText: { flex: 1, color: colors.ink, fontSize: 15, fontWeight: '600' },
 }));

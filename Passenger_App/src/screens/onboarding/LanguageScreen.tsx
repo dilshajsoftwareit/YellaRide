@@ -1,19 +1,18 @@
+import { PageGradient } from '../../theme/AppBackground';
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { LocalizedText as Text, LocalizedPressable as Pressable } from '../../i18n/Localized';
-import { Animated, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, useWindowDimensions, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEffect, useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageProvider';
 import { languageOptions, type LanguageCode } from '../../i18n/catalog';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
-import { colors, radius, spacing } from '../../theme/colors';
+import { colors, spacing } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
-import YellaRideLogo from '../../components/brand/YellaRideLogo';
-import LanguageChoiceIllustration from '../../components/onboarding/illustrations/LanguageChoiceIllustration';
+
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Language'>;
 
@@ -22,6 +21,26 @@ const LANGUAGE_GLYPHS: Record<LanguageCode, string> = {
   te: 'అ',
   hi: 'अ',
 };
+
+const blue = '#0B57D0';
+const navy = '#0B1F3A';
+
+function LanguageHero({ size }: { size: number }) {
+  return (
+    <View style={[styles().hero, { width: size, height: size }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={styles().middleRing}>
+        <View style={styles().innerRing}>
+          <Ionicons name="globe-outline" size={Math.round(size * 0.46)} color={blue} />
+        </View>
+      </View>
+      {languageOptions.map(({ code }) => (
+        <View key={code} style={[styles().bubble, styles()[code]]}>
+          <Text translate={false} allowFontScaling={false} style={styles().bubbleText}>{LANGUAGE_GLYPHS[code]}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
 
 function LanguageCard({
   code,
@@ -36,6 +55,15 @@ function LanguageCard({
   selected: boolean;
   onSelect: () => void;
 }) {
+  const [highlight] = useState(() => new Animated.Value(selected ? 1 : 0));
+  useEffect(() => {
+    const fade = Animated.timing(highlight, {
+      toValue: selected ? 1 : 0, duration: 150, useNativeDriver: true,
+    });
+    fade.start();
+    return () => fade.stop();
+  }, [highlight, selected]);
+
   const [scale] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
@@ -64,9 +92,9 @@ function LanguageCard({
   return (
     <Animated.View style={[
       styles().languageCard,
-      selected && styles().languageCardSelected,
       { transform: [{ scale }] },
     ]}>
+      <Animated.View pointerEvents="none" style={[styles().highlight, { opacity: highlight }]} />
       <Pressable
         style={styles().cardPressable}
         onPress={onSelect}
@@ -77,7 +105,7 @@ function LanguageCard({
         accessibilityLabel={`${label}, ${selected ? 'selected' : 'not selected'}`}
       >
         <View style={[styles().languageIcon, selected && styles().languageIconSelected]}>
-          <Text style={[styles().languageGlyph, selected && styles().languageGlyphSelected]}>
+          <Text translate={false} allowFontScaling={false} style={[styles().languageGlyph, selected && styles().languageGlyphSelected]}>
             {LANGUAGE_GLYPHS[code]}
           </Text>
         </View>
@@ -96,9 +124,10 @@ function LanguageCard({
 export default function LanguageScreen({ navigation }: Props) {
   useAppTheme();
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
+  const { height, fontScale } = useWindowDimensions();
+  const available = (height - insets.top - insets.bottom) / Math.max(1, fontScale);
+  const heroSize = available < 580 ? 0 : available < 720 ? 100 : 140;
   const { language, setLanguage, t } = useLanguage();
-  const heroHeight = Math.min(250, Math.max(150, height * 0.25));
 
   const onContinue = async () => {
     await setLanguage(language);
@@ -113,20 +142,19 @@ export default function LanguageScreen({ navigation }: Props) {
   };
 
   return (
-    <LinearGradient colors={['#F3F7FF', '#FFFFFF']} style={styles().container}>
-      <View style={[styles().header, { paddingTop: insets.top + spacing.sm }]}>
-        <YellaRideLogo style={styles().logo} />
+    <PageGradient colors={['#EAF2FF', '#FFFFFF']} style={[styles().container, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+      <View style={[styles().header, { paddingTop: insets.top + spacing.md }]}>
+        <Ionicons name="location-sharp" size={30} color="#FFC107" />
+        <Text translate={false} style={styles().logo} numberOfLines={1} adjustsFontSizeToFit>YellaRide</Text>
       </View>
 
-      <ScrollView
+      <ScrollView automaticallyAdjustKeyboardInsets
         style={styles().scroll}
         contentContainerStyle={styles().scrollContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={[styles().hero, { height: heroHeight }]}>
-          <LanguageChoiceIllustration />
-        </View>
+        {heroSize > 0 && <LanguageHero size={heroSize} />}
         <Text style={styles().title}>{t('Choose your language')}</Text>
         <Text style={styles().sub}>{t('You can change this later in Settings')}</Text>
 
@@ -144,69 +172,83 @@ export default function LanguageScreen({ navigation }: Props) {
         </View>
       </ScrollView>
 
-      <View style={[styles().footer, { paddingBottom: Math.max(insets.bottom, spacing.sm) + spacing.sm }]}>
+      <View style={[styles().footer, { paddingBottom: insets.bottom + spacing.md }]}>
         <Pressable
-          style={styles().continuePressable}
+          style={styles().continueButton}
           onPress={() => { void onContinue(); }}
           accessibilityRole="button"
           accessibilityLabel={t('Continue')}
         >
-          <LinearGradient
-            colors={['#0A5BD8', '#0047B8']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={styles().continueButton}
-          >
-            <Text style={styles().continueText}>{t('Continue')}</Text>
-            <Ionicons name="arrow-forward" size={21} color={colors.white} />
-          </LinearGradient>
+          <Text style={styles().continueText}>{t('Continue')}</Text>
+          <Ionicons name="arrow-forward" size={21} color={colors.white} />
         </Pressable>
       </View>
-    </LinearGradient>
+    </PageGradient>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1 },
-  header: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xs, minHeight: 66 },
-  logo: { alignSelf: 'flex-start' },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, gap: 4 },
+  logo: { flexShrink: 1, color: navy, fontSize: 22, fontWeight: '800' },
   scroll: { flex: 1 },
-  scrollContent: { flexGrow: 1, paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
-  hero: { width: '100%', maxWidth: 480, alignSelf: 'center', marginBottom: spacing.xs },
-  title: { color: '#0F1A3A', fontSize: 28, lineHeight: 35, fontWeight: '800', textAlign: 'center' },
-  sub: { color: '#6B7280', fontSize: 16, lineHeight: 22, textAlign: 'center', marginTop: spacing.xs },
-  languageList: { gap: spacing.sm, marginTop: spacing.lg },
+  scrollContent: { padding: 16, paddingBottom: 24 },
+  hero: {
+    alignSelf: 'center', alignItems: 'center', justifyContent: 'center', marginBottom: 16,
+    backgroundColor: '#E1EEFF', borderRadius: 70, borderColor: '#D4E5FF', borderWidth: 1,
+  },
+  middleRing: {
+    width: '80%', height: '80%', borderRadius: 60, backgroundColor: '#CFE3FF',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  innerRing: {
+    width: '76%', height: '76%', borderRadius: 48, backgroundColor: '#BBD8FF',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  bubble: {
+    position: 'absolute', width: 34, height: 34, borderRadius: 17, backgroundColor: '#FFFFFF',
+    alignItems: 'center', justifyContent: 'center', elevation: 3,
+    shadowColor: '#163C78', shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 3 },
+  },
+  en: { top: 0, left: 0 },
+  te: { right: -4, top: '16%' },
+  hi: { bottom: 0, left: '12%' },
+  bubbleText: { color: blue, fontWeight: '700', fontSize: 17, includeFontPadding: true },
+  title: { color: navy, fontSize: 26, fontWeight: '700', textAlign: 'center' },
+  sub: { color: '#596879', fontSize: 15, textAlign: 'center', marginTop: 8 },
+  languageList: { gap: 12, marginTop: 24 },
   languageCard: {
-    minHeight: 80, borderRadius: radius.cardLarge, borderWidth: 1,
-    shadowColor: '#0F1A3A', shadowOpacity: 0.06, shadowRadius: 10,
+    borderRadius: 20, backgroundColor: '#FFFFFF', borderColor: '#D5DCEB', borderWidth: 1,
+    shadowColor: '#163C78', shadowOpacity: 0.08, shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 }, elevation: 2,
-    backgroundColor: '#FFFFFF', borderColor: '#D5DCEB',
   },
-  languageCardSelected: { backgroundColor: '#EAF1FD', borderColor: '#0050C8', borderWidth: 2 },
-  cardPressable: { minHeight: 78, flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm },
+  highlight: {
+    position: 'absolute', left: -1, top: -1, right: -1, bottom: -1,
+    borderRadius: 20, borderWidth: 2, borderColor: blue, backgroundColor: '#EAF2FF',
+  },
+  cardPressable: {
+    minHeight: 78, flexDirection: 'row', alignItems: 'center', gap: 16,
+    paddingHorizontal: 15, paddingVertical: 12,
+  },
   languageIcon: {
-    width: 48, height: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#EAF1FD',
+    width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: '#EAF2FF',
   },
-  languageIconSelected: { backgroundColor: '#0050C8' },
-  languageGlyph: {
-    color: '#0050C8', fontSize: 25, lineHeight: 34, fontWeight: '800',
-    textAlign: 'center', includeFontPadding: true,
-  },
+  languageIconSelected: { backgroundColor: blue },
+  languageGlyph: { color: blue, fontSize: 25, fontWeight: '700', textAlign: 'center', includeFontPadding: true },
   languageGlyphSelected: { color: colors.white },
-  languageCopy: { flex: 1, minWidth: 0, marginLeft: spacing.md },
-  languageName: { color: '#0F1A3A', fontSize: 19, lineHeight: 26, fontWeight: '800' },
-  languageSubtitle: { color: '#6B7280', fontSize: 14, lineHeight: 20, marginTop: 1 },
+  languageCopy: { flex: 1, minWidth: 0 },
+  languageName: { color: navy, fontSize: 18, fontWeight: '700', includeFontPadding: true },
+  languageSubtitle: { color: '#596879', fontSize: 13, marginTop: 2 },
   radio: {
-    width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: '#9AA4B2',
-    alignItems: 'center', justifyContent: 'center', marginLeft: spacing.sm,
+    width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: '#9AA4B2',
+    alignItems: 'center', justifyContent: 'center',
   },
-  radioSelected: { backgroundColor: '#0050C8', borderColor: '#0050C8' },
-  footer: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, backgroundColor: '#FFFFFF' },
-  continuePressable: { borderRadius: radius.pill, overflow: 'hidden' },
+  radioSelected: { backgroundColor: blue, borderColor: blue },
+  footer: { paddingHorizontal: 16, paddingTop: 8 },
   continueButton: {
-    minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    gap: spacing.sm, borderRadius: radius.pill,
+    minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    paddingHorizontal: 16, paddingVertical: 8, gap: 8, borderRadius: 16, backgroundColor: blue,
   },
-  continueText: { color: colors.white, fontSize: 17, fontWeight: '800' },
+  continueText: { flexShrink: 1, textAlign: 'center', color: colors.white, fontSize: 17, fontWeight: '700' },
 }));

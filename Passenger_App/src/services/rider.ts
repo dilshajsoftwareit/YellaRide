@@ -10,7 +10,7 @@ export async function getBookingRider(): Promise<Rider | null> {
   try {
     const v = await AsyncStorage.getItem(SELECTED);
     return v ? (JSON.parse(v) as Rider) : null;
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -24,7 +24,7 @@ export async function getSavedRiders(): Promise<Rider[]> {
   try {
     const v = await AsyncStorage.getItem(SAVED);
     return v ? (JSON.parse(v) as Rider[]) : [];
-  } catch (e) {
+  } catch {
     return [];
   }
 }

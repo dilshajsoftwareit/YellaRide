@@ -1,9 +1,9 @@
-import { localizedAlert } from '../../i18n/Localized';
-import {
+import { usePageStyle } from '../../theme/AppBackground';
+import { localizedAlert ,
   LocalizedText as Text,
   LocalizedPressable as Pressable
 } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
+
 import { useCallback, useState } from 'react';
 import { View, StyleSheet, ScrollView, ActivityIndicator, Share, Linking } from 'react-native';
 import * as Location from 'expo-location';
@@ -45,7 +45,7 @@ async function getLocationLink(): Promise<string | null> {
     ]);
     const pos = fresh ?? (await Location.getLastKnownPositionAsync({ maxAge: 5 * 60 * 1000 }));
     return pos ? mapLink(pos.coords.latitude, pos.coords.longitude) : null;
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -65,7 +65,7 @@ function askToSendWithoutLocation(): Promise<boolean> {
 }
 
 export default function ShareTripScreen({ navigation, route }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const { ride, rideId, driver } = route.params;
   const insets = useSafeAreaInsets();
   const [contacts, setContacts] = useState<EmergencyContact[]>([]);
@@ -141,7 +141,7 @@ export default function ShareTripScreen({ navigation, route }: Props) {
   const sendOther = () => send('other', (text) => Share.share({ message: text }));
 
   return (
-    <View style={[styles().container, { paddingTop: insets.top + 12 }]}>
+    <View style={[styles().container, { paddingTop: insets.top + 12 }, pageStyle]}>
       <View style={styles().header}>
         <Text style={styles().title}>Share trip</Text>
         <Pressable hitSlop={12} onPress={() => navigation.goBack()}>

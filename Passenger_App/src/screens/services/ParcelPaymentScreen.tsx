@@ -1,20 +1,18 @@
+import { usePageStyle } from '../../theme/AppBackground';
 import { LocalizedText as Text, LocalizedPressable as Pressable } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { getPaymentPrefs } from '../../services/paymentPrefs';
 import { notify } from '../../services/notifications';
-import { colors, radius, spacing } from '../../theme/colors';
+import { colors, spacing } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ParcelPayment'>;
 
-const FOOTER = require('../../../assets/plan/footer-wave.png');
-const FOOTER_DARK = require('../../../assets/plan/footer-wave-dark.png');
 const PAGE = '#EAF5FF';
 const DEEP = '#0B2A8A';
 const SOFT_BLUE = '#B5D3F5';
@@ -26,20 +24,14 @@ const deepColor = () => (isDark() ? DARK_DEEP : DEEP);
 const softColor = () => (isDark() ? colors.border : SOFT_BLUE);
 
 export default function ParcelPaymentScreen({ navigation, route }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
   const { parcel, waitCharge } = route.params;
   const [method, setMethod] = useState(parcel.paymentMethod ?? 'Cash');
   const [paying, setPaying] = useState(false);
   const total = parcel.fare + waitCharge;
   const cash = method === 'Cash';
 
-  // Footer picture height from the screen width. Falls back to a normal shape if the size is unknown.
-  const footerSource = Image.resolveAssetSource(FOOTER);
-  const footerW = footerSource?.width ?? 0;
-  const footerHt = footerSource?.height ?? 0;
-  const footerH = footerW > 0 && footerHt > 0 ? Math.round((width * footerHt) / footerW) : Math.round(width * 0.4);
 
   // Use the method chosen on the vehicle screen, or the saved one.
   useEffect(() => {
@@ -70,12 +62,12 @@ export default function ParcelPaymentScreen({ navigation, route }: Props) {
   );
 
   return (
-    <View style={[styles().screen, { paddingTop: insets.top }]}>
+    <View style={[styles().screen, { paddingTop: insets.top }, pageStyle]}>
       <View style={styles().header}>
         <Ionicons name="card" size={28} color={colors.power} />
         <Text style={styles().title}>Parcel payment</Text>
       </View>
-      <ScrollView contentContainerStyle={[styles().content, { paddingBottom: footerH + 100 }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles().content, { paddingBottom: spacing.md }]} showsVerticalScrollIndicator={false}>
         <View style={styles().done}>
           <Ionicons name="checkmark-circle" size={44} color={colors.success} />
           <View style={styles().doneCopy}>
@@ -105,13 +97,12 @@ export default function ParcelPaymentScreen({ navigation, route }: Props) {
         </View>
       </ScrollView>
 
-      <View style={styles().footer} pointerEvents="box-none">
+      <View style={[styles().footer, { paddingBottom: insets.bottom + spacing.sm }]} pointerEvents="box-none">
         <View style={styles().footerButtonWrap}>
           <Pressable style={[styles().button, paying && styles().disabled]} onPress={() => { void onPay(); }} disabled={paying} accessibilityRole="button">
             {paying ? <ActivityIndicator color={colors.white} /> : <Text style={styles().buttonText} translate={false}>{cash ? 'Confirm cash paid' : 'Pay ₹' + total}</Text>}
           </Pressable>
         </View>
-        <Image source={isDark() ? FOOTER_DARK : FOOTER} style={{ width, height: footerH }} resizeMode="stretch" pointerEvents="none" />
       </View>
     </View>
   );
@@ -147,7 +138,7 @@ const styles = themedStyles(() => StyleSheet.create({
   method: { flexDirection: 'row', alignItems: 'center', minHeight: 54, paddingHorizontal: spacing.md, marginBottom: spacing.sm, borderWidth: 1.5, borderColor: colors.power, borderRadius: 22, backgroundColor: colors.powerLight },
   methodText: { flex: 1, marginLeft: spacing.sm, color: colors.ink, fontSize: 16, fontWeight: '700' },
   muted: { color: colors.muted, fontSize: 13 },
-  footer: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  footer: { flexShrink: 0 },
   footerButtonWrap: { paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
   button: { minHeight: 56, borderRadius: 28, backgroundColor: colors.power, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.6 },

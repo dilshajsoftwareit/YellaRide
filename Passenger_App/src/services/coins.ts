@@ -51,7 +51,7 @@ export async function getCoinBalance(): Promise<number> {
 export async function getAlwaysUse(): Promise<boolean> {
   try {
     return (await AsyncStorage.getItem(ALWAYS)) === 'true';
-  } catch (e) {
+  } catch {
     return false;
   }
 }

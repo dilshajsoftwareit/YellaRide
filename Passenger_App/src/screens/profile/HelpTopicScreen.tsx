@@ -1,9 +1,9 @@
-import { localizedAlert } from '../../i18n/Localized';
-import {
+import { usePageStyle } from '../../theme/AppBackground';
+import { localizedAlert ,
   LocalizedText as Text,
   LocalizedPressable as Pressable
 } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
+
 import { useState } from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,13 +13,12 @@ import type { RootStackParamList } from '../../navigation/types';
 import { TOPICS } from '../../data/helpTopics';
 import HomeButton from '../../components/HomeButton';
 import { colors, spacing, radius } from '../../theme/colors';
-import PlanFooter from '../../components/ui/PlanFooter';
 import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'HelpTopic'>;
 
 export default function HelpTopicScreen({ navigation, route }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
   const topic = TOPICS.find((t) => t.id === route.params.topicId);
   const [open, setOpen] = useState<number | null>(null);
@@ -29,7 +28,7 @@ export default function HelpTopicScreen({ navigation, route }: Props) {
   };
 
   return (
-    <View style={[styles().container, { paddingTop: insets.top }]}>
+    <View style={[styles().container, { paddingTop: insets.top, paddingBottom: insets.bottom }, pageStyle]}>
       <View style={styles().header}>
         <Pressable style={styles().back} onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color={colors.ink} />
@@ -75,14 +74,13 @@ export default function HelpTopicScreen({ navigation, route }: Props) {
           <Text style={styles().outlineText}>Call support</Text>
         </Pressable>
       </ScrollView>
-      <PlanFooter />
     </View>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   back: { padding: 10 },
   headerTitle: { flex: 1, fontSize: 20, fontWeight: '800', color: colors.ink, marginLeft: 4 },
   content: { padding: spacing.md, paddingBottom: spacing.xl },

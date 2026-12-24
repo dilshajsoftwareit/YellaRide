@@ -1,6 +1,6 @@
+import { PageGradient, usePageStyle } from '../../theme/AppBackground';
 import { migrateSessionData } from '../../services/storageService';
 import { LocalizedText as Text } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
 import { useEffect, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -12,7 +12,6 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getLastAccount } from '../../services/authStorage';
@@ -20,16 +19,14 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { colors } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
-import CitySkylineFooter from '../../components/brand/CitySkylineFooter';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Splash'>;
 
 // Keep this screen visible for the same duration as the existing startup flow.
 const SPLASH_MS = 7500;
-const SKYLINE_HEIGHT = 122;
 
 export default function SplashScreen({ navigation }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const [reduceMotion, setReduceMotion] = useState<boolean | null>(null);
@@ -111,8 +108,6 @@ export default function SplashScreen({ navigation }: Props) {
     };
   }, [badgeProgress, descriptionOpacity, reduceMotion, taglineOpacity, wordmarkOpacity]);
 
-  const showSkyline = height >= 700;
-  const skylineHeight = showSkyline ? Math.min(SKYLINE_HEIGHT, height * 0.19) : 0;
   const badgeAnimatedStyle = reduceMotion === false
     ? {
         opacity: badgeProgress,
@@ -123,8 +118,8 @@ export default function SplashScreen({ navigation }: Props) {
     : undefined;
 
   return (
-    <View style={styles().container}>
-      <LinearGradient
+    <View style={[styles().container, pageStyle]}>
+      <PageGradient
         colors={['#0A5BD8', '#0047B8']}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
@@ -154,7 +149,7 @@ export default function SplashScreen({ navigation }: Props) {
           styles().content,
           {
             paddingTop: insets.top + 12,
-            paddingBottom: insets.bottom + skylineHeight + 78,
+            paddingBottom: insets.bottom + 78,
             paddingHorizontal: Math.max(24, Math.min(32, width * 0.08)),
           },
         ]}
@@ -188,7 +183,7 @@ export default function SplashScreen({ navigation }: Props) {
         accessible
         accessibilityRole="progressbar"
         accessibilityLabel="Loading"
-        style={[styles().loader, { bottom: insets.bottom + skylineHeight + 20 }]}
+        style={[styles().loader, { bottom: insets.bottom + 20 }]}
       >
         {reduceMotion === true ? (
           <View style={styles().staticDots} importantForAccessibility="no-hide-descendants">
@@ -201,18 +196,6 @@ export default function SplashScreen({ navigation }: Props) {
         )}
       </View>
 
-      {showSkyline ? (
-        <View
-          pointerEvents="none"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={[styles().cityLayer, { height: skylineHeight, bottom: insets.bottom }]}
-        >
-          <View style={styles().cityArtwork}>
-            <CitySkylineFooter variant="splash" />
-          </View>
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -311,6 +294,4 @@ const styles = themedStyles(() => StyleSheet.create({
   },
   staticDots: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.white },
-  cityLayer: { position: 'absolute', left: 0, right: 0 },
-  cityArtwork: { flex: 1 },
 }));

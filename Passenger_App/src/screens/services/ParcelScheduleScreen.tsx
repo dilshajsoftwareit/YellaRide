@@ -1,3 +1,4 @@
+import { PageGradient } from '../../theme/AppBackground';
 import {
   LocalizedText as Text,
   LocalizedPressable as Pressable
@@ -5,7 +6,6 @@ import {
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { useEffect, useMemo, useState } from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -88,7 +88,7 @@ export default function ParcelScheduleScreen({ navigation }: Props) {
   };
 
   return (
-    <LinearGradient
+    <PageGradient
       colors={colors.scheme === 'dark' ? DARK_BG : ['#DCEAFF', '#EEF4FF', '#FFFFFF']}
       locations={[0, 0.45, 1]}
       style={[styles().container, { paddingTop: insets.top }]}
@@ -128,7 +128,7 @@ export default function ParcelScheduleScreen({ navigation }: Props) {
           <Text style={styles().cancelText}>Cancel</Text>
         </Pressable>
       </View>
-    </LinearGradient>
+    </PageGradient>
   );
 }
 

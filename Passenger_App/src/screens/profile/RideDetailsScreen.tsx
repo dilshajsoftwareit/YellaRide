@@ -1,8 +1,8 @@
+import { usePageStyle } from '../../theme/AppBackground';
 import {
   LocalizedText as Text,
   LocalizedPressable as Pressable
 } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
 import { useEffect, useState } from 'react';
 import {
   View, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
@@ -33,7 +33,7 @@ function SumRow({ label, value, bold }: { label: string; value: string; bold?: b
 }
 
 export default function RideDetailsScreen({ navigation, route }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const { language } = useLanguage();
   const { id } = route.params;
   const insets = useSafeAreaInsets();
@@ -64,7 +64,7 @@ export default function RideDetailsScreen({ navigation, route }: Props) {
 
   if (loading) {
     return (
-      <View style={[styles().container, { paddingTop: insets.top }]}>
+      <View style={[styles().container, { paddingTop: insets.top }, pageStyle]}>
         {Header}
         <View style={styles().center}>
           <ActivityIndicator color={colors.power} size="large" />
@@ -76,7 +76,7 @@ export default function RideDetailsScreen({ navigation, route }: Props) {
   if (!item) {
     if (scheduled) {
       return (
-        <View style={[styles().container, { paddingTop: insets.top }]}>
+        <View style={[styles().container, { paddingTop: insets.top }, pageStyle]}>
           {Header}
           <ScrollView contentContainerStyle={styles().content}>
             <View style={styles().card}>
@@ -97,7 +97,7 @@ export default function RideDetailsScreen({ navigation, route }: Props) {
       );
     }
     return (
-      <View style={[styles().container, { paddingTop: insets.top }]}>
+      <View style={[styles().container, { paddingTop: insets.top }, pageStyle]}>
         {Header}
         <View style={styles().center}>
           <Ionicons name="alert-circle-outline" size={52} color={colors.muted} />
@@ -118,7 +118,7 @@ export default function RideDetailsScreen({ navigation, route }: Props) {
     : formatWhen(item.date);
 
   return (
-    <View style={[styles().container, { paddingTop: insets.top }]}>
+    <View style={[styles().container, { paddingTop: insets.top }, pageStyle]}>
       {Header}
 
       <ScrollView contentContainerStyle={styles().content} showsVerticalScrollIndicator={false}>

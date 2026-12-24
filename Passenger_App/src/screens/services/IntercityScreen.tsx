@@ -6,9 +6,9 @@ import {
 } from '../../i18n/Localized';
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, ScrollView, Modal, Keyboard, ActivityIndicator, Image, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, ScrollView, Modal, Keyboard, ActivityIndicator } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import MapView, { Marker, Polyline, type Region } from '../../components/maps/AppMap';
+import MapView, { type MapViewHandle, Marker, Polyline, type Region } from '../../components/maps/AppMap';
 import * as Location from 'expo-location';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { accountStorage } from '../../services/storageService';
@@ -24,11 +24,6 @@ import { getPaymentPrefs } from '../../services/paymentPrefs';
 import { searchOnlinePlaces } from '../../services/places';
 import { colors, spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
-
-const FOOTER = require('../../../assets/plan/footer-wave.png');
-const FOOTER_DARK = require('../../../assets/plan/footer-wave-dark.png');
-const DARK_PAGE = '#0E121B';
-const edge = () => (colors.scheme === 'dark' ? colors.border : 'transparent');
 import { useIntercityTrip } from '../../context/IntercityTripContext';
 import { formatReservationDateTime, localDateTime } from '../../utils/intercitySchedule';
 import { confirmSchedule } from '../../components/ScheduleBar';
@@ -38,6 +33,9 @@ import {
   getReservationCityLabel,
   isReservationAvailable,
 } from '../../services/intercityReservationAvailability';
+
+const DARK_PAGE = '#0E121B';
+const edge = () => (colors.scheme === 'dark' ? colors.border : 'transparent');
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Intercity'>;
 
@@ -95,14 +93,11 @@ function mergeIntercitySuggestions(local: IntercityLocation[], remote: Place[]):
 export default function IntercityScreen({ navigation, route }: Props) {
   useAppTheme();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const footerSource = Image.resolveAssetSource(FOOTER);
-  const footerH = footerSource?.width && footerSource?.height ? Math.round((width * footerSource.height) / footerSource.width) : Math.round(width * 0.4);
   const sheetGradient: [string, string, ...string[]] =
     colors.scheme === 'dark' ? [DARK_PAGE, DARK_PAGE] : ['#E4EEFF', '#F4F8FF', '#FFFFFF'];
   const { trip, updateTrip, resetTrip } = useIntercityTrip();
   const { pickup: from, destination: to, tripType, pickupMode, reservedDate, reservedTime, returnDate, returnTime, passengers: pax } = trip;
-  const mapRef = useRef<MapView>(null);
+  const mapRef = useRef<MapViewHandle>(null);
   const resolutionTokenRef = useRef(0);
   const [mapRegion, setMapRegion] = useState<Region>(INTERCITY_MAP_REGION);
   const [activeField, setActiveField] = useState<'pickup' | 'destination'>('pickup');
@@ -736,7 +731,7 @@ export default function IntercityScreen({ navigation, route }: Props) {
       ) : (
       <LinearGradient colors={sheetGradient} style={styles().bookingSheet}>
         <View style={styles().handle} />
-        <ScrollView contentContainerStyle={[styles().content, { paddingBottom: footerH + spacing.md }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={[styles().content, { paddingBottom: insets.bottom + spacing.md }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           <View style={styles().tripTypes}>
             <Pressable
               style={[styles().tripType, tripType === 'one-way' && styles().tripTypeOn]}
@@ -893,7 +888,6 @@ export default function IntercityScreen({ navigation, route }: Props) {
             </>
           ) : null}
         </ScrollView>
-        <Image source={colors.scheme === 'dark' ? FOOTER_DARK : FOOTER} style={{ position: 'absolute', left: 0, bottom: 0, width, height: footerH }} resizeMode="stretch" pointerEvents="none" />
       </LinearGradient>
       )}
 
@@ -930,7 +924,7 @@ export default function IntercityScreen({ navigation, route }: Props) {
             {searchStatus === 'loading' ? <ActivityIndicator size="small" color={colors.power} /> : null}
           </View>
 
-          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles().searchList}>
+          <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles().searchList}>
             {!locationQuery.trim() ? (
               <>
                 {activeField === 'pickup' ? (
@@ -1080,7 +1074,7 @@ export default function IntercityScreen({ navigation, route }: Props) {
 const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   map: { ...StyleSheet.absoluteFill },
-  header: { borderWidth: 1, borderColor: edge(), position: 'absolute', left: spacing.md, right: spacing.md, zIndex: 3, flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: 22, backgroundColor: colors.surface, elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
+  header: { borderWidth: 1, borderColor: edge(), position: 'absolute', left: spacing.md, right: spacing.md, zIndex: 3, flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: 22, backgroundColor: colors.surface, elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { flex: 1, fontSize: 20, fontWeight: '700', color: colors.ink, marginLeft: 4 },
   mapActions: { position: 'absolute', right: spacing.md, zIndex: 2 },
@@ -1172,7 +1166,7 @@ const styles = themedStyles(() => StyleSheet.create({
   modalFill: { flex: 1, justifyContent: 'flex-end' },
   modalBackdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.45)' },
   handle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: colors.border, marginBottom: spacing.sm },
-  timeSheet: { borderTopWidth: 1, borderColor: edge(), minHeight: '68%', borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
+  timeSheet: { borderTopWidth: 1, borderColor: edge(), minHeight: '68%', borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.surface, paddingHorizontal: spacing.md, paddingTop: spacing.sm },
   sheetBack: { width: 44, height: 44, justifyContent: 'center', marginTop: spacing.sm },
   timeTitle: { fontSize: 28, fontWeight: '800', color: colors.ink, marginTop: spacing.sm, marginBottom: spacing.lg },
   timeOption: { minHeight: 96, justifyContent: 'center', borderRadius: 22, borderWidth: 2, borderColor: edge(), backgroundColor: colors.surface, paddingHorizontal: spacing.md, marginBottom: spacing.md, elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },

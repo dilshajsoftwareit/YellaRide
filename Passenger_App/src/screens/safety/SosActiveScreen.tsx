@@ -1,9 +1,9 @@
-import { localizedAlert } from '../../i18n/Localized';
-import {
+import { usePageStyle } from '../../theme/AppBackground';
+import { localizedAlert ,
   LocalizedText as Text,
   LocalizedPressable as Pressable
 } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
+
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, ScrollView, Animated, Easing, Vibration, BackHandler, ActivityIndicator, Linking } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
@@ -35,7 +35,7 @@ const C = 2 * Math.PI * R;
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 export default function SosActiveScreen({ navigation, route }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const params = route.params;
   const ride = params ? params.ride : undefined;
   const driver = params ? params.driver : undefined;
@@ -48,7 +48,6 @@ export default function SosActiveScreen({ navigation, route }: Props) {
   const [secondsLeft, setSecondsLeft] = useState(HOLD_SECONDS);
   const [contacts, setContacts] = useState<EmergencyContact[]>([]);
   const contactsRef = useRef<EmergencyContact[]>([]);
-  const [name, setName] = useState('');
   const nameRef = useRef('');
   const [smsStatus, setSmsStatus] = useState<SmsStatus>('waiting');
   const [sending, setSending] = useState(false);
@@ -91,7 +90,6 @@ export default function SosActiveScreen({ navigation, route }: Props) {
       });
       getProfile().then((p) => {
         nameRef.current = p.name;
-        setName(p.name);
       });
     }, [])
   );
@@ -126,14 +124,14 @@ export default function SosActiveScreen({ navigation, route }: Props) {
                   const parts = [a.name, a.street, a.district, a.city].filter(Boolean) as string[];
                   setAddress(Array.from(new Set(parts)).join(', '));
                 }
-              } catch (e) {
+              } catch {
                 // keep the last address
               }
             }
           }
         );
         if (cancelled && sub) sub.remove();
-      } catch (e) {
+      } catch {
         setLocState('off');
       }
     })();
@@ -250,7 +248,7 @@ export default function SosActiveScreen({ navigation, route }: Props) {
         messageRef.current ||
         buildSosMessage({ name: nameRef.current, coords: coordsRef.current, trip });
       await openWhatsApp(phone, text);
-    } catch (e) {
+    } catch {
       localizedAlert('WhatsApp', 'Could not open WhatsApp.');
     }
   };
@@ -309,7 +307,7 @@ export default function SosActiveScreen({ navigation, route }: Props) {
     : 'Hold the button for ' + HOLD_SECONDS + ' seconds to alert your emergency contacts and call 112.';
 
   return (
-    <View style={[styles().container, { paddingTop: insets.top }]}>
+    <View style={[styles().container, { paddingTop: insets.top }, pageStyle]}>
       <View style={styles().header}>
         {sent ? (
           <View style={styles().headerSide} />

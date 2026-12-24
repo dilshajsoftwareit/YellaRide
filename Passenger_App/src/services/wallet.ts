@@ -16,7 +16,7 @@ async function readJson<T>(key: string, fallback: T): Promise<T> {
     const parsed = v ? JSON.parse(v) : null;
     if (key === BAL) return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
     return Array.isArray(parsed) ? parsed as T : fallback;
-  } catch (e) {
+  } catch {
     return fallback;
   }
 }

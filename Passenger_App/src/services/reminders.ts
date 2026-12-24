@@ -81,7 +81,7 @@ async function readEntries(): Promise<Entry[]> {
   try {
     const raw = await AsyncStorage.getItem(await listKey());
     return raw ? (JSON.parse(raw) as Entry[]) : [];
-  } catch (e) {
+  } catch {
     return [];
   }
 }

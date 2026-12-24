@@ -1,3 +1,4 @@
+import { checkIdentityUpdate } from './profileRules';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isValidEmail, isValidPhone } from './auth';
 
@@ -103,7 +104,7 @@ async function resolveAccount(contact: string): Promise<string> {
         return accountId;
       }
     }
-  } catch (e) {
+  } catch {
     // fall through
   }
   return contact;
@@ -118,7 +119,7 @@ export async function getIdentity(): Promise<Identity | null> {
   return { method: isEmailId(id) ? 'email' : 'phone', value: id };
 }
 
-// Local storage for now. Later: GET /users/me and PUT /users/me.
+// Local profile cache for the active account.
 export async function getProfile(): Promise<Profile> {
   const out: Profile = {
     name: '', phone: '', email: '', gender: '', photo: '', dob: '',
@@ -136,19 +137,58 @@ export async function getProfile(): Promise<Profile> {
   return out;
 }
 
-// Email is optional: pass '' or null to clear it.
-export async function saveProfile(p: Partial<Omit<Profile, 'email'>> & { email?: string | null }): Promise<void> {
+type ProfilePatch = Partial<Omit<Profile, 'email'>> & { email?: string | null };
+
+const profileOrigin = process.env.EXPO_PUBLIC_PROFILE_API_URL;
+
+async function requestProfile(id: string, method: 'GET' | 'PUT' | 'POST', patch?: ProfilePatch) {
+  if (!profileOrigin?.startsWith('https://')) throw new Error('Secure profile API required');
+  const { getItemAsync } = await import('expo-secure-store');
+  const token = await getItemAsync('accessToken');
+  if (!token) throw new Error('Sign in required');
+  const response = await fetch(profileOrigin + '/users/me', {
+    method,
+    headers: {
+      Authorization: 'Bearer ' + token,
+      'Content-Type': 'application/json',
+      'X-Expected-Account': id,
+    },
+    body: patch ? JSON.stringify(patch) : undefined,
+  });
+  if (method === 'GET' && response.status === 404) return null;
+  if (!response.ok) throw new Error('Profile request failed: ' + response.status);
+  return await response.json() as Profile;
+}
+
+// Serialize first writes so two saves cannot both see an unset gender.
+let pendingSave = Promise.resolve();
+export function saveProfile(p: ProfilePatch): Promise<void> {
+  const patch = { ...p };
+  const account = AsyncStorage.getItem(KEYS.phone);
+  const result = pendingSave.then(async () => persistProfile(patch, await account));
+  pendingSave = result.catch(() => undefined);
+  return result;
+}
+
+async function persistProfile(p: ProfilePatch, expectedId: string | null): Promise<void> {
   const id = await AsyncStorage.getItem(KEYS.phone);
-  if (!id) throw new Error('No active account');
-  if (p.email && !isValidEmail(p.email)) throw new Error('Invalid email');
+  if (!id || id !== expectedId) throw new Error('No active account');
+  const current = await getProfile();
+  checkIdentityUpdate(current, p);
+  if (p.email != null && !isValidEmail(p.email)) throw new Error('Invalid email');
   if (p.phone !== undefined && !isValidPhone(p.phone)) throw new Error('Invalid mobile');
   for (const contact of [p.phone, p.email]) {
     if (!contact) continue;
     const owner = await getContactOwner(norm(contact));
     if (owner && owner !== id) throw new Error('Contact already linked');
   }
+  if (profileOrigin) {
+    if (current.name) await requestProfile(id, 'PUT', p);
+    else await requestProfile(id, 'POST', { phone: current.phone, ...p });
+  }
   const oldEmail = await AsyncStorage.getItem(KEYS.email);
   const oldContactPhone = await AsyncStorage.getItem(KEYS.contactPhone);
+  if (await AsyncStorage.getItem(KEYS.phone) !== id) throw new Error('Account changed');
   if (p.phone) await AsyncStorage.setItem(KEYS.contactPhone, p.phone);
   for (const f of FIELDS) {
     const v = p[f];
@@ -190,8 +230,15 @@ export async function loginAs(contact: string): Promise<{ hasProfile: boolean; a
   const prevId = await AsyncStorage.getItem(KEYS.phone);
   const prevName = await AsyncStorage.getItem(KEYS.name);
 
+  // A configured server is authoritative, including after support corrections.
+  if (profileOrigin) {
+    const remote = await requestProfile(accountId, 'GET');
+    if (remote) await AsyncStorage.setItem(SNAP + accountId, JSON.stringify(remote));
+    else await AsyncStorage.removeItem(SNAP + accountId);
+  }
+
   // Same account, profile still on the phone.
-  if (prevId === accountId && prevName) return { hasProfile: true, accountId };
+  if (!profileOrigin && prevId === accountId && prevName) return { hasProfile: true, accountId };
 
   await AsyncStorage.setItem(KEYS.phone, accountId);
   await AsyncStorage.removeItem(KEYS.contactPhone);
@@ -214,7 +261,7 @@ export async function loginAs(contact: string): Promise<{ hasProfile: boolean; a
       if (viaEmail && !p.email) await AsyncStorage.setItem(KEYS.email, accountId);
       return { hasProfile: !!p.name, accountId };
     }
-  } catch (e) {
+  } catch {
     // fall through to a fresh profile
   }
 

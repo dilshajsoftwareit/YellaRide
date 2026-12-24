@@ -28,7 +28,7 @@ export async function getLocationNow(): Promise<Coords | null> {
     ]);
     const pos = fresh ?? (await Location.getLastKnownPositionAsync({ maxAge: 5 * 60 * 1000 }));
     return pos ? { latitude: pos.coords.latitude, longitude: pos.coords.longitude } : null;
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -61,7 +61,7 @@ export async function sendSosSms(phones: string[], text: string): Promise<'sent'
     // No contacts, or no SMS on this phone: use the share sheet so the alert is not lost.
     const res = await Share.share({ message: text });
     return res.action === Share.dismissedAction ? 'cancelled' : 'sent';
-  } catch (e) {
+  } catch {
     return 'cancelled';
   }
 }
@@ -74,7 +74,7 @@ export async function callEmergency(): Promise<boolean> {
   try {
     await Linking.openURL('tel:112');
     return true;
-  } catch (e) {
+  } catch {
     return false;
   }
 }

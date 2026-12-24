@@ -1,8 +1,8 @@
+import { usePageStyle } from '../../theme/AppBackground';
 import {
   LocalizedText as Text,
   LocalizedPressable as Pressable
 } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
 import { useEffect, useState } from 'react';
 import { View, StyleSheet, Switch } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -16,7 +16,7 @@ import { themedStyles } from '../../theme/runtime';
 type Props = NativeStackScreenProps<RootStackParamList, 'Accessibility'>;
 
 export default function AccessibilityScreen({ navigation }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
   const [largeText, setLargeText] = useState(false);
   const [senior, setSenior] = useState(false);
@@ -36,7 +36,7 @@ export default function AccessibilityScreen({ navigation }: Props) {
   };
 
   return (
-    <View style={[styles().container, { paddingTop: insets.top }]}>
+    <View style={[styles().container, { paddingTop: insets.top }, pageStyle]}>
       <View style={styles().header}>
         <Pressable style={styles().back} onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color={colors.ink} />

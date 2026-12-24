@@ -1,7 +1,7 @@
+import { usePageStyle } from '../../theme/AppBackground';
 import { LocalizedText as Text, LocalizedTextInput as TextInput, LocalizedPressable as Pressable, localizedAlert } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Keyboard, Linking, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Keyboard, Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import * as Location from 'expo-location';
 import MapView, { Marker } from '../../components/maps/AppMap';
 import { accountStorage } from '../../services/storageService';
@@ -13,21 +13,17 @@ import type { RootStackParamList } from '../../navigation/types';
 import { defaultRegion, recentPlaces, type Place } from '../../data/places';
 import { searchPlaces } from '../../services/places';
 import { getProfile } from '../../services/userProfile';
-import { colors, radius, spacing } from '../../theme/colors';
+import { colors, spacing } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 import type { ParcelDraft } from '../../types/parcelDraft';
 import { useParcelDraft } from '../../context/ParcelDraftContext';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ParcelPartyDetails'>;
-type Field = 'pickup' | 'delivery';
 type PhoneOption = { id: string; label: string; number: string };
 const shortcuts = ['Home', 'Work', 'Gym', 'College', 'Hostel'];
 
-const FOOTER = require('../../../assets/plan/footer-wave.png');
-const FOOTER_DARK = require('../../../assets/plan/footer-wave-dark.png');
 const PAGE = '#EAF5FF';
 const DEEP = '#0B2A8A';
-const CARD_BORDER = '#D5E8FA';
 const SOFT_BLUE = '#B5D3F5'; // light, thin outline for cards, inputs, pills and chips
 // Dark theme: light-blue headings and the theme's own border colour.
 const deep = () => (colors.scheme === 'dark' ? '#8DB6FF' : DEEP);
@@ -53,9 +49,8 @@ function normalizedPhone(value: string) {
 function coordText(lat: number, lng: number) { return `${lat.toFixed(5)}, ${lng.toFixed(5)}`; }
 
 export default function ParcelPartyDetailsScreen({ navigation, route }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
   const { field, draft: baseDraft, returnTo = 'ParcelBooking' } = route.params;
   const { setDraft: persistDraft } = useParcelDraft();
   const pickup = field === 'pickup';
@@ -77,11 +72,6 @@ export default function ParcelPartyDetailsScreen({ navigation, route }: Props) {
   const [contactMessage, setContactMessage] = useState('');
   const searchRef = useRef<any>(null);
 
-  // Footer picture height from the screen width. Falls back to a normal shape if the size is unknown.
-  const footerSource = Image.resolveAssetSource(FOOTER);
-  const footerW = footerSource?.width ?? 0;
-  const footerHt = footerSource?.height ?? 0;
-  const footerH = footerW > 0 && footerHt > 0 ? Math.round((width * footerHt) / footerW) : Math.round(width * 0.4);
 
   useEffect(() => {
     getProfile().then((result) => setProfile({ name: result.name ?? '', phone: result.phone ?? '' })).catch(() => {});
@@ -245,13 +235,13 @@ export default function ParcelPartyDetailsScreen({ navigation, route }: Props) {
   const listItems = searchActive ? results : recentPlaces;
 
   return (
-    <View style={[styles().screen, { paddingTop: insets.top }]}>
+    <View style={[styles().screen, { paddingTop: insets.top }, pageStyle]}>
       <View style={styles().header}>
         <Pressable style={styles().back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back"><Ionicons name="arrow-back" size={26} color={deep()} /></Pressable>
         <Ionicons name="location" size={30} color={pickup ? colors.success : colors.danger} />
         <Text style={styles().title}>{title}</Text>
       </View>
-      <ScrollView contentContainerStyle={[styles().content, { paddingBottom: footerH + 100 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={[styles().content, { paddingBottom: spacing.md }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={styles().placeCard}>
           <View style={styles().selectedHeading}><Text style={styles().cardTitle}>{pickup ? 'Pickup location' : 'Delivery location'}</Text><Pressable onPress={() => { void getCurrentLocation(); }} disabled={locating} accessibilityRole="button" accessibilityLabel={`Use current location for ${field}`}>
             {locating ? <ActivityIndicator color={colors.power} /> : <Ionicons name="locate-outline" size={26} color={colors.power} />}
@@ -292,11 +282,10 @@ export default function ParcelPartyDetailsScreen({ navigation, route }: Props) {
         <Text style={styles().sectionTitle}>Add to favourites</Text>
         <View style={styles().shortcuts}>{[...shortcuts, 'Add New'].map((label) => <Pressable key={label} style={styles().shortcut} onPress={() => selectShortcut(label)} accessibilityRole="button" accessibilityLabel={`${label} address shortcut`}><Ionicons name={label === 'Add New' ? 'add' : label === 'Home' ? 'home-outline' : label === 'Work' ? 'briefcase-outline' : 'bookmark-outline'} size={17} color={colors.muted} /><Text style={styles().shortcutText}>{label}</Text></Pressable>)}</View>
       </ScrollView>
-      <View style={styles().footer} pointerEvents="box-none">
+      <View style={[styles().footer, { paddingBottom: insets.bottom + spacing.sm }]} pointerEvents="box-none">
         <View style={styles().footerButtonWrap}>
           <Pressable style={[styles().confirmButton, !!validation && styles().disabled]} onPress={confirm} disabled={!!validation} accessibilityRole="button" accessibilityState={{ disabled: !!validation }} accessibilityHint={validation || `Save ${pickup ? 'pickup' : 'delivery'} and contact details`}><Text style={styles().confirmText}>Confirm {pickup ? 'pickup' : 'drop'} details</Text></Pressable>
         </View>
-        <Image source={colors.scheme === 'dark' ? FOOTER_DARK : FOOTER} style={{ width, height: footerH }} resizeMode="stretch" pointerEvents="none" />
       </View>
     </View>
   );
@@ -304,7 +293,7 @@ export default function ParcelPartyDetailsScreen({ navigation, route }: Props) {
 
 const styles = themedStyles(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.scheme === 'dark' ? '#0E121B' : PAGE },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: spacing.xs },
   title: { color: deep(), fontSize: 22, fontWeight: '800', marginLeft: spacing.sm },
   content: { padding: spacing.md },
@@ -342,7 +331,7 @@ const styles = themedStyles(() => StyleSheet.create({
   shortcut: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: soft(), borderRadius: 22, backgroundColor: colors.surface },
   shortcutText: { color: colors.muted, fontSize: 13 },
   error: { color: colors.danger, fontSize: 14, lineHeight: 20, marginBottom: spacing.sm },
-  footer: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  footer: { flexShrink: 0 },
   footerButtonWrap: { paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
   confirmButton: { minHeight: 56, alignItems: 'center', justifyContent: 'center', borderRadius: 28, backgroundColor: colors.power },
   confirmText: { color: colors.white, fontSize: 17, fontWeight: '800' },

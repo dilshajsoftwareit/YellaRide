@@ -1,9 +1,9 @@
-import { localizedAlert } from '../../i18n/Localized';
-import {
+import { usePageStyle } from '../../theme/AppBackground';
+import { localizedAlert ,
   LocalizedText as Text,
   LocalizedPressable as Pressable
 } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
+
 import { View, StyleSheet, ScrollView, Image, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,7 +19,6 @@ const INTERCITY_BG = '#2169E8';
 const GAP = 12;
 const INTERCITY_HEIGHT = 150;
 
-const LANDMARKS = require('../../../assets/travel/travel-landmarks.webp');
 const INTERCITY_ART = require('../../../assets/travel/travel-intercity.webp');
 
 const MODES = [
@@ -46,40 +45,33 @@ const MODES = [
 ];
 
 export default function TravelScreen() {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const { width } = useWindowDimensions();
   const cardWidth = (width - spacing.md * 2 - GAP) / 2;
   const cardHeight = Math.round((cardWidth * 376) / 470);
-  const landmarksWidth = Math.round(width * 0.58);
-  const landmarksHeight = Math.round((landmarksWidth * 292) / 424);
   const intercityArtWidth = Math.round((INTERCITY_HEIGHT * 614) / 264);
 
   return (
     <ScrollView
-      style={styles().container}
-      contentContainerStyle={{ paddingBottom: spacing.xl * 2 }}
+      style={[styles().container, pageStyle, pageStyle && { marginTop: insets.top }]}
+      contentContainerStyle={{ paddingBottom: spacing.lg }}
       showsVerticalScrollIndicator={false}
     >
       {/* Hero */}
-      <View style={[styles().hero, { height: insets.top + 176 }]}>
-        <Image
-          source={LANDMARKS}
-          style={{ position: 'absolute', right: 0, bottom: 0, width: landmarksWidth, height: landmarksHeight }}
-          resizeMode="stretch"
-        />
-        <View style={{ paddingTop: insets.top + spacing.lg, paddingHorizontal: spacing.lg }}>
+      <View style={[styles().hero, pageStyle]}>
+        <View style={{ paddingTop: (pageStyle ? 0 : insets.top) + spacing.md, paddingHorizontal: spacing.md }}>
           <View style={styles().titleRow}>
             <Ionicons name="location" size={30} color="#FFC21A" />
-            <Text style={styles().heroTitle}>Plan your</Text>
-            <Text style={styles().heroTrip}>trip</Text>
+            <Text style={[styles().heroTitle, pageStyle && { color: colors.ink }]}>Plan your</Text>
+            <Text style={[styles().heroTrip, pageStyle && { color: colors.power }]}>trip</Text>
           </View>
-          <Text style={styles().heroSub}>Intercity rides, buses, trains and more</Text>
+          <Text style={[styles().heroSub, pageStyle && { color: colors.ink }]}>Intercity rides, buses, trains and more</Text>
         </View>
       </View>
 
-      <View style={styles().body}>
+      <View style={[styles().body, pageStyle]}>
         {/* Intercity cab */}
         <Pressable
           style={styles().intercity}
@@ -141,8 +133,8 @@ export default function TravelScreen() {
 
 const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: pageBg() },
-  hero: { backgroundColor: HERO_BG, overflow: 'hidden' },
-  titleRow: { flexDirection: 'row', alignItems: 'center' },
+  hero: { paddingBottom: spacing.xl, backgroundColor: HERO_BG, overflow: 'hidden' },
+  titleRow: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center' },
   heroTitle: { fontSize: 32, fontWeight: '800', color: '#FFFFFF', marginLeft: 6 },
   heroTrip: { fontSize: 34, fontWeight: '800', fontStyle: 'italic', color: '#FFC21A', marginLeft: 8 },
   heroSub: { fontSize: 14, color: '#FFFFFF', marginTop: 6 },

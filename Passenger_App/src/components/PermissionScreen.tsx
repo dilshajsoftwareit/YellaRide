@@ -1,10 +1,10 @@
+import { PageGradient } from '../theme/AppBackground';
 import {
   localizedAlert,
   LocalizedText as Text,
   LocalizedPressable as Pressable
 } from '../i18n/Localized';
-import { useAppTheme } from '../theme/ThemeProvider';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Linking,
@@ -15,12 +15,6 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
-import YellaRideLogo from './brand/YellaRideLogo';
-import CitySkylineFooter from './brand/CitySkylineFooter';
-import PermissionHeroIllustration from './auth/PermissionHeroIllustration';
-import { colors, spacing, radius } from '../theme/colors';
-import { themedStyles } from '../theme/runtime';
 
 type PermissionKind = 'location' | 'notifications';
 type Feature = { icon: keyof typeof Ionicons.glyphMap; label: string };
@@ -84,238 +78,194 @@ export function showPermissionSettingsAlert(title: string, message: string): Pro
 export default function PermissionScreen({
   kind, title, body, onAllow, onSkip, onBack,
 }: Props) {
-  useAppTheme();
-  const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
+  const pending = useRef(false);
   const [loading, setLoading] = useState(false);
   const copy = permissionCopy[kind];
-  const showFooter = height >= 650;
-  const footerHeight = showFooter ? 104 : 0;
-  const heroHeight = height < 650
-    ? Math.max(126, height * 0.2)
-    : Math.min(244, Math.max(172, height * 0.27));
 
-  const allow = async () => {
-    if (loading) return;
-    setLoading(true);
+  const runAction = async (action: 'allow' | 'skip') => {
+    if (pending.current) return;
+    pending.current = true;
+    if (action === 'allow') setLoading(true);
     try {
-      await onAllow();
+      await (action === 'allow' ? onAllow() : onSkip());
     } finally {
+      pending.current = false;
       setLoading(false);
     }
   };
 
-  return (
-    <LinearGradient
-      colors={colors.scheme === 'dark' ? [colors.background, colors.surface] : ['#F7FAFF', '#FFFFFF']}
-      style={styles().container}
-    >
-      <ScrollView
-        contentContainerStyle={[
-          styles().content,
-          {
-            paddingTop: insets.top + spacing.sm,
-            paddingBottom: insets.bottom + footerHeight + spacing.md,
-          },
-        ]}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
+  const waiting = loading && kind === 'notifications';
+  const actions = (
+    <>
+      <Pressable
+        style={[ui.primaryButton, loading && !waiting && ui.buttonBusy]}
+        onPress={() => { void runAction('allow'); }}
+        disabled={loading}
+        accessibilityRole="button"
+        accessibilityLabel={waiting ? 'Please wait...' : copy.allowLabel}
+        accessibilityState={{ busy: loading, disabled: loading }}
       >
-        <View style={styles().header}>
-          {onBack ? (
-            <Pressable
-              style={styles().headerButton}
-              onPress={onBack}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-              hitSlop={8}
-            >
-              <Ionicons name="arrow-back" size={23} color={colors.ink} />
-            </Pressable>
-          ) : <View style={styles().headerSpacer} />}
-          <YellaRideLogo style={styles().logo} />
-          <View style={styles().headerSpacer} />
-        </View>
+        {loading ? (
+          <>
+            <ActivityIndicator color="#FFFFFF" size={waiting ? 'large' : 'small'} />
+            {waiting && <Text style={ui.primaryButtonText} accessibilityLiveRegion="polite">Please wait...</Text>}
+          </>
+        ) : (
+          <>
+            <Ionicons name={copy.allowIcon} size={22} color="#FFFFFF" />
+            <Text style={ui.primaryButtonText}>{copy.allowLabel}</Text>
+          </>
+        )}
+      </Pressable>
 
-        <View
-          style={[styles().hero, { height: heroHeight }]}
-          accessible
-          accessibilityRole="image"
-          accessibilityLabel={kind === 'location'
-            ? 'Illustration of a pickup map, location pin, and YellaRide taxi'
-            : 'Illustration of a ride reminder notification, bell, and YellaRide taxi'}
-        >
-          <PermissionHeroIllustration variant={kind} />
-        </View>
+      <Pressable
+        style={ui.secondaryButton}
+        onPress={() => { void runAction('skip'); }}
+        disabled={loading}
+        accessibilityRole="button"
+        accessibilityLabel="Not now"
+        accessibilityState={{ disabled: loading }}
+      >
+        <Text style={ui.secondaryButtonText}>Not now</Text>
+      </Pressable>
 
-        <Text style={styles().title}>{title}</Text>
-        <Text style={styles().body}>{body}</Text>
+      <View
+        style={ui.privacyCard}
+        accessible
+        accessibilityLabel={`Privacy note. ${copy.privacy}`}
+      >
+        <Ionicons name="shield-checkmark-outline" size={16} color={muted} />
+        <Text style={ui.privacyText}>{copy.privacy}</Text>
+      </View>
+    </>
+  );
 
-        <View style={[styles().features, kind === 'notifications' && styles().featuresTwo]}>
-          {copy.features.map((feature, index) => (
-            <View style={styles().featureCell} key={feature.label}>
-              <View
-                style={styles().feature}
-                accessible
-                accessibilityLabel={feature.label}
-              >
-                <View style={styles().featureTile}>
-                  <Ionicons name={feature.icon} size={23} color={colors.power} />
-                </View>
-                <Text style={styles().featureLabel}>{feature.label}</Text>
-              </View>
-              {index < copy.features.length - 1 && <View style={styles().featureDivider} />}
-            </View>
-          ))}
-        </View>
-
-        <Pressable
-          style={[styles().primaryButton, loading && styles().buttonBusy]}
-          onPress={() => { void allow(); }}
-          disabled={loading}
-          accessibilityRole="button"
-          accessibilityLabel={copy.allowLabel}
-          accessibilityState={{ busy: loading, disabled: loading }}
-        >
-          {loading ? (
-            <ActivityIndicator color={colors.white} />
-          ) : (
-            <>
-              <Ionicons name={copy.allowIcon} size={22} color={colors.white} />
-              <Text style={styles().primaryButtonText}>{copy.allowLabel}</Text>
-            </>
-          )}
-        </Pressable>
-
-        <Pressable
-          style={styles().secondaryButton}
-          onPress={() => { void onSkip(); }}
-          disabled={loading}
-          accessibilityRole="button"
-          accessibilityLabel="Not now"
-          accessibilityState={{ disabled: loading }}
-        >
-          <Ionicons name="close-outline" size={21} color={colors.power} />
-          <Text style={styles().secondaryButtonText}>Not now</Text>
-        </Pressable>
-
-        <View
-          style={styles().privacyCard}
-          accessible
-          accessibilityLabel={`Privacy note. ${copy.privacy}`}
-        >
-          <Ionicons name="shield-checkmark-outline" size={23} color={colors.section} />
-          <Text style={styles().privacyText}>{copy.privacy}</Text>
-        </View>
-      </ScrollView>
-
-      {showFooter && (
-        <View pointerEvents="none" style={[styles().footer, { height: footerHeight }]}>
-          <CitySkylineFooter />
-        </View>
-      )}
-    </LinearGradient>
+  return (
+    <PermissionLayout kind={kind} title={title} body={body} onBack={onBack}>
+      {actions}
+    </PermissionLayout>
   );
 }
 
-const styles = themedStyles(() => StyleSheet.create({
-  container: { flex: 1 },
-  content: { flexGrow: 1, paddingHorizontal: spacing.lg },
-  header: {
-    height: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.xs,
+const navy = '#0B1F3A';
+const muted = '#596879';
+const blue = '#0B57D0';
+
+type LayoutProps = Pick<Props, 'kind' | 'title' | 'body' | 'onBack'> & { children: React.ReactNode };
+
+function PermissionLayout({ kind, title, body, onBack, children }: LayoutProps) {
+  const insets = useSafeAreaInsets();
+  const { height, width, fontScale } = useWindowDimensions();
+  const available = height - insets.top - insets.bottom;
+  const size = available < 760 || width < 360 || fontScale > 1.15 ? 110 : 160;
+  const [actionHeight, setActionHeight] = useState(0);
+  // On very short displays, let the actions scroll too so the body remains reachable.
+  const scrollActions = actionHeight > available * 0.5;
+  const actions = (
+    <View style={ui.actions} onLayout={event => setActionHeight(event.nativeEvent.layout.height)}>
+      {children}
+    </View>
+  );
+
+  return (
+    <PageGradient
+      colors={['#EAF2FF', '#FFFFFF']}
+      style={{
+        flex: 1, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16,
+        paddingLeft: insets.left, paddingRight: insets.right,
+      }}
+    >
+      <View style={ui.header}>
+        {onBack ? (
+          <Pressable style={ui.back} accessibilityRole="button" accessibilityLabel="Go back" onPress={onBack} hitSlop={8}>
+            <Ionicons name="arrow-back" size={24} color={navy} />
+          </Pressable>
+        ) : <View style={ui.spacer} />}
+        <View style={ui.brand} accessible accessibilityRole="image" accessibilityLabel="YellaRide logo">
+          <Ionicons name="location-sharp" size={30} color="#FFC107" />
+          <Text style={ui.wordmark} translate={false} numberOfLines={1} adjustsFontSizeToFit>YellaRide</Text>
+        </View>
+        <View style={ui.spacer} />
+      </View>
+
+      <ScrollView style={ui.scroll} contentContainerStyle={ui.content} showsVerticalScrollIndicator={false}>
+        <View style={ui.body}>
+          <View style={[ui.ring, ui.outer, { width: size, height: size }]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <View style={[ui.ring, ui.middle]}>
+              <View style={[ui.ring, ui.inner]}>
+                {kind === 'notifications' ? (
+                  <View>
+                    <Ionicons name="notifications" size={Math.round(size * 0.42)} color={blue} />
+                    <View style={ui.badge} />
+                  </View>
+                ) : (
+                  <Ionicons name="location-sharp" size={Math.round(size * 0.44)} color="#FFC107" />
+                )}
+              </View>
+            </View>
+          </View>
+          <Text style={ui.title}>{title}</Text>
+          <Text style={ui.description}>{body}</Text>
+          <View style={ui.benefits}>
+            {permissionCopy[kind].features.map(({ icon, label }, index) => (
+              <View key={label} style={[ui.row, index > 0 && ui.divider]}>
+                <View style={ui.icon}>
+                  <Ionicons name={icon} size={22} color={blue} />
+                </View>
+                <Text style={ui.label}>{label}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+        {scrollActions && actions}
+      </ScrollView>
+      {!scrollActions && actions}
+    </PageGradient>
+  );
+}
+
+const shadow = {
+  shadowColor: '#163C78', shadowOpacity: 0.1, shadowRadius: 14,
+  shadowOffset: { width: 0, height: 5 }, elevation: 4,
+};
+const action = {
+  minHeight: 54, paddingVertical: 8, paddingHorizontal: 16, borderRadius: 16,
+  flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+} as const;
+
+const ui = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16 },
+  back: {
+    ...shadow, width: 44, height: 44, borderRadius: 22, backgroundColor: '#FFFFFF',
+    alignItems: 'center', justifyContent: 'center',
   },
-  headerButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
+  spacer: { width: 44 },
+  brand: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  wordmark: { flexShrink: 1, fontSize: 22, fontWeight: '800', color: navy },
+  scroll: { flex: 1 },
+  content: { flexGrow: 1 },
+  body: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 16 },
+  ring: { borderRadius: 100, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  outer: { alignSelf: 'center', backgroundColor: '#E4EFFF', borderColor: '#D7E8FF' },
+  middle: { width: '78%', height: '78%', backgroundColor: '#D4E6FF', borderColor: '#C6DEFF' },
+  inner: { width: '72%', height: '72%', backgroundColor: '#BDD9FF', borderColor: '#ACCEFF' },
+  badge: {
+    position: 'absolute', top: '8%', right: '8%', width: '25%', aspectRatio: 1,
+    borderRadius: 12, backgroundColor: '#FFC107', borderColor: '#FFFFFF', borderWidth: 2,
   },
-  headerSpacer: { width: 44, height: 44 },
-  logo: { flex: 1 },
-  hero: { width: '100%', marginBottom: spacing.xs },
-  title: {
-    color: colors.ink,
-    fontSize: 27,
-    lineHeight: 34,
-    fontWeight: '800',
-    textAlign: 'center',
-    marginTop: spacing.xs,
-  },
-  body: {
-    color: colors.muted,
-    fontSize: 15,
-    lineHeight: 22,
-    textAlign: 'center',
-    marginTop: spacing.xs,
-    paddingHorizontal: spacing.xs,
-  },
-  features: {
-    flexDirection: 'row',
-    marginTop: spacing.md,
-    marginBottom: spacing.lg,
-    minHeight: 92,
-  },
-  featuresTwo: { marginHorizontal: spacing.lg },
-  featureCell: { flex: 1, flexDirection: 'row', alignItems: 'stretch' },
-  feature: { flex: 1, alignItems: 'center', justifyContent: 'flex-start', paddingHorizontal: 3 },
-  featureTile: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    backgroundColor: colors.powerLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  featureLabel: {
-    color: colors.ink,
-    fontSize: 12,
-    lineHeight: 16,
-    textAlign: 'center',
-    marginTop: 6,
-  },
-  featureDivider: { width: 1, backgroundColor: colors.border, marginVertical: 8 },
-  primaryButton: {
-    height: 56,
-    width: '100%',
-    borderRadius: 28,
-    backgroundColor: '#0050C8',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-  },
+  title: { marginTop: 16, fontSize: 26, fontWeight: '700', textAlign: 'center', color: navy },
+  description: { marginTop: 8, paddingHorizontal: 8, color: muted, fontSize: 15, lineHeight: 22, textAlign: 'center' },
+  benefits: { ...shadow, marginTop: 20, paddingHorizontal: 16, borderRadius: 20, backgroundColor: '#FFFFFF' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#D6DFED' },
+  icon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EAF2FF' },
+  label: { flex: 1, color: navy, fontSize: 15, fontWeight: '500' },
+  actions: { flexShrink: 0, paddingHorizontal: 16, paddingTop: 8 },
   buttonBusy: { opacity: 0.8 },
-  primaryButtonText: { color: colors.white, fontSize: 16, fontWeight: '800' },
-  secondaryButton: {
-    height: 52,
-    width: '100%',
-    borderWidth: 1.5,
-    borderColor: colors.power,
-    borderRadius: 26,
-    backgroundColor: colors.surface,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    marginTop: spacing.sm,
-  },
-  secondaryButtonText: { color: colors.power, fontSize: 15, fontWeight: '700' },
-  privacyCard: {
-    minHeight: 60,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.card,
-    backgroundColor: colors.subtleSurface,
-    marginTop: spacing.md,
-  },
-  privacyText: { flex: 1, color: colors.muted, fontSize: 12, lineHeight: 17 },
-  footer: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-}));
+  primaryButton: { ...action, backgroundColor: blue },
+  primaryButtonText: { flexShrink: 1, color: '#FFFFFF', fontSize: 17, fontWeight: '700', textAlign: 'center' },
+  secondaryButton: { ...action, marginTop: 12 },
+  secondaryButtonText: { flexShrink: 1, fontSize: 16, fontWeight: '600', color: blue, textAlign: 'center' },
+  privacyCard: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, marginTop: 8 },
+  privacyText: { flexShrink: 1, fontSize: 12, lineHeight: 17, textAlign: 'center', color: muted },
+});

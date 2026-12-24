@@ -1,12 +1,12 @@
+import { usePageStyle } from '../../theme/AppBackground';
 import {
   LocalizedText as Text,
   LocalizedTextInput as TextInput,
   LocalizedPressable as Pressable,
   localizedAlert,
 } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
 import { useEffect, useState } from 'react';
-import { View, StyleSheet, ScrollView, ActivityIndicator, Keyboard, Image, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, ScrollView, ActivityIndicator, Keyboard } from 'react-native';
 import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,7 +19,6 @@ import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ParcelAddress'>;
 
-const FOOTER = require('../../../assets/plan/footer-wave.png');
 const PAGE_BG = '#EAF5FF';
 
 function coordinates(latitude: number, longitude: number) {
@@ -27,9 +26,8 @@ function coordinates(latitude: number, longitude: number) {
 }
 
 export default function ParcelAddressScreen({ navigation, route }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
   const { field, initialText = '', initialPlace } = route.params;
   const [query, setQuery] = useState(initialText);
   const [results, setResults] = useState<Place[]>([]);
@@ -38,10 +36,6 @@ export default function ParcelAddressScreen({ navigation, route }: Props) {
   const title = field === 'pickup' ? 'Pickup details' : 'Delivery details';
   const cardTitle = field === 'pickup' ? 'Pickup location' : 'Delivery location';
 
-  const footerSource = Image.resolveAssetSource(FOOTER);
-  const footerW = footerSource?.width ?? 0;
-  const footerHt = footerSource?.height ?? 0;
-  const footerH = footerW > 0 && footerHt > 0 ? Math.round((width * footerHt) / footerW) : Math.round(width * 0.4);
 
   useEffect(() => {
     const q = query.trim();
@@ -141,8 +135,7 @@ export default function ParcelAddressScreen({ navigation, route }: Props) {
   const searchingNow = query.trim().length >= 2;
 
   return (
-    <View style={[styles().container, { paddingTop: insets.top }]}>
-      <Image source={FOOTER} style={[styles().footer, { width, height: footerH }]} resizeMode="stretch" pointerEvents="none" />
+    <View style={[styles().container, { paddingTop: insets.top }, pageStyle]}>
 
       <View style={styles().header}>
         <Pressable style={styles().back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back">
@@ -152,10 +145,10 @@ export default function ParcelAddressScreen({ navigation, route }: Props) {
         <Text style={styles().title}>{title}</Text>
       </View>
 
-      <ScrollView
+      <ScrollView automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles().content, { paddingBottom: footerH + insets.bottom + spacing.xl }]}
+        contentContainerStyle={[styles().content, { paddingBottom: insets.bottom + spacing.md }]}
       >
         <View style={styles().card}>
           <View style={styles().cardHeader}>
@@ -209,8 +202,7 @@ export default function ParcelAddressScreen({ navigation, route }: Props) {
 
 const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: PAGE_BG },
-  footer: { position: 'absolute', left: 0, bottom: 0 },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: spacing.xs },
   title: { flex: 1, color: colors.ink, fontSize: 22, fontWeight: '800', marginLeft: spacing.sm },
   content: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, gap: spacing.md },

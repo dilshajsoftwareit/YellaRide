@@ -1,13 +1,13 @@
 import { LocalizedPressable as Pressable } from '../i18n/Localized';
 import { useAppTheme } from '../theme/ThemeProvider';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { colors, spacing } from '../theme/colors';
 import { themedStyles } from '../theme/runtime';
 
 // A Home icon for the header of deep screens. It opens Home and clears the screens behind it.
-export default function HomeButton() {
+export default function HomeButton({ style }: { style?: StyleProp<ViewStyle> }) {
   useAppTheme();
   const navigation = useNavigation<any>();
 
@@ -15,7 +15,7 @@ export default function HomeButton() {
 
   return (
     <Pressable
-      style={styles().button}
+      style={[styles().button, style]}
       onPress={goHome}
       hitSlop={8}
       accessibilityRole="button"

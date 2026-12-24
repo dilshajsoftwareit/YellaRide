@@ -17,7 +17,21 @@ vi.mock('./authStorage', () => ({
   clearLastAccount: vi.fn(), saveLastAccount: vi.fn(), clearStoredSessionTokens: vi.fn(),
 }));
 
+it('preserves an omitted email and clears it only when explicitly set to null', async () => {
+  db.clear();
+  await loginAs('9000000005');
+  await saveProfile({ email: 'saved@example.org' });
+  await saveProfile({ name: 'Ravi' });
+  expect((await getProfile()).email).toBe('saved@example.org');
+  await expect(saveProfile({ email: '' })).rejects.toThrow('Invalid email');
+  expect((await getProfile()).email).toBe('saved@example.org');
+  await saveProfile({ email: null });
+  expect((await getProfile()).email).toBe('');
+  expect(db.has('contactLink:saved@example.org')).toBe(false);
+});
+
 it('keeps history across logout and deletes only the active account', async () => {
+  db.clear();
   await loginAs('9000000001');
   await expect(saveProfile({email: ''})).rejects.toThrow();
   await saveProfile({ name: 'Ravi', email: 'a@example.org', phone: '9000000002' });
@@ -45,4 +59,31 @@ it('rejects a second account claiming an existing email and safely handles corru
   await loginAs('9000000005');
   await expect(saveProfile({name: 'Second', email: 'DEMO@example.org'})).rejects.toThrow();
   expect((await getProfile()).name).toBe('');
+});
+
+it('rejects identity edits before writing anything and preserves locks across sign-in', async () => {
+  db.clear();
+  await loginAs('9000000011');
+  await saveProfile({ name: 'Anita', gender: 'Female' });
+  for (const patch of [{ name: 'Someone' }, { name: '' }, { gender: 'Male' }, { gender: '' }]) {
+    await expect(saveProfile({ ...patch, city: 'Changed' })).rejects.toThrow('Contact support');
+  }
+  expect((await getProfile()).city).toBe('');
+  await saveProfile({ photo: 'photo', phone: '9000000012', email: 'a@example.org', dob: '2000-01-01', city: 'Vizag' });
+  await logoutCurrentAccount();
+  await loginAs('9000000012');
+  expect(await getProfile()).toMatchObject({ name: 'Anita', gender: 'Female', city: 'Vizag', photo: 'photo' });
+  await expect(saveProfile({ name: 'Changed' })).rejects.toThrow('Contact support');
+});
+
+it('allows only one choice after skipping gender, including simultaneous saves', async () => {
+  db.clear();
+  await loginAs('9000000013');
+  await saveProfile({ name: 'Alex', gender: '' });
+  await expect(saveProfile({ gender: 'invalid' })).rejects.toThrow('Invalid gender');
+  const results = await Promise.allSettled([
+    saveProfile({ gender: 'Prefer not to say' }), saveProfile({ gender: 'Other' }),
+  ]);
+  expect(results.map(r => r.status)).toEqual(['fulfilled', 'rejected']);
+  expect((await getProfile()).gender).toBe('Prefer not to say');
 });

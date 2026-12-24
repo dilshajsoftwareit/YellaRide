@@ -1,29 +1,28 @@
+import { usePageStyle } from '../../theme/AppBackground';
 import {
   LocalizedText as Text,
   LocalizedPressable as Pressable
 } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
 import { useLanguage } from '../../i18n/LanguageProvider';
 import { languageOptions } from '../../i18n/catalog';
-import { View, StyleSheet } from 'react-native';
+import { ScrollView, View, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import HomeButton from '../../components/HomeButton';
 import { colors, spacing, radius } from '../../theme/colors';
-import PlanFooter from '../../components/ui/PlanFooter';
 import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'LanguageSettings'>;
 
 export default function LanguageSettingsScreen({ navigation }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
   const { language, setLanguage } = useLanguage();
 
   return (
-    <View style={[styles().container, { paddingTop: insets.top }]}>
+    <View style={[styles().container, { paddingTop: insets.top, paddingBottom: insets.bottom }, pageStyle]}>
       <View style={styles().header}>
         <Pressable style={styles().back} onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color={colors.ink} />
@@ -32,7 +31,7 @@ export default function LanguageSettingsScreen({ navigation }: Props) {
         <HomeButton />
       </View>
 
-      <View style={styles().content}>
+      <ScrollView contentContainerStyle={styles().content}>
         {languageOptions.map((l) => {
           const active = language === l.code;
           return (
@@ -48,18 +47,17 @@ export default function LanguageSettingsScreen({ navigation }: Props) {
         <Text style={styles().note}>
           Select a language to update the app right away.
         </Text>
-      </View>
-      <PlanFooter style={{ marginTop: 'auto' }} />
+      </ScrollView>
     </View>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   back: { padding: 10 },
   headerTitle: { flex: 1, fontSize: 20, fontWeight: '700', color: colors.ink, marginLeft: 4 },
-  content: { padding: spacing.lg },
+  content: { padding: spacing.md },
   card: {
     flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderColor: colors.border,
     borderRadius: radius.card, padding: spacing.md, marginBottom: spacing.md,

@@ -1,15 +1,15 @@
+import { usePageStyle } from '../../theme/AppBackground';
 import { LocalizedText as Text, LocalizedPressable as Pressable } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import MapView, { Marker, Polyline } from '../../components/maps/AppMap';
+import MapView, { type MapViewHandle, Marker, Polyline } from '../../components/maps/AppMap';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { defaultRegion } from '../../data/places';
-import { PARCEL_VEHICLES, parcelFare } from '../../services/parcels';
+import { canCarry, PARCEL_VEHICLES, parcelFare } from '../../services/parcels';
 import { getPaymentPrefs } from '../../services/paymentPrefs';
 import { useParcelDraft } from '../../context/ParcelDraftContext';
 import { useLanguage } from '../../i18n/LanguageProvider';
@@ -31,12 +31,12 @@ const VEHICLE_ICON: Record<ParcelVehicleId, keyof typeof Ionicons.glyphMap> = {
 };
 
 export default function ParcelVehicleScreen({ navigation, route }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
   const { language } = useLanguage();
   const { setDraft } = useParcelDraft();
   const base = route.params.draft;
-  const mapRef = useRef<MapView>(null);
+  const mapRef = useRef<MapViewHandle>(null);
   const [vehicleId, setVehicleId] = useState<ParcelVehicleId>(base.vehicleId ?? 'bike');
   const [payAt, setPayAt] = useState<'pickup' | 'drop'>(base.payAt ?? 'pickup');
   const [pay, setPay] = useState('Cash');
@@ -65,7 +65,9 @@ export default function ParcelVehicleScreen({ navigation, route }: Props) {
     });
   }, [pickup, drop, base.weightIndex, scheduledAt, locale, openedAt]);
 
-  const selected = options.find((option) => option.id === vehicleId) ?? options[0];
+  // Falls back to the first vehicle that can carry this weight.
+  const allowed = options.filter((option) => canCarry(option.id, base.weightIndex));
+  const selected = allowed.find((option) => option.id === vehicleId) ?? allowed[0];
 
   const points = useMemo(
     () => (pickup && drop
@@ -93,15 +95,15 @@ export default function ParcelVehicleScreen({ navigation, route }: Props) {
   };
 
   return (
-    <View style={styles().screen}>
-      <View style={[styles().header, { paddingTop: insets.top + 6 }]}>
+    <View style={[styles().screen, pageStyle]}>
+      <View style={[styles().header, { paddingTop: insets.top + 6 }, pageStyle]}>
         <Pressable style={styles().back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back">
           <Ionicons name="arrow-back" size={24} color={colors.ink} />
         </Pressable>
         <Text style={styles().title} numberOfLines={1} translate={false}>{selected?.name ?? 'Send a parcel'}</Text>
         {/* Header picture goes here later. */}
         <View style={styles().headerArt}>
-          <Ionicons name={VEHICLE_ICON[vehicleId]} size={30} color={colors.power} />
+          <Ionicons name={VEHICLE_ICON[selected?.id ?? vehicleId]} size={30} color={colors.power} />
         </View>
       </View>
 
@@ -139,14 +141,16 @@ export default function ParcelVehicleScreen({ navigation, route }: Props) {
         <ScrollView style={styles().list} showsVerticalScrollIndicator={false}>
           {options.map((option) => {
             const on = option.id === selected?.id;
+            const off = !canCarry(option.id, base.weightIndex);
             const timing = (scheduledAt ? 'Scheduled' : option.etaMin + ' mins away') + '  •  Drop: ' + option.dropTime;
             return (
               <Pressable
                 key={option.id}
-                style={[styles().card, on && styles().cardOn]}
+                style={[styles().card, on && styles().cardOn, off && styles().disabled]}
+                disabled={off}
                 onPress={() => setVehicleId(option.id)}
                 accessibilityRole="radio"
-                accessibilityState={{ selected: on }}
+                accessibilityState={{ selected: on, disabled: off }}
                 accessibilityLabel={`${option.name}, ₹${option.fare}`}
               >
                 {/* Vehicle picture goes here later. */}
@@ -156,7 +160,9 @@ export default function ParcelVehicleScreen({ navigation, route }: Props) {
                 <View style={styles().cardCopy}>
                   <Text style={styles().name} translate={false}>{option.name}</Text>
                   {on ? <Text style={styles().sub}>{option.subtitle}</Text> : null}
-                  <Text style={styles().sub} translate={false}>{timing}</Text>
+                  {off
+                    ? <Text style={styles().sub}>Too heavy for this vehicle</Text>
+                    : <Text style={styles().sub} translate={false}>{timing}</Text>}
                 </View>
                 <Text style={styles().fare} translate={false}>{'₹'}{option.fare}</Text>
                 <Ionicons name="chevron-forward" size={18} color={colors.ink} style={{ marginLeft: 6 }} />

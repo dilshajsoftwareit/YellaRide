@@ -1,12 +1,12 @@
-import { localizedAlert } from '../../i18n/Localized';
-import {
+import { PageGradient } from '../../theme/AppBackground';
+import { localizedAlert ,
   LocalizedText as Text,
   LocalizedPressable as Pressable
 } from '../../i18n/Localized';
+
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { useEffect, useState } from 'react';
-import { View, StyleSheet, ScrollView, Image, useWindowDimensions } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { View, StyleSheet, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -18,22 +18,11 @@ import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PaymentOptions'>;
 
-// Page colour in dark theme (same as the top edge of footer-wave-dark.png).
 const DARK_BG: [string, string, string] = ['#0E121B', '#0E121B', '#0E121B'];
-
-// Same footer picture as the other screens.
-const planImages = {
-  footer: require('../../../assets/plan/footer-wave.png'),
-  footerDark: require('../../../assets/plan/footer-wave-dark.png'),
-};
 
 export default function PaymentOptionsScreen({ navigation }: Props) {
   useAppTheme();
   const insets = useSafeAreaInsets();
-  const { width: screenW } = useWindowDimensions();
-  // Picture sizes as a share of screen width.
-  const footerH = Math.round(screenW * 0.30);      // visible footer height (above the system bar)
-  const footerImgH = Math.round(screenW / 1.988);  // footer-wave.png is 815x410
   const [method, setMethod] = useState('Cash');
   const [balance, setBalance] = useState(0);
 
@@ -59,7 +48,7 @@ export default function PaymentOptionsScreen({ navigation }: Props) {
   const low = balance < LOW_BALANCE;
 
   return (
-    <LinearGradient
+    <PageGradient
       colors={colors.scheme === 'dark' ? DARK_BG : ['#DCEAFF', '#EEF4FF', '#FFFFFF']}
       locations={[0, 0.45, 1]}
       style={[styles().container, { paddingTop: insets.top }]}
@@ -107,21 +96,13 @@ export default function PaymentOptionsScreen({ navigation }: Props) {
         </View>
       </ScrollView>
 
-      <View style={styles().footer}>
+      <View style={[styles().footer, { paddingBottom: insets.bottom + spacing.md }]}>
         <Pressable style={styles().button} onPress={onDone}>
           <Text style={styles().buttonText}>Done</Text>
         </Pressable>
 
-        {/* Footer picture below the Done button */}
-        <View style={[styles().footerWrap, { height: footerH + insets.bottom }]} pointerEvents="none">
-          <Image
-            source={colors.scheme === 'dark' ? planImages.footerDark : planImages.footer}
-            style={[styles().footerImage, { width: screenW, height: footerImgH }]}
-            resizeMode="cover"
-          />
-        </View>
       </View>
-    </LinearGradient>
+    </PageGradient>
   );
 }
 
@@ -130,9 +111,9 @@ const styles = themedStyles(() => {
   const cardBorder = colors.scheme === 'dark' ? '#33436A' : '#D6E2F5';
   return StyleSheet.create({
   container: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   back: { padding: 10 },
-  headerTitle: { fontSize: 24, fontWeight: '800', color: colors.ink, marginLeft: 6 },
+  headerTitle: { flexShrink: 1, fontSize: 24, fontWeight: '800', color: colors.ink, marginLeft: 6 },
   scroll: { flex: 1 },
   content: { paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.lg },
   section: { fontSize: 20, fontWeight: '800', color: colors.ink, marginTop: spacing.lg, marginBottom: spacing.sm },
@@ -164,7 +145,6 @@ const styles = themedStyles(() => {
   },
   noteText: { flex: 1, marginLeft: spacing.sm, fontSize: 13, color: colors.ink },
 
-  // Bottom: Done button with the footer picture below it
   footer: { paddingTop: spacing.sm },
   button: {
     marginHorizontal: spacing.md,
@@ -174,7 +154,5 @@ const styles = themedStyles(() => {
     alignItems: 'center',
   },
   buttonText: { color: colors.white, fontSize: 16, fontWeight: '700' },
-  footerWrap: { marginTop: spacing.md, overflow: 'hidden' },
-  footerImage: { position: 'absolute', left: 0, bottom: 0 },
 });
 });

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import MapView, { Marker, PROVIDER_GOOGLE, type Region } from '../maps/AppMap';
+import MapView, { type MapViewHandle, Marker, PROVIDER_GOOGLE, type Region } from '../maps/AppMap';
 import { Ionicons } from '@expo/vector-icons';
 import {
   LocalizedText as Text,
@@ -34,9 +34,9 @@ export default function HomeMap({
   onRegionChangeComplete,
   onRecenter,
 }: Props) {
-  useAppTheme();
+  const { waves } = useAppTheme();
   const insets = useSafeAreaInsets();
-  const mapRef = useRef<MapView | null>(null);
+  const mapRef = useRef<MapViewHandle | null>(null);
   const { latitude, longitude, latitudeDelta, longitudeDelta } = initialRegion;
 
   useEffect(() => {
@@ -56,7 +56,9 @@ export default function HomeMap({
         style={[styles().statusScrim, { height: insets.top + 18 }]}
         pointerEvents="none"
       />
+      {/* TextureView respects the animated crop above the transparent sheet. */}
       <MapView
+        androidView={waves ? 'texture' : undefined}
         ref={mapRef}
         style={StyleSheet.absoluteFill}
         provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined}

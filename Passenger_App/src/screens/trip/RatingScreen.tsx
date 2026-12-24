@@ -1,13 +1,13 @@
-import { localizedAlert } from '../../i18n/Localized';
-import {
+import { PageGradient, usePageStyle } from '../../theme/AppBackground';
+import { ratingTransition } from '../../games/rewards';
+import { useFocusEffect } from '@react-navigation/native';
+import { localizedAlert ,
   LocalizedText as Text,
   LocalizedPressable as Pressable,
   LocalizedTextInput as TextInput
 } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
-import { useEffect, useState } from 'react';
-import { View, StyleSheet, ScrollView, ActivityIndicator, KeyboardAvoidingView, Platform, Image, Keyboard, useWindowDimensions } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { useEffect, useState, useCallback } from 'react';
+import { BackHandler, View, StyleSheet, ScrollView, ActivityIndicator, KeyboardAvoidingView, Platform, Keyboard } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -19,14 +19,9 @@ import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Rating'>;
 
-// Page colour in dark theme (same as the top edge of footer-wave-dark.png).
 const DARK_BG: [string, string, string] = ['#0E121B', '#0E121B', '#0E121B'];
 
-// Same pictures as the other screens.
-const planImages = {
-  footer: require('../../../assets/plan/footer-wave.png'),
-  footerDark: require('../../../assets/plan/footer-wave-dark.png'),
-};
+
 
 const GOOD_TAGS = ['Polite driver', 'Safe driving', 'Clean vehicle', 'Good route', 'On time'];
 const ISSUE_TAGS = ['Rude behaviour', 'Unsafe driving', 'Vehicle not clean', 'Took a longer route', 'Asked for extra money'];
@@ -40,20 +35,20 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
 }
 
 export default function RatingScreen({ navigation, route }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const { rideId, driver } = route.params;
   const insets = useSafeAreaInsets();
-  const { width: screenW } = useWindowDimensions();
-  const footerH = Math.round(screenW * 0.30);     // visible footer height (above the system bar)
-  const footerImgH = Math.round(screenW / 1.988); // footer-wave.png is 815x410
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [stars, setStars] = useState(0);
   const [tags, setTags] = useState<string[]>([]);
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
-  const [thanks, setThanks] = useState(false);
+  const [transition] = useState(() => ratingTransition(rideId));
+  useFocusEffect(useCallback(() => {
+    const back = BackHandler.addEventListener('hardwareBackPress', () => true);
+    return () => back.remove();
+  }, []));
 
-  // Hide the footer picture while the keyboard is open so the form keeps its space.
   useEffect(() => {
     const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setKeyboardOpen(true));
     const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboardOpen(false));
@@ -66,17 +61,24 @@ export default function RatingScreen({ navigation, route }: Props) {
   const low = stars > 0 && stars <= 2;
   const options = low ? ISSUE_TAGS : GOOD_TAGS;
 
-  const goHome = () => navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
-
-  // Skipping leaves a reminder in Notifications, so the rating can still be done later.
-  const onSkip = () => {
-    void notify({
-      key: 'rate-skipped:' + rideId,
-      title: '⭐ Rate your driver',
-      body: 'How was your ride with ' + driver.name + '? Tap to open the ride.',
-      target: { type: 'ride', id: rideId },
-    });
-    goHome();
+  const finish = async (skip: boolean) => {
+    setBusy(true);
+    try {
+      const outcome = await transition(skip ? undefined : () =>
+        submitRating(rideId, { stars, tags, tip: 0, comment })
+      );
+      if (!outcome) return;
+      if (outcome === 'skipped') void notify({
+        key: 'rate-skipped:' + rideId,
+        title: '⭐ Rate your driver',
+        body: 'How was your ride with ' + driver.name + '? Tap to open the ride.',
+        target: { type: 'ride', id: rideId },
+      });
+      navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
+    } catch {
+      setBusy(false);
+      localizedAlert(skip ? 'Could not finish rating' : 'Could not submit', 'Please try again.');
+    }
   };
 
   const pickStars = (n: number) => {
@@ -92,35 +94,12 @@ export default function RatingScreen({ navigation, route }: Props) {
       localizedAlert('Rating', 'Please tap a star rating.');
       return;
     }
-    setBusy(true);
-    try {
-      // The tip is now chosen and paid on the Trip Summary screen, so it is 0 here.
-      await submitRating(rideId, { stars, tags, tip: 0, comment });
-      setThanks(true);
-      setTimeout(goHome, 1500);
-    } catch (e) {
-      setBusy(false);
-      localizedAlert('Could not submit', 'Please try again.');
-    }
+    void finish(false);
   };
 
-  if (thanks) {
-    return (
-      <LinearGradient
-        colors={colors.scheme === 'dark' ? DARK_BG : ['#DCEAFF', '#EEF4FF', '#FFFFFF']}
-        locations={[0, 0.45, 1]}
-        style={styles().thanks}
-      >
-        <Ionicons name="heart" size={72} color={colors.power} />
-        <Text style={styles().thanksTitle}>Thank you!</Text>
-        <Text style={styles().sub}>Your feedback helps keep rides safe.</Text>
-      </LinearGradient>
-    );
-  }
-
   return (
-    <KeyboardAvoidingView style={styles().container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <LinearGradient
+    <KeyboardAvoidingView style={[styles().container, pageStyle]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <PageGradient
         colors={colors.scheme === 'dark' ? DARK_BG : ['#DCEAFF', '#EEF4FF', '#FFFFFF']}
         locations={[0, 0.45, 1]}
         style={StyleSheet.absoluteFill}
@@ -130,7 +109,7 @@ export default function RatingScreen({ navigation, route }: Props) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <Pressable style={styles().skip} onPress={onSkip}>
+        <Pressable style={styles().skip} disabled={busy} onPress={() => finish(true)}>
           <Text style={styles().skipText}>Skip</Text>
         </Pressable>
 
@@ -168,23 +147,11 @@ export default function RatingScreen({ navigation, route }: Props) {
         />
       </ScrollView>
 
-      <View style={styles().footer}>
+      <View style={[styles().footer, { paddingBottom: keyboardOpen ? spacing.sm : insets.bottom + spacing.md }]}>
         <Pressable style={[styles().button, busy && styles().disabled]} onPress={onSubmit} disabled={busy}>
           {busy ? <ActivityIndicator color={colors.white} /> : <Text style={styles().buttonText}>Submit</Text>}
         </Pressable>
 
-        {/* Footer picture below the Submit button (hidden while typing) */}
-        {keyboardOpen ? (
-          <View style={{ height: spacing.sm }} />
-        ) : (
-          <View style={[styles().footerWrap, { height: footerH + insets.bottom }]} pointerEvents="none">
-            <Image
-              source={colors.scheme === 'dark' ? planImages.footerDark : planImages.footer}
-              style={[styles().footerImage, { width: screenW, height: footerImgH }]}
-              resizeMode="cover"
-            />
-          </View>
-        )}
       </View>
     </KeyboardAvoidingView>
   );
@@ -192,7 +159,7 @@ export default function RatingScreen({ navigation, route }: Props) {
 
 const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.scheme === 'dark' ? '#0E121B' : '#EEF4FF' },
-  content: { padding: spacing.lg, alignItems: 'center' },
+  content: { padding: spacing.md, alignItems: 'center' },
   skip: {
     alignSelf: 'flex-end', paddingVertical: 8, paddingHorizontal: 18, borderRadius: 20, backgroundColor: colors.surface,
     borderWidth: 1, borderColor: colors.scheme === 'dark' ? colors.border : 'transparent',
@@ -225,11 +192,7 @@ const styles = themedStyles(() => StyleSheet.create({
     elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 3 },
   },
   footer: { paddingTop: spacing.sm },
-  footerWrap: { marginTop: spacing.md, overflow: 'hidden' },
-  footerImage: { position: 'absolute', left: 0, bottom: 0 },
   button: { marginHorizontal: spacing.md, backgroundColor: colors.power, borderRadius: radius.button, paddingVertical: 16, alignItems: 'center' },
   disabled: { backgroundColor: colors.disabledSurface },
   buttonText: { color: colors.white, fontSize: 16, fontWeight: '700' },
-  thanks: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  thanksTitle: { fontSize: 28, fontWeight: '800', color: colors.ink, marginTop: spacing.md },
 }));

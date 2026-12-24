@@ -4,8 +4,8 @@ import {
 } from '../../i18n/Localized';
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Image, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
-import MapView, { Marker, type Region } from '../../components/maps/AppMap';
+import { ScrollView, ActivityIndicator, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import MapView, { type MapViewHandle, Marker, type Region } from '../../components/maps/AppMap';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -21,9 +21,6 @@ import { themedStyles } from '../../theme/runtime';
 type Props = NativeStackScreenProps<RootStackParamList, 'PickupCheck'>;
 type NearbyPoint = Coord & { id: string };
 
-// Same footer picture as the other screens.
-const footerImage = require('../../../assets/plan/footer-wave.png');
-const footerImageDark = require('../../../assets/plan/footer-wave-dark.png');
 
 function nearbyPoints(center: Coord): NearbyPoint[] {
   return [
@@ -41,13 +38,10 @@ function coordinateAddress(point: Coord): string {
 export default function PickupCheckScreen({ navigation, route }: Props) {
   useAppTheme();
   const insets = useSafeAreaInsets();
-  const { width: screenW } = useWindowDimensions();
-  const footerH = Math.round(screenW * 0.30);     // visible footer height (above the system bar)
-  const footerImgH = Math.round(screenW / 1.988); // footer-wave.png is 815x410
   const { ride } = route.params;
   const { resolveAddress, setPickup: setSharedPickup } = usePickup();
   const { setPlan } = useRidePlan();
-  const mapRef = useRef<MapView>(null);
+  const mapRef = useRef<MapViewHandle>(null);
   const lookupId = useRef(0);
   const selectedPointRef = useRef<Coord>(ride.pickup);
   const [center, setCenter] = useState<Coord>(ride.pickup);
@@ -185,50 +179,43 @@ export default function PickupCheckScreen({ navigation, route }: Props) {
       </Pressable>
 
       <View
-        style={styles().card}
+        style={[styles().card, { maxHeight: '65%', paddingBottom: insets.bottom + spacing.md }]}
         onLayout={onCardLayout}
       >
-        <View style={styles().cardHeading}>
-          <View style={styles().headingIcon}>
-            <Ionicons name="location" size={26} color={colors.success} />
+        <ScrollView keyboardShouldPersistTaps="handled">
+          <View style={styles().cardHeading}>
+            <View style={styles().headingIcon}>
+              <Ionicons name="location" size={26} color={colors.success} />
+            </View>
+            <View style={styles().headingCopy}>
+              <Text style={styles().title}>Check your pickup point</Text>
+              <Text style={styles().subtitle}>Select a nearby point for easier pickup</Text>
+            </View>
           </View>
-          <View style={styles().headingCopy}>
-            <Text style={styles().title}>Check your pickup point</Text>
-            <Text style={styles().subtitle}>Select a nearby point for easier pickup</Text>
-          </View>
-        </View>
-        <View style={styles().addressBox}>
-          {loadingAddress ? (
-            <ActivityIndicator size="small" color={colors.success} style={styles().addressLoader} />
-          ) : null}
-          <View style={styles().addressCopy}>
-            <Text style={styles().addressFirst} numberOfLines={1} ellipsizeMode="tail" translate={false}>
-              {addressFirst}
-            </Text>
-            {addressRest ? (
-              <Text style={styles().addressRest} numberOfLines={1} ellipsizeMode="tail" translate={false}>
-                {addressRest}
-              </Text>
+          <View style={styles().addressBox}>
+            {loadingAddress ? (
+              <ActivityIndicator size="small" color={colors.success} style={styles().addressLoader} />
             ) : null}
+            <View style={styles().addressCopy}>
+              <Text style={styles().addressFirst} numberOfLines={1} ellipsizeMode="tail" translate={false}>
+                {addressFirst}
+              </Text>
+              {addressRest ? (
+                <Text style={styles().addressRest} numberOfLines={1} ellipsizeMode="tail" translate={false}>
+                  {addressRest}
+                </Text>
+              ) : null}
+            </View>
           </View>
-        </View>
-        <Pressable
-          style={styles().confirmButton}
-          onPress={confirmPickup}
-          accessibilityRole="button"
-          accessibilityLabel="Confirm pickup point"
-        >
-          <Text style={styles().confirmText}>Confirm pickup</Text>
-        </Pressable>
-
-        {/* Footer picture below the Confirm button */}
-        <View style={[styles().footerWrap, { height: footerH + insets.bottom }]} pointerEvents="none">
-          <Image
-            source={colors.scheme === 'dark' ? footerImageDark : footerImage}
-            style={[styles().footerImage, { width: screenW, height: footerImgH }]}
-            resizeMode="cover"
-          />
-        </View>
+          <Pressable
+            style={styles().confirmButton}
+            onPress={confirmPickup}
+            accessibilityRole="button"
+            accessibilityLabel="Confirm pickup point"
+          >
+            <Text style={styles().confirmText}>Confirm pickup</Text>
+          </Pressable>
+        </ScrollView>
       </View>
     </View>
   );
@@ -245,8 +232,6 @@ const styles = themedStyles(() => StyleSheet.create({
   backButton: { left: spacing.md },
   recenterButton: { right: spacing.md },
   card: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: spacing.md, paddingTop: spacing.md, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.surface, elevation: 14, overflow: 'hidden' },
-  footerWrap: { marginHorizontal: -spacing.md, marginTop: spacing.md, overflow: 'hidden' },
-  footerImage: { position: 'absolute', left: 0, bottom: 0 },
   cardHeading: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },
   headingIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.powerLight, marginRight: spacing.sm },
   headingCopy: { flex: 1, minWidth: 0 },

@@ -1,7 +1,10 @@
+import { useCallback } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import { pendingRating, claimInvitation } from '../games/rewards';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { View, StyleSheet } from 'react-native';
+import { Alert, View, StyleSheet } from 'react-native';
 import { colors } from '../theme/colors';
 import { useAppTheme } from '../theme/ThemeProvider';
 import { useLanguage } from '../i18n/LanguageProvider';
@@ -23,10 +26,30 @@ function ScheduleRideTab() {
   return null;
 }
 
-export default function MainTabs() {
+export default function MainTabs({navigation}: {navigation: NativeStackNavigationProp<RootStackParamList, 'Main'>}) {
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    async function resumeRide() {
+      const pending = await pendingRating();
+      if (!active || !navigation.isFocused()) return;
+      if (pending) {
+        navigation.navigate('Rating', pending);
+        return;
+      }
+      const game = await claimInvitation();
+      if (!active || !game || !navigation.isFocused()) return;
+      Alert.alert('Ride completed! Play a game', game.name, [
+        { text: 'Skip', style: 'cancel' },
+        { text: 'Play Now', onPress: () => navigation.navigate('YellaGames', { ride: game.rideId }) },
+      ], { cancelable: false });
+    }
+    void resumeRide().catch(console.warn);
+    return () => { active = false; };
+  }, [navigation]));
   useAppTheme();
   const { t } = useLanguage();
   const insets = useSafeAreaInsets();
+  const tabHeight = 64 + insets.bottom;
 
   return (
     <Tab.Navigator
@@ -38,13 +61,17 @@ export default function MainTabs() {
           tabBarAccessibilityLabel: t(label),
           tabBarActiveTintColor: colors.power,
           tabBarInactiveTintColor: colors.muted,
+          // Reserve the tab space once, outside each scroll viewport.
+          sceneStyle: { paddingBottom: tabHeight, backgroundColor: 'transparent' },
           tabBarStyle: {
-            height: 64 + insets.bottom,
+            position: 'absolute',
+            height: tabHeight,
             paddingBottom: insets.bottom + 4,
             paddingTop: 4,
-            backgroundColor: colors.surface,
-            borderTopWidth: 1,
-            borderTopColor: colors.border,
+            backgroundColor: 'transparent',
+            borderTopWidth: 0,
+            shadowOpacity: 0,
+            shadowColor: 'transparent',
             elevation: 0,
           },
           tabBarLabelStyle: { fontSize: route.name === 'Schedule Ride' ? 9 : 11, fontWeight: '600' },

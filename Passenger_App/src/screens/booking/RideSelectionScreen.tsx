@@ -6,8 +6,8 @@ import {
 } from '../../i18n/Localized';
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, ScrollView, ActivityIndicator, Modal, Image, useWindowDimensions } from 'react-native';
-import MapView, { Marker, Polyline } from '../../components/maps/AppMap';
+import { View, StyleSheet, ScrollView, ActivityIndicator, Modal } from 'react-native';
+import MapView, { type MapViewHandle, Marker, Polyline } from '../../components/maps/AppMap';
 import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -30,9 +30,6 @@ import VehicleIllustration from '../../components/VehicleIllustration';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RideSelection'>;
 
-// Same footer picture as the Plan your ride screen.
-const footerImage = require('../../../assets/plan/footer-wave.png');
-const footerImageDark = require('../../../assets/plan/footer-wave-dark.png');
 
 const fallbackPickup: Coord = {
   latitude: defaultRegion.latitude,
@@ -43,11 +40,8 @@ export default function RideSelectionScreen({ navigation, route }: Props) {
   useAppTheme();
   const { destination } = route.params;
   const insets = useSafeAreaInsets();
-  const { width: screenW } = useWindowDimensions();
   const [sheetHeight, setSheetHeight] = useState(0); // keeps the Add stop card just above the sheet
-  const footerH = Math.round(screenW * 0.30);        // visible footer height (above the system bar)
-  const footerImgH = Math.round(screenW / 1.988);    // footer-wave.png (815x410) at full width
-  const mapRef = useRef<MapView>(null);
+  const mapRef = useRef<MapViewHandle>(null);
   const {
     pickup: sharedPickup,
     ready: sharedPickupReady,
@@ -505,7 +499,7 @@ export default function RideSelectionScreen({ navigation, route }: Props) {
         </View>
       </View>
 
-      <View style={styles().sheet} onLayout={(e) => setSheetHeight(e.nativeEvent.layout.height)}>
+      <View style={[styles().sheet, { paddingBottom: insets.bottom + spacing.md }]} onLayout={(e) => setSheetHeight(e.nativeEvent.layout.height)}>
         <View style={styles().handle} />
         {!loading && (
           <Text style={styles().summary}>
@@ -598,10 +592,6 @@ export default function RideSelectionScreen({ navigation, route }: Props) {
           </Text>}
         </Pressable>
 
-        {/* Footer picture below the Book button */}
-        <View style={[styles().footerWrap, { height: footerH + insets.bottom }]} pointerEvents="none">
-          <Image source={colors.scheme === 'dark' ? footerImageDark : footerImage} style={[styles().footerImage, { width: screenW, height: footerImgH }]} resizeMode="cover" />
-        </View>
       </View>
 
       <Modal visible={pickerOpen} animationType="slide" onRequestClose={closePicker}>
@@ -640,7 +630,7 @@ export default function RideSelectionScreen({ navigation, route }: Props) {
             <Text style={styles().modalName}>Choose on map</Text>
           </Pressable>
           {searching && <ActivityIndicator color={colors.power} style={{ marginTop: spacing.sm }} />}
-          <ScrollView keyboardShouldPersistTaps="handled">
+          <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
             {results.map((p) => (
               <Pressable key={p.id} style={styles().modalRow} onPress={() => choosePickup(p)}>
                 <Ionicons name="location-outline" size={22} color={colors.muted} />
@@ -729,8 +719,6 @@ const styles = themedStyles(() => StyleSheet.create({
   sub: { fontSize: 12, color: colors.ink, marginTop: 2 },
   sub2: { fontSize: 11, color: colors.muted, marginTop: 1 },
   fare: { fontSize: 17, fontWeight: '800', color: colors.ink },
-  footerWrap: { marginHorizontal: -spacing.md, marginTop: spacing.sm, overflow: 'hidden' },
-  footerImage: { position: 'absolute', left: 0, bottom: 0 },
   payRow: {
     flexDirection: 'row',
     marginTop: spacing.xs,

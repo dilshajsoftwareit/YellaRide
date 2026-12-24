@@ -19,7 +19,7 @@ export async function getTickets(): Promise<Ticket[]> {
   try {
     const v = await accountStorage.getItem(KEY);
     return v ? (JSON.parse(v) as Ticket[]) : [];
-  } catch (e) {
+  } catch {
     return [];
   }
 }

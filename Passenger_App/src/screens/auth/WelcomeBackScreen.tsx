@@ -1,9 +1,10 @@
+import { PageGradient, usePageStyle } from '../../theme/AppBackground';
 import {
   LocalizedText as Text,
   LocalizedPressable as Pressable,
 } from '../../i18n/Localized';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, BackHandler, Image, Modal, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, BackHandler, Image, Modal, ScrollView, StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -20,7 +21,6 @@ import type { RootStackParamList } from '../../navigation/types';
 import { getLastAccount, clearLastAccount, type LastAccount } from '../../services/authStorage';
 import { sendOtp } from '../../services/auth';
 import YellaRideLogo from '../../components/brand/YellaRideLogo';
-import SafetyRideIllustration from '../../components/onboarding/illustrations/SafetyRideIllustration';
 import { colors, radius, spacing } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
@@ -211,15 +211,14 @@ function TextLinkButton({ onPress }: { onPress: () => void }) {
 }
 
 export default function WelcomeBackScreen({ navigation }: Props) {
+  const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
   const [account, setAccount] = useState<LastAccount | null>(null);
   const [loadingAccount, setLoadingAccount] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [removeConfirmOpen, setRemoveConfirmOpen] = useState(false);
-  const heroHeight = height < 700 ? 130 : Math.min(220, Math.max(180, height * 0.24));
   const cardOpacity = useSharedValue(0);
   const cardOffset = useSharedValue(16);
   const cardAnimation = useAnimatedStyle(() => ({
@@ -304,17 +303,17 @@ export default function WelcomeBackScreen({ navigation }: Props) {
 
   if (loadingAccount) {
     return (
-      <LinearGradient colors={['#F7FAFF', '#FFFFFF']} style={styles().loading}>
+      <PageGradient colors={['#F7FAFF', '#FFFFFF']} style={styles().loading}>
         <SafeAreaView edges={['top', 'right', 'bottom', 'left']}>
           <ActivityIndicator color={colors.power} />
         </SafeAreaView>
-      </LinearGradient>
+      </PageGradient>
     );
   }
 
   return (
-    <SafeAreaView style={styles().safeArea} edges={['top', 'left', 'right']}>
-      <LinearGradient colors={['#F7FAFF', '#FFFFFF']} style={styles().container}>
+    <SafeAreaView style={[styles().safeArea, pageStyle]} edges={['top', 'left', 'right']}>
+      <PageGradient colors={['#F7FAFF', '#FFFFFF']} style={styles().container}>
         <ScrollView
           contentContainerStyle={[
             styles().scrollContent,
@@ -329,9 +328,6 @@ export default function WelcomeBackScreen({ navigation }: Props) {
           <Animated.View style={[styles().middle, cardAnimation]}>
             {account ? (
               <>
-                <View style={[styles().hero, { height: heroHeight }]}>
-                  <SafetyRideIllustration />
-                </View>
                 <Text style={styles().title}>Welcome back</Text>
                 <Text style={styles().subtitle}>Continue with your saved account</Text>
                 <AccountCard account={account} displayName={displayName} />
@@ -393,7 +389,7 @@ export default function WelcomeBackScreen({ navigation }: Props) {
             </View>
           </View>
         </ScrollView>
-      </LinearGradient>
+      </PageGradient>
 
       <Modal
         visible={optionsOpen}
@@ -499,12 +495,11 @@ const styles = themedStyles(() => StyleSheet.create({
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
   },
-  header: { minHeight: 46, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
+  header: { minHeight: 46, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.md },
   middle: { width: '100%', alignItems: 'center', paddingTop: spacing.xs },
-  hero: { width: '100%', alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xs },
   title: { color: '#0F1A3A', fontSize: 28, lineHeight: 34, fontWeight: '800', textAlign: 'center' },
   subtitle: { color: '#6B7280', fontSize: 15, lineHeight: 22, textAlign: 'center', marginTop: spacing.xs, marginBottom: spacing.md },
   flexibleSpace: { flexGrow: 1, minHeight: spacing.md },
@@ -632,7 +627,7 @@ const styles = themedStyles(() => StyleSheet.create({
     backgroundColor: colors.surface,
     borderTopLeftRadius: radius.largeCard,
     borderTopRightRadius: radius.largeCard,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
   },
   handle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: colors.border, marginBottom: spacing.md },
@@ -641,7 +636,7 @@ const styles = themedStyles(() => StyleSheet.create({
   optionText: { marginLeft: spacing.md, color: colors.ink, fontSize: 16, fontWeight: '600' },
   cancel: { alignItems: 'center', paddingVertical: spacing.md },
   cancelText: { color: colors.muted, fontSize: 16, fontWeight: '700' },
-  confirmLayer: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg },
+  confirmLayer: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md },
   confirmBackdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(15,26,58,0.42)' },
   confirmCard: {
     width: '100%', maxWidth: 420, padding: spacing.lg, borderRadius: 20,

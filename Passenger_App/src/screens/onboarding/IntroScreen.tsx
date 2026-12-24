@@ -1,3 +1,4 @@
+import { PageGradient } from '../../theme/AppBackground';
 import {
   LocalizedText as Text,
   LocalizedPressable as Pressable
@@ -15,7 +16,6 @@ import type { RootStackParamList } from '../../navigation/types';
 import { spacing, radius } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 import YellaRideLogo from '../../components/brand/YellaRideLogo';
-import CitySkylineFooter from '../../components/brand/CitySkylineFooter';
 import SafetyRideIllustration from '../../components/onboarding/illustrations/SafetyRideIllustration';
 import TransparentFareIllustration from '../../components/onboarding/illustrations/TransparentFareIllustration';
 import LiveTrackingIllustration from '../../components/onboarding/illustrations/LiveTrackingIllustration';
@@ -112,12 +112,9 @@ export default function IntroScreen({ navigation }: Props) {
   };
 
   return (
-    <LinearGradient colors={['#F3F7FF', '#FFFFFF']} style={styles().container}>
+    <PageGradient colors={['#F3F7FF', '#FFFFFF']} style={styles().container}>
       <StatusBar barStyle="dark-content" />
 
-      <View style={styles().cityLayer} pointerEvents="none">
-        <CitySkylineFooter />
-      </View>
 
       <View style={[styles().topBar, { paddingTop: insets.top + spacing.sm }]}>
         <YellaRideLogo />
@@ -196,7 +193,7 @@ export default function IntroScreen({ navigation }: Props) {
           </LinearGradient>
         </Pressable>
       </View>
-    </LinearGradient>
+    </PageGradient>
   );
 }
 
@@ -206,7 +203,7 @@ const styles = themedStyles(() => StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
     paddingBottom: spacing.xs,
   },
   skipButton: { minWidth: 48, minHeight: 40, alignItems: 'flex-end', justifyContent: 'center' },
@@ -216,7 +213,7 @@ const styles = themedStyles(() => StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
   },
   hero: { width: '100%', maxWidth: 480, alignItems: 'center', justifyContent: 'center' },
   copy: { width: '100%', maxWidth: 500, alignItems: 'center', paddingHorizontal: spacing.xs },
@@ -229,8 +226,7 @@ const styles = themedStyles(() => StyleSheet.create({
     textAlign: 'center',
     marginTop: spacing.sm,
   },
-  footer: { paddingHorizontal: spacing.lg },
-  cityLayer: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 112, opacity: 0.72 },
+  footer: { paddingHorizontal: spacing.md },
   dots: { flexDirection: 'row', justifyContent: 'center', marginBottom: spacing.lg, gap: spacing.sm },
   dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#C8D1DF', overflow: 'hidden' },
   activeDot: {

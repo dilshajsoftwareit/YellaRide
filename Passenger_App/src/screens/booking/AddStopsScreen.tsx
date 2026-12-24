@@ -1,12 +1,11 @@
+import { PageGradient, usePageStyle } from '../../theme/AppBackground';
 import {
   LocalizedPressable as Pressable,
   LocalizedText as Text,
   LocalizedTextInput as TextInput,
 } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
 import { useCallback, useEffect, useMemo, useRef, useState, type ElementRef } from 'react';
-import { ActivityIndicator, Image, Keyboard, KeyboardAvoidingView, PanResponder, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, PanResponder, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -19,16 +18,10 @@ import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddStops'>;
 
-// Page colour in dark theme (same as the top edge of footer-wave-dark.png).
 const DARK_BG: [string, string, string] = ['#0E121B', '#0E121B', '#0E121B'];
 type StopDraft = { id: string; place: Place | null; text: string };
 
-// Same pictures as the other screens.
-const planImages = {
-  skyline: require('../../../assets/plan/offers-skyline-soft.png'),
-  footer: require('../../../assets/plan/footer-wave.png'),
-  footerDark: require('../../../assets/plan/footer-wave-dark.png'),
-};
+
 
 function DragHandle({ onRelease }: { onRelease: (dy: number) => void }) {
   const pan = useMemo(() => PanResponder.create({
@@ -49,13 +42,8 @@ function makeDraft(place: Place, index: number): StopDraft {
 }
 
 export default function AddStopsScreen({ navigation }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
-  const { width: screenW } = useWindowDimensions();
-  const skylineW = Math.round(screenW * 0.6);
-  const skylineH = Math.round(skylineW / 2.667);  // offers-skyline-soft.png is 1024x384
-  const footerH = Math.round(screenW * 0.30);     // visible footer height (above the system bar)
-  const footerImgH = Math.round(screenW / 1.988); // footer-wave.png is 815x410
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const { plan, setPlan } = useRidePlan();
   const nextId = useRef(plan.stops.length);
@@ -77,7 +65,6 @@ export default function AddStopsScreen({ navigation }: Props) {
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  // Hide the footer picture while the keyboard is open so the suggestions keep their space.
   useEffect(() => {
     const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setKeyboardOpen(true));
     const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboardOpen(false));
@@ -221,23 +208,14 @@ export default function AddStopsScreen({ navigation }: Props) {
 
   return (
     <KeyboardAvoidingView
-      style={styles().container}
+      style={[styles().container, pageStyle]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <LinearGradient
+      <PageGradient
         colors={colors.scheme === 'dark' ? DARK_BG : ['#DCEAFF', '#EEF4FF', '#FFFFFF']}
         locations={[0, 0.45, 1]}
         style={StyleSheet.absoluteFill}
       />
-      {/* City skyline next to the back button (edges are faded inside the picture) */}
-      {colors.scheme !== 'dark' && (
-        <Image
-        source={planImages.skyline}
-        style={[styles().skyline, { top: insets.top + 64 - skylineH, width: skylineW, height: skylineH }]}
-        resizeMode="cover"
-        pointerEvents="none"
-      />
-      )}
 
       <View style={[styles().header, { paddingTop: insets.top + spacing.sm }]}>
         <Pressable
@@ -385,7 +363,7 @@ export default function AddStopsScreen({ navigation }: Props) {
         </View>
       </View>
 
-      <View style={styles().footer}>
+      <View style={[styles().footer, { paddingBottom: keyboardOpen ? spacing.sm : insets.bottom + spacing.md }]}>
         <Pressable
           style={[styles().confirmButton, !canConfirm && styles().confirmDisabled]}
           onPress={confirm}
@@ -396,18 +374,6 @@ export default function AddStopsScreen({ navigation }: Props) {
           <Text style={[styles().confirmText, !canConfirm && styles().confirmTextDisabled]}>Confirm</Text>
         </Pressable>
 
-        {/* Footer picture below the Confirm button (hidden while typing) */}
-        {keyboardOpen ? (
-          <View style={{ height: spacing.sm }} />
-        ) : (
-          <View style={[styles().footerWrap, { height: footerH + insets.bottom }]} pointerEvents="none">
-            <Image
-              source={colors.scheme === 'dark' ? planImages.footerDark : planImages.footer}
-              style={[styles().footerImage, { width: screenW, height: footerImgH }]}
-              resizeMode="cover"
-            />
-          </View>
-        )}
       </View>
     </KeyboardAvoidingView>
   );
@@ -415,7 +381,6 @@ export default function AddStopsScreen({ navigation }: Props) {
 
 const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: '#EEF4FF' },
-  skyline: { position: 'absolute', right: 0 },
   header: { paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
   back: { width: 42, height: 42, justifyContent: 'center' },
   routeScroll: {
@@ -454,8 +419,6 @@ const styles = themedStyles(() => StyleSheet.create({
   pageDotActive: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.ink },
   pageDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.border },
   footer: { paddingTop: spacing.sm },
-  footerWrap: { marginTop: spacing.md, overflow: 'hidden' },
-  footerImage: { position: 'absolute', left: 0, bottom: 0 },
   confirmButton: { marginHorizontal: spacing.md, minHeight: 52, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.power },
   confirmDisabled: { backgroundColor: colors.disabledSurface },
   confirmText: { color: colors.white, fontSize: 16, fontWeight: '800' },

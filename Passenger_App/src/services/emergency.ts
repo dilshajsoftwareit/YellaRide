@@ -32,7 +32,7 @@ export async function getEmergencyContacts(): Promise<EmergencyContact[]> {
     const data = JSON.parse(raw);
     // Earlier versions saved a single contact, so accept that too.
     return Array.isArray(data) ? data : [data];
-  } catch (e) {
+  } catch {
     return [];
   }
 }

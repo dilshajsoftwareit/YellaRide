@@ -1,9 +1,9 @@
-import { localizedAlert } from '../../i18n/Localized';
-import {
+import { usePageStyle } from '../../theme/AppBackground';
+import { localizedAlert ,
   LocalizedText as Text,
   LocalizedPressable as Pressable
 } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
+
 import { useCallback, useState } from 'react';
 import { View, StyleSheet, ScrollView, Switch, Image, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,7 +17,6 @@ import {
 import HomeButton from '../../components/HomeButton';
 import { colors, spacing } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
-import PlanFooter from '../../components/ui/PlanFooter';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'YellaCoins'>;
 
@@ -29,22 +28,19 @@ const GREEN = '#12A150';
 const RED = '#E5484D';
 const DARK_PAGE = '#0E121B';
 const isDark = () => colors.scheme === 'dark';
-// Body colours. The hero keeps a light panel in dark theme, because its picture has a light background.
 const T = () => (isDark()
   ? { page: DARK_PAGE, ink: colors.ink, muted: colors.muted, blue: '#7FA8FF', card: colors.surface, tip: colors.powerLight, line: colors.border }
   : { page: PAGE_BG, ink: INK, muted: MUTED, blue: BLUE, card: '#FFFFFF', tip: '#DCE8FD', line: '#DCE8FD' });
 
-const HERO_ART = require('../../../assets/coins/coins-hero.webp');          // 353 x 346
 const SKYLINE_ART = require('../../../assets/coins/coins-skyline.webp');    // 396 x 184
 const COIN = require('../../../assets/coins/coins-coin.webp');              // 80 x 80
 const TICKET = require('../../../assets/coins/coins-ticket.webp');          // 64 x 40
 const SPARKLE = require('../../../assets/coins/coins-sparkle.webp');        // 84 x 84
 const GIFT = require('../../../assets/coins/coins-gift.webp');              // 72 x 72
 const WALLET = require('../../../assets/coins/coins-wallet.webp');          // 238 x 184
-const BOTTOM_ART = require('../../../assets/coins/coins-bottom.webp');      // 719 x 192
 
 export default function YellaCoinsScreen({ navigation }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [balance, setBalance] = useState(0);
@@ -53,12 +49,9 @@ export default function YellaCoinsScreen({ navigation }: Props) {
   const [loadError, setLoadError] = useState(false);
 
   // Exact picture sizes, worked out from the screen width.
-  const heroArtW = Math.round(width * 0.54);
-  const heroArtH = Math.round((heroArtW * 346) / 353);
-  const cardW = width - 28;
+  const cardW = width - spacing.md * 2;
   const skylineW = Math.round(cardW * 0.62);
   const skylineH = Math.round((skylineW * 184) / 396);
-  const bottomH = Math.round((width * 192) / 719);
 
   useFocusEffect(
     useCallback(() => {
@@ -88,7 +81,7 @@ export default function YellaCoinsScreen({ navigation }: Props) {
     );
 
   return (
-    <View style={[styles().container, { paddingTop: insets.top }]}>
+    <View style={[styles().container, { paddingTop: insets.top }, pageStyle]}>
       <View style={styles().header}>
         <Pressable style={styles().back} onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color={T().ink} />
@@ -97,14 +90,9 @@ export default function YellaCoinsScreen({ navigation }: Props) {
         <HomeButton />
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles().content}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + spacing.lg }}>
         {/* Hero */}
-        <View style={[styles().hero, { minHeight: heroArtH }]}>
-          <Image
-            source={HERO_ART}
-            style={{ position: 'absolute', right: 0, bottom: 0, width: heroArtW, height: heroArtH }}
-            resizeMode="stretch"
-          />
+        <View style={styles().hero}>
           <View style={styles().heroText}>
             <View style={styles().titleRow}>
               <Text style={styles().heroTitle}>Use</Text>
@@ -203,15 +191,6 @@ export default function YellaCoinsScreen({ navigation }: Props) {
           )}
         </View>
 
-        {isDark() ? (
-          <View style={{ marginTop: spacing.lg }}><PlanFooter /></View>
-        ) : (
-          <Image
-            source={BOTTOM_ART}
-            style={{ width, height: bottomH, marginTop: spacing.lg }}
-            resizeMode="stretch"
-          />
-        )}
       </ScrollView>
     </View>
   );
@@ -219,11 +198,10 @@ export default function YellaCoinsScreen({ navigation }: Props) {
 
 const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: T().page },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   back: { padding: 10 },
   headerTitle: { flex: 1, fontSize: 22, fontWeight: '800', color: T().ink, marginLeft: 4 },
-  content: { paddingBottom: 0 },
-  hero: { justifyContent: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.md, ...(isDark() ? { marginHorizontal: 14, borderRadius: 28, overflow: 'hidden', backgroundColor: '#EEF5FE' } : {}) },
+  hero: { marginHorizontal: spacing.md, paddingVertical: spacing.md, ...(isDark() ? { paddingHorizontal: spacing.md, borderRadius: 28, overflow: 'hidden', backgroundColor: '#EEF5FE' } : {}) },
   heroText: { alignItems: 'flex-start' },
   titleRow: { flexDirection: 'row', alignItems: 'center' },
   heroTitle: { fontSize: 30, fontWeight: '900', color: INK, marginRight: 8 },
@@ -236,7 +214,7 @@ const styles = themedStyles(() => StyleSheet.create({
   },
   learnText: { fontSize: 14, fontWeight: '800', color: BLUE },
   balanceCard: {
-    marginHorizontal: 14, marginTop: spacing.sm, padding: spacing.md, minHeight: 124,
+    marginHorizontal: spacing.md, marginTop: spacing.sm, padding: spacing.md, minHeight: 124,
     borderRadius: 28, backgroundColor: T().card, borderWidth: 2, borderColor: T().line,
     overflow: 'hidden', elevation: 2,
   },
@@ -245,13 +223,13 @@ const styles = themedStyles(() => StyleSheet.create({
   balanceBottom: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm },
   balance: { marginLeft: 12, fontSize: 44, fontWeight: '900', color: T().ink },
   alwaysCard: {
-    flexDirection: 'row', alignItems: 'center', marginHorizontal: 14, marginTop: spacing.md,
+    flexDirection: 'row', alignItems: 'center', marginHorizontal: spacing.md, marginTop: spacing.md,
     padding: spacing.md, borderRadius: 24, backgroundColor: T().card, borderWidth: 1, borderColor: isDark() ? colors.border : 'transparent', elevation: 1,
   },
   alwaysTitle: { fontSize: 17, fontWeight: '800', color: T().ink },
   alwaysSub: { fontSize: 13, color: T().muted, marginTop: 2 },
   tipCard: {
-    flexDirection: 'row', alignItems: 'center', marginHorizontal: 14, marginTop: spacing.sm,
+    flexDirection: 'row', alignItems: 'center', marginHorizontal: spacing.md, marginTop: spacing.sm,
     padding: spacing.md, borderRadius: 24, backgroundColor: T().tip, borderWidth: 1, borderColor: isDark() ? colors.border : 'transparent', 
   },
   tipText: { flex: 1, marginHorizontal: spacing.sm, fontSize: 14, fontWeight: '700', color: T().blue },
@@ -263,7 +241,7 @@ const styles = themedStyles(() => StyleSheet.create({
   viewAll: { flexDirection: 'row', alignItems: 'center' },
   viewAllText: { fontSize: 15, fontWeight: '800', color: T().blue },
   listCard: {
-    marginHorizontal: 14, padding: spacing.md, borderRadius: 24, backgroundColor: T().card, borderWidth: 1, borderColor: isDark() ? colors.border : 'transparent', elevation: 1,
+    marginHorizontal: spacing.md, padding: spacing.md, borderRadius: 24, backgroundColor: T().card, borderWidth: 1, borderColor: isDark() ? colors.border : 'transparent', elevation: 1,
   },
   emptyRow: { flexDirection: 'row', alignItems: 'center' },
   emptyTitle: { fontSize: 16, fontWeight: '800', color: T().ink },

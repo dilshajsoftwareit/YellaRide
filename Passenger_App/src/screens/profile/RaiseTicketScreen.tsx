@@ -1,10 +1,10 @@
-import { localizedAlert } from '../../i18n/Localized';
-import {
+import { usePageStyle } from '../../theme/AppBackground';
+import { localizedAlert ,
   LocalizedText as Text,
   LocalizedPressable as Pressable,
   LocalizedTextInput as TextInput
 } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
+
 import { useState } from 'react';
 import { View, StyleSheet, ScrollView, Switch, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -16,13 +16,12 @@ import { addTicket } from '../../services/tickets';
 import { notify } from '../../services/notifications';
 import HomeButton from '../../components/HomeButton';
 import { colors, spacing, radius } from '../../theme/colors';
-import PlanFooter from '../../components/ui/PlanFooter';
 import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RaiseTicket'>;
 
 export default function RaiseTicketScreen({ navigation, route }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
   const [categoryId, setCategoryId] = useState(route.params?.categoryId ?? 'other');
   const [message, setMessage] = useState('');
@@ -52,14 +51,14 @@ export default function RaiseTicketScreen({ navigation, route }: Props) {
       });
       localizedAlert('Ticket raised', 'Your ticket is saved. Demo only. Nothing was sent.');
       navigation.replace('Tickets');
-    } catch (e) {
+    } catch {
       setSaving(false);
       localizedAlert('Could not save', 'Please try again.');
     }
   };
 
   return (
-    <View style={[styles().container, { paddingTop: insets.top }]}>
+    <View style={[styles().container, { paddingTop: insets.top }, pageStyle]}>
       <View style={styles().header}>
         <Pressable style={styles().back} onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color={colors.ink} />
@@ -68,7 +67,7 @@ export default function RaiseTicketScreen({ navigation, route }: Props) {
         <HomeButton />
       </View>
 
-      <ScrollView contentContainerStyle={styles().content} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles().content} keyboardShouldPersistTaps="handled">
         <Text style={styles().label}>What is it about?</Text>
         <View style={styles().chips}>
           {TOPICS.map((t) => (
@@ -111,17 +110,16 @@ export default function RaiseTicketScreen({ navigation, route }: Props) {
           {saving ? <ActivityIndicator color={colors.white} /> : <Text style={styles().buttonText}>Save demo ticket</Text>}
         </Pressable>
       </View>
-      <PlanFooter />
     </View>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   back: { padding: 10 },
   headerTitle: { flex: 1, fontSize: 20, fontWeight: '700', color: colors.ink, marginLeft: 4 },
-  content: { padding: spacing.lg },
+  content: { padding: spacing.md },
   label: { fontSize: 14, fontWeight: '700', color: colors.ink, marginTop: spacing.sm, marginBottom: spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap' },
   chip: {

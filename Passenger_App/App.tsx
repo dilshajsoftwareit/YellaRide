@@ -1,4 +1,7 @@
-import { useEffect } from 'react';
+import { AppBackground } from './src/theme/AppBackground';
+import { maintainGames } from './src/games/rewards';
+import { useStreakLifecycle } from './src/services/day31Reward';
+import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
@@ -50,6 +53,7 @@ async function handleTap(response: Notifications.NotificationResponse | null | u
 function ReminderBridge() {
   useEffect(() => {
     const refresh = async () => {
+      void maintainGames().catch(console.warn);
       await flushDueReminders();
       await resyncReminders();
     };
@@ -83,6 +87,7 @@ function ReminderBridge() {
 }
 
 export default function App() {
+  useStreakLifecycle();
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
@@ -97,10 +102,23 @@ export default function App() {
 }
 
 function ThemedApp() {
-  const { dark, ready } = useAppTheme();
+  const { dark, ready, waves } = useAppTheme();
   const { ready: languageReady } = useLanguage();
+  const [route, setRoute] = useState('Splash');
+  const syncRoute = () => setRoute(navigationRef.getCurrentRoute()?.name ?? 'Splash');
   if (!ready || !languageReady) return null;
   const base = dark ? DarkTheme : DefaultTheme;
-  const navigationTheme = { ...base, colors: { ...base.colors, primary: colors.power, background: colors.background, card: colors.surface, text: colors.ink, border: colors.border, notification: colors.danger } };
-  return <><NavigationContainer ref={navigationRef} theme={navigationTheme}><RootNavigator /><NotificationBanner /></NavigationContainer><ReminderBridge /><StatusBar style="dark" /><NavigationBar style="dark" /></>;
+  const navigationTheme = { ...base, colors: { ...base.colors, primary: colors.power, background: waves || route === 'ProfileSetup' ? 'transparent' : colors.background, card: colors.surface, text: colors.ink, border: colors.border, notification: colors.danger } };
+  return (
+    <>
+      <AppBackground routeName={route} />
+      <NavigationContainer ref={navigationRef} theme={navigationTheme} onReady={syncRoute} onStateChange={syncRoute}>
+        <RootNavigator />
+        <NotificationBanner />
+      </NavigationContainer>
+      <ReminderBridge />
+      <StatusBar style="dark" />
+      <NavigationBar style="dark" />
+    </>
+  );
 }

@@ -1,7 +1,7 @@
+import { usePageStyle } from '../../theme/AppBackground';
 import { LocalizedText as Text, LocalizedPressable as Pressable, LocalizedTextInput as TextInput } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
 import { useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,8 +15,6 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ParcelRating'>;
 const TAGS = ['On time', 'Careful with parcel', 'Polite', 'Easy handover', 'Late', 'Rude'];
 const LABELS = ['', 'Very bad', 'Bad', 'Okay', 'Good', 'Excellent'];
 
-const FOOTER = require('../../../assets/plan/footer-wave.png');
-const FOOTER_DARK = require('../../../assets/plan/footer-wave-dark.png');
 const PAGE = '#EAF5FF';
 const DEEP = '#0B2A8A';
 const SOFT_BLUE = '#B5D3F5';
@@ -28,19 +26,13 @@ const deepColor = () => (isDark() ? DARK_DEEP : DEEP);
 const softColor = () => (isDark() ? colors.border : SOFT_BLUE);
 
 export default function ParcelRatingScreen({ navigation, route }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
   const { parcel, total } = route.params;
   const [stars, setStars] = useState(0);
   const [tags, setTags] = useState<string[]>([]);
   const [comment, setComment] = useState('');
 
-  // Footer picture height from the screen width. Falls back to a normal shape if the size is unknown.
-  const footerSource = Image.resolveAssetSource(FOOTER);
-  const footerW = footerSource?.width ?? 0;
-  const footerHt = footerSource?.height ?? 0;
-  const footerH = footerW > 0 && footerHt > 0 ? Math.round((width * footerHt) / footerW) : Math.round(width * 0.4);
 
   const goHome = () => navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
 
@@ -60,7 +52,7 @@ export default function ParcelRatingScreen({ navigation, route }: Props) {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={[styles().screen, { paddingTop: insets.top }]}>
+      <View style={[styles().screen, { paddingTop: insets.top }, pageStyle]}>
         <View style={styles().header}>
           <Text style={styles().title}>Rate your delivery</Text>
           <Pressable onPress={goHome} hitSlop={10} accessibilityRole="button" accessibilityLabel="Skip rating">
@@ -68,7 +60,7 @@ export default function ParcelRatingScreen({ navigation, route }: Props) {
           </Pressable>
         </View>
 
-        <ScrollView contentContainerStyle={[styles().content, { paddingBottom: footerH + 100 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={[styles().content, { paddingBottom: spacing.md }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles().card}>
             <View style={styles().rider}>
               <View style={styles().avatar}><Text style={styles().avatarText} translate={false}>{parcel.rider.name.charAt(0)}</Text></View>
@@ -112,13 +104,12 @@ export default function ParcelRatingScreen({ navigation, route }: Props) {
           </View>
         </ScrollView>
 
-        <View style={styles().footer} pointerEvents="box-none">
+        <View style={[styles().footer, { paddingBottom: insets.bottom + spacing.sm }]} pointerEvents="box-none">
           <View style={styles().footerButtonWrap}>
             <Pressable style={[styles().button, stars < 1 && styles().disabled]} onPress={() => { void submit(); }} disabled={stars < 1} accessibilityRole="button" accessibilityState={{ disabled: stars < 1 }}>
               <Text style={styles().buttonText}>Submit rating</Text>
             </Pressable>
           </View>
-          <Image source={isDark() ? FOOTER_DARK : FOOTER} style={{ width, height: footerH }} resizeMode="stretch" pointerEvents="none" />
         </View>
       </View>
     </KeyboardAvoidingView>
@@ -159,7 +150,7 @@ const styles = themedStyles(() => StyleSheet.create({
   tagText: { color: colors.ink, fontSize: 14, fontWeight: '600' },
   tagTextOn: { color: colors.power },
   input: { alignSelf: 'stretch', minHeight: 90, marginTop: spacing.lg, padding: spacing.md, borderWidth: 1, borderColor: softColor(), borderRadius: 20, backgroundColor: colors.surface, color: colors.ink, fontSize: 15, textAlignVertical: 'top' },
-  footer: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  footer: { flexShrink: 0 },
   footerButtonWrap: { paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
   button: { minHeight: 56, borderRadius: 28, backgroundColor: colors.power, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.55 },

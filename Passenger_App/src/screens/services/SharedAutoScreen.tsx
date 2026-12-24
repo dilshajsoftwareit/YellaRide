@@ -1,12 +1,12 @@
-import { localizedAlert } from '../../i18n/Localized';
-import {
+import { PageGradient } from '../../theme/AppBackground';
+import { localizedAlert ,
   LocalizedText as Text,
   LocalizedPressable as Pressable
 } from '../../i18n/Localized';
+
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { useRef, useState, useEffect } from 'react';
-import { View, StyleSheet, ScrollView, Modal, ActivityIndicator, Image, useWindowDimensions } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { View, StyleSheet, ScrollView, Modal, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -23,15 +23,11 @@ import BookingForSheet, { type Rider } from '../../components/BookingForSheet';
 import TimeWheel from '../../components/TimeWheel';
 import { getSavedRiders, saveRiders } from '../../services/rider';
 import { getProfile } from '../../services/userProfile';
-import { colors, spacing, radius } from '../../theme/colors';
+import { colors, spacing } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
-const HEADER = require('../../../assets/plan/shared-auto-header.jpg');
-const FOOTER = require('../../../assets/plan/footer-wave.png');
-const FOOTER_DARK = require('../../../assets/plan/footer-wave-dark.png');
 const DARK_PAGE = '#0E121B';
 const edge = () => (colors.scheme === 'dark' ? colors.border : 'transparent');
-const HEADER_RATIO = 608 / 1621; // image height / width
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SharedAuto'>;
 type Picker = 'pickup' | 'drop' | 'time';
@@ -85,10 +81,6 @@ function slotProblem(t: number): string {
 export default function SharedAutoScreen({ navigation }: Props) {
   useAppTheme();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const bannerH = Math.round(width * HEADER_RATIO);
-  const footerSource = Image.resolveAssetSource(FOOTER);
-  const footerH = footerSource?.width && footerSource?.height ? Math.round((width * footerSource.height) / footerSource.width) : Math.round(width * 0.4);
   const bgGradient: [string, string, ...string[]] =
     colors.scheme === 'dark' ? [DARK_PAGE, DARK_PAGE] : ['#E4EEFF', '#F4F8FF', '#FFFFFF'];
   const [mode, setMode] = useState<Mode>('now');
@@ -285,13 +277,13 @@ export default function SharedAutoScreen({ navigation }: Props) {
   const stopChoices = picker === 'pickup' ? pickupChoices : dropChoices;
 
   return (
-    <LinearGradient colors={bgGradient} style={styles().container}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 0 }} showsVerticalScrollIndicator={false}>
-        <View style={[styles().banner, { height: insets.top + bannerH }]}>
-          <Image source={HEADER} style={{ position: 'absolute', left: 0, bottom: 0, width, height: bannerH }} resizeMode="cover" accessibilityLabel="Join the ride, enjoy the savings" />
-          <Pressable style={[styles().back, { top: insets.top + 8 }]} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back">
+    <PageGradient colors={bgGradient} style={styles().container}>
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.md }} showsVerticalScrollIndicator={false}>
+        <View style={{ paddingTop: insets.top + spacing.sm, paddingHorizontal: spacing.md }}>
+          <Pressable style={styles().back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back">
             <Ionicons name="arrow-back" size={24} color={colors.ink} />
           </Pressable>
+          <Text style={styles().pageTitle}>Join the Ride, Enjoy the Savings!</Text>
         </View>
 
         <View style={styles().card}>
@@ -364,7 +356,6 @@ export default function SharedAutoScreen({ navigation }: Props) {
             ))}
           </View>
         </View>
-        <Image source={colors.scheme === 'dark' ? FOOTER_DARK : FOOTER} style={{ width, height: footerH, marginTop: spacing.md }} resizeMode="stretch" />
       </ScrollView>
 
       <Modal visible={picker !== null} transparent animationType="slide" onRequestClose={() => setPicker(null)}>
@@ -436,15 +427,14 @@ export default function SharedAutoScreen({ navigation }: Props) {
         saveLabel="Save contact"
         enableContactPicker
       />
-    </LinearGradient>
+    </PageGradient>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.scheme === 'dark' ? DARK_PAGE : colors.surface },
-  banner: { backgroundColor: '#41CBFC' },
+  pageTitle: { color: colors.scheme === 'dark' ? colors.ink : '#09174E', fontSize: 24, fontWeight: '800', fontStyle: 'italic', marginTop: spacing.md },
   back: {
-    position: 'absolute', left: spacing.md, zIndex: 2,
     width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface,
     alignItems: 'center', justifyContent: 'center', elevation: 4, borderWidth: 1, borderColor: edge(),
   },

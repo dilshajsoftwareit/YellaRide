@@ -1,10 +1,10 @@
-import { localizedAlert } from '../../i18n/Localized';
-import {
+import { usePageStyle } from '../../theme/AppBackground';
+import { localizedAlert ,
   LocalizedText as Text,
   LocalizedPressable as Pressable,
   LocalizedTextInput as TextInput
 } from '../../i18n/Localized';
-import { useAppTheme } from '../../theme/ThemeProvider';
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, StyleSheet, FlatList, ActivityIndicator, Linking, ScrollView } from 'react-native';
 import * as Contacts from 'expo-contacts/legacy';
@@ -24,7 +24,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'EmergencyContacts'>;
 type Mode = 'checking' | 'ask' | 'blocked' | 'list' | 'manual';
 
 export default function EmergencyContactsScreen({ navigation }: Props) {
-  useAppTheme();
+  const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<Mode>('checking');
   const [hasPermission, setHasPermission] = useState(false);
@@ -127,7 +127,7 @@ export default function EmergencyContactsScreen({ navigation }: Props) {
       try {
         await saveEmergencyContacts(next);
         setSavedCount(next.length);
-      } catch (e) {
+      } catch {
         setPicked(picked);
         setMErr('Could not remove. Please try again.');
       }
@@ -142,7 +142,7 @@ export default function EmergencyContactsScreen({ navigation }: Props) {
       localizedAlert('Saved', 'Emergency contacts saved: ' + picked.length, [
         { text: 'OK', onPress: () => navigation.goBack() },
       ]);
-    } catch (e) {
+    } catch {
       setSaving(false);
       localizedAlert('Could not save', 'Please try again.');
     }
@@ -182,7 +182,7 @@ export default function EmergencyContactsScreen({ navigation }: Props) {
       setMPhone('');
       setSaving(false);
       localizedAlert('Saved', c.name + ' is now an emergency contact.');
-    } catch (e) {
+    } catch {
       setSaving(false);
       setMErr('Could not save. Please try again.');
     }
@@ -230,7 +230,7 @@ export default function EmergencyContactsScreen({ navigation }: Props) {
   // 1. Checking the permission
   if (mode === 'checking') {
     return (
-      <View style={[styles().container, { paddingTop: insets.top }]}>
+      <View style={[styles().container, { paddingTop: insets.top }, pageStyle]}>
         {Header}
         <View style={styles().center}>
           <ActivityIndicator color={colors.power} size="large" />
@@ -243,7 +243,7 @@ export default function EmergencyContactsScreen({ navigation }: Props) {
   if (mode === 'ask' || mode === 'blocked') {
     const blocked = mode === 'blocked';
     return (
-      <View style={[styles().container, { paddingTop: insets.top }]}>
+      <View style={[styles().container, { paddingTop: insets.top }, pageStyle]}>
         {Header}
         <View style={styles().askWrap}>
           <View style={styles().askIcon}>
@@ -286,7 +286,7 @@ export default function EmergencyContactsScreen({ navigation }: Props) {
   // 3. Manual entry
   if (mode === 'manual') {
     return (
-      <View style={[styles().container, { paddingTop: insets.top }]}>
+      <View style={[styles().container, { paddingTop: insets.top }, pageStyle]}>
         {Header}
         <ScrollView contentContainerStyle={styles().manual} keyboardShouldPersistTaps="handled">
           <Text style={styles().manualTitle}>Add an emergency contact</Text>
@@ -339,7 +339,7 @@ export default function EmergencyContactsScreen({ navigation }: Props) {
 
   // 4. Contact list
   return (
-    <View style={[styles().container, { paddingTop: insets.top }]}>
+    <View style={[styles().container, { paddingTop: insets.top }, pageStyle]}>
       {Header}
 
       <View style={styles().search}>

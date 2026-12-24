@@ -71,7 +71,7 @@ async function readAll(): Promise<AppNotification[]> {
   try {
     const raw = await AsyncStorage.getItem(await storageKey());
     return raw ? (JSON.parse(raw) as AppNotification[]) : [];
-  } catch (e) {
+  } catch {
     return [];
   }
 }
