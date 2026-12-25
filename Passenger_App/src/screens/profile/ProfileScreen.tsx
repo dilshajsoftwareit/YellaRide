@@ -1,3 +1,4 @@
+import { tabBarSpace } from '../../navigation/ScreenWrapper';
 import { usePageStyle } from '../../theme/AppBackground';
 import {
   LocalizedText as Text,
@@ -102,7 +103,7 @@ export default function ProfileScreen() {
 
   return (
     <View style={[styles().container, { paddingTop: insets.top + 8 }, pageStyle]}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles().content}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles().content, { paddingBottom: spacing.xl + tabBarSpace + insets.bottom }]}>
         <Text style={styles().title}>Profile</Text>
         <View style={styles().card}>
           <Pressable style={styles().profileMain} onPress={() => navigation.navigate('EditProfile')} accessibilityRole="button" accessibilityLabel={t('Open profile details')}>
@@ -182,7 +183,7 @@ export default function ProfileScreen() {
 const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   title: { fontSize: 28, fontWeight: '800', color: colors.ink, marginBottom: spacing.md },
-  content: { paddingHorizontal: spacing.md, paddingBottom: spacing.xl },
+  content: { paddingHorizontal: spacing.md },
   card: {
     paddingHorizontal: spacing.md, borderRadius: radius.card,
     backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.border, elevation: 3, marginBottom: spacing.sm,

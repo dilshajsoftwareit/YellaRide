@@ -1,3 +1,4 @@
+import { tabBarSpace } from '../../navigation/ScreenWrapper';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentType } from 'react';
 import {
@@ -31,7 +32,6 @@ import ExploreTile from '../../components/home/ExploreTile';
 import PlaceCarouselCard from '../../components/home/PlaceCarouselCard';
 import PromoBanner from '../../components/home/PromoBanner';
 import RewardCard from '../../components/home/RewardCard';
-import { useDay31Reward } from '../../services/day31Reward';
 import { defaultRegion, recentPlaces, type Place } from '../../data/places';
 import { famousPlaces, type FamousPlace } from '../../data/famousPlaces';
 import { getService } from '../../data/services';
@@ -74,7 +74,7 @@ function parseSavedPlace(raw: string | null): Place | null {
 
 export default function HomeScreen() {
   const { waves } = useAppTheme();
-  const { top } = useSafeAreaInsets();
+  const { top, bottom } = useSafeAreaInsets();
   const sheetPosition = useSharedValue(0);
   // Clip the viewport without resizing the native map or changing its camera.
   const mapClip = useAnimatedStyle(() => ({
@@ -94,7 +94,6 @@ export default function HomeScreen() {
     work: null,
   });
   const [showBanner, setShowBanner] = useState(true);
-  const { reward, claiming, claimReward } = useDay31Reward();
   const [locationGranted, setLocationGranted] = useState(false);
   const [userLocation, setUserLocation] = useState<Coord | null>(null);
   const [mapRegion, setMapRegion] = useState<Region>({
@@ -282,7 +281,7 @@ export default function HomeScreen() {
   };
   const openSearch = () => navigation.navigate(SEARCH_ROUTE);
   const editPickup = () => navigation.navigate(SEARCH_ROUTE, { initialField: 'pickup' });
-  const openSchedule = () => navigation.navigate(SEARCH_ROUTE, { later: true });
+  const openSchedule = () => navigation.navigate('Schedule Ride');
   const onLocatePickup = () => {
     const region = onRecenter();
     setMapRegion(region);
@@ -417,7 +416,7 @@ export default function HomeScreen() {
         <BottomSheetScrollView
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles().sheetContent}
+          contentContainerStyle={[styles().sheetContent, { paddingBottom: spacing.xl + tabBarSpace + bottom }]}
         >
           <View style={styles().sectionHeader}>
             <Text style={styles().sectionTitle}>Your places</Text>
@@ -572,11 +571,9 @@ export default function HomeScreen() {
           {showBanner ? (
             <PromoBanner onInvite={onInvite} onDismiss={() => setShowBanner(false)} />
           ) : null}
-          {reward && (
-            <View style={{ marginTop: showBanner ? 0 : spacing.sm, marginBottom: spacing.md }}>
-              <RewardCard onOpen={() => navigation.navigate("RideStreak")} {...reward} requiredDays={30} rewardAmount={100} claiming={claiming} onClaim={claimReward} />
-            </View>
-          )}
+          <View style={{ marginTop: showBanner ? 0 : spacing.sm, marginBottom: spacing.md }}>
+            <RewardCard onOpen={() => navigation.navigate('RewardProgress')} />
+          </View>
         </BottomSheetScrollView>
       </BottomSheet>
       {showAllServices ? (
@@ -599,7 +596,7 @@ const styles = themedStyles(() => StyleSheet.create({
   },
   handleContainer: { paddingTop: spacing.sm, paddingBottom: 0 },
   handle: { width: 42, height: 5, borderRadius: 3, backgroundColor: colors.border },
-  sheetContent: { paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.xl },
+  sheetContent: { paddingHorizontal: spacing.md, paddingTop: spacing.md },
   recentCard: {
     borderRadius: radius.card, borderWidth: 1.5, borderColor: colors.border,
     backgroundColor: colors.surface, paddingHorizontal: spacing.sm,

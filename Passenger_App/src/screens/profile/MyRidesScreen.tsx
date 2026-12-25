@@ -521,7 +521,7 @@ export default function MyRidesScreen(props: Props) {
             styles().scheduleBtn,
             { bottom: isTab ? spacing.md : insets.bottom + spacing.md },
           ]}
-          onPress={() => (parcelOnly ? navigation.navigate('ParcelBooking') : navigation.navigate('Search', { later: true }))}
+          onPress={() => (parcelOnly ? navigation.navigate('ParcelBooking') : navigation.navigate('Main', { screen: 'Schedule Ride' }))}
           accessibilityRole="button"
           accessibilityLabel={parcelOnly ? 'Schedule a parcel' : 'Schedule a ride'}
         >

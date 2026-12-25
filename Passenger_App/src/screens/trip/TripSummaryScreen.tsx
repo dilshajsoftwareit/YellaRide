@@ -126,7 +126,8 @@ export default function TripSummaryScreen({ navigation, route }: Props) {
     void saving.current.catch(() => { saving.current = null; });
     setPaid(true);
     // Save to My Rides with the method that was really used and the tip. Runs in the background.
-    recordRide({ ...ride, paymentMethod: method }, rideId, 'completed', { driver, tip }).catch(() => {});
+    recordRide({ ...ride, paymentMethod: method }, rideId, 'completed', { driver, tip })
+      .catch(error => console.warn('Saving completed ride failed', error));
     // In-app notification. Wallet payments already sent their own "Paid from wallet" message.
     if (!isWallet) {
       void notify({

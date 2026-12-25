@@ -1,9 +1,9 @@
-import { updateStreak } from './rideStreak';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import { distanceKm, type Coord } from '../utils/distance';
 import type { Driver, RideRequest } from '../types/ride';
 import type { Parcel } from './parcels';
+import { queueCompletedRide } from './rewards';
 import { notify } from './notifications';
 
 export type HistoryStatus = 'scheduled' | 'finding' | 'picked-up' | 'in-transit' | 'delivered' | 'completed' | 'cancelled';
@@ -114,8 +114,9 @@ export async function recordRide(
   status: HistoryStatus,
   opts?: { driver?: Driver; fee?: number; tip?: number }
 ): Promise<void> {
+  const completedAt = Date.now();
   if (status === 'completed') {
-    await updateStreak('completed').catch(error => console.warn('Could not save ride streak', error));
+    await queueCompletedRide(rideId, completedAt).catch(error => console.warn('Could not queue ride for rewards', error));
   }
   const v = ride.vehicle;
   const from = await describePlace(ride.pickup);
@@ -129,7 +130,7 @@ export async function recordRide(
     status,
     title: v.name + ' Ride',
     icon: v.icon as string,
-    date: Date.now(),
+    date: completedAt,
     fare: status === 'completed' ? v.fare + wait + tip : opts?.fee ?? 0,
     estFare: v.fare,
     base: v.base,

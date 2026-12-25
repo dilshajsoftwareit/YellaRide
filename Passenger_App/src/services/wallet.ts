@@ -1,3 +1,4 @@
+import { rewardWallet, spendRewards } from './rewards';
 import { accountStorage } from './storageService';
 import { notify } from './notifications';
 
@@ -21,13 +22,28 @@ async function readJson<T>(key: string, fallback: T): Promise<T> {
   }
 }
 
-// Mock, kept on this phone. Later: GET /wallet/balance and GET /wallet/transactions.
+// Keep existing demo funds separate. Never persist server credits as local top-ups.
+async function walletFunds() {
+  const local = await readJson<number>(BAL, 0);
+  const rewards = await rewardWallet().catch(() => null);
+  return { local, rewards, total: local + (rewards?.balance ?? 0) };
+}
+
 export async function getBalance(): Promise<number> {
-  return readJson<number>(BAL, 0);
+  return (await walletFunds()).total;
 }
 
 export async function getTransactions(): Promise<WalletTx[]> {
-  return readJson<WalletTx[]>(TX, []);
+  const local = await readJson<WalletTx[]>(TX, []);
+  const rewards = await rewardWallet().catch(() => null);
+  const remote = (rewards?.transactions ?? []).flatMap(tx => {
+    if (tx.id.startsWith('expiry:')) return [{ ...tx, text: '28-Day Reward expired', refund: false }];
+    const debit = tx.amount < 0;
+    const id = debit ? 'ride-' + tx.id.slice(5) : 'reward-' + tx.id;
+    if (debit && local.some(item => item.id === id)) return [];
+    return [{ ...tx, id, text: debit ? 'Ride payment' : '28-Day Reward \u00b7 Week ' + tx.id.split(':')[2], refund: false }];
+  });
+  return [...local, ...remote].sort((a, b) => b.date - a.date);
 }
 
 // Mock top-up. Later: POST /wallet/topup and the Cashfree payment sheet.
@@ -39,7 +55,8 @@ export async function topUp(amount: number): Promise<number> {
     throw new Error('Maximum amount is \u20B9' + MAX_TOPUP + '.');
   }
   const rounded = Math.round(amount);
-  const balance = (await getBalance()) + rounded;
+  const funds = await walletFunds();
+  const balance = funds.total + rounded;
   const tx: WalletTx = {
     id: String(Date.now()),
     text: 'Added money',
@@ -47,8 +64,8 @@ export async function topUp(amount: number): Promise<number> {
     date: Date.now(),
     refund: false,
   };
-  const list = await getTransactions();
-  await accountStorage.setItem(BAL, JSON.stringify(balance));
+  const list = await readJson<WalletTx[]>(TX, []);
+  await accountStorage.setItem(BAL, JSON.stringify(funds.local + rounded));
   await accountStorage.setItem(TX, JSON.stringify([tx, ...list]));
   // In-app notification, sent only after the balance is saved. One per transaction.
   void notify({
@@ -67,15 +84,26 @@ export type WalletPayResult = { ok: true; balance: number } | { ok: false; balan
 // Later: POST /wallet/pay (the server checks the balance and takes the money).
 export async function payFromWallet(amount: number, rideId: string, place: string): Promise<WalletPayResult> {
   const fare = Math.round(amount);
-  const balance = await getBalance();
-  const list = await getTransactions();
+  const { total: balance, local, rewards } = await walletFunds();
+  const list = await readJson<WalletTx[]>(TX, []);
   const txId = 'ride-' + rideId;
 
   if (list.some((t) => t.id === txId)) return { ok: true, balance }; // already paid
 
-  if (!Number.isFinite(fare) || fare <= 0 || balance < fare) return { ok: false, balance };
+  if (!Number.isFinite(fare) || fare <= 0 || !rewards) return { ok: false, balance };
 
-  const next = balance - fare;
+  // A response may have been lost after a successful server debit. Reuse it on retry.
+  const prior = rewards.transactions.find(tx => tx.id === 'ride:' + rideId);
+  const rewardPart = prior ? -prior.amount : Math.max(0, fare - local);
+  const localPart = fare - rewardPart;
+  if (localPart < 0 || localPart > local || (!prior && rewardPart > rewards.balance)) return { ok: false, balance };
+  let remaining = rewards.balance;
+  if (rewardPart && !prior) {
+    const result = await spendRewards(rideId, rewardPart).catch(() => null);
+    if (!result?.ok) return { ok: false, balance };
+    remaining = result.balance;
+  }
+  const next = local - localPart + remaining;
   const tx: WalletTx = {
     id: txId,
     text: 'Ride payment' + (place ? ' \u00B7 ' + place : ''),
@@ -83,7 +111,7 @@ export async function payFromWallet(amount: number, rideId: string, place: strin
     date: Date.now(),
     refund: false,
   };
-  await accountStorage.setItem(BAL, JSON.stringify(next));
+  await accountStorage.setItem(BAL, JSON.stringify(local - localPart));
   await accountStorage.setItem(TX, JSON.stringify([tx, ...list]));
 
   // In-app notification, sent only after the balance is saved. One per ride.

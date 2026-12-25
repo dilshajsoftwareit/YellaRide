@@ -1,3 +1,4 @@
+import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { GameId } from '../games/registry';
 import type { Place } from '../data/places';
 import type { RideRequest, Driver } from '../types/ride';
@@ -15,7 +16,7 @@ export type RootStackParamList = {
   ProfileSetup: undefined;
   Permissions: undefined;
   NotificationPermissions: undefined;
-  Main: undefined;
+  Main: NavigatorScreenParams<MainTabParamList> | undefined;
   MyRating: undefined;
   Search: {
     later?: boolean;
@@ -42,6 +43,7 @@ export type RootStackParamList = {
   MapPin: {
     start: { latitude: number; longitude: number };
     destination?: Place;
+    fromScheduleTab?: boolean;
     target?: 'search' | 'parcel' | 'parcelStep' | 'ride-stop';
     stopIndex?: number;
     field?: 'pickup' | 'destination' | 'delivery';
@@ -107,11 +109,11 @@ export type RootStackParamList = {
   RideDetails: { id: string };
   Safety: undefined;
   EmergencyContacts: undefined;
-  RideStreak: undefined;
   ReferEarn: undefined;
   YellaGames: { ride: string } | undefined;
   YellaGame: { gameId: GameId; attempt?: import('../games/rewards').Attempt };
   MyRewards: undefined;
+  RewardProgress: undefined;
   Notifications: undefined;
   SosActive: { ride?: RideRequest; rideId?: string; driver?: Driver; auto?: boolean } | undefined;
   Chat: { rideId: string; driver: Driver };
@@ -119,7 +121,7 @@ export type RootStackParamList = {
 
 export type MainTabParamList = {
   Ride: undefined;
-  'Schedule Ride': undefined;
+  'Schedule Ride': RootStackParamList['Search'];
   Travel: undefined;
   'My Rides': RootStackParamList['MyRides'];
   Profile: undefined;

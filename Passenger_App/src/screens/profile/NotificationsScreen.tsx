@@ -1,4 +1,3 @@
-import { usePageStyle } from '../../theme/AppBackground';
 import {
   localizedAlert,
   LocalizedText as Text,
@@ -30,11 +29,11 @@ import {
   subscribeNotifications,
   type AppNotification,
 } from '../../services/notifications';
-import { colors, radius, spacing } from '../../theme/colors';
+import { useAppTheme } from '../../theme/ThemeProvider';
+import { colors, notificationGiftColor, radius, spacing, type NotificationPalette } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
 // Soft tinted backgrounds. The light tints stay as they are in light theme; dark theme uses the dark surfaces.
-const blueSurface = () => (colors.scheme === 'dark' ? colors.powerLight : colors.lightBlueSurface);
 const yellowSurface = () => (colors.scheme === 'dark' ? colors.warningSurface : colors.warmYellowSurface);
 const mintSurface = () => (colors.scheme === 'dark' ? colors.successSurface : colors.mintSurface);
 
@@ -84,19 +83,19 @@ function categoryFor(note: AppNotification): Exclude<Filter, 'all'> {
   }
 }
 
-function notificationIcon(note: AppNotification) {
+function notificationIcon(note: AppNotification, palette: NotificationPalette) {
   const category = categoryFor(note);
   const content = `${note.title} ${note.body}`.toLowerCase();
   if (category === 'rides') {
-    return { name: 'car-sport-outline' as const, background: blueSurface(), color: colors.power };
+    return { name: 'car-sport-outline' as const, background: palette.iconCircle, color: palette.accent };
   }
   if (category === 'offers') {
-    return { name: 'gift-outline' as const, background: yellowSurface(), color: '#D89400' };
+    return { name: 'gift-outline' as const, background: yellowSurface(), color: notificationGiftColor };
   }
   if (/safety|security|emergency|peace of mind/.test(content)) {
     return { name: 'shield-checkmark-outline' as const, background: mintSurface(), color: colors.success };
   }
-  return { name: 'person-outline' as const, background: blueSurface(), color: colors.power };
+  return { name: 'person-outline' as const, background: palette.iconCircle, color: palette.accent };
 }
 
 function sameDay(a: Date, b: Date): boolean {
@@ -142,7 +141,8 @@ function buildRows(notes: AppNotification[], now: Date): Row[] {
 }
 
 export default function NotificationsScreen({ navigation }: Props) {
-  const pageStyle = usePageStyle();
+  const { profileTheme: { notifications: palette } } = useAppTheme();
+  const styles = useMemo(() => themedStyles(() => createStyles(palette)), [palette]);
   const insets = useSafeAreaInsets();
   const [notes, setNotes] = useState<AppNotification[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -250,7 +250,7 @@ export default function NotificationsScreen({ navigation }: Props) {
   const rows = buildRows(filteredNotes, now);
 
   return (
-    <View style={[styles().container, { paddingTop: insets.top }, pageStyle]}>
+    <View style={[styles().container, { paddingTop: insets.top }]}>
       <View style={styles().header}>
         <Pressable
           style={styles().back}
@@ -280,7 +280,7 @@ export default function NotificationsScreen({ navigation }: Props) {
           accessibilityLabel="Mark all notifications as read"
           accessibilityState={{ disabled: !hasUnread }}
         >
-          <Ionicons name="checkmark" size={17} color={colors.power} />
+          <Ionicons name="checkmark" size={17} color={palette.accent} />
           <Text style={styles().markAll}>Mark All Read</Text>
         </Pressable>
       </View>
@@ -332,7 +332,7 @@ export default function NotificationsScreen({ navigation }: Props) {
           loaded && filter !== 'all' ? (
             <View style={styles().empty}>
               <View style={styles().emptyIcon}>
-                <Ionicons name="notifications-outline" size={34} color={colors.power} />
+                <Ionicons name="notifications-outline" size={34} color={palette.accent} />
               </View>
               <Text style={styles().emptyTitle}>You&apos;re all caught up!</Text>
               <Text style={styles().emptyText}>No notifications in this category right now.</Text>
@@ -343,7 +343,7 @@ export default function NotificationsScreen({ navigation }: Props) {
           loaded && filter === 'all' && !hasUnread ? (
             <View style={styles().catchUp}>
               <View style={styles().catchUpIcon}>
-                <Ionicons name="notifications-outline" size={26} color={colors.power} />
+                <Ionicons name="notifications-outline" size={26} color={palette.accent} />
               </View>
               <Text style={styles().catchUpTitle}>You&apos;re all caught up!</Text>
               <Text style={styles().catchUpText}>No more notifications at the moment.</Text>
@@ -366,7 +366,7 @@ export default function NotificationsScreen({ navigation }: Props) {
           }
           const n = item.note;
           const unread = !n.read;
-          const icon = notificationIcon(n);
+          const icon = notificationIcon(n, palette);
           return (
             <Pressable
               style={[styles().card, unread && styles().cardUnread]}
@@ -398,18 +398,18 @@ export default function NotificationsScreen({ navigation }: Props) {
   );
 }
 
-const styles = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.surface },
+const createStyles = (palette: NotificationPalette) => StyleSheet.create({
+  container: { flex: 1 },
   header: { minHeight: 64, flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, gap: 4 },
   back: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { flex: 1, minWidth: 0, fontSize: 23, fontWeight: '800', color: colors.ink, marginLeft: 2 },
   markAllButton: {
     minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    gap: 3, borderWidth: 1, borderColor: colors.power, borderRadius: radius.pill,
+    gap: 3, borderWidth: 1, borderColor: palette.accent, borderRadius: radius.pill,
     paddingHorizontal: 9,
   },
   markAllButtonDisabled: { opacity: 0.55 },
-  markAll: { fontSize: 12, fontWeight: '700', color: colors.power },
+  markAll: { fontSize: 12, fontWeight: '700', color: palette.accent },
   trash: { width: 32, height: 40, alignItems: 'center', justifyContent: 'center' },
   filterScroller: { flexGrow: 0, marginTop: spacing.sm, marginBottom: spacing.xs },
   filters: { alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md },
@@ -418,16 +418,16 @@ const styles = themedStyles(() => StyleSheet.create({
     gap: 6, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border,
     backgroundColor: colors.surface, paddingHorizontal: 12,
   },
-  filterPillSelected: { backgroundColor: colors.power, borderColor: colors.power },
+  filterPillSelected: { backgroundColor: palette.selected, borderColor: palette.selected },
   filterLabel: { color: colors.ink, fontSize: 14, fontWeight: '700' },
   filterLabelSelected: { color: colors.white },
   countBadge: {
     minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center',
-    borderRadius: radius.pill, backgroundColor: colors.powerLight, paddingHorizontal: 4,
+    borderRadius: radius.pill, backgroundColor: palette.badge, paddingHorizontal: 4,
   },
   countBadgeSelected: { backgroundColor: colors.white },
-  countText: { color: colors.power, fontSize: 11, fontWeight: '800' },
-  countTextSelected: { color: colors.power },
+  countText: { color: palette.accent, fontSize: 11, fontWeight: '800' },
+  countTextSelected: { color: palette.selected },
   listContent: { flexGrow: 1, paddingBottom: spacing.md },
   sectionHeading: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
@@ -439,15 +439,15 @@ const styles = themedStyles(() => StyleSheet.create({
   card: {
     minHeight: 88, flexDirection: 'row', alignItems: 'center',
     marginHorizontal: spacing.md, marginBottom: spacing.sm, padding: 12,
-    borderWidth: 1, borderColor: colors.border, borderRadius: radius.cardLarge,
+    borderWidth: 1, borderColor: palette.border, borderRadius: radius.cardLarge,
     backgroundColor: colors.surface, shadowColor: colors.ink, shadowOpacity: 0.04,
     shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1,
   },
-  cardUnread: { backgroundColor: blueSurface() },
+  cardUnread: { backgroundColor: palette.unread },
   iconCircle: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
   unreadDot: {
     position: 'absolute', top: 0, right: -1, width: 10, height: 10,
-    borderRadius: 5, borderWidth: 1, borderColor: colors.surface, backgroundColor: colors.power,
+    borderRadius: 5, borderWidth: 1, borderColor: colors.surface, backgroundColor: palette.accent,
   },
   cardContent: { flex: 1, minWidth: 0, marginLeft: spacing.sm },
   cardHeading: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.xs },
@@ -458,13 +458,13 @@ const styles = themedStyles(() => StyleSheet.create({
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl },
   emptyIcon: {
     width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: blueSurface(),
+    backgroundColor: palette.unread,
   },
   emptyTitle: { fontSize: 18, fontWeight: '800', color: colors.ink, marginTop: spacing.md },
   emptyText: { fontSize: 14, lineHeight: 21, color: colors.muted, marginTop: 6, textAlign: 'center' },
   catchUp: {
     alignItems: 'center', justifyContent: 'center', marginHorizontal: spacing.md, marginTop: spacing.md,
-    padding: spacing.md, borderRadius: radius.cardLarge, backgroundColor: blueSurface(),
+    padding: spacing.md, borderRadius: radius.cardLarge, backgroundColor: palette.unread,
   },
   catchUpIcon: {
     width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
@@ -472,4 +472,4 @@ const styles = themedStyles(() => StyleSheet.create({
   },
   catchUpTitle: { fontSize: 16, fontWeight: '800', color: colors.ink, marginTop: spacing.xs },
   catchUpText: { color: colors.ink, fontSize: 14, textAlign: 'center', marginTop: 2 },
-}));
+});

@@ -1,7 +1,6 @@
 import { Platform } from 'react-native';
 import { stackLayout, sceneBase, ScreenWrapper } from './ScreenWrapper';
 import { TripGamesProvider, TripGameLayout } from '../games/TripGameLayout';
-import RideStreakScreen from '../screens/home/RideStreakScreen';
 import { YellaGamesScreen } from '../games/GameLibrary';
 import { YellaGameScreen } from '../games/YellaGames';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -50,6 +49,7 @@ import LiveTrackingScreen from '../screens/trip/LiveTrackingScreen';
 import ShareTripScreen from '../screens/trip/ShareTripScreen';
 import CancelRideScreen from '../screens/trip/CancelRideScreen';
 import TripSummaryScreen from '../screens/trip/TripSummaryScreen';
+import RewardProgressScreen from '../screens/home/RewardProgressScreen';
 import NotificationsScreen from '../screens/profile/NotificationsScreen';
 import RatingScreen from '../screens/trip/RatingScreen';
 import ParcelBookingScreen from '../screens/services/ParcelOverviewScreen';
@@ -151,7 +151,6 @@ export default function RootNavigator() {
       <Stack.Screen name="RideDetails" component={RideDetailsScreen} />
       <Stack.Screen name="Safety" component={SafetyScreen} />
       <Stack.Screen name="EmergencyContacts" component={EmergencyContactsScreen} />
-      <Stack.Screen name="RideStreak" component={RideStreakScreen} />
       <Stack.Screen name="ReferEarn" component={ReferEarnScreen} />
       <Stack.Screen name="YellaGames" component={YellaGamesScreen} layout={({ route, children }) => (
         <ScreenWrapper route={route}><TripGameLayout>{children}</TripGameLayout></ScreenWrapper>
@@ -160,6 +159,7 @@ export default function RootNavigator() {
         <ScreenWrapper route={route}><TripGameLayout>{children}</TripGameLayout></ScreenWrapper>
       )} options={{ gestureEnabled: false }} />
       <Stack.Screen name="MyRewards" component={MyRewardsScreen} />
+      <Stack.Screen name="RewardProgress" component={RewardProgressScreen} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
       <Stack.Screen name="SharedAuto" component={SharedAutoScreen} />
       <Stack.Screen name="SosActive" component={SosActiveScreen} options={{ gestureEnabled: false }} />

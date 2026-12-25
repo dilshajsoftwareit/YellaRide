@@ -13,7 +13,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { accountStorage } from '../../services/storageService';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { RootStackParamList } from '../../navigation/types';
+import type { CompositeScreenProps } from '@react-navigation/native';
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import { tabBarSpace } from '../../navigation/ScreenWrapper';
+import type { MainTabParamList, RootStackParamList } from '../../navigation/types';
 import { searchPlaces } from '../../services/places';
 import { defaultRegion, recentPlaces, type Place } from '../../data/places';
 import BookingForSheet, { type Rider } from '../../components/BookingForSheet';
@@ -22,7 +25,10 @@ import { themedStyles } from '../../theme/runtime';
 import { distanceKm } from '../../utils/distance';
 import { usePickup, type PickupSource } from '../../context/PickupContext';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'Search'>;
+type Props = NativeStackScreenProps<RootStackParamList, 'Search'> | CompositeScreenProps<
+  BottomTabScreenProps<MainTabParamList, 'Schedule Ride'>,
+  NativeStackScreenProps<RootStackParamList>
+>;
 type Field = 'pickup' | 'drop';
 
 const RIDERS_KEY = 'savedRiders';
@@ -82,6 +88,8 @@ export default function SearchScreen({ navigation, route }: Props) {
   useAppTheme();
   const isDark = colors.scheme === 'dark';
   const insets = useSafeAreaInsets();
+  const navigate: NativeStackScreenProps<RootStackParamList>['navigation']['navigate'] = navigation.navigate;
+  const scheduling = route.name === 'Schedule Ride';
   const { width: screenW } = useWindowDimensions();
   const placePic = Math.round(screenW * 0.137); // recent place circle
   const pickupRef = useRef<ElementRef<typeof TextInput>>(null);
@@ -302,6 +310,8 @@ export default function SearchScreen({ navigation, route }: Props) {
     const field = route.params?.initialField ?? (storedPickup ? 'drop' : 'pickup');
     initialFieldFocused.current = true;
     setActiveField(field);
+    // Keep the tab bar visible until the rider taps a field.
+    if (scheduling) return;
     const frame = requestAnimationFrame(() => {
       if (field === 'pickup' && storedPickup?.source === 'gps') {
         editingPickup.current = true;
@@ -312,7 +322,7 @@ export default function SearchScreen({ navigation, route }: Props) {
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [pickupReady, route.params?.initialField, setActiveField, storedPickup]);
+  }, [pickupReady, route.params?.initialField, scheduling, setActiveField, storedPickup]);
 
   const text = active === 'pickup' ? pickupText : dropText;
   const chosen = active === 'pickup' ? pickup : drop;
@@ -365,7 +375,7 @@ export default function SearchScreen({ navigation, route }: Props) {
     const storedPlace = storedPickup ? toPlace(storedPickup) : null;
     const isSharedPickup = !!from && !!storedPlace && isSamePoint(from, storedPlace);
     const pickupForFares = isSharedPickup ? storedPlace : from;
-    navigation.navigate('RideSelection', {
+    navigate('RideSelection', {
       destination,
       pickupPick: pickupForFares
         ? {
@@ -378,7 +388,7 @@ export default function SearchScreen({ navigation, route }: Props) {
         : undefined,
       vehicleId,
       rider,
-      later: route.params?.later,
+      later: scheduling || route.params?.later,
     });
   };
 
@@ -553,10 +563,11 @@ export default function SearchScreen({ navigation, route }: Props) {
       }
     }
 
-    navigation.navigate('MapPin', {
+    navigate('MapPin', {
       start,
       destination: drop ?? undefined,
       target: 'search',
+      fromScheduleTab: scheduling,
       field: field === 'pickup' ? 'pickup' : 'destination',
     });
   };
@@ -574,7 +585,7 @@ export default function SearchScreen({ navigation, route }: Props) {
       locations={[0, 0.45, 1]}
       style={[styles().container, { paddingTop: insets.top + 8, paddingBottom: insets.bottom }]}
     >
-      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: spacing.lg }}>
+      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: spacing.lg + (scheduling ? tabBarSpace : 0) }}>
         <View style={styles().header}>
           <Pressable style={styles().back} onPress={() => navigation.goBack()} hitSlop={8}>
             <Ionicons name="arrow-back" size={24} color={colors.ink} />

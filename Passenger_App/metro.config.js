@@ -21,4 +21,16 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   return context.resolveRequest(context, moduleName, platform);
 };
 
+// Serve simulated rides only on the development server, never the profile API.
+const enhance = config.server.enhanceMiddleware;
+config.server.enhanceMiddleware = (middleware, server) => {
+  const metro = enhance ? enhance(middleware, server) : middleware;
+  let demo;
+  return (req, res, next) => {
+    if (!req.url?.startsWith('/__yellaride-demo/')) return metro(req, res, next);
+    demo ??= import('./server/demoRewards.mjs').then(mod => mod.demoRewards(__dirname));
+    demo.then(handle => handle(req, res)).catch(next);
+  };
+};
+
 module.exports = config;

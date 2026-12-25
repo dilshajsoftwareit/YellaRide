@@ -1,3 +1,4 @@
+import { tabBarSpace } from '../../navigation/ScreenWrapper';
 import { usePageStyle } from '../../theme/AppBackground';
 import { localizedAlert ,
   LocalizedText as Text,
@@ -56,7 +57,7 @@ export default function TravelScreen() {
   return (
     <ScrollView
       style={[styles().container, pageStyle, pageStyle && { marginTop: insets.top }]}
-      contentContainerStyle={{ paddingBottom: spacing.lg }}
+      contentContainerStyle={{ paddingBottom: spacing.lg + tabBarSpace + insets.bottom }}
       showsVerticalScrollIndicator={false}
     >
       {/* Hero */}

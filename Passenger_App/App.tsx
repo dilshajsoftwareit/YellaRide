@@ -1,5 +1,4 @@
 import { maintainGames } from './src/games/rewards';
-import { useStreakLifecycle } from './src/services/day31Reward';
 import { useEffect, useState } from 'react';
 import { useFonts } from 'expo-font';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -110,7 +109,6 @@ function IconStartup({ retry }: { retry: () => void }) {
 
 export default function App() {
   const [attempt, setAttempt] = useState(0);
-  useStreakLifecycle();
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>

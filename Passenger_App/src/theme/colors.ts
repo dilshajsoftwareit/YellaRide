@@ -28,6 +28,7 @@ export const colors: {
 };
 
 const profileBase = {
+  rewardGold: '#D99A0B',
   navy: '#0B1B3A',
   muted: '#5F6B7A',
   border: '#D8E2F5',
@@ -36,12 +37,25 @@ const profileBase = {
 
 const profileThemes = {
   pink: { ...profileBase, wallpaper: 'Female', fill: '#FBC4DA', soft: '#FFE8F1', accent: '#A8195B',
+    reward: { header: '#F58CB8', completed: '#D6246E', pending: '#FFEAF3', border: '#F6CFE0' },
+    notifications: {
+      selected: '#D6246E', accent: '#D6246E', badge: '#FFE3EF',
+      unread: '#FFEAF3', border: '#F6CFE0', iconCircle: '#FFD9E9',
+    },
     tiles: ['#FFE8F1', '#FBC4DA', '#F9A5C6', '#F187B3', '#E86A9E', '#C42F70', '#A8195B', '#77103F'],
   },
   blue: { ...profileBase, wallpaper: 'Male', fill: '#B3E3F8', soft: '#E3F5FD', accent: '#0369A1',
+    reward: { header: '#4FB3F6', completed: '#0A5BD6', pending: '#EAF1FD', border: '#D5E2F7' },
+    notifications: {
+      selected: '#0057FF', accent: '#0A5BD6', badge: '#E3EEFF',
+      unread: '#EAF1FD', border: '#D5E2F7', iconCircle: '#DCEBFF',
+    },
     tiles: ['#E3F5FD', '#B3E3F8', '#8AD5F5', '#63C4F0', '#37B3E8', '#0675AA', '#0369A1', '#034975'],
   },
 } as const;
+
+export const notificationGiftColor = '#D89400';
+export type NotificationPalette = (typeof profileThemes)[keyof typeof profileThemes]['notifications'];
 
 export function getProfileTheme(savedGender?: string | null) {
   return savedGender === 'Female' ? profileThemes.pink : profileThemes.blue;

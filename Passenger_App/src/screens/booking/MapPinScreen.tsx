@@ -126,6 +126,13 @@ export default function MapPinScreen({ navigation, route }: Props) {
         latitude: center.latitude,
         longitude: center.longitude,
       };
+      if (route.params.fromScheduleTab) {
+        navigation.popTo('Main', {
+          screen: 'Schedule Ride',
+          params: { later: true, mapSelection: { field, place } },
+        });
+        return;
+      }
       navigation.navigate({
         name: 'Search',
         params: { mapSelection: { field, place } },

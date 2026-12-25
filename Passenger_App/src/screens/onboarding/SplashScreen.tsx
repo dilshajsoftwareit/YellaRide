@@ -1,12 +1,14 @@
-import { PageGradient, usePageStyle } from '../../theme/AppBackground';
 import { migrateSessionData } from '../../services/storageService';
-import { LocalizedText as Text } from '../../i18n/Localized';
+import { localizedAlert } from '../../i18n/Localized';
 import { useEffect, useState } from 'react';
 import {
   AccessibilityInfo,
   ActivityIndicator,
   Animated,
+  Linking,
+  Pressable,
   StatusBar,
+  Text,
   StyleSheet,
   View,
   useWindowDimensions,
@@ -17,8 +19,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getLastAccount } from '../../services/authStorage';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
-import { colors } from '../../theme/colors';
-import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Splash'>;
 
@@ -26,7 +26,6 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Splash'>;
 const SPLASH_MS = 7500;
 
 export default function SplashScreen({ navigation }: Props) {
-  const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const [reduceMotion, setReduceMotion] = useState<boolean | null>(null);
@@ -118,17 +117,11 @@ export default function SplashScreen({ navigation }: Props) {
     : undefined;
 
   return (
-    <View style={[styles().container, pageStyle]}>
-      <PageGradient
-        colors={['#0A5BD8', '#0047B8']}
-        start={{ x: 0.5, y: 0 }}
-        end={{ x: 0.5, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
+    <View style={styles.container}>
       <View
         pointerEvents="none"
         style={[
-          styles().glow,
+          styles.glow,
           {
             top: height * 0.22,
             width: Math.min(width * 0.9, 360),
@@ -137,16 +130,16 @@ export default function SplashScreen({ navigation }: Props) {
           },
         ]}
       >
-        <View style={styles().glowRingOuter} />
-        <View style={styles().glowRingMiddle} />
-        <View style={styles().glowRingInner} />
+        <View style={styles.glowRingOuter} />
+        <View style={styles.glowRingMiddle} />
+        <View style={styles.glowRingInner} />
       </View>
 
-      <StatusBar barStyle="light-content" />
+      <StatusBar barStyle="dark-content" />
 
       <View
         style={[
-          styles().content,
+          styles.content,
           {
             paddingTop: insets.top + 12,
             paddingBottom: insets.bottom + 78,
@@ -154,45 +147,54 @@ export default function SplashScreen({ navigation }: Props) {
           },
         ]}
       >
-        <View style={styles().brandBlock}>
+        <View style={styles.brandBlock}>
           <Animated.View
             accessible
             accessibilityRole="image"
             accessibilityLabel="YellaRide"
-            style={[styles().logoBadge, badgeAnimatedStyle]}
+            style={[styles.logoBadge, badgeAnimatedStyle]}
           >
-            <View style={styles().badgeRing} />
-            <Ionicons name="location-sharp" size={58} color={colors.accent} />
+            <View style={styles.badgeRing} />
+            <Ionicons name="location-sharp" size={58} color="#FFC107" />
           </Animated.View>
 
           <Animated.View style={reduceMotion === false ? { opacity: wordmarkOpacity } : undefined}>
-            <Text style={styles().wordmark} translate={false}>YellaRide</Text>
+            <Text style={styles.wordmark}>YellaRide</Text>
           </Animated.View>
           <Animated.View style={reduceMotion === false ? { opacity: taglineOpacity } : undefined}>
-            <Text style={styles().tagline}>Safe rides. Fair fares.</Text>
+            <Text style={styles.tagline}>Safe rides. Fair fares.</Text>
           </Animated.View>
           <Animated.View style={reduceMotion === false ? { opacity: descriptionOpacity } : undefined}>
-            <Text style={styles().description}>
+            <Text style={styles.description}>
               Getting you moving, one trip at a time.
             </Text>
           </Animated.View>
         </View>
       </View>
 
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="App settings"
+        onPress={() => Linking.openSettings().catch(() => localizedAlert('Settings unavailable'))}
+        style={[styles.settings, { top: insets.top + 8 }]}
+      >
+        <Ionicons name="settings" size={22} color="#FFFFFF" />
+      </Pressable>
+
       <View
         accessible
         accessibilityRole="progressbar"
         accessibilityLabel="Loading"
-        style={[styles().loader, { bottom: insets.bottom + 20 }]}
+        style={[styles.loader, { bottom: insets.bottom + 20 }]}
       >
         {reduceMotion === true ? (
-          <View style={styles().staticDots} importantForAccessibility="no-hide-descendants">
-            <View style={styles().dot} />
-            <View style={styles().dot} />
-            <View style={styles().dot} />
+          <View style={styles.staticDots} importantForAccessibility="no-hide-descendants">
+            <View style={styles.dot} />
+            <View style={styles.dot} />
+            <View style={styles.dot} />
           </View>
         ) : (
-          <ActivityIndicator size="large" color={colors.white} />
+          <ActivityIndicator size="large" color="#0A84FF" />
         )}
       </View>
 
@@ -200,8 +202,23 @@ export default function SplashScreen({ navigation }: Props) {
   );
 }
 
-const styles = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0A5BD8', overflow: 'hidden' },
+const styles = StyleSheet.create({
+  container: { flex: 1, overflow: 'hidden' },
+  settings: {
+    position: 'absolute',
+    right: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#0A84FF',
+    shadowColor: '#285780',
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
+  },
   glow: {
     position: 'absolute',
     left: '50%',
@@ -214,8 +231,7 @@ const styles = themedStyles(() => StyleSheet.create({
     height: '100%',
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
-    backgroundColor: 'rgba(255,255,255,0.025)',
+    borderColor: 'rgba(10,132,255,0.08)',
   },
   glowRingMiddle: {
     position: 'absolute',
@@ -223,7 +239,7 @@ const styles = themedStyles(() => StyleSheet.create({
     height: '72%',
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.075)',
+    borderColor: 'rgba(10,132,255,0.10)',
   },
   glowRingInner: {
     position: 'absolute',
@@ -231,7 +247,7 @@ const styles = themedStyles(() => StyleSheet.create({
     height: '44%',
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: 'rgba(10,132,255,0.12)',
   },
   content: {
     flex: 1,
@@ -243,12 +259,12 @@ const styles = themedStyles(() => StyleSheet.create({
     width: 104,
     height: 104,
     borderRadius: 30,
-    backgroundColor: colors.white,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 17,
-    shadowColor: '#002D74',
-    shadowOpacity: 0.24,
+    shadowColor: '#456686',
+    shadowOpacity: 0.18,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },
     elevation: 10,
@@ -262,14 +278,14 @@ const styles = themedStyles(() => StyleSheet.create({
     borderColor: 'rgba(255,193,7,0.24)',
   },
   wordmark: {
-    color: colors.white,
+    color: '#0B2A5B',
     fontSize: 36,
     lineHeight: 44,
     fontWeight: '800',
     letterSpacing: 0.2,
   },
   tagline: {
-    color: colors.white,
+    color: '#0A5BD6',
     fontSize: 18,
     lineHeight: 26,
     fontWeight: '600',
@@ -277,7 +293,7 @@ const styles = themedStyles(() => StyleSheet.create({
     marginTop: 7,
   },
   description: {
-    color: 'rgba(255,255,255,0.78)',
+    color: '#4A5A70',
     fontSize: 15,
     lineHeight: 22,
     textAlign: 'center',
@@ -293,5 +309,5 @@ const styles = themedStyles(() => StyleSheet.create({
     height: 40,
   },
   staticDots: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.white },
-}));
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#0A84FF' },
+});
