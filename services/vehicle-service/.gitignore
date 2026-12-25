@@ -1,0 +1,12 @@
+/target/
+*.log
+*.bak
+*.backup*
+*.zip
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
