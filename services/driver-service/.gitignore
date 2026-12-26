@@ -1,0 +1,22 @@
+/target/
+/.project
+/.classpath
+/.settings/
+*.log
+.env
+private-driver-documents/
+
+# Generated build files
+/bin/
+/target/
+*.class
+
+# Local secrets and sensitive files
+.env
+*.p12
+*.pfx
+*.jks
+
+# Backup files
+*.backup
+*.gateway-backup
