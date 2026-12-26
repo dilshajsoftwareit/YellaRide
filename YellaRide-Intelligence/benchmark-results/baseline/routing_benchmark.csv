@@ -1,0 +1,11 @@
+name,total_requests,successful_requests,failed_requests,total_time_seconds,min_latency_ms,max_latency_ms,mean_latency_ms,p50_latency_ms,p95_latency_ms,p99_latency_ms,throughput_rps,success_rate,error_rate
+Route request schema validation,100,100,0,0.00625,0.0161,0.1361,0.0268,0.0223,0.0587,0.0719,16000.26,100.0,0.0
+Route validation engine,100,100,0,0.033809,0.1462,2.2975,0.2858,0.2234,0.4008,2.1066,2957.77,100.0,0.0
+Geometry round trip: polyline,100,100,0,0.030095,0.1215,1.8747,0.2398,0.1529,0.63,1.7699,3322.82,100.0,0.0
+Geometry round trip: polyline6,100,100,0,0.037749,0.1177,5.9986,0.3123,0.1705,0.6385,2.1582,2649.08,100.0,0.0
+Fresh route generation - cache miss,100,100,0,6.102385,49.9812,92.6978,60.9596,61.6751,72.9933,77.0632,16.39,100.0,0.0
+Cached route retrieval - cache hit,100,100,0,0.068134,0.491,1.9638,0.6352,0.5412,1.0596,1.4826,1467.69,100.0,0.0
+Provider fallback - OSRM to ORS,100,100,0,12.48932,105.1321,191.0386,124.8114,122.8132,141.1675,167.6519,8.01,100.0,0.0
+Multi-stop route generation,100,100,0,6.103115,50.5797,73.9621,60.9494,62.3895,66.9509,73.9518,16.39,100.0,0.0
+Concurrent cached route requests,100,100,0,0.104738,2.0424,12.1877,5.5406,5.3255,9.1777,11.0415,954.76,100.0,0.0
+Concurrent fresh route requests,100,100,0,0.809773,60.9773,129.9565,77.1234,68.4809,128.7006,129.9156,123.49,100.0,0.0

@@ -1,0 +1,42 @@
+{
+    "mode": "live",
+    "provider_results": [
+        {
+            "provider": "osrm",
+            "status": "passed",
+            "distance_km": 4.21,
+            "duration_minutes": 5.66,
+            "latency_ms": 1047.1791001036763,
+            "traffic_aware": false
+        },
+        {
+            "provider": "ors",
+            "status": "passed",
+            "distance_km": 4.22,
+            "duration_minutes": 5.55,
+            "latency_ms": 1793.587600113824,
+            "traffic_aware": false
+        }
+    ],
+    "eta_pipeline": {
+        "status": "passed",
+        "response": {
+            "distance_meters": 4210.0,
+            "distance_km": 4.21,
+            "base_duration_seconds": 339.6,
+            "duration_seconds": 339.6,
+            "duration_minutes": 5.66,
+            "vehicle_type": "car",
+            "traffic_level": "normal",
+            "traffic_factor": 1.0,
+            "provider": "osrm",
+            "is_estimated": false,
+            "cached": false,
+            "estimated_arrival_time": "2026-12-26T06:41:03.668105Z",
+            "traffic_adjusted_duration_seconds": 339.6,
+            "correction_factor": 1.0,
+            "correction_seconds": 0.0,
+            "correction_applied": false
+        }
+    }
+}

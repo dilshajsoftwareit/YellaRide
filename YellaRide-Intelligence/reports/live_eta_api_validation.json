@@ -1,0 +1,18 @@
+﻿{
+    "distance_meters":  4210.0,
+    "distance_km":  4.21,
+    "base_duration_seconds":  339.6,
+    "duration_seconds":  339.6,
+    "duration_minutes":  5.66,
+    "vehicle_type":  "car",
+    "traffic_level":  "normal",
+    "traffic_factor":  1.0,
+    "provider":  "osrm",
+    "is_estimated":  false,
+    "cached":  false,
+    "estimated_arrival_time":  "2026-12-26T05:09:47.155523Z",
+    "traffic_adjusted_duration_seconds":  339.6,
+    "correction_factor":  1.0,
+    "correction_seconds":  0.0,
+    "correction_applied":  false
+}

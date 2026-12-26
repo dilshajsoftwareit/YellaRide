@@ -1,0 +1,23 @@
+{
+    "timestamp": "2026-12-11T16:57:55.595022+00:00",
+    "endpoint": "http://127.0.0.1:8001/api/v1/drivers/nearby",
+    "payload": {
+        "latitude": 17.6868,
+        "longitude": 83.2185,
+        "radius_km": 5
+    },
+    "warmup_requests": 5,
+    "total_requests": 100,
+    "successful_requests": 100,
+    "failed_requests": 0,
+    "success_rate": 100.0,
+    "total_duration_seconds": 0.758,
+    "requests_per_second": 131.98,
+    "failure_details": {},
+    "minimum_ms": 5.19,
+    "maximum_ms": 13.49,
+    "average_ms": 7.56,
+    "median_ms": 6.96,
+    "p95_ms": 10.45,
+    "p99_ms": 10.74
+}

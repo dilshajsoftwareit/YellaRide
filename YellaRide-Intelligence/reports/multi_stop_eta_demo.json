@@ -1,0 +1,133 @@
+{
+    "project": "YellaRide Intelligence Layer",
+    "module": "M04",
+    "feature": "Multi-Stop ETA",
+    "mode": "simulation",
+    "generated_at": "2026-12-25T06:34:58.736225+00:00",
+    "display_timezone": "IST",
+    "locations": [
+        {
+            "name": "Maddilapalem",
+            "latitude": 17.7333,
+            "longitude": 83.3194
+        },
+        {
+            "name": "RTC Complex",
+            "latitude": 17.7255,
+            "longitude": 83.3068
+        },
+        {
+            "name": "RK Beach",
+            "latitude": 17.7145,
+            "longitude": 83.3237
+        },
+        {
+            "name": "Kailasagiri",
+            "latitude": 17.7494,
+            "longitude": 83.3425
+        }
+    ],
+    "request": {
+        "waypoints": [
+            {
+                "latitude": 17.7333,
+                "longitude": 83.3194
+            },
+            {
+                "latitude": 17.7255,
+                "longitude": 83.3068
+            },
+            {
+                "latitude": 17.7145,
+                "longitude": 83.3237
+            },
+            {
+                "latitude": 17.7494,
+                "longitude": 83.3425
+            }
+        ],
+        "vehicle_type": "bike",
+        "traffic_level": "normal",
+        "stop_duration_seconds": 180.0,
+        "departure_time": "2026-12-25T09:00:00+05:30"
+    },
+    "response": {
+        "total_distance_meters": 15000.0,
+        "total_distance_km": 15.0,
+        "total_duration_seconds": 2160.0,
+        "total_duration_minutes": 36.0,
+        "total_stop_duration_seconds": 360.0,
+        "legs": [
+            {
+                "leg_index": 0,
+                "origin": {
+                    "latitude": 17.7333,
+                    "longitude": 83.3194
+                },
+                "destination": {
+                    "latitude": 17.7255,
+                    "longitude": 83.3068
+                },
+                "distance_meters": 5000.0,
+                "duration_seconds": 600.0,
+                "provider": "osrm",
+                "is_estimated": false,
+                "stop_duration_seconds": 180.0,
+                "cumulative_distance_meters": 5000.0,
+                "cumulative_duration_seconds": 600.0,
+                "departure_time": "2026-12-25T03:30:00Z",
+                "estimated_arrival_time": "2026-12-25T03:40:00Z",
+                "cached": false
+            },
+            {
+                "leg_index": 1,
+                "origin": {
+                    "latitude": 17.7255,
+                    "longitude": 83.3068
+                },
+                "destination": {
+                    "latitude": 17.7145,
+                    "longitude": 83.3237
+                },
+                "distance_meters": 5000.0,
+                "duration_seconds": 600.0,
+                "provider": "osrm",
+                "is_estimated": false,
+                "stop_duration_seconds": 180.0,
+                "cumulative_distance_meters": 10000.0,
+                "cumulative_duration_seconds": 1380.0,
+                "departure_time": "2026-12-25T03:43:00Z",
+                "estimated_arrival_time": "2026-12-25T03:53:00Z",
+                "cached": false
+            },
+            {
+                "leg_index": 2,
+                "origin": {
+                    "latitude": 17.7145,
+                    "longitude": 83.3237
+                },
+                "destination": {
+                    "latitude": 17.7494,
+                    "longitude": 83.3425
+                },
+                "distance_meters": 5000.0,
+                "duration_seconds": 600.0,
+                "provider": "osrm",
+                "is_estimated": false,
+                "stop_duration_seconds": 0.0,
+                "cumulative_distance_meters": 15000.0,
+                "cumulative_duration_seconds": 2160.0,
+                "departure_time": "2026-12-25T03:56:00Z",
+                "estimated_arrival_time": "2026-12-25T04:06:00Z",
+                "cached": false
+            }
+        ],
+        "is_estimated": false,
+        "cached": false,
+        "total_travel_duration_seconds": 1800.0,
+        "total_stops": 2,
+        "total_legs": 3,
+        "departure_time": "2026-12-25T03:30:00Z",
+        "estimated_arrival_time": "2026-12-25T04:06:00Z"
+    }
+}

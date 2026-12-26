@@ -1,0 +1,112 @@
+{
+    "generated_at": "2026-12-25T10:15:20.420458+00:00",
+    "total_scenarios": 4,
+    "passed": 4,
+    "failed": 0,
+    "success_rate": 100.0,
+    "scenarios": [
+        {
+            "scenario": "primary_available",
+            "description": "OSRM primary routing",
+            "status": "passed",
+            "expected_provider": "osrm",
+            "actual_provider": "osrm",
+            "message": "Expected provider response verified",
+            "execution_time_ms": 4300.09,
+            "result": {
+                "status": "success",
+                "provider": "osrm",
+                "distance_meters": 4210.0,
+                "distance_km": 4.21,
+                "duration_seconds": 339.6,
+                "duration_minutes": 5.66,
+                "is_estimated": false,
+                "cached": false,
+                "allow_fallback": false,
+                "processing_time_ms": 1638.69,
+                "configuration": {
+                    "primary_provider": "osrm",
+                    "fallback_provider": "ors",
+                    "osrm_disabled": false,
+                    "ors_disabled": false
+                }
+            }
+        },
+        {
+            "scenario": "primary_unavailable",
+            "description": "OSRM failure - ORS fallback",
+            "status": "passed",
+            "expected_provider": "ors",
+            "actual_provider": "ors",
+            "message": "Expected provider response verified",
+            "execution_time_ms": 8191.69,
+            "result": {
+                "status": "success",
+                "provider": "ors",
+                "distance_meters": 4220.0,
+                "distance_km": 4.22,
+                "duration_seconds": 333.0,
+                "duration_minutes": 5.55,
+                "is_estimated": false,
+                "cached": false,
+                "allow_fallback": false,
+                "processing_time_ms": 6283.8,
+                "configuration": {
+                    "primary_provider": "osrm",
+                    "fallback_provider": "ors",
+                    "osrm_disabled": true,
+                    "ors_disabled": false
+                }
+            }
+        },
+        {
+            "scenario": "both_unavailable_strict",
+            "description": "Both providers fail - strict mode",
+            "status": "passed",
+            "expected_provider": "error",
+            "actual_provider": "error",
+            "message": "Controlled ETA error verified",
+            "execution_time_ms": 10745.01,
+            "result": {
+                "status": "controlled_error",
+                "provider": "error",
+                "error_type": "ETAUnavailableError",
+                "allow_fallback": false,
+                "processing_time_ms": 9515.87,
+                "configuration": {
+                    "primary_provider": "osrm",
+                    "fallback_provider": "ors",
+                    "osrm_disabled": true,
+                    "ors_disabled": true
+                }
+            }
+        },
+        {
+            "scenario": "both_unavailable_estimated",
+            "description": "Both providers fail - estimated mode",
+            "status": "passed",
+            "expected_provider": "fallback",
+            "actual_provider": "fallback",
+            "message": "Expected provider response verified",
+            "execution_time_ms": 19754.26,
+            "result": {
+                "status": "success",
+                "provider": "fallback",
+                "distance_meters": 2781.3532034777536,
+                "distance_km": 2.7813532034777535,
+                "duration_seconds": 333.7623844173304,
+                "duration_minutes": 5.562706406955507,
+                "is_estimated": true,
+                "cached": false,
+                "allow_fallback": true,
+                "processing_time_ms": 18755.37,
+                "configuration": {
+                    "primary_provider": "osrm",
+                    "fallback_provider": "ors",
+                    "osrm_disabled": true,
+                    "ors_disabled": true
+                }
+            }
+        }
+    ]
+}

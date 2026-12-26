@@ -1,0 +1,413 @@
+{
+  "generated_at": "2026-12-25T11:26:39.069871+00:00",
+  "label": "baseline",
+  "mode": "in-process simulated routing",
+  "delay_ms": 40.0,
+  "requests_per_scenario": 30,
+  "concurrency": [
+    1,
+    5,
+    10
+  ],
+  "results": [
+    {
+      "scenario": "distance",
+      "concurrency": 1,
+      "requests": 30,
+      "passed": 30,
+      "failed": 0,
+      "success_rate": 100.0,
+      "average_ms": 53.19,
+      "p50_ms": 49.38,
+      "p95_ms": 81.55,
+      "p99_ms": 106.22,
+      "throughput_rps": 18.8,
+      "provider_calls": 30,
+      "calls_per_request": 1.0,
+      "peak_provider_concurrency": 1,
+      "outcomes": {
+        "200": 30
+      }
+    },
+    {
+      "scenario": "distance",
+      "concurrency": 5,
+      "requests": 30,
+      "passed": 30,
+      "failed": 0,
+      "success_rate": 100.0,
+      "average_ms": 78.78,
+      "p50_ms": 66.53,
+      "p95_ms": 123.8,
+      "p99_ms": 126.94,
+      "throughput_rps": 62.74,
+      "provider_calls": 30,
+      "calls_per_request": 1.0,
+      "peak_provider_concurrency": 5,
+      "outcomes": {
+        "200": 30
+      }
+    },
+    {
+      "scenario": "distance",
+      "concurrency": 10,
+      "requests": 30,
+      "passed": 30,
+      "failed": 0,
+      "success_rate": 100.0,
+      "average_ms": 97.71,
+      "p50_ms": 105.59,
+      "p95_ms": 133.39,
+      "p99_ms": 139.78,
+      "throughput_rps": 93.37,
+      "provider_calls": 30,
+      "calls_per_request": 1.0,
+      "peak_provider_concurrency": 10,
+      "outcomes": {
+        "200": 30
+      }
+    },
+    {
+      "scenario": "calculate",
+      "concurrency": 1,
+      "requests": 30,
+      "passed": 30,
+      "failed": 0,
+      "success_rate": 100.0,
+      "average_ms": 49.73,
+      "p50_ms": 47.69,
+      "p95_ms": 59.47,
+      "p99_ms": 68.51,
+      "throughput_rps": 20.11,
+      "provider_calls": 30,
+      "calls_per_request": 1.0,
+      "peak_provider_concurrency": 1,
+      "outcomes": {
+        "200": 30
+      }
+    },
+    {
+      "scenario": "calculate",
+      "concurrency": 5,
+      "requests": 30,
+      "passed": 30,
+      "failed": 0,
+      "success_rate": 100.0,
+      "average_ms": 65.83,
+      "p50_ms": 65.42,
+      "p95_ms": 73.44,
+      "p99_ms": 73.91,
+      "throughput_rps": 74.79,
+      "provider_calls": 30,
+      "calls_per_request": 1.0,
+      "peak_provider_concurrency": 5,
+      "outcomes": {
+        "200": 30
+      }
+    },
+    {
+      "scenario": "calculate",
+      "concurrency": 10,
+      "requests": 30,
+      "passed": 30,
+      "failed": 0,
+      "success_rate": 100.0,
+      "average_ms": 74.79,
+      "p50_ms": 75.17,
+      "p95_ms": 87.37,
+      "p99_ms": 91.23,
+      "throughput_rps": 126.89,
+      "provider_calls": 30,
+      "calls_per_request": 1.0,
+      "peak_provider_concurrency": 10,
+      "outcomes": {
+        "200": 30
+      }
+    },
+    {
+      "scenario": "pickup",
+      "concurrency": 1,
+      "requests": 30,
+      "passed": 30,
+      "failed": 0,
+      "success_rate": 100.0,
+      "average_ms": 51.32,
+      "p50_ms": 49.5,
+      "p95_ms": 60.9,
+      "p99_ms": 61.74,
+      "throughput_rps": 19.48,
+      "provider_calls": 30,
+      "calls_per_request": 1.0,
+      "peak_provider_concurrency": 1,
+      "outcomes": {
+        "200": 30
+      }
+    },
+    {
+      "scenario": "pickup",
+      "concurrency": 5,
+      "requests": 30,
+      "passed": 30,
+      "failed": 0,
+      "success_rate": 100.0,
+      "average_ms": 60.78,
+      "p50_ms": 60.97,
+      "p95_ms": 69.09,
+      "p99_ms": 71.4,
+      "throughput_rps": 80.59,
+      "provider_calls": 30,
+      "calls_per_request": 1.0,
+      "peak_provider_concurrency": 5,
+      "outcomes": {
+        "200": 30
+      }
+    },
+    {
+      "scenario": "pickup",
+      "concurrency": 10,
+      "requests": 30,
+      "passed": 30,
+      "failed": 0,
+      "success_rate": 100.0,
+      "average_ms": 134.93,
+      "p50_ms": 116.92,
+      "p95_ms": 243.69,
+      "p99_ms": 249.12,
+      "throughput_rps": 67.87,
+      "provider_calls": 30,
+      "calls_per_request": 1.0,
+      "peak_provider_concurrency": 10,
+      "outcomes": {
+        "200": 30
+      }
+    },
+    {
+      "scenario": "destination",
+      "concurrency": 1,
+      "requests": 30,
+      "passed": 30,
+      "failed": 0,
+      "success_rate": 100.0,
+      "average_ms": 55.99,
+      "p50_ms": 53.14,
+      "p95_ms": 82.39,
+      "p99_ms": 97.46,
+      "throughput_rps": 17.86,
+      "provider_calls": 30,
+      "calls_per_request": 1.0,
+      "peak_provider_concurrency": 1,
+      "outcomes": {
+        "200": 30
+      }
+    },
+    {
+      "scenario": "destination",
+      "concurrency": 5,
+      "requests": 30,
+      "passed": 30,
+      "failed": 0,
+      "success_rate": 100.0,
+      "average_ms": 53.04,
+      "p50_ms": 51.34,
+      "p95_ms": 62.44,
+      "p99_ms": 63.98,
+      "throughput_rps": 92.76,
+      "provider_calls": 30,
+      "calls_per_request": 1.0,
+      "peak_provider_concurrency": 5,
+      "outcomes": {
+        "200": 30
+      }
+    },
+    {
+      "scenario": "destination",
+      "concurrency": 10,
+      "requests": 30,
+      "passed": 30,
+      "failed": 0,
+      "success_rate": 100.0,
+      "average_ms": 75.33,
+      "p50_ms": 75.95,
+      "p95_ms": 86.73,
+      "p99_ms": 88.73,
+      "throughput_rps": 127.09,
+      "provider_calls": 30,
+      "calls_per_request": 1.0,
+      "peak_provider_concurrency": 10,
+      "outcomes": {
+        "200": 30
+      }
+    },
+    {
+      "scenario": "matrix",
+      "concurrency": 1,
+      "requests": 30,
+      "passed": 30,
+      "failed": 0,
+      "success_rate": 100.0,
+      "average_ms": 50.17,
+      "p50_ms": 48.31,
+      "p95_ms": 59.25,
+      "p99_ms": 67.58,
+      "throughput_rps": 19.93,
+      "provider_calls": 120,
+      "calls_per_request": 4.0,
+      "peak_provider_concurrency": 4,
+      "outcomes": {
+        "200": 30
+      }
+    },
+    {
+      "scenario": "matrix",
+      "concurrency": 5,
+      "requests": 30,
+      "passed": 30,
+      "failed": 0,
+      "success_rate": 100.0,
+      "average_ms": 52.65,
+      "p50_ms": 51.56,
+      "p95_ms": 65.29,
+      "p99_ms": 66.15,
+      "throughput_rps": 93.62,
+      "provider_calls": 120,
+      "calls_per_request": 4.0,
+      "peak_provider_concurrency": 20,
+      "outcomes": {
+        "200": 30
+      }
+    },
+    {
+      "scenario": "matrix",
+      "concurrency": 10,
+      "requests": 30,
+      "passed": 30,
+      "failed": 0,
+      "success_rate": 100.0,
+      "average_ms": 66.97,
+      "p50_ms": 67.81,
+      "p95_ms": 84.95,
+      "p99_ms": 85.29,
+      "throughput_rps": 142.3,
+      "provider_calls": 120,
+      "calls_per_request": 4.0,
+      "peak_provider_concurrency": 40,
+      "outcomes": {
+        "200": 30
+      }
+    },
+    {
+      "scenario": "multi-stop",
+      "concurrency": 1,
+      "requests": 30,
+      "passed": 30,
+      "failed": 0,
+      "success_rate": 100.0,
+      "average_ms": 103.37,
+      "p50_ms": 100.72,
+      "p95_ms": 132.9,
+      "p99_ms": 137.04,
+      "throughput_rps": 9.67,
+      "provider_calls": 60,
+      "calls_per_request": 2.0,
+      "peak_provider_concurrency": 1,
+      "outcomes": {
+        "200": 30
+      }
+    },
+    {
+      "scenario": "multi-stop",
+      "concurrency": 5,
+      "requests": 30,
+      "passed": 30,
+      "failed": 0,
+      "success_rate": 100.0,
+      "average_ms": 106.81,
+      "p50_ms": 107.8,
+      "p95_ms": 113.91,
+      "p99_ms": 114.87,
+      "throughput_rps": 46.32,
+      "provider_calls": 60,
+      "calls_per_request": 2.0,
+      "peak_provider_concurrency": 5,
+      "outcomes": {
+        "200": 30
+      }
+    },
+    {
+      "scenario": "multi-stop",
+      "concurrency": 10,
+      "requests": 30,
+      "passed": 30,
+      "failed": 0,
+      "success_rate": 100.0,
+      "average_ms": 128.63,
+      "p50_ms": 130.94,
+      "p95_ms": 155.57,
+      "p99_ms": 157.78,
+      "throughput_rps": 75.31,
+      "provider_calls": 60,
+      "calls_per_request": 2.0,
+      "peak_provider_concurrency": 10,
+      "outcomes": {
+        "200": 30
+      }
+    },
+    {
+      "scenario": "fallback",
+      "concurrency": 1,
+      "requests": 30,
+      "passed": 30,
+      "failed": 0,
+      "success_rate": 100.0,
+      "average_ms": 99.48,
+      "p50_ms": 98.52,
+      "p95_ms": 111.15,
+      "p99_ms": 135.26,
+      "throughput_rps": 10.05,
+      "provider_calls": 60,
+      "calls_per_request": 2.0,
+      "peak_provider_concurrency": 1,
+      "outcomes": {
+        "200": 30
+      }
+    },
+    {
+      "scenario": "fallback",
+      "concurrency": 5,
+      "requests": 30,
+      "passed": 30,
+      "failed": 0,
+      "success_rate": 100.0,
+      "average_ms": 103.94,
+      "p50_ms": 102.41,
+      "p95_ms": 116.62,
+      "p99_ms": 117.76,
+      "throughput_rps": 47.76,
+      "provider_calls": 60,
+      "calls_per_request": 2.0,
+      "peak_provider_concurrency": 5,
+      "outcomes": {
+        "200": 30
+      }
+    },
+    {
+      "scenario": "fallback",
+      "concurrency": 10,
+      "requests": 30,
+      "passed": 30,
+      "failed": 0,
+      "success_rate": 100.0,
+      "average_ms": 112.81,
+      "p50_ms": 108.93,
+      "p95_ms": 137.09,
+      "p99_ms": 137.85,
+      "throughput_rps": 86.18,
+      "provider_calls": 60,
+      "calls_per_request": 2.0,
+      "peak_provider_concurrency": 10,
+      "outcomes": {
+        "200": 30
+      }
+    }
+  ]
+}
