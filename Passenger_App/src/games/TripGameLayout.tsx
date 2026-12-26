@@ -15,6 +15,10 @@ type Trip = {
 const CurrentTrip = createContext<Trip | null>(null);
 const PublishTrip = createContext<React.Dispatch<React.SetStateAction<Trip | null>> | null>(null);
 
+export function useHasActiveTrip() {
+  return useContext(CurrentTrip) !== null;
+}
+
 export function TripGamesProvider({ children }: { children: ReactNode }) {
   const [trip, setTrip] = useState<Trip | null>(null);
   return (

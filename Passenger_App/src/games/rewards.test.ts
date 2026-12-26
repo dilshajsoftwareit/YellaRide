@@ -293,3 +293,40 @@ it('removes expired history exactly 30 days after expiry and blocks retries afte
   await maintainGames();
   expect((await loadLibrary()).rewards).toEqual([]);
 });
+
+it('reserves each invitation for its own displayed card across focus changes and restarts', async () => {
+  await paid('first');
+  const { pendingInvitation } = await import('./rewards');
+  expect((await pendingInvitation())?.ride).toBe('first');
+  await paid('second');
+  vi.resetModules();
+  const restart = await import('./rewards');
+  expect((await restart.pendingInvitation())?.ride).toBe('second');
+  const claims = await Promise.all([restart.claimInvitation('first'), restart.claimInvitation('first')]);
+  expect(claims.filter(Boolean)).toHaveLength(1);
+  expect((await restart.pendingInvitation())?.ride).toBe('second');
+  await restart.claimInvitation('second');
+  vi.resetModules();
+  expect(await (await import('./rewards')).pendingInvitation()).toBeUndefined();
+});
+
+it('keeps an invited logo puzzle eligible for a scored attempt after presentation', async () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0.25);
+  const reward = await paid('logo');
+  expect(reward.game).toBe('yellaride-logo-puzzle-18');
+  await claimInvitation(reward.ride);
+  const attempt = await startAttempt(reward.ride, reward.game);
+  expect(attempt.ride).toBe('logo');
+  expect(await claimInvitation(reward.ride)).toBeUndefined();
+});
+
+it('keeps unseen invitations across a late restart without extending scored play', async () => {
+  const reward = await paid('late');
+  vi.setSystemTime(reward.expires);
+  vi.resetModules();
+  const restart = await import('./rewards');
+  expect(await restart.pendingInvitation()).toMatchObject({ ride: 'late', status: 'expired' });
+  expect(await restart.claimInvitation('late')).toBeDefined();
+  await expect(restart.startAttempt('late', reward.game)).rejects.toThrow();
+  expect(await restart.pendingInvitation()).toBeUndefined();
+});

@@ -113,7 +113,7 @@ function maintain(lib: Library, now: number) {
     if (r.status === 'active' && now >= r.expires) {
       r.status = 'expired';
       r.statusAt = r.expires;
-      delete r.invite;
+      // An unseen invitation can still open free play after reward expiry.
     } else if (r.status === 'active' && String(r.game) === 'rock-paper-scissors') {
       const replacement = chooseGame(catalog, lib.last);
       if (replacement) {
@@ -183,7 +183,7 @@ export function ratingTransition(rideId: string) {
         if (index < 0) return;
         lib.pending.splice(index, 1);
         const row = lib.rewards.find((r) => r.ride === rideId);
-        if (row?.status === 'active') row.invite = true;
+        if (row && row.status !== 'completed') row.invite = true;
       });
       return submitted ? 'submitted' : 'skipped';
     } catch (e) {
@@ -192,9 +192,14 @@ export function ratingTransition(rideId: string) {
     }
   };
 }
-export const claimInvitation = () =>
+// Reading a pending invitation must not consume it if Home loses focus before presentation.
+export const pendingInvitation = () =>
+  transact(lib => lib.rewards.find(row => row.invite && row.status !== 'completed'));
+
+export const claimInvitation = (rideId?: string) =>
   transact((lib) => {
-    const row = lib.rewards.find((r) => r.invite && r.status === 'active');
+    const row = lib.rewards.find((r) => r.invite && r.status !== 'completed' &&
+      (rideId === undefined || r.ride === rideId));
     if (!row) return;
     const game = catalog.find((g) => g.id === row.game);
     delete row.invite;

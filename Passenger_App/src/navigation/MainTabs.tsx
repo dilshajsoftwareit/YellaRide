@@ -1,11 +1,13 @@
 import { sceneBase, ScreenWrapper, tabBarGap, tabBarHeight } from './ScreenWrapper';
 import { BlurTargetView, BlurView } from 'expo-blur';
 import { createRef, useCallback, useEffect, useState, type ComponentRef, type RefObject } from 'react';
-import { useFocusEffect } from '@react-navigation/native';
-import { pendingRating, claimInvitation } from '../games/rewards';
+import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
+import { pendingRating, pendingInvitation, startAttempt, type RideReward } from '../games/rewards';
+import { useHasActiveTrip } from '../games/TripGameLayout';
+import RideGamePopup from '../components/RideGamePopup';
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { Alert, Keyboard, Platform, Pressable, Text, View, StyleSheet } from 'react-native';
+import { Keyboard, Platform, Pressable, Text, View, StyleSheet } from 'react-native';
 import { useLanguage } from '../i18n/LanguageProvider';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import SearchScreen from '../screens/booking/SearchScreen';
@@ -82,8 +84,17 @@ function GlassTabs({ state, navigation, target }: BottomTabBarProps & { target: 
   );
 }
 
-export default function MainTabs({navigation}: {navigation: NativeStackNavigationProp<RootStackParamList, 'Main'>}) {
+const puzzle = 'yellaride-logo-puzzle-18';
+
+// Scope invitations to the focused Home tab, including when returning from the stack.
+function RideTab() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const focused = useIsFocused();
+  const onTrip = useHasActiveTrip();
+  const [invite, setInvite] = useState<RideReward>();
+
   useFocusEffect(useCallback(() => {
+    if (onTrip) return;
     let active = true;
     async function resumeRide() {
       const pending = await pendingRating();
@@ -92,16 +103,34 @@ export default function MainTabs({navigation}: {navigation: NativeStackNavigatio
         navigation.navigate('Rating', pending);
         return;
       }
-      const game = await claimInvitation();
-      if (!active || !game || !navigation.isFocused()) return;
-      Alert.alert('Ride completed! Play a game', game.name, [
-        { text: 'Skip', style: 'cancel' },
-        { text: 'Play Now', onPress: () => navigation.navigate('YellaGames', { ride: game.rideId }) },
-      ], { cancelable: false });
+      const reward = await pendingInvitation();
+      if (active && navigation.isFocused()) setInvite(reward);
     }
     void resumeRide().catch(console.warn);
-    return () => { active = false; };
-  }, [navigation]));
+    return () => { active = false; setInvite(undefined); };
+  }, [navigation, onTrip]));
+
+  async function close(play: boolean) {
+    setInvite(undefined);
+    if (!play || !invite || !navigation.isFocused()) return;
+    // A different earned game remains available in the library.
+    const attempt = invite.game === puzzle && invite.expires > Date.now()
+      ? await startAttempt(invite.ride, puzzle).catch(() => undefined)
+      : undefined;
+    if (navigation.isFocused()) navigation.navigate('YellaGame', { gameId: puzzle, attempt });
+  }
+
+  return (
+    <>
+      <HomeScreen />
+      {focused && !onTrip && invite && (
+        <RideGamePopup key={invite.ride} rideId={invite.ride} onClose={close} />
+      )}
+    </>
+  );
+}
+
+export default function MainTabs() {
   const [targets] = useState(() => ({
     Ride: createRef<ComponentRef<typeof View>>(),
     'Schedule Ride': createRef<ComponentRef<typeof View>>(),
@@ -122,7 +151,7 @@ export default function MainTabs({navigation}: {navigation: NativeStackNavigatio
       )}
       screenOptions={{ headerShown: false, sceneStyle: sceneBase, animation: 'none' }}
     >
-      <Tab.Screen name="Ride" component={HomeScreen} />
+      <Tab.Screen name="Ride" component={RideTab} />
       <Tab.Screen name="Schedule Ride" component={SearchScreen} initialParams={{ later: true }} />
       <Tab.Screen name="Travel" component={TravelScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
