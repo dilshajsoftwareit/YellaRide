@@ -1,3 +1,4 @@
+import { ThemedBackground } from '../../theme/AppBackground';
 import { useTripGames } from '../../games/TripGameLayout';
 import {
   LocalizedText as Text,
@@ -131,6 +132,7 @@ export default function LiveTrackingScreen({ navigation, route }: Props) {
         </View>
 
         <LinearGradient colors={sheetGradient} style={[styles().sheet, { paddingBottom: insets.bottom + 12 }]}>
+          <ThemedBackground topRadius={28} />
           <View style={styles().handle} />
           <View style={styles().row}>
             <View style={styles().avatar}>

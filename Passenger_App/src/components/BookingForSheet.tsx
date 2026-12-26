@@ -1,3 +1,4 @@
+import { ThemedBackground } from '../theme/AppBackground';
 import {
   LocalizedText as Text,
   LocalizedPressable as Pressable,
@@ -258,6 +259,7 @@ export default function BookingForSheet({ visible, riders, selected, onSelect, o
       <KeyboardAvoidingView style={styles().fill} behavior="padding">
         <Pressable style={styles().backdrop} onPress={close} />
         <LinearGradient colors={sheetGradient} style={[styles().sheet, { paddingBottom: insets.bottom + 16 }]}>
+          <ThemedBackground topRadius={24} />
           <View style={styles().handle} />
 
           {!adding ? (

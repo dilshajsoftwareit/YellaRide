@@ -1,3 +1,4 @@
+import { ThemedBackground } from '../../theme/AppBackground';
 import {
   LocalizedText as Text,
   LocalizedPressable as Pressable
@@ -191,6 +192,7 @@ function DriverAssignedView({ navigation, ride, rideId, driver }: ViewProps) {
       </MapView>
 
       <LinearGradient colors={sheetGradient} style={[styles().sheet, { paddingBottom: insets.bottom + 12 }]}>
+        <ThemedBackground topRadius={28} />
         <View style={styles().handle} />
 
         <View style={styles().statusRow}>

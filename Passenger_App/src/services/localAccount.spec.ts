@@ -107,9 +107,8 @@ it('selects the shared referral and games palette from each restored account, in
     await loginAs(phone);
     const profile = await getProfile();
     expect(profile.gender).toBe(gender ?? '');
-    const expected = gender === 'Female'
-      ? { wallpaper: 'Female', fill: '#FBC4DA', soft: '#FFE8F1', accent: '#A8195B' }
-      : { wallpaper: 'Male', fill: '#B3E3F8', soft: '#E3F5FD', accent: '#0369A1' };
+    const wallpaper = gender === 'Female' || gender === 'Prefer not to say' ? gender : 'Male';
+    const expected = { wallpaper, fill: '#B3E3F8', soft: '#EAF1FF', accent: '#0057FF' };
     const theme = getProfileTheme(profile.gender);
     expect(new Set(theme.tiles).size).toBe(8); // Distinct merge tiles from 2 through 256.
     expect(theme).toMatchObject({ ...expected, navy: '#0B1B3A' });

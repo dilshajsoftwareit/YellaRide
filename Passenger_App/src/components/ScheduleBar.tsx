@@ -1,3 +1,4 @@
+import { ThemedBackground } from '../theme/AppBackground';
 import { localizedAlert, LocalizedText as Text, LocalizedPressable as Pressable } from '../i18n/Localized';
 import { useAppTheme } from '../theme/ThemeProvider';
 import { useEffect, useRef, useState, type ElementRef } from 'react';
@@ -210,6 +211,7 @@ export default function ScheduleBar({ later, value, open, onOpen, onClose, onCha
 
       <Modal visible={open} animationType="slide" onRequestClose={onClose}>
         <View style={[styles().page, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }]}>
+          <ThemedBackground />
           <Pressable style={styles().back} onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back">
             <Ionicons name="arrow-back" size={26} color={colors.ink} />
           </Pressable>

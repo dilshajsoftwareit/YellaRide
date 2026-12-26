@@ -1,3 +1,4 @@
+import { ThemedBackground } from '../../theme/AppBackground';
 import {
   LocalizedText as Text,
   LocalizedTextInput as TextInput,
@@ -305,6 +306,7 @@ export default function MapPinScreen({ navigation, route }: Props) {
       </Pressable>
 
       <View style={[styles().card, { maxHeight: '65%', paddingBottom: insets.bottom + spacing.md }]} onLayout={(e) => setCardHeight(e.nativeEvent.layout.height)}>
+        <ThemedBackground topRadius={28} />
         <ScrollView keyboardShouldPersistTaps="handled">
           <Text style={styles().cardTitle}>{title}</Text>
           <View style={styles().addressRow}>

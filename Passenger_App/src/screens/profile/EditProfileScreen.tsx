@@ -1,5 +1,5 @@
 import { genderOptions as GENDERS } from '../../services/profileRules';
-import { usePageStyle } from '../../theme/AppBackground';
+import { ThemedBackground, usePageStyle } from '../../theme/AppBackground';
 import { isValidPhone, isValidEmail } from '../../services/auth';
 import { localizedAlert ,
   LocalizedText as Text,
@@ -384,6 +384,7 @@ export default function EditProfileScreen({ navigation }: Props) {
         <View style={styles().fill}>
           <Pressable style={styles().backdrop} onPress={() => setSheetOpen(false)} />
           <View style={[styles().sheet, { paddingBottom: insets.bottom + 12 }]}>
+            <ThemedBackground topRadius={24} />
             <View style={styles().handle} />
             <Text style={styles().sheetTitle}>Profile photo</Text>
             <SheetRow icon="camera-outline" label="Take photo" onPress={() => pickPhoto('camera')} />

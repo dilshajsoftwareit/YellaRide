@@ -1,3 +1,4 @@
+import { ThemedBackground } from '../../theme/AppBackground';
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { localizedAlert ,
   LocalizedText as Text,
@@ -236,6 +237,7 @@ function ReferralContent({ navigation, referral }: Pick<Props, 'navigation'> & {
 
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
         <View style={[styles.sheet, { paddingTop: insets.top }]}>
+          <ThemedBackground />
           <View style={styles.header}>
             <Pressable style={styles.back} onPress={() => setOpen(false)}>
               <Ionicons name="arrow-back" size={24} color={referral.navy} />

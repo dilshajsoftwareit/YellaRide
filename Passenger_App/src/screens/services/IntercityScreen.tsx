@@ -1,3 +1,4 @@
+import { ThemedBackground } from '../../theme/AppBackground';
 import {
   localizedAlert,
   LocalizedText as Text,
@@ -730,6 +731,7 @@ export default function IntercityScreen({ navigation, route }: Props) {
         </View>
       ) : (
       <LinearGradient colors={sheetGradient} style={styles().bookingSheet}>
+        <ThemedBackground topRadius={28} />
         <View style={styles().handle} />
         <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={[styles().content, { paddingBottom: insets.bottom + spacing.md }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           <View style={styles().tripTypes}>
@@ -897,6 +899,7 @@ export default function IntercityScreen({ navigation, route }: Props) {
         onRequestClose={closeLocationSearch}
       >
         <View style={[styles().searchPage, { paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom }]}>
+          <ThemedBackground />
           <View style={styles().searchHeader}>
             <Pressable style={styles().searchBack} onPress={closeLocationSearch} accessibilityRole="button" accessibilityLabel="Close search">
               <Ionicons name="arrow-back" size={24} color={colors.ink} />
@@ -1015,6 +1018,7 @@ export default function IntercityScreen({ navigation, route }: Props) {
         <View style={styles().modalFill}>
           <Pressable style={styles().modalBackdrop} onPress={() => setPickupTimeOpen(false)} />
           <LinearGradient colors={sheetGradient} style={[styles().timeSheet, { paddingBottom: insets.bottom + spacing.md }]}>
+            <ThemedBackground topRadius={28} />
             <View style={styles().handle} />
             <Pressable style={styles().sheetBack} onPress={() => setPickupTimeOpen(false)} accessibilityRole="button" accessibilityLabel="Close pickup time selection">
               <Ionicons name="arrow-back" size={24} color={colors.ink} />

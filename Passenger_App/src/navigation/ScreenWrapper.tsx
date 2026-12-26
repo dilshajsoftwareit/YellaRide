@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useAppTheme } from '../theme/ThemeProvider';
-import { AppBackground, profilePages } from '../theme/AppBackground';
+import { ThemedBackground, profilePages } from '../theme/AppBackground';
 
 export const tabBarHeight = 68;
 export const tabBarGap = 10;
@@ -18,7 +18,7 @@ export function ScreenWrapper({ route, children }: ScreenProps) {
   const waitForWave = profilePages.has(route.name) && route.name !== 'Notifications' && loaded !== wallpaper;
   return (
     <View collapsable={false} style={styles.screen}>
-      {route.name !== 'Main' && <AppBackground routeName={route.name} onReady={waitForWave ? () => setLoaded(wallpaper) : undefined} />}
+      {route.name !== 'Main' && <ThemedBackground routeName={route.name} onReady={waitForWave ? () => setLoaded(wallpaper) : undefined} />}
       <View style={styles.content}>
         {!waitForWave && children}
       </View>

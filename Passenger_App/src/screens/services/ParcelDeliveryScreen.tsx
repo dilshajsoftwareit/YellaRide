@@ -1,3 +1,4 @@
+import { ThemedBackground } from '../../theme/AppBackground';
 import {
   LocalizedText as Text,
   LocalizedPressable as Pressable
@@ -157,6 +158,7 @@ export default function ParcelDeliveryScreen({ navigation, route }: Props) {
       </View>
 
       <LinearGradient colors={sheetGradient} style={[styles().sheet, { paddingBottom: insets.bottom + 12 }]}>
+        <ThemedBackground topRadius={28} />
         <View style={styles().handle} />
         <ScrollView style={styles().scroll} showsVerticalScrollIndicator={false}>
           <Text style={styles().status}>{statusText}</Text>

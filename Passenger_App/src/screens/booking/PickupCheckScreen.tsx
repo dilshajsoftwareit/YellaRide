@@ -1,3 +1,4 @@
+import { ThemedBackground } from '../../theme/AppBackground';
 import {
   LocalizedPressable as Pressable,
   LocalizedText as Text,
@@ -182,6 +183,7 @@ export default function PickupCheckScreen({ navigation, route }: Props) {
         style={[styles().card, { maxHeight: '65%', paddingBottom: insets.bottom + spacing.md }]}
         onLayout={onCardLayout}
       >
+        <ThemedBackground topRadius={28} />
         <ScrollView keyboardShouldPersistTaps="handled">
           <View style={styles().cardHeading}>
             <View style={styles().headingIcon}>

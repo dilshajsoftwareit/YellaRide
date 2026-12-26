@@ -14,7 +14,7 @@ type ThemeContextValue = {
   userPhone: string | null;
   profileTheme: ReturnType<typeof getProfileTheme>;
   waves: boolean;
-  wallpaper: 'Male' | 'Female' | null;
+  wallpaper: ReturnType<typeof getProfileTheme>['wallpaper'];
   setPreviewGender: (value: string | null) => void;
   setSavedGender: (gender: string) => void;
   ready: boolean;
@@ -29,11 +29,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // loginAs restores userGender from the active account's local profile snapshot.
   const [gender, setSavedGender] = useState('');
   const [previewGender, setPreviewGender] = useState<string | null>(null);
-  const profileTheme = getProfileTheme(userPhone ? gender : null);
-  const selection = previewGender ?? (userPhone ? gender : '');
-  const wallpaper: ThemeContextValue['wallpaper'] =
-    selection === 'Male' || selection === 'Female' ? selection : null;
-  const waves = wallpaper !== null;
+  const activeGender = userPhone ? previewGender ?? gender : null;
+  const profileTheme = useMemo(() => getProfileTheme(activeGender), [activeGender]);
+  const wallpaper = profileTheme.wallpaper;
+  const waves = wallpaper != null;
   const [ready, setReady] = useState(false);
   const dark = userPhone && preference !== 'auto'
     ? preference === 'dark'
@@ -59,6 +58,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   applyColorScheme(dark ? 'dark' : 'light');
 
   const activateUser = useCallback(async (phone: string) => {
+    setPreviewGender(null);
     let saved = await AsyncStorage.getItem(preferenceKey(phone));
     if (!saved) {
       const legacy = await AsyncStorage.getItem(LEGACY_STORAGE_KEY);

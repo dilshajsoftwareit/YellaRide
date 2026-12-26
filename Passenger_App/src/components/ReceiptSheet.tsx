@@ -1,3 +1,4 @@
+import { ThemedBackground } from '../theme/AppBackground';
 import {
   LocalizedText as Text,
   LocalizedPressable as Pressable,
@@ -69,6 +70,7 @@ export default function ReceiptSheet({ visible, rideId, label, onClose }: Props)
       <KeyboardAvoidingView style={styles().fill} behavior="padding">
         <Pressable style={styles().backdrop} onPress={close} />
         <View style={[styles().sheet, { paddingBottom: insets.bottom + 16 }]}>
+          <ThemedBackground topRadius={24} />
           <View style={styles().handle} />
 
           {sent ? (

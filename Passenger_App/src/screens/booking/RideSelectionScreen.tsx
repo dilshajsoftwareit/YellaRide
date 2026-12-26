@@ -1,3 +1,4 @@
+import { ThemedBackground } from '../../theme/AppBackground';
 import {
   localizedAlert,
   LocalizedText as Text,
@@ -500,6 +501,7 @@ export default function RideSelectionScreen({ navigation, route }: Props) {
       </View>
 
       <View style={[styles().sheet, { paddingBottom: insets.bottom + spacing.md }]} onLayout={(e) => setSheetHeight(e.nativeEvent.layout.height)}>
+        <ThemedBackground topRadius={24} />
         <View style={styles().handle} />
         {!loading && (
           <Text style={styles().summary}>
@@ -596,6 +598,7 @@ export default function RideSelectionScreen({ navigation, route }: Props) {
 
       <Modal visible={pickerOpen} animationType="slide" onRequestClose={closePicker}>
         <View style={[styles().modal, { paddingTop: insets.top + 8 }]}>
+          <ThemedBackground />
           <View style={styles().modalHead}>
             <Pressable onPress={closePicker} hitSlop={12}>
               <Ionicons name="close" size={26} color={colors.ink} />

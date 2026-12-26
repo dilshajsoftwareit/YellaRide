@@ -1,3 +1,4 @@
+import { ThemedBackground } from '../../theme/AppBackground';
 import {
   LocalizedText as Text,
   LocalizedPressable as Pressable
@@ -100,6 +101,7 @@ export default function SearchingScreen({ navigation, route }: Props) {
       </MapView>
 
       <View style={[styles().sheet, { maxHeight: '65%', paddingBottom: insets.bottom + spacing.md }]}>
+        <ThemedBackground topRadius={28} />
         <ScrollView keyboardShouldPersistTaps="handled">
           <View style={styles().handle} />
           <View style={styles().statusRow}>

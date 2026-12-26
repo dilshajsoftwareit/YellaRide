@@ -1,3 +1,4 @@
+import { ThemedBackground } from '../theme/AppBackground';
 import {
   localizedAlert,
   LocalizedText as Text,
@@ -108,6 +109,7 @@ export default function RequestHistorySheet({ visible, onClose, defaultEmail = '
             colors={colors.scheme === 'dark' ? [colors.surface, colors.surface] : CARD_GRADIENT_LIGHT}
             style={[styles().sheet, { paddingBottom: insets.bottom + spacing.md }]}
           >
+            <ThemedBackground topRadius={28} />
             <View style={styles().handle} />
             <Text style={styles().title}>Request details duration</Text>
 

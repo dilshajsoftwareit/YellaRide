@@ -1,4 +1,4 @@
-import { PageGradient } from '../../theme/AppBackground';
+import { ThemedBackground, PageGradient } from '../../theme/AppBackground';
 import { localizedAlert ,
   LocalizedText as Text,
   LocalizedPressable as Pressable
@@ -361,6 +361,7 @@ export default function SharedAutoScreen({ navigation }: Props) {
       <Modal visible={picker !== null} transparent animationType="slide" onRequestClose={() => setPicker(null)}>
         <View style={styles().backdrop}>
           <View style={[styles().sheet, { paddingBottom: insets.bottom + 12 }]}>
+            <ThemedBackground topRadius={24} />
             <View style={styles().sheetHead}>
               <Text style={styles().sheetTitle}>
                 {picker === 'pickup' ? 'Pickup point' : picker === 'drop' ? 'Drop point' : 'Pickup time slot'}

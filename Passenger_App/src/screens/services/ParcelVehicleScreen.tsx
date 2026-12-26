@@ -1,4 +1,4 @@
-import { usePageStyle } from '../../theme/AppBackground';
+import { ThemedBackground, usePageStyle } from '../../theme/AppBackground';
 import { LocalizedText as Text, LocalizedPressable as Pressable } from '../../i18n/Localized';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -138,6 +138,7 @@ export default function ParcelVehicleScreen({ navigation, route }: Props) {
       </View>
 
       <View style={[styles().sheet, { paddingBottom: insets.bottom + 12 }]}>
+        <ThemedBackground topRadius={24} />
         <ScrollView style={styles().list} showsVerticalScrollIndicator={false}>
           {options.map((option) => {
             const on = option.id === selected?.id;
