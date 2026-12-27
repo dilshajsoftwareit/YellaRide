@@ -143,7 +143,7 @@ const styles = themedStyles(() => StyleSheet.create({
   listContent: { padding: spacing.md },
   note: { fontSize: 12, color: colors.muted, textAlign: 'center', marginBottom: spacing.md },
   bubble: { maxWidth: '80%', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, marginBottom: 8 },
-  mine: { alignSelf: 'flex-end', backgroundColor: colors.power, borderBottomRightRadius: 4 },
+  mine: { alignSelf: 'flex-end', backgroundColor: colors.primary, borderBottomRightRadius: 4 },
   theirs: { alignSelf: 'flex-start', backgroundColor: colors.powerLight, borderBottomLeftRadius: 4 },
   message: { fontSize: 15, color: colors.ink },
   time: { fontSize: 10, color: colors.muted, marginTop: 4, alignSelf: 'flex-end' },
@@ -161,7 +161,7 @@ const styles = themedStyles(() => StyleSheet.create({
     borderRadius: radius.card, backgroundColor: colors.powerLight, fontSize: 15, color: colors.ink,
   },
   send: {
-    width: 48, height: 48, borderRadius: 24, marginLeft: spacing.sm, backgroundColor: colors.power,
+    width: 48, height: 48, borderRadius: 24, marginLeft: spacing.sm, backgroundColor: colors.primary,
     alignItems: 'center', justifyContent: 'center',
   },
   sendOff: { backgroundColor: colors.disabledSurface },

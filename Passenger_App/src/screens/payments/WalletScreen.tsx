@@ -65,7 +65,7 @@ export default function WalletScreen({ navigation }: Props) {
         <Pressable style={[styles().row, styles().rowBorder]} onPress={() => navigation.navigate('WalletTransactions')}>
           <Ionicons name="swap-vertical-outline" size={32} color={colors.power} style={styles().icon} />
           <Text style={[styles().label, { flex: 1 }]}>Wallet Transactions</Text>
-          <Ionicons name="chevron-forward" size={22} color={colors.ink} />
+          <Ionicons name="chevron-forward" size={22} color={colors.power} />
         </Pressable>
 
         <Pressable style={styles().addMoney} onPress={onAddMoney}>

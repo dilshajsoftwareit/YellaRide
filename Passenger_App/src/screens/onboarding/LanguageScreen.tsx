@@ -22,7 +22,6 @@ const LANGUAGE_GLYPHS: Record<LanguageCode, string> = {
   hi: 'अ',
 };
 
-const blue = '#0B57D0';
 const navy = '#0B1F3A';
 
 function LanguageHero({ size }: { size: number }) {
@@ -30,7 +29,7 @@ function LanguageHero({ size }: { size: number }) {
     <View style={[styles().hero, { width: size, height: size }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <View style={styles().middleRing}>
         <View style={styles().innerRing}>
-          <Ionicons name="globe-outline" size={Math.round(size * 0.46)} color={blue} />
+          <Ionicons name="globe-outline" size={Math.round(size * 0.46)} color={colors.primary} />
         </View>
       </View>
       {languageOptions.map(({ code }) => (
@@ -142,7 +141,7 @@ export default function LanguageScreen({ navigation }: Props) {
   };
 
   return (
-    <PageGradient colors={['#EAF2FF', '#FFFFFF']} style={[styles().container, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+    <PageGradient colors={[colors.primarySoft, '#FFFFFF']} style={[styles().container, { paddingLeft: insets.left, paddingRight: insets.right }]}>
       <View style={[styles().header, { paddingTop: insets.top + spacing.md }]}>
         <Ionicons name="location-sharp" size={30} color="#FFC107" />
         <Text translate={false} style={styles().logo} numberOfLines={1} adjustsFontSizeToFit>YellaRide</Text>
@@ -195,14 +194,14 @@ const styles = themedStyles(() => StyleSheet.create({
   scrollContent: { padding: 16, paddingBottom: 24 },
   hero: {
     alignSelf: 'center', alignItems: 'center', justifyContent: 'center', marginBottom: 16,
-    backgroundColor: '#E1EEFF', borderRadius: 70, borderColor: '#D4E5FF', borderWidth: 1,
+    backgroundColor: colors.primarySoft, borderRadius: 70, borderColor: colors.primaryDisabled, borderWidth: 1,
   },
   middleRing: {
-    width: '80%', height: '80%', borderRadius: 60, backgroundColor: '#CFE3FF',
+    width: '80%', height: '80%', borderRadius: 60, backgroundColor: colors.primaryDisabled,
     alignItems: 'center', justifyContent: 'center',
   },
   innerRing: {
-    width: '76%', height: '76%', borderRadius: 48, backgroundColor: '#BBD8FF',
+    width: '76%', height: '76%', borderRadius: 48, backgroundColor: colors.primaryGradient[1],
     alignItems: 'center', justifyContent: 'center',
   },
   bubble: {
@@ -213,7 +212,7 @@ const styles = themedStyles(() => StyleSheet.create({
   en: { top: 0, left: 0 },
   te: { right: -4, top: '16%' },
   hi: { bottom: 0, left: '12%' },
-  bubbleText: { color: blue, fontWeight: '700', fontSize: 17, includeFontPadding: true },
+  bubbleText: { color: colors.primary, fontWeight: '700', fontSize: 17, includeFontPadding: true },
   title: { color: navy, fontSize: 26, fontWeight: '700', textAlign: 'center' },
   sub: { color: '#596879', fontSize: 15, textAlign: 'center', marginTop: 8 },
   languageList: { gap: 12, marginTop: 24 },
@@ -224,7 +223,7 @@ const styles = themedStyles(() => StyleSheet.create({
   },
   highlight: {
     position: 'absolute', left: -1, top: -1, right: -1, bottom: -1,
-    borderRadius: 20, borderWidth: 2, borderColor: blue, backgroundColor: '#EAF2FF',
+    borderRadius: 20, borderWidth: 2, borderColor: colors.primary, backgroundColor: colors.primarySoft,
   },
   cardPressable: {
     minHeight: 78, flexDirection: 'row', alignItems: 'center', gap: 16,
@@ -232,10 +231,10 @@ const styles = themedStyles(() => StyleSheet.create({
   },
   languageIcon: {
     width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#EAF2FF',
+    backgroundColor: colors.primarySoft,
   },
-  languageIconSelected: { backgroundColor: blue },
-  languageGlyph: { color: blue, fontSize: 25, fontWeight: '700', textAlign: 'center', includeFontPadding: true },
+  languageIconSelected: { backgroundColor: colors.primary },
+  languageGlyph: { color: colors.primary, fontSize: 25, fontWeight: '700', textAlign: 'center', includeFontPadding: true },
   languageGlyphSelected: { color: colors.white },
   languageCopy: { flex: 1, minWidth: 0 },
   languageName: { color: navy, fontSize: 18, fontWeight: '700', includeFontPadding: true },
@@ -244,11 +243,11 @@ const styles = themedStyles(() => StyleSheet.create({
     width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: '#9AA4B2',
     alignItems: 'center', justifyContent: 'center',
   },
-  radioSelected: { backgroundColor: blue, borderColor: blue },
+  radioSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
   footer: { paddingHorizontal: 16, paddingTop: 8 },
   continueButton: {
     minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    paddingHorizontal: 16, paddingVertical: 8, gap: 8, borderRadius: 16, backgroundColor: blue,
+    paddingHorizontal: 16, paddingVertical: 8, gap: 8, borderRadius: 16, backgroundColor: colors.primary,
   },
   continueText: { flexShrink: 1, textAlign: 'center', color: colors.white, fontSize: 17, fontWeight: '700' },
 }));

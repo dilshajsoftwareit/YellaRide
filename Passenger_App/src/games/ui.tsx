@@ -41,7 +41,7 @@ export function Button({
       disabled={disabled}
       style={({ pressed }) => [
         s.button,
-        { backgroundColor: theme.fill, opacity: disabled ? 0.48 : pressed ? 0.75 : 1 },
+        { backgroundColor: theme.buttonFill, opacity: disabled ? 0.48 : pressed ? 0.75 : 1 },
       ]}
       onPress={press}
     >

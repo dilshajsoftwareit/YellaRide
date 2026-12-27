@@ -50,7 +50,7 @@ describe('saved account storage', () => {
       userId: 'account-1',
       photo: 'https://example.com/avatar.png',
     });
-    expect(storage.secureValues.get('lastAccountPhone')).toBe('8294510205');
+    expect(storage.secureValues.get('lastAccountPhone')).toBe('+918294510205');
     await expect(getLastAccount()).resolves.toMatchObject({
       name: 'Jaswanth Rao',
       maskedPhone: '+91 82\u2022\u2022\u2022\u2022\u2022205',

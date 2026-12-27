@@ -1,6 +1,7 @@
 import { checkIdentityUpdate } from './profileRules';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { isValidEmail, isValidPhone } from './auth';
+import { nationalPhone, verifiedPhone } from './verifiedPhone';
+import { isValidEmail } from './auth';
 
 export type VerifiedMethod = 'phone' | 'email';
 
@@ -30,7 +31,7 @@ const KEYS = {
   area: 'userAddrArea',
   city: 'userAddrCity',
   pincode: 'userAddrPin',
-  contactPhone: 'userContactPhone', // mobile number of an account whose id is an email
+  contactPhone: 'userContactPhone', // legacy editable override
 };
 
 const FIELDS = [
@@ -85,10 +86,16 @@ async function unlinkContact(contact: string | null, accountId: string) {
 
 // The account a phone or email belongs to. Falls back to the contact itself (a new account).
 async function resolveAccount(contact: string): Promise<string> {
+  // Phone OTPs must never resolve through old editable contact aliases.
+  if (!isEmailId(contact)) {
+    const id = nationalPhone(contact);
+    if (!id) throw new Error('Invalid mobile');
+    return id;
+  }
   const linked = await AsyncStorage.getItem(LINK + norm(contact));
   if (linked) return linked;
 
-  // Profiles saved before links existed: find one that already has this phone or email.
+  // Profiles saved before links existed: find one that already has this email.
   try {
     const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(SNAP));
     for (const k of keys) {
@@ -98,8 +105,7 @@ async function resolveAccount(contact: string): Promise<string> {
       if (!raw) continue;
       const p = JSON.parse(raw) as Profile;
       const sameEmail = !!p.email && norm(p.email) === norm(contact);
-      const samePhone = !!p.phone && p.phone === contact && accountId !== contact;
-      if (sameEmail || samePhone) {
+      if (sameEmail) {
         await linkContact(contact, accountId);
         return accountId;
       }
@@ -119,8 +125,42 @@ export async function getIdentity(): Promise<Identity | null> {
   return { method: isEmailId(id) ? 'email' : 'phone', value: id };
 }
 
-// Local profile cache for the active account.
+
+// Keep account IDs stable for history and rewards. Store international phones
+// in snapshots and supply national digits to existing mobile forms.
+async function repairPhones() {
+  for (const key of await AsyncStorage.getAllKeys()) {
+    if (key.startsWith(LINK) && nationalPhone(key.slice(LINK.length))) {
+      await AsyncStorage.removeItem(key);
+    }
+    if (!key.startsWith(SNAP)) continue;
+    const phone = verifiedPhone(key.slice(SNAP.length));
+    if (!phone) continue;
+    const raw = await AsyncStorage.getItem(key);
+    if (!raw) continue;
+    let profile;
+    try { profile = JSON.parse(raw); } catch { continue; }
+    if (profile && typeof profile.name === 'string' && profile.phone !== phone) {
+      await AsyncStorage.setItem(key, JSON.stringify({ ...profile, phone }));
+    }
+  }
+  await AsyncStorage.removeItem(KEYS.contactPhone);
+}
+
+let repairs: Promise<void> | undefined;
+function ensureRepaired() {
+  return repairs ??= repairPhones().catch(error => {
+    repairs = undefined;
+    throw error;
+  });
+}
+
+async function storeSnapshot(id: string, profile: Profile) {
+  await AsyncStorage.setItem(SNAP + id, JSON.stringify({ ...profile, phone: verifiedPhone(id) }));
+}
+
 export async function getProfile(): Promise<Profile> {
+  await ensureRepaired();
   const out: Profile = {
     name: '', phone: '', email: '', gender: '', photo: '', dob: '',
     addressLine: '', area: '', city: '', pincode: '',
@@ -128,7 +168,7 @@ export async function getProfile(): Promise<Profile> {
   const id = await AsyncStorage.getItem(KEYS.phone);
   const viaEmail = isEmailId(id);
   out.verifiedMethod = id ? (viaEmail ? 'email' : 'phone') : undefined;
-  out.phone = (await AsyncStorage.getItem(KEYS.contactPhone)) ?? (viaEmail ? '' : id ?? '');
+  out.phone = nationalPhone(id);
   for (const f of FIELDS) {
     const v = await AsyncStorage.getItem(KEYS[f]);
     out[f] = v ?? '';
@@ -157,6 +197,7 @@ async function requestProfile(id: string, method: 'GET' | 'PUT' | 'POST', patch?
   });
   if (method === 'GET' && response.status === 404) return null;
   if (!response.ok) throw new Error('Profile request failed: ' + response.status);
+  if (method !== 'GET') return null;
   return await response.json() as Profile;
 }
 
@@ -176,20 +217,16 @@ async function persistProfile(p: ProfilePatch, expectedId: string | null): Promi
   const current = await getProfile();
   checkIdentityUpdate(current, p);
   if (p.email != null && !isValidEmail(p.email)) throw new Error('Invalid email');
-  if (p.phone !== undefined && !isValidPhone(p.phone)) throw new Error('Invalid mobile');
-  for (const contact of [p.phone, p.email]) {
-    if (!contact) continue;
-    const owner = await getContactOwner(norm(contact));
+  if ('phone' in p) throw new Error('Contact support to correct your phone');
+  if (p.email) {
+    const owner = await getContactOwner(norm(p.email));
     if (owner && owner !== id) throw new Error('Contact already linked');
   }
   if (profileOrigin) {
-    if (current.name) await requestProfile(id, 'PUT', p);
-    else await requestProfile(id, 'POST', { phone: current.phone, ...p });
+    await requestProfile(id, current.name ? 'PUT' : 'POST', p);
   }
   const oldEmail = await AsyncStorage.getItem(KEYS.email);
-  const oldContactPhone = await AsyncStorage.getItem(KEYS.contactPhone);
   if (await AsyncStorage.getItem(KEYS.phone) !== id) throw new Error('Account changed');
-  if (p.phone) await AsyncStorage.setItem(KEYS.contactPhone, p.phone);
   for (const f of FIELDS) {
     const v = p[f];
     if (v === undefined) continue;
@@ -202,22 +239,17 @@ async function persistProfile(p: ProfilePatch, expectedId: string | null): Promi
   }
 
   const accountId = await AsyncStorage.getItem(KEYS.phone);
-  if (!accountId) return;
+  if (accountId !== id) throw new Error('Account changed');
 
-  // Link the email and the extra mobile number to this account, so either one can log in.
   if (p.email !== undefined) {
     const newEmail = p.email ?? '';
     if (oldEmail && norm(oldEmail) !== norm(newEmail)) await unlinkContact(oldEmail, accountId);
     if (newEmail) await linkContact(newEmail, accountId);
   }
-  if (p.phone !== undefined) {
-    if (oldContactPhone && oldContactPhone !== p.phone) await unlinkContact(oldContactPhone, accountId);
-    if (p.phone) await linkContact(p.phone, accountId);
-  }
 
   // Keep a copy for this account.
   const full = await getProfile();
-  if (full.name) await AsyncStorage.setItem(SNAP + accountId, JSON.stringify(full));
+  if (full.name) await storeSnapshot(accountId, full);
 
 }
 
@@ -225,6 +257,7 @@ async function persistProfile(p: ProfilePatch, expectedId: string | null): Promi
 // Returns the account id (use it for activateUser) and whether the account already has a profile.
 // Later: the server returns this from POST /auth/otp/verify.
 export async function loginAs(contact: string): Promise<{ hasProfile: boolean; accountId: string }> {
+  await ensureRepaired();
   const accountId = await resolveAccount(norm(contact));
   const viaEmail = isEmailId(accountId);
   const prevId = await AsyncStorage.getItem(KEYS.phone);
@@ -233,7 +266,7 @@ export async function loginAs(contact: string): Promise<{ hasProfile: boolean; a
   // A configured server is authoritative, including after support corrections.
   if (profileOrigin) {
     const remote = await requestProfile(accountId, 'GET');
-    if (remote) await AsyncStorage.setItem(SNAP + accountId, JSON.stringify(remote));
+    if (remote) await storeSnapshot(accountId, remote);
     else await AsyncStorage.removeItem(SNAP + accountId);
   }
 
@@ -257,7 +290,6 @@ export async function loginAs(contact: string): Promise<{ hasProfile: boolean; a
         const v = p[f];
         if (v) await AsyncStorage.setItem(KEYS[f], v);
       }
-      if (p.phone) await AsyncStorage.setItem(KEYS.contactPhone, p.phone);
       if (viaEmail && !p.email) await AsyncStorage.setItem(KEYS.email, accountId);
       return { hasProfile: !!p.name, accountId };
     }

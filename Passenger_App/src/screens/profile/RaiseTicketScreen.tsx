@@ -101,7 +101,7 @@ export default function RaiseTicketScreen({ navigation, route }: Props) {
               {LAST_RIDE.place} {'\u2022'} {LAST_RIDE.when}
             </Text>
           </View>
-          <Switch value={withRide} onValueChange={setWithRide} />
+          <Switch value={withRide} onValueChange={setWithRide} trackColor={{ true: colors.power, false: colors.border }} thumbColor={colors.white} />
         </View>
       </ScrollView>
 
@@ -126,7 +126,7 @@ const styles = themedStyles(() => StyleSheet.create({
     minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radius.button, borderWidth: 1.5,
     borderColor: colors.border, justifyContent: 'center', marginRight: spacing.sm, marginBottom: spacing.sm,
   },
-  chipOn: { backgroundColor: colors.power, borderColor: colors.power },
+  chipOn: { backgroundColor: colors.primary, borderColor: colors.power },
   chipText: { fontSize: 14, fontWeight: '600', color: colors.ink },
   chipTextOn: { color: colors.white },
   input: {
@@ -141,7 +141,7 @@ const styles = themedStyles(() => StyleSheet.create({
   rideTitle: { fontSize: 15, fontWeight: '700', color: colors.ink },
   rideSub: { fontSize: 13, color: colors.muted, marginTop: 2 },
   footer: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.divider },
-  button: { backgroundColor: colors.power, borderRadius: radius.button, paddingVertical: 16, alignItems: 'center' },
+  button: { backgroundColor: colors.primary, borderRadius: radius.button, paddingVertical: 16, alignItems: 'center' },
   disabled: { backgroundColor: colors.disabledSurface },
   buttonText: { color: colors.white, fontSize: 16, fontWeight: '700' },
 }));

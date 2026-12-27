@@ -459,7 +459,7 @@ export default function RideSelectionScreen({ navigation, route }: Props) {
             <View style={styles().mapDropPin} />
           </View>
         </Marker>
-        <Polyline coordinates={routeCoordinates} strokeColor={colors.power} strokeWidth={4} />
+        <Polyline coordinates={routeCoordinates} strokeColor={colors.mapBlue} strokeWidth={4} />
       </MapView>
 
       <Pressable
@@ -736,7 +736,7 @@ const styles = themedStyles(() => StyleSheet.create({
   offerBadgeText: { fontSize: 10, lineHeight: 12, fontWeight: '800', color: colors.white },
   button: {
     marginTop: spacing.sm,
-    backgroundColor: colors.power,
+    backgroundColor: colors.primary,
     borderRadius: radius.button,
     paddingVertical: 16,
     alignItems: 'center',

@@ -22,7 +22,7 @@ type SafetyCard = { id: string; title: string; big?: string; icon: IconName; bg:
 
 const getSafetyCards = (): SafetyCard[] => [
   { id: 'checks', title: 'Proactive safety checks', big: '24x7', icon: 'shield-checkmark', bg: colors.ink, fg: '#FFC107' },
-  { id: 'share', title: 'Share live location', icon: 'navigate-circle', bg: colors.powerLight, fg: '#2B6CB0' },
+  { id: 'share', title: 'Share live location', icon: 'navigate-circle', bg: colors.powerLight, fg: colors.primary },
   { id: 'sos', title: 'SOS alert', icon: 'alert-circle', bg: colors.dangerSurface, fg: '#D93025' },
   { id: 'verified', title: 'Verified drivers', icon: 'checkmark-done-circle', bg: colors.successSurface, fg: '#2E9E5B' },
 ];
@@ -114,7 +114,7 @@ export default function SafetyScreen({ navigation }: Props) {
                 : 'Share ride trip details with your loved ones in a single tap'}
             </Text>
           </View>
-          <Ionicons name="chevron-forward" size={22} color={colors.ink} />
+          <Ionicons name="chevron-forward" size={22} color={colors.power} />
         </Pressable>
       </ScrollView>
     </View>

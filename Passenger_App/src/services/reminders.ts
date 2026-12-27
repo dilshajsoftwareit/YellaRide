@@ -42,7 +42,8 @@ export function setupReminders(): void {
   try {
     Notifications.setNotificationHandler({
       handleNotification: async (n) => {
-        const isReminder = n.request.content.data?.kind === 'reminder';
+        const kind = n.request.content.data?.kind;
+        const isReminder = kind === 'reminder' || kind === 'stop-wait';
         return {
           shouldPlaySound: true,
           shouldSetBadge: false,
@@ -166,5 +167,23 @@ export async function flushDueReminders(): Promise<void> {
     }
   } catch (e) {
     console.log('Adding reminders to the list failed:', e);
+  }
+}
+// The in-app banner handles foreground alerts. Never prompt for access mid-trip.
+export async function setStopReminder(note: { key: string; title: string; body: string }, at?: number) {
+  try {
+    if (at === undefined) {
+      await Notifications.cancelScheduledNotificationAsync(note.key);
+      return;
+    }
+    if (at <= Date.now() || !(await Notifications.getPermissionsAsync()).granted) return;
+    await ensureChannel();
+    await Notifications.scheduleNotificationAsync({
+      identifier: note.key,
+      content: { title: note.title, body: note.body, data: { kind: 'stop-wait' } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(at), channelId: CHANNEL },
+    });
+  } catch (error) {
+    console.warn('Could not update stop reminder', error);
   }
 }

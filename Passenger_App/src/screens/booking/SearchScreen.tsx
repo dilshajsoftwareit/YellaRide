@@ -581,7 +581,7 @@ export default function SearchScreen({ navigation, route }: Props) {
 
   return (
     <PageGradient
-      colors={isDark ? [DARK_PAGE, DARK_PAGE, DARK_PAGE] : ['#DCEAFF', '#EEF4FF', '#FFFFFF']}
+      colors={isDark ? [DARK_PAGE, DARK_PAGE, DARK_PAGE] : [colors.primarySoft, colors.wash, '#FFFFFF']}
       locations={[0, 0.45, 1]}
       style={[styles().container, { paddingTop: insets.top + 8, paddingBottom: insets.bottom }]}
     >
@@ -783,7 +783,7 @@ export default function SearchScreen({ navigation, route }: Props) {
                     <Text style={styles().rowName} numberOfLines={1} translate={false}>{p.name}</Text>
                     <Text style={styles().rowAddr} numberOfLines={1} translate={false}>{p.address}</Text>
                   </View>
-                  <Ionicons name="chevron-forward" size={18} color={colors.ink} />
+                  <Ionicons name="chevron-forward" size={18} color={colors.power} />
                 </Pressable>
               ))}
             </>
@@ -924,7 +924,7 @@ const styles = themedStyles(() => StyleSheet.create({
 
   // Continue button
   continueWrap: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
-  continueButton: { minHeight: 50, backgroundColor: colors.power, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center' },
+  continueButton: { minHeight: 50, backgroundColor: colors.primary, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center' },
   continueDisabled: { backgroundColor: colors.subtleSurface },
   continueTextDisabled: { color: colors.muted },
   continueText: { color: colors.white, fontSize: 16, fontWeight: '700' },

@@ -100,7 +100,7 @@ export default function RatingScreen({ navigation, route }: Props) {
   return (
     <KeyboardAvoidingView style={[styles().container, pageStyle]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <PageGradient
-        colors={colors.scheme === 'dark' ? DARK_BG : ['#DCEAFF', '#EEF4FF', '#FFFFFF']}
+        colors={colors.scheme === 'dark' ? DARK_BG : [colors.primarySoft, colors.wash, '#FFFFFF']}
         locations={[0, 0.45, 1]}
         style={StyleSheet.absoluteFill}
       />
@@ -158,7 +158,7 @@ export default function RatingScreen({ navigation, route }: Props) {
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.scheme === 'dark' ? '#0E121B' : '#EEF4FF' },
+  container: { flex: 1, backgroundColor: colors.scheme === 'dark' ? '#0E121B' : colors.wash },
   content: { padding: spacing.md, alignItems: 'center' },
   skip: {
     alignSelf: 'flex-end', paddingVertical: 8, paddingHorizontal: 18, borderRadius: 20, backgroundColor: colors.surface,
@@ -181,7 +181,7 @@ const styles = themedStyles(() => StyleSheet.create({
     borderColor: colors.scheme === 'dark' ? colors.border : 'transparent', backgroundColor: colors.surface, justifyContent: 'center', marginRight: spacing.sm, marginBottom: spacing.sm,
     elevation: 2, shadowColor: '#1F3A6B', shadowOpacity: 0.07, shadowRadius: 6, shadowOffset: { width: 0, height: 2 },
   },
-  chipOn: { backgroundColor: colors.power, borderColor: colors.power },
+  chipOn: { backgroundColor: colors.primary, borderColor: colors.power },
   chipText: { fontSize: 14, fontWeight: '600', color: colors.ink },
   chipTextOn: { color: colors.white },
   input: {
@@ -192,7 +192,7 @@ const styles = themedStyles(() => StyleSheet.create({
     elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 3 },
   },
   footer: { paddingTop: spacing.sm },
-  button: { marginHorizontal: spacing.md, backgroundColor: colors.power, borderRadius: radius.button, paddingVertical: 16, alignItems: 'center' },
+  button: { marginHorizontal: spacing.md, backgroundColor: colors.primary, borderRadius: radius.button, paddingVertical: 16, alignItems: 'center' },
   disabled: { backgroundColor: colors.disabledSurface },
   buttonText: { color: colors.white, fontSize: 16, fontWeight: '700' },
 }));

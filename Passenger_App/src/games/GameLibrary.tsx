@@ -187,7 +187,7 @@ export function YellaGamesScreen({
                 alignItems: 'center',
                 justifyContent: 'center',
                 borderRadius: 14,
-                backgroundColor: tab === name ? theme.fill : 'transparent',
+                backgroundColor: tab === name ? theme.buttonFill : 'transparent',
               }}
             >
               <Text style={[s.label, { fontSize: 14, color: tab === name ? theme.navy : navy }]}>

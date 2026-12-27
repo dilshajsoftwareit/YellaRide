@@ -2,7 +2,8 @@ import { maintainGames } from './src/games/rewards';
 import { useEffect, useState } from 'react';
 import { useFonts } from 'expo-font';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { ActivityIndicator, AppState, Button, Text, View } from 'react-native';
+import { AppState } from 'react-native';
+import * as NativeSplash from 'expo-splash-screen';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
@@ -20,6 +21,7 @@ import { PickupProvider } from './src/context/PickupContext';
 import { flushDueReminders, setupReminders } from './src/services/reminders';
 import { resyncReminders } from './src/services/scheduled';
 
+void NativeSplash.preventAutoHideAsync().catch(console.warn);
 setupReminders();
 
 const AUTH_SCREENS = ['Splash', 'Language', 'Intro', 'Login', 'Otp', 'ProfileSetup', 'Permissions', 'NotificationPermissions'];
@@ -88,33 +90,14 @@ function ReminderBridge() {
 
 const iconFonts = { ...Ionicons.font, ...MaterialCommunityIcons.font };
 
-// Older development builds still need to fetch these fonts. Handle errors
-// here before individual vector icons can start unhandled downloads.
-function IconStartup({ retry }: { retry: () => void }) {
-  const [loaded, error] = useFonts(iconFonts);
-  if (loaded) return <ThemedApp />;
-  return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF', padding: 24, justifyContent: 'center', alignItems: 'center', gap: 16 }}>
-      {error ? (
-        <>
-          <Text accessibilityRole="alert" style={{ color: '#0B1F3A', textAlign: 'center' }}>
-            {__DEV__ ? 'Could not load icons. Check the connection to Metro and try again.' : 'Could not load app icons. Please try again.'}
-          </Text>
-          <Button title="Try again" onPress={retry} color="#0056FF" />
-        </>
-      ) : <ActivityIndicator color="#0056FF" />}
-    </View>
-  );
-}
-
 export default function App() {
   const [attempt, setAttempt] = useState(0);
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <ThemeProvider>
+        <ThemeProvider key={attempt}>
           <LanguageProvider>
-            <PickupProvider><IconStartup key={attempt} retry={() => setAttempt(n => n + 1)} /></PickupProvider>
+            <PickupProvider><ThemedApp retry={() => setAttempt(n => n + 1)} /></PickupProvider>
           </LanguageProvider>
         </ThemeProvider>
       </SafeAreaProvider>
@@ -122,19 +105,20 @@ export default function App() {
   );
 }
 
-function ThemedApp() {
+function ThemedApp({ retry }: { retry: () => void }) {
+  const [loaded, error] = useFonts(iconFonts);
   const { dark, ready } = useAppTheme();
   const { ready: languageReady } = useLanguage();
-  if (!ready || !languageReady) return null;
+  const readyToStart = ready && languageReady && loaded;
   const base = dark ? DarkTheme : DefaultTheme;
   const navigationTheme = { ...base, colors: { ...base.colors, primary: colors.power, background: '#FFFFFF', card: colors.surface, text: colors.ink, border: colors.border, notification: colors.danger } };
   return (
     <>
       <NavigationContainer ref={navigationRef} theme={navigationTheme}>
-        <RootNavigator />
-        <NotificationBanner />
+        <RootNavigator ready={readyToStart} failed={!!error} retry={retry} />
+        {readyToStart && <NotificationBanner />}
       </NavigationContainer>
-      <ReminderBridge />
+      {readyToStart && <ReminderBridge />}
       <StatusBar style="dark" />
       <NavigationBar style="dark" />
     </>

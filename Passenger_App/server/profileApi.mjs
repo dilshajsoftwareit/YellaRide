@@ -1,17 +1,43 @@
+import { verifiedPhone } from '../src/services/verifiedPhone.ts';
 import { rewardStore } from './rewards.mjs';
 import { createServer } from 'node:http';
+import { smsOtp } from './smsOtp.mjs';
 import { checkIdentityUpdate } from '../src/services/profileRules.ts';
 
-const fields = ['name', 'gender', 'phone', 'email', 'dob', 'photo', 'addressLine', 'area', 'city', 'pincode'];
+const fields = ['name', 'gender', 'email', 'dob', 'photo', 'addressLine', 'area', 'city', 'pincode'];
 
 // authenticate must resolve the bearer token from a trusted server session.
 // Never accept an account ID or a role from the profile payload.
-export function profileApi(db, authenticate, clock, lookupRide) {
+export function profileApi(db, authenticate = () => null, clock, lookupRide) {
+  const sms = smsOtp(db);
   const rewards = rewardStore(db, clock);
   db.exec('CREATE TABLE IF NOT EXISTS profiles (id TEXT PRIMARY KEY, data TEXT NOT NULL)');
   const find = db.prepare('SELECT data FROM profiles WHERE id = ?');
   const insert = db.prepare('INSERT INTO profiles (id, data) VALUES (?, ?)');
   const update = db.prepare('UPDATE profiles SET data = ? WHERE id = ?');
+
+  // Phone account IDs come from OTP login. Opaque IDs need the trusted
+  // session's verifiedPhone and are repaired on authenticated access.
+  function repair(id, phone) {
+    const row = find.get(id);
+    if (!row) return null;
+    const profile = JSON.parse(row.data);
+    if (phone && profile.phone !== phone) {
+      profile.phone = phone;
+      update.run(JSON.stringify(profile), id);
+    }
+    return profile;
+  }
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    for (const { id } of db.prepare('SELECT id FROM profiles').all()) {
+      const phone = verifiedPhone(id);
+      if (phone) repair(id, phone);
+    }
+    db.exec('COMMIT');
+  } finally {
+    if (db.isTransaction) db.exec('ROLLBACK');
+  }
 
   return createServer(async (req, res) => {
     const send = (status, value) => {
@@ -19,8 +45,12 @@ export function profileApi(db, authenticate, clock, lookupRide) {
       res.end(JSON.stringify(value));
     };
     try {
+      if (req.url === '/auth/otp/send' || req.url === '/auth/otp/verify') {
+        if (req.method !== 'POST') return send(405, 'Method not allowed');
+        return await sms.handle(req.url.split('/').pop(), await readBody(req), send);
+      }
       const token = /^Bearer (\S+)$/.exec(req.headers.authorization ?? '')?.[1];
-      const session = token && await authenticate(token);
+      const session = token && (sms.authenticate(token) ?? await authenticate(token));
       if (!session?.userId) return send(401, 'Sign in required');
       const expected = req.headers['x-expected-account'];
       if (expected && expected !== session.userId) return send(403, 'Account mismatch');
@@ -57,9 +87,10 @@ export function profileApi(db, authenticate, clock, lookupRide) {
       if (correction && !['support', 'admin'].includes(session.role)) return send(403, 'Forbidden');
       if (!correction && req.url !== '/users/me') return send(404, 'Unknown route');
       const id = correction ? decodeURIComponent(correction[1]) : session.userId;
+      const phone = correction ? '' : verifiedPhone(session.verifiedPhone ?? id);
       if (req.method === 'GET' && !correction) {
-        const row = find.get(id);
-        return row ? send(200, JSON.parse(row.data)) : send(404, 'No account');
+        const profile = repair(id, phone);
+        return profile ? send(200, profile) : send(404, 'No account');
       }
       const creating = req.method === 'POST';
       if (req.method !== 'PUT' && (!creating || correction)) return send(405, 'Method not allowed');
@@ -84,6 +115,7 @@ export function profileApi(db, authenticate, clock, lookupRide) {
           return send(error.message.startsWith('Contact support') ? 403 : 400, error.message);
         }
         const profile = { ...saved, ...patch };
+        if (phone) profile.phone = phone;
         if (creating) insert.run(id, JSON.stringify(profile));
         else update.run(JSON.stringify(profile), id);
         db.exec('COMMIT');

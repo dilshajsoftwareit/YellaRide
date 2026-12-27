@@ -1,5 +1,7 @@
+import { nameInitial } from './profileRules';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
+import { verifiedPhone, nationalPhone } from './verifiedPhone';
 import { isValidPhone } from './auth';
 import type { Profile } from './userProfile';
 
@@ -33,7 +35,7 @@ function maskPhone(phone: string): string {
 }
 
 export async function saveLastAccount(profile: Profile, userId?: string | null): Promise<void> {
-  const phone = profile.phone.replace(/\D/g, '');
+  const phone = nationalPhone(profile.phone);
   if (!isValidPhone(phone)) {
     throw new Error('A valid phone number is required to save this account.');
   }
@@ -45,7 +47,7 @@ export async function saveLastAccount(profile: Profile, userId?: string | null):
       SecureStore.getItemAsync(LAST_ACCOUNT_PHONE_KEY),
       AsyncStorage.getItem(LAST_ACCOUNT_KEY),
     ]);
-    if (existingPhone === phone && existingRaw) {
+    if (nationalPhone(existingPhone) === phone && existingRaw) {
       try {
         const existing: unknown = JSON.parse(existingRaw);
         if (isLastAccountSnapshot(existing)) savedUserId = existing.userId;
@@ -59,12 +61,12 @@ export async function saveLastAccount(profile: Profile, userId?: string | null):
   const snapshot: LastAccountSnapshot = {
     name,
     maskedPhone: maskPhone(phone),
-    initial: name.charAt(0).toUpperCase(),
+    initial: nameInitial(name),
     userId: savedUserId,
     ...(profile.photo ? { photo: profile.photo } : {}),
   };
 
-  await SecureStore.setItemAsync(LAST_ACCOUNT_PHONE_KEY, phone);
+  await SecureStore.setItemAsync(LAST_ACCOUNT_PHONE_KEY, verifiedPhone(phone));
   try {
     await AsyncStorage.setItem(LAST_ACCOUNT_KEY, JSON.stringify(snapshot));
   } catch (error) {
@@ -88,7 +90,7 @@ export async function getLastAccount(): Promise<LastAccount | null> {
     return null;
   }
 
-  const phone = await SecureStore.getItemAsync(LAST_ACCOUNT_PHONE_KEY);
+  const phone = nationalPhone(await SecureStore.getItemAsync(LAST_ACCOUNT_PHONE_KEY));
   if (!phone || !isValidPhone(phone)) {
     await clearLastAccount();
     return null;

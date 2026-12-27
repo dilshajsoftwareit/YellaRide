@@ -1,3 +1,4 @@
+import { cards } from '../../theme/cards';
 import { PageGradient } from '../../theme/AppBackground';
 import {
   localizedAlert,
@@ -85,7 +86,7 @@ function ConfirmView({ navigation, ride }: { navigation: Props['navigation']; ri
 
   return (
     <PageGradient
-      colors={colors.scheme === 'dark' ? DARK_BG : ['#DCEAFF', '#EEF4FF', '#FFFFFF']}
+      colors={colors.scheme === 'dark' ? DARK_BG : [colors.primarySoft, colors.wash, '#FFFFFF']}
       locations={[0, 0.45, 1]}
       style={[styles().container, { paddingTop: insets.top }]}
     >
@@ -188,18 +189,14 @@ const styles = themedStyles(() => StyleSheet.create({
   missingTitle: { fontSize: 20, fontWeight: '800', color: colors.ink, marginTop: spacing.md },
   missingText: { fontSize: 14, color: colors.muted, marginTop: 6 },
   missingBtn: {
-    marginTop: spacing.lg, backgroundColor: colors.power, borderRadius: radius.button,
+    marginTop: spacing.lg, backgroundColor: colors.primary, borderRadius: radius.button,
     paddingVertical: 14, paddingHorizontal: spacing.xl, alignItems: 'center',
   },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   back: { padding: 10 },
   headerTitle: { flexShrink: 1, fontSize: 24, fontWeight: '800', color: colors.ink, marginLeft: 6 },
   content: { padding: spacing.md, paddingBottom: spacing.xl },
-  card: {
-    borderRadius: 22, padding: spacing.md, backgroundColor: colors.surface,
-    borderWidth: 1, borderColor: colors.scheme === 'dark' ? colors.border : 'transparent',
-    elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 3 },
-  },
+  card: { ...cards.surface, padding: spacing.md },
   routeRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6 },
   routeText: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.ink, marginLeft: spacing.sm },
   dotGreen: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.success },
@@ -226,11 +223,11 @@ const styles = themedStyles(() => StyleSheet.create({
     marginRight: spacing.sm, marginBottom: spacing.sm,
     elevation: 2, shadowColor: '#1F3A6B', shadowOpacity: 0.07, shadowRadius: 6, shadowOffset: { width: 0, height: 2 },
   },
-  chipOn: { backgroundColor: colors.power, borderColor: colors.power },
+  chipOn: { backgroundColor: colors.primary, borderColor: colors.power },
   chipText: { fontSize: 14, fontWeight: '600', color: colors.ink },
   chipTextOn: { color: colors.white },
   footer: { paddingTop: spacing.sm },
-  button: { marginHorizontal: spacing.md, backgroundColor: colors.power, borderRadius: radius.button, paddingVertical: 16, alignItems: 'center' },
+  button: { marginHorizontal: spacing.md, backgroundColor: colors.primary, borderRadius: radius.button, paddingVertical: 16, alignItems: 'center' },
   buttonDisabled: { backgroundColor: colors.disabledSurface },
   buttonText: { color: colors.white, fontSize: 16, fontWeight: '700' },
 }));

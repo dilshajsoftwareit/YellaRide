@@ -233,7 +233,7 @@ const styles = themedStyles(() => StyleSheet.create({
   mapButton: { position: 'absolute', width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, elevation: 6 },
   backButton: { left: spacing.md },
   recenterButton: { right: spacing.md },
-  card: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: spacing.md, paddingTop: spacing.md, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.surface, elevation: 14, overflow: 'hidden' },
+  card: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: spacing.md, paddingTop: spacing.md, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: 'transparent', elevation: 14, overflow: 'hidden' },
   cardHeading: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },
   headingIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.powerLight, marginRight: spacing.sm },
   headingCopy: { flex: 1, minWidth: 0 },

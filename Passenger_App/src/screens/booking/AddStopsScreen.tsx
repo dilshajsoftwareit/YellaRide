@@ -212,7 +212,7 @@ export default function AddStopsScreen({ navigation }: Props) {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <PageGradient
-        colors={colors.scheme === 'dark' ? DARK_BG : ['#DCEAFF', '#EEF4FF', '#FFFFFF']}
+        colors={colors.scheme === 'dark' ? DARK_BG : [colors.primarySoft, colors.wash, '#FFFFFF']}
         locations={[0, 0.45, 1]}
         style={StyleSheet.absoluteFill}
       />
@@ -354,8 +354,8 @@ export default function AddStopsScreen({ navigation }: Props) {
             <Ionicons name="pause" size={16} color={colors.white} />
           </View>
         </View>
-        <Text style={styles().hintTitle}>You can take 5 min halts / stop</Text>
-        <Text style={styles().hintText}>Please ensure small stops to avoid wait time fee</Text>
+        <Text style={styles().hintTitle}>5 free minutes at each stop</Text>
+        <Text style={styles().hintText}>Then ₹1 per extra minute, rounded up.</Text>
         <View style={styles().pageDots}>
           <View style={styles().pageDotActive} />
           <View style={styles().pageDot} />
@@ -380,7 +380,7 @@ export default function AddStopsScreen({ navigation }: Props) {
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#EEF4FF' },
+  container: { flex: 1, backgroundColor: colors.wash },
   header: { paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
   back: { width: 42, height: 42, justifyContent: 'center' },
   routeScroll: {

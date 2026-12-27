@@ -1,10 +1,12 @@
 import { ThemedBackground } from '../../theme/AppBackground';
+import { startStopTrip } from '../../services/stopWaiting';
 import {
+  localizedAlert,
   LocalizedText as Text,
   LocalizedPressable as Pressable
 } from '../../i18n/Localized';
 import { useAppTheme } from '../../theme/ThemeProvider';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, Modal, Share } from 'react-native';
 import MapView, { Marker, Polyline } from '../../components/maps/AppMap';
 import QRCode from 'react-native-qrcode-svg';
@@ -73,9 +75,10 @@ type ViewProps = {
 
 function DriverAssignedView({ navigation, ride, rideId, driver }: ViewProps) {
   const insets = useSafeAreaInsets();
-  // Soft blue at the top of the sheet, fading to white. Dark mode keeps the plain surface color.
+  // Soft theme tint at the top of the sheet, fading to white. Dark mode keeps the plain surface color.
   const sheetGradient: [string, string, ...string[]] =
-    colors.scheme === 'dark' ? [colors.surface, colors.surface] : ['#E4EEFF', '#F4F8FF', '#FFFFFF'];
+    colors.scheme === 'dark' ? [colors.surface, colors.surface] : [colors.primarySoft, colors.wash, '#FFFFFF'];
+  const starting = useRef(false);
   const rider = ride.rider ?? null;
   const [progress, setProgress] = useState(0);
   const [pin, setPin] = useState('');
@@ -186,7 +189,7 @@ function DriverAssignedView({ navigation, ride, rideId, driver }: ViewProps) {
   return (
     <View style={styles().container}>
       <MapView style={StyleSheet.absoluteFill} initialRegion={region} userInterfaceStyle={colors.scheme}>
-        <Polyline coordinates={[driverPos, ride.pickup]} strokeColor={colors.power} strokeWidth={4} />
+        <Polyline coordinates={[driverPos, ride.pickup]} strokeColor={colors.mapBlue} strokeWidth={4} />
         <Marker coordinate={ride.pickup} title="Pickup" pinColor="green" />
         <Marker coordinate={driverPos} title={driver.name} pinColor="blue" />
       </MapView>
@@ -307,7 +310,18 @@ function DriverAssignedView({ navigation, ride, rideId, driver }: ViewProps) {
         {arrived && (
           <Pressable
             style={styles().startBtn}
-            onPress={() => navigation.replace('LiveTracking', { ride: rideWithWait, rideId, driver })}
+            onPress={async () => {
+              if (starting.current) return;
+              starting.current = true;
+              try {
+                const trip = { ride: rideWithWait, rideId, driver };
+                const params = ride.stops?.length ? await startStopTrip(trip) : trip;
+                navigation.replace('LiveTracking', params);
+              } catch {
+                starting.current = false;
+                localizedAlert('Could not start trip', 'Please try again.');
+              }
+            }}
           >
             <Text style={styles().startText}>Start trip (demo: driver scanned QR)</Text>
           </Pressable>
@@ -333,7 +347,7 @@ const styles = themedStyles(() => StyleSheet.create({
   missingTitle: { fontSize: 20, fontWeight: '800', color: colors.ink, marginTop: spacing.md },
   missingText: { fontSize: 14, color: colors.muted, marginTop: 6 },
   missingBtn: {
-    marginTop: spacing.lg, backgroundColor: colors.power, borderRadius: radius.button,
+    marginTop: spacing.lg, backgroundColor: colors.primary, borderRadius: radius.button,
     paddingVertical: 14, paddingHorizontal: spacing.xl, alignItems: 'center',
   },
   sheet: {
@@ -400,7 +414,7 @@ const styles = themedStyles(() => StyleSheet.create({
   },
   actionIconDanger: { backgroundColor: colors.dangerSurface },
   actionLabel: { marginTop: 4, fontSize: 12, fontWeight: '600', color: colors.ink },
-  startBtn: { marginTop: spacing.md, backgroundColor: colors.power, borderRadius: radius.button, paddingVertical: 14, alignItems: 'center' },
+  startBtn: { marginTop: spacing.md, backgroundColor: colors.primary, borderRadius: radius.button, paddingVertical: 14, alignItems: 'center' },
   startText: { color: colors.white, fontSize: 15, fontWeight: '700' },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', alignItems: 'center', justifyContent: 'center' },
   modalCard: { alignItems: 'center', padding: spacing.lg, borderRadius: 28, backgroundColor: colors.surface },

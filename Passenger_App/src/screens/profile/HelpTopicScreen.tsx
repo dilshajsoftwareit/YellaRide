@@ -1,3 +1,4 @@
+import { cards } from '../../theme/cards';
 import { usePageStyle } from '../../theme/AppBackground';
 import { localizedAlert ,
   LocalizedText as Text,
@@ -84,7 +85,7 @@ const styles = themedStyles(() => StyleSheet.create({
   back: { padding: 10 },
   headerTitle: { flex: 1, fontSize: 20, fontWeight: '800', color: colors.ink, marginLeft: 4 },
   content: { padding: spacing.md, paddingBottom: spacing.xl },
-  card: { backgroundColor: colors.surface, borderRadius: radius.card, elevation: 2, overflow: 'hidden' },
+  card: { ...cards.surface, overflow: 'hidden' },
   faq: { flexDirection: 'row', alignItems: 'center', padding: spacing.md },
   faqBorder: { borderTopWidth: 1, borderTopColor: colors.divider },
   q: { fontSize: 15, fontWeight: '700', color: colors.ink },
@@ -92,7 +93,7 @@ const styles = themedStyles(() => StyleSheet.create({
   still: { fontSize: 16, fontWeight: '700', color: colors.ink, marginTop: spacing.lg, marginBottom: spacing.sm },
   primary: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 52,
-    borderRadius: radius.button, backgroundColor: colors.power,
+    borderRadius: radius.button, backgroundColor: colors.primary,
   },
   primaryText: { marginLeft: 8, fontSize: 16, fontWeight: '700', color: colors.white },
   outline: {

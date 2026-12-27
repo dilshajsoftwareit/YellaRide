@@ -1,3 +1,4 @@
+import { cards } from '../../theme/cards';
 import { usePageStyle } from '../../theme/AppBackground';
 import { getData, saveData } from '../../services/storageService';
 import {
@@ -47,7 +48,7 @@ function Section({ title, rows }: { title: string; rows: Row[] }) {
               <Text style={[styles().label, r.danger && { color: colors.danger }]}>{r.label}</Text>
               {r.sub ? <Text style={styles().sub}>{r.sub}</Text> : null}
             </View>
-            <Ionicons name="chevron-forward" size={20} color={colors.ink} />
+            <Ionicons name="chevron-forward" size={20} color={colors.power} />
           </Pressable>
         ))}
       </View>
@@ -219,7 +220,7 @@ const styles = themedStyles(() => StyleSheet.create({
   helpText: { marginLeft: 6, fontSize: 15, fontWeight: '700', color: colors.ink },
   content: { padding: spacing.md, paddingBottom: spacing.xl * 2 },
   section: { fontSize: 16, fontWeight: '800', color: colors.section, marginTop: spacing.lg, marginBottom: spacing.sm },
-  card: { backgroundColor: colors.surface, borderRadius: radius.card, paddingHorizontal: spacing.md, elevation: 2 },
+  card: { ...cards.surface, paddingHorizontal: spacing.md },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 68 },
   rowBorder: { borderTopWidth: 1, borderTopColor: colors.divider },
   icon: { width: 44 },

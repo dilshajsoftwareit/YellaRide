@@ -266,7 +266,7 @@ const styles = themedStyles(() => StyleSheet.create({
   link: { fontSize: 14, fontWeight: '700', color: colors.power },
   button: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 52,
-    marginTop: spacing.sm, borderRadius: radius.button, backgroundColor: colors.power,
+    marginTop: spacing.sm, borderRadius: radius.button, backgroundColor: colors.primary,
   },
   outline: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.power },
   dim: { opacity: 0.6 },

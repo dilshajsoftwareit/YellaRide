@@ -1,6 +1,7 @@
+import { rideFare, routeKm } from './fares';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
-import { distanceKm, type Coord } from '../utils/distance';
+import type { Coord } from '../utils/distance';
 import type { Driver, RideRequest } from '../types/ride';
 import type { Parcel } from './parcels';
 import { queueCompletedRide } from './rewards';
@@ -30,7 +31,8 @@ export type HistoryItem = {
   createdAt?: number;
   pickupType?: 'now' | 'scheduled';
   scheduledPickup?: Parcel['scheduledPickup'];
-  waitingCharge?: number; // waiting charge included in fare
+  waitingCharge?: number; // pickup waiting only
+  stopCharges?: number[]; // confirmed route order
   tip?: number; // tip included in fare
 };
 
@@ -66,7 +68,11 @@ async function readAll(): Promise<HistoryItem[]> {
 }
 
 async function upsert(item: HistoryItem) {
-  const rest = (await readAll()).filter((x) => x.id !== item.id);
+  const list = await readAll();
+  // A delayed tracking write must not replace a paid parcel receipt.
+  if (item.kind === 'parcel' && !item.paymentMethod &&
+      list.some(x => x.kind === 'parcel' && x.id === item.id && x.paymentMethod)) return;
+  const rest = list.filter((x) => x.id !== item.id);
   const next = [item, ...rest].slice(0, MAX_ITEMS);
   await AsyncStorage.setItem(await storageKey(), JSON.stringify(next));
 }
@@ -102,8 +108,8 @@ async function describePlace(c: Coord): Promise<{ name: string; address: string 
   return { name: 'Pickup location', address: '' };
 }
 
-function tripEstimate(a: Coord, b: Coord) {
-  const km = Math.round(Math.max(1, distanceKm(a, b) * 1.3) * 10) / 10;
+function tripEstimate(a: Coord, b: Coord, stops?: Coord[]) {
+  const km = Math.round(routeKm(a, b, stops) * 10) / 10;
   const mins = Math.max(1, Math.round(km * 2.5));
   return { km, mins };
 }
@@ -120,10 +126,10 @@ export async function recordRide(
   }
   const v = ride.vehicle;
   const from = await describePlace(ride.pickup);
-  const { km, mins } = tripEstimate(ride.pickup, ride.destination);
+  const { km, mins } = tripEstimate(ride.pickup, ride.destination, ride.stops);
   const d = opts?.driver;
-  const wait = ride.waiting?.charge ?? 0;
   const tip = status === 'completed' ? Math.max(0, opts?.tip ?? 0) : 0;
+  const fare = rideFare(ride, tip);
   await upsert({
     id: rideId,
     kind: 'ride',
@@ -131,7 +137,7 @@ export async function recordRide(
     title: v.name + ' Ride',
     icon: v.icon as string,
     date: completedAt,
-    fare: status === 'completed' ? v.fare + wait + tip : opts?.fee ?? 0,
+    fare: status === 'completed' ? fare.total : opts?.fee ?? 0,
     estFare: v.fare,
     base: v.base,
     paymentMethod: ride.paymentMethod,
@@ -141,7 +147,8 @@ export async function recordRide(
     dropAddress: ride.destination.address,
     km,
     mins,
-    waitingCharge: wait > 0 ? wait : undefined,
+    waitingCharge: status === 'completed' && fare.pickupWait > 0 ? fare.pickupWait : undefined,
+    stopCharges: status === 'completed' && fare.stopCharges.length ? fare.stopCharges : undefined,
     tip: tip > 0 ? tip : undefined,
     driver: d
       ? { name: d.name, plate: d.plate, model: d.vehicleModel, rating: d.rating }
@@ -153,7 +160,7 @@ export async function recordRide(
     void notify({
       key: 'ride-completed:' + rideId,
       title: '✅ Ride completed',
-      body: v.name + ' ride to ' + ride.destination.name + '. Fare \u20B9' + (v.fare + wait + tip) + '.',
+      body: v.name + ' ride to ' + ride.destination.name + '. Fare \u20B9' + fare.total + '.',
       target: { type: 'ride', id: rideId },
     });
   } else if (status === 'cancelled') {
@@ -183,7 +190,7 @@ export async function recordParcel(parcel: Parcel, waitingCharge = 0): Promise<v
     fare: parcel.fare + waitingCharge,
     estFare: parcel.fare,
     base: 25,
-    paymentMethod: '',
+    paymentMethod: parcel.paidAt ? parcel.paymentMethod ?? '' : '',
     pickupName: from.name,
     pickupAddress: from.address,
     dropName: parcel.drop.name,

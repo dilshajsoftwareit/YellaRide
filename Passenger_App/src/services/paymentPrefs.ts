@@ -1,3 +1,4 @@
+import { colors } from '../theme/colors';
 import { accountStorage } from './storageService';
 
 export type PayOption = {
@@ -11,7 +12,7 @@ export type PayOption = {
 
 // Only three methods. Later: the list of enabled methods can come from GET /payment-methods.
 export const PAY_OPTIONS: PayOption[] = [
-  { id: 'wallet', label: 'Wallet', sub: 'Pay from your Yella Wallet', badge: 'W', color: '#1B6EF3', enabled: true },
+  { id: 'wallet', label: 'Wallet', sub: 'Pay from your Yella Wallet', badge: 'W', get color() { return colors.primary; }, enabled: true },
   { id: 'upi', label: 'UPI', sub: 'Pay with any UPI app', badge: 'UPI', color: '#0B1F3A', enabled: true },
   { id: 'cash', label: 'Cash', sub: 'Pay the driver at the end of the trip', badge: '\u20B9', color: '#2E9E5B', enabled: true },
 ];

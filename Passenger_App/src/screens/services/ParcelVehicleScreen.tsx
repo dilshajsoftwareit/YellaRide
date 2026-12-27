@@ -1,3 +1,4 @@
+import { cards } from '../../theme/cards';
 import { ThemedBackground, usePageStyle } from '../../theme/AppBackground';
 import { LocalizedText as Text, LocalizedPressable as Pressable } from '../../i18n/Localized';
 import { useCallback, useMemo, useRef, useState } from 'react';
@@ -166,7 +167,7 @@ export default function ParcelVehicleScreen({ navigation, route }: Props) {
                     : <Text style={styles().sub} translate={false}>{timing}</Text>}
                 </View>
                 <Text style={styles().fare} translate={false}>{'₹'}{option.fare}</Text>
-                <Ionicons name="chevron-forward" size={18} color={colors.ink} style={{ marginLeft: 6 }} />
+                <Ionicons name="chevron-forward" size={18} color={colors.power} style={{ marginLeft: 6 }} />
               </Pressable>
             );
           })}
@@ -176,13 +177,13 @@ export default function ParcelVehicleScreen({ navigation, route }: Props) {
           <Pressable style={styles().rowHalf} onPress={() => navigation.navigate('PaymentOptions', { fare: selected?.fare ?? 0 })} accessibilityRole="button" accessibilityLabel={`Payment method, ${pay}`}>
             <Ionicons name="wallet-outline" size={21} color={colors.ink} />
             <Text style={styles().rowText}>{pay}</Text>
-            <Ionicons name="chevron-forward" size={16} color={colors.ink} />
+            <Ionicons name="chevron-forward" size={16} color={colors.power} />
           </Pressable>
           <View style={styles().rowDivider} />
           <Pressable style={styles().rowHalf} onPress={() => navigation.navigate('Offers', { fare: selected?.fare ?? 0 })} accessibilityRole="button" accessibilityLabel={coupon ? `Offer ${coupon} applied` : 'Offers'}>
             <Ionicons name="pricetag-outline" size={20} color={coupon ? colors.success : colors.ink} />
             <Text style={[styles().rowText, !!coupon && { color: colors.success }]} translate={!coupon}>{coupon ?? 'Offers'}</Text>
-            <Ionicons name="chevron-forward" size={16} color={colors.ink} />
+            <Ionicons name="chevron-forward" size={16} color={colors.power} />
           </Pressable>
         </View>
 
@@ -233,10 +234,7 @@ const styles = themedStyles(() => StyleSheet.create({
     borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1, borderColor: edge(), backgroundColor: colors.background, elevation: 14,
   },
   list: { flexGrow: 0 },
-  card: {
-    minHeight: 72, flexDirection: 'row', alignItems: 'center', padding: spacing.sm, marginBottom: spacing.sm,
-    borderRadius: radius.cardLarge, borderWidth: 1.5, borderColor: edge(), backgroundColor: colors.surface, elevation: 1,
-  },
+  card: { ...cards.surface, minHeight: 72, flexDirection: 'row', alignItems: 'center', padding: 16, marginBottom: spacing.sm },
   cardOn: { borderColor: colors.power, backgroundColor: colors.powerLight },
   iconBox: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   iconBoxOn: { backgroundColor: colors.surface },
@@ -253,7 +251,7 @@ const styles = themedStyles(() => StyleSheet.create({
   rowText: { flex: 1, color: colors.ink, fontSize: 16, fontWeight: '700' },
   payAtLabel: { flex: 1, marginLeft: spacing.sm, color: colors.power, fontSize: 16, fontWeight: '800' },
   toggle: { minHeight: 42, justifyContent: 'center', paddingHorizontal: spacing.md + 4, marginLeft: spacing.xs, borderRadius: radius.pill, backgroundColor: colors.subtleSurface, borderWidth: 1, borderColor: edge() },
-  toggleOn: { backgroundColor: colors.power, borderColor: colors.power },
+  toggleOn: { backgroundColor: colors.primary, borderColor: colors.power },
   toggleText: { color: colors.ink, fontSize: 15, fontWeight: '700' },
   toggleTextOn: { color: colors.white },
   book: {

@@ -1,3 +1,4 @@
+import { cards } from '../../theme/cards';
 import { PageGradient } from '../../theme/AppBackground';
 import { recordPaidRide } from '../../games/rewards';
 import { localizedAlert ,
@@ -6,15 +7,17 @@ import { localizedAlert ,
 } from '../../i18n/Localized';
 import { useAppTheme } from '../../theme/ThemeProvider';
 import { useCallback, useRef, useState } from 'react';
-import { View, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import { BackHandler, View, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
-import { distanceKm } from '../../utils/distance';
+import { rideFare, routeKm } from '../../services/fares';
+import { activeStopTrip, clearStopTrip } from '../../services/stopWaiting';
 import { recordRide } from '../../services/history';
 import { notify } from '../../services/notifications';
+import { getPaymentPrefs, saveMethod } from '../../services/paymentPrefs';
 import { getBalance, payFromWallet } from '../../services/wallet';
 import ReceiptSheet from '../../components/ReceiptSheet';
 import { colors, spacing, radius } from '../../theme/colors';
@@ -60,29 +63,49 @@ export default function TripSummaryScreen({ navigation, route }: Props) {
   const v = ride.vehicle;
   // The method can be changed here, for example to Cash when the wallet is short.
   const [method, setMethod] = useState(ride.paymentMethod);
+  const choosingPayment = useRef(false);
   const isCash = method === 'Cash';
   const isWallet = method === 'Wallet';
   const [tip, setTip] = useState(0);
-  const waitCharge = ride.waiting?.charge ?? 0;
-  // One payment covers the fare, any waiting charge and the tip.
-  const total = v.fare + waitCharge + tip;
+  const { pickupWait, stopCharges, total } = rideFare(ride, tip);
+  const paymentStarted = useRef(false);
   const [paid, setPaid] = useState(false);
   const [paying, setPaying] = useState(false);
   const [showBreakup, setShowBreakup] = useState(false);
   const [receiptOpen, setReceiptOpen] = useState(false);
   const [balance, setBalance] = useState(0);
 
+  async function openPaymentOptions() {
+    if (paying || paid || choosingPayment.current) return;
+    choosingPayment.current = true;
+    try {
+      await saveMethod(method);
+      navigation.navigate('PaymentOptions', { fare: total });
+    } catch {
+      choosingPayment.current = false;
+      localizedAlert('Could not open payment options', 'Please try again.');
+    }
+  }
+
   // Reload the balance every time this screen is shown (for example after adding money).
   useFocusEffect(
     useCallback(() => {
       getBalance().then(setBalance);
-    }, [])
+      if (choosingPayment.current) {
+        choosingPayment.current = false;
+        getPaymentPrefs().then(p => setMethod(p.method));
+      }
+      if (!ride.stopTiming || paid) return;
+      // Do not pop back to a fresh booking while the tracked trip is unpaid.
+      const back = BackHandler.addEventListener('hardwareBackPress', () => true);
+      return () => back.remove();
+    }, [ride.stopTiming, paid])
   );
 
   const short = isWallet && !paid && balance < total;
 
   const km = Math.round(
-    Math.max(1, distanceKm(ride.pickup, ride.destination) * 1.3) * 10
+    routeKm(ride.pickup, ride.destination, ride.stops) * 10
   ) / 10;
 
   // The wallet does not have enough money: nothing is taken and the ride is not marked paid.
@@ -101,13 +124,23 @@ export default function TripSummaryScreen({ navigation, route }: Props) {
   // Mock payment. Later: POST /payments/intent and the Cashfree SDK for UPI.
   // Wallet payments take the fare, waiting charge and tip out of the wallet balance.
   const onPaid = async () => {
-    if (paying) return;
+    if (paying || paid || paymentStarted.current) return;
+    paymentStarted.current = true;
     setPaying(true);
     try {
+      if (ride.stopTiming && (await activeStopTrip())?.rideId !== rideId) {
+        paymentStarted.current = false;
+        setPaying(false);
+        localizedAlert('Trip is no longer active', 'No payment was taken.', [
+          { text: 'OK', onPress: () => navigation.reset({ index: 0, routes: [{ name: 'Main' }] }) },
+        ]);
+        return;
+      }
       if (isWallet) {
         const res = await payFromWallet(total, rideId, ride.destination.name);
         setBalance(res.balance);
         if (!res.ok) {
+          paymentStarted.current = false;
           setPaying(false);
           askWhatNext(res.balance);
           return;
@@ -116,10 +149,14 @@ export default function TripSummaryScreen({ navigation, route }: Props) {
         await new Promise((r) => setTimeout(r, isCash ? 700 : 1500));
       }
     } catch (e) {
+      paymentStarted.current = false;
       console.log('Payment failed:', e);
       setPaying(false);
       localizedAlert('Demo payment failed', 'Please try again.');
       return;
+    }
+    if (ride.stopTiming) {
+      await clearStopTrip(rideId).catch(error => console.warn('Could not clear paid trip', error));
     }
     setPaying(false);
     saving.current = recordPaidRide({ride: {...ride, paymentMethod: method}, rideId, driver});
@@ -150,7 +187,7 @@ export default function TripSummaryScreen({ navigation, route }: Props) {
 
   return (
     <PageGradient
-      colors={colors.scheme === 'dark' ? DARK_BG : ['#DCEAFF', '#EEF4FF', '#FFFFFF']}
+      colors={colors.scheme === 'dark' ? DARK_BG : [colors.primarySoft, colors.wash, '#FFFFFF']}
       locations={[0, 0.45, 1]}
       style={[styles().container, { paddingTop: insets.top + 8 }]}
     >
@@ -174,7 +211,10 @@ export default function TripSummaryScreen({ navigation, route }: Props) {
             <View style={styles().breakup}>
               <Row label="Base fare" value={'\u20B9' + v.base} />
               <Row label={'Distance (' + km + ' km)'} value={'\u20B9' + (v.fare - v.base)} />
-              {waitCharge > 0 && <Row label="Waiting charge" value={'\u20B9' + waitCharge} />}
+              {pickupWait > 0 && <Row label="Pickup waiting" value={'\u20B9' + pickupWait} />}
+              {stopCharges.map((charge, i) => (
+                <Row key={i} label={'Stop ' + (i + 1) + ' waiting'} value={'\u20B9' + charge} />
+              ))}
               {tip > 0 && <Row label="Tip" value={'\u20B9' + tip} />}
               <Row label="Total" value={'\u20B9' + total} />
             </View>
@@ -204,17 +244,29 @@ export default function TripSummaryScreen({ navigation, route }: Props) {
           </View>
         )}
 
-        <View style={styles().statusRow}>
+        <Pressable
+          style={styles().statusRow}
+          accessibilityRole="button"
+          onPress={openPaymentOptions}
+          disabled={paying || paid}
+        >
           <Ionicons
             name={isCash ? 'cash-outline' : isWallet ? 'wallet-outline' : 'phone-portrait-outline'}
             size={22}
             color={colors.ink}
           />
           <Text style={styles().statusText}>Pay by {method}</Text>
-          <View style={[styles().tag, paid ? styles().tagPaid : styles().tagDue]}>
-            <Text style={[styles().tagText, paid && { color: colors.success }]}>{paid ? 'DEMO paid' : 'Demo payment'}</Text>
-          </View>
-        </View>
+          {paid ? (
+            <View style={styles().tagPaid}>
+              <Text style={styles().tagText}>DEMO paid</Text>
+            </View>
+          ) : (
+            <View style={styles().change}>
+              <Text style={styles().changeText}>Change</Text>
+              <Ionicons name="chevron-forward" size={16} color={colors.power} />
+            </View>
+          )}
+        </Pressable>
         {!paid && (
           <Text style={[styles().hint, short && styles().hintBad]} translate={false}>
             {short
@@ -251,14 +303,7 @@ export default function TripSummaryScreen({ navigation, route }: Props) {
             <Text style={styles().buttonText}>Continue</Text>
           </Pressable>
         ) : (
-          <Pressable style={[styles().button, paying && styles().disabled]} onPress={() => {
-            if (isCash || isWallet) return void onPaid();
-            localizedAlert('DEMO payment via ' + method, 'Choose a simulated result. No money will move.', [
-              { text: 'Cancel', style: 'cancel' },
-              { text: 'Fail', onPress: () => localizedAlert('Demo payment failed', 'No charge. You can retry.') },
-              { text: 'Approve', onPress: () => { void onPaid(); } },
-            ]);
-          }} disabled={paying}>
+          <Pressable style={[styles().button, paying && styles().disabled]} onPress={onPaid} disabled={paying}>
             {paying ? (
               <ActivityIndicator color={colors.white} />
             ) : (
@@ -293,12 +338,7 @@ const styles = themedStyles(() => StyleSheet.create({
   },
   title: { fontSize: 26, fontWeight: '800', color: colors.ink, marginTop: spacing.md },
   sub: { fontSize: 14, color: colors.muted, marginTop: 4 },
-  card: {
-    alignSelf: 'stretch', alignItems: 'center', marginTop: spacing.lg, padding: spacing.lg,
-    borderRadius: 22, backgroundColor: colors.surface,
-    borderWidth: 1, borderColor: colors.scheme === 'dark' ? colors.border : 'transparent',
-    elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 3 },
-  },
+  card: { ...cards.surface, alignSelf: 'stretch', alignItems: 'center', marginTop: spacing.lg, padding: 16 },
   cardLabel: { fontSize: 14, fontWeight: '600', color: colors.muted },
   total: { fontSize: 44, fontWeight: '800', color: colors.ink, marginTop: 4 },
   link: { marginTop: spacing.md, fontSize: 14, fontWeight: '700', color: colors.power },
@@ -314,16 +354,19 @@ const styles = themedStyles(() => StyleSheet.create({
     borderColor: colors.scheme === 'dark' ? colors.border : 'transparent', backgroundColor: colors.surface, justifyContent: 'center', marginRight: spacing.sm, marginBottom: spacing.sm,
     elevation: 2, shadowColor: '#1F3A6B', shadowOpacity: 0.07, shadowRadius: 6, shadowOffset: { width: 0, height: 2 },
   },
-  tipChipOn: { backgroundColor: colors.power, borderColor: colors.power },
+  tipChipOn: { backgroundColor: colors.primary, borderColor: colors.power },
   tipChipOff: { opacity: 0.6 },
   tipChipText: { fontSize: 14, fontWeight: '600', color: colors.ink },
   tipChipTextOn: { color: colors.white },
-  statusRow: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', marginTop: spacing.lg },
-  statusText: { flex: 1, marginLeft: 8, fontSize: 15, fontWeight: '600', color: colors.ink },
-  tag: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
-  tagDue: { backgroundColor: colors.warningSurface },
-  tagPaid: { backgroundColor: colors.successSurface },
-  tagText: { fontSize: 12, fontWeight: '700', color: colors.ink },
+  statusRow: {
+    alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', marginTop: spacing.lg,
+    minHeight: 44, gap: spacing.sm,
+  },
+  statusText: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.ink },
+  change: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, maxWidth: '50%' },
+  changeText: { flexShrink: 1, fontSize: 14, fontWeight: '700', color: colors.power },
+  tagPaid: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: colors.successSurface },
+  tagText: { fontSize: 12, fontWeight: '700', color: colors.success },
   hint: { alignSelf: 'stretch', marginTop: spacing.sm, fontSize: 13, color: colors.muted },
   hintBad: { color: colors.danger, fontWeight: '700' },
   shortRow: { alignSelf: 'stretch', flexDirection: 'row', marginTop: spacing.sm, marginHorizontal: -4 },
@@ -340,7 +383,7 @@ const styles = themedStyles(() => StyleSheet.create({
   },
   linkBtnText: { marginLeft: 6, fontSize: 14, fontWeight: '700', color: colors.power },
   footer: { paddingTop: spacing.sm },
-  button: { marginHorizontal: spacing.md, backgroundColor: colors.power, borderRadius: radius.button, paddingVertical: 16, alignItems: 'center' },
+  button: { marginHorizontal: spacing.md, backgroundColor: colors.primary, borderRadius: radius.button, paddingVertical: 16, alignItems: 'center' },
   disabled: { backgroundColor: colors.disabledSurface },
   buttonText: { color: colors.white, fontSize: 16, fontWeight: '700' },
 }));

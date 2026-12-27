@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { useReducedMotion } from 'react-native-reanimated';
 import { Platform } from 'react-native';
 import { stackLayout, sceneBase, ScreenWrapper } from './ScreenWrapper';
 import { TripGamesProvider, TripGameLayout } from '../games/TripGameLayout';
@@ -26,7 +28,7 @@ import YellaCoinTransactionsScreen from '../screens/profile/YellaCoinTransaction
 import SafetyScreen from '../screens/safety/SafetyScreen';
 import EmergencyContactsScreen from '../screens/safety/EmergencyContactsScreen';
 import SosActiveScreen from '../screens/safety/SosActiveScreen';
-import SplashScreen from '../screens/onboarding/SplashScreen';
+import SplashScreen, { type Startup } from '../screens/onboarding/SplashScreen';
 import OffersScreen from '../screens/booking/OffersScreen';
 import LanguageScreen from '../screens/onboarding/LanguageScreen';
 import IntroScreen from '../screens/onboarding/IntroScreen';
@@ -78,20 +80,27 @@ import PickupCheckScreen from '../screens/booking/PickupCheckScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-export default function RootNavigator() {
+export default function RootNavigator(startup: Startup) {
+  const [launching, setLaunching] = useState(true);
+  const reduced = useReducedMotion();
   return (
     <RidePlanProvider><IntercityTripProvider><ParcelDraftProvider><TripGamesProvider><Stack.Navigator
       initialRouteName="Splash"
       screenLayout={stackLayout}
+      screenListeners={({ route }) => ({
+        transitionEnd: () => { if (route.name !== 'Splash') setLaunching(false); },
+      })}
       screenOptions={{
         headerShown: false,
         contentStyle: sceneBase,
         presentation: 'card',
-        animation: Platform.OS === 'ios' ? 'simple_push' : 'slide_from_right',
+        animation: reduced ? 'none' : launching ? 'fade' : Platform.OS === 'ios' ? 'simple_push' : 'slide_from_right',
         animationDuration: 250,
       }}
     >
-      <Stack.Screen name="Splash" component={SplashScreen} />
+      <Stack.Screen name="Splash">
+        {props => <SplashScreen {...props} {...startup} />}
+      </Stack.Screen>
       <Stack.Screen name="Language" component={LanguageScreen} />
       <Stack.Screen name="Intro" component={IntroScreen} />
       <Stack.Screen name="Login" component={LoginScreen} />

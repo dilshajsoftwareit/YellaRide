@@ -82,7 +82,7 @@ export type WalletPayResult = { ok: true; balance: number } | { ok: false; balan
 // Pays a ride from the wallet. Takes the money out only if the balance is enough.
 // Each ride is charged once, so a second call for the same ride does not charge again.
 // Later: POST /wallet/pay (the server checks the balance and takes the money).
-export async function payFromWallet(amount: number, rideId: string, place: string): Promise<WalletPayResult> {
+export async function payFromWallet(amount: number, rideId: string, place: string, kind: 'ride' | 'parcel' = 'ride'): Promise<WalletPayResult> {
   const fare = Math.round(amount);
   const { total: balance, local, rewards } = await walletFunds();
   const list = await readJson<WalletTx[]>(TX, []);
@@ -106,13 +106,16 @@ export async function payFromWallet(amount: number, rideId: string, place: strin
   const next = local - localPart + remaining;
   const tx: WalletTx = {
     id: txId,
-    text: 'Ride payment' + (place ? ' \u00B7 ' + place : ''),
+    text: (kind === 'parcel' ? 'Parcel payment' : 'Ride payment') + (place ? ' \u00B7 ' + place : ''),
     amount: -fare,
     date: Date.now(),
     refund: false,
   };
   await accountStorage.setItem(BAL, JSON.stringify(local - localPart));
   await accountStorage.setItem(TX, JSON.stringify([tx, ...list]));
+
+  // Parcel checkout sends its own confirmation after saving the receipt.
+  if (kind === 'parcel') return { ok: true, balance: next };
 
   // In-app notification, sent only after the balance is saved. One per ride.
   void notify({

@@ -44,7 +44,7 @@ function AccountCard({ account, displayName }: { account: LastAccount; displayNa
           />
         ) : (
           <LinearGradient
-            colors={['#F1F6FF', '#DDE9FF']}
+            colors={[colors.wash, colors.primarySoft]}
             style={styles().avatarGradient}
           >
             <Text style={styles().avatarInitial} translate={false}>
@@ -139,7 +139,7 @@ function PrimaryButton({
         accessibilityState={{ disabled: disabledState, busy: loading }}
       >
         <LinearGradient
-          colors={visuallyDisabled ? ['#A9C3FF', '#A9C3FF'] : ['#0A5BD8', '#0047B8']}
+          colors={visuallyDisabled ? [colors.primaryDisabled, colors.primaryDisabled] : colors.primaryGradient}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={styles().primaryGradient}
@@ -527,7 +527,7 @@ const styles = themedStyles(() => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     elevation: 3,
-    shadowColor: '#164A9C',
+    shadowColor: colors.powerDark,
     shadowOpacity: 0.18,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
@@ -580,7 +580,7 @@ const styles = themedStyles(() => StyleSheet.create({
     borderRadius: radius.pill,
     overflow: 'hidden',
     elevation: 3,
-    shadowColor: '#0B2E8A',
+    shadowColor: colors.powerDark,
     shadowOpacity: 0.18,
     shadowRadius: 7,
     shadowOffset: { width: 0, height: 3 },

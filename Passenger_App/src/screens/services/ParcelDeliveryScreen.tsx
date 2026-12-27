@@ -45,9 +45,9 @@ export default function ParcelDeliveryScreen({ navigation, route }: Props) {
   useAppTheme();
   const { parcel, waitCharge } = route.params;
   const insets = useSafeAreaInsets();
-  // Soft blue at the top of the sheet, fading to white. Dark mode keeps the plain surface color.
+  // Soft theme tint at the top of the sheet, fading to white. Dark mode keeps the plain surface color.
   const sheetGradient: [string, string, ...string[]] =
-    colors.scheme === 'dark' ? [colors.surface, colors.surface] : ['#E4EEFF', '#F4F8FF', '#FFFFFF'];
+    colors.scheme === 'dark' ? [colors.surface, colors.surface] : [colors.primarySoft, colors.wash, '#FFFFFF'];
   const [tick, setTick] = useState(0);
   const [confirmed, setConfirmed] = useState(false); // true once the delivery OTP is verified
 
@@ -134,7 +134,7 @@ export default function ParcelDeliveryScreen({ navigation, route }: Props) {
   return (
     <View style={styles().container}>
       <MapView style={StyleSheet.absoluteFill} initialRegion={region} userInterfaceStyle={colors.scheme}>
-        <Polyline coordinates={[pickup, drop]} strokeColor={colors.power} strokeWidth={3} />
+        <Polyline coordinates={[pickup, drop]} strokeColor={colors.mapBlue} strokeWidth={3} />
         <Marker coordinate={pickup} title="Pickup" pinColor="green" />
         <Marker coordinate={drop} title={parcel.drop.name} pinColor="red" />
         <Marker coordinate={pos} title={parcel.rider.name} pinColor="blue" />
@@ -255,7 +255,7 @@ const styles = themedStyles(() => StyleSheet.create({
     borderWidth: 1, borderColor: colors.border,
     elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.15, shadowRadius: 4, shadowOffset: { width: 0, height: 2 },
   },
-  stepDotOn: { backgroundColor: colors.power, borderColor: colors.power },
+  stepDotOn: { backgroundColor: colors.primary, borderColor: colors.power },
   stepLabel: { marginTop: 4, fontSize: 11, fontWeight: '600', color: colors.muted, textAlign: 'center' },
   stepLabelOn: { color: colors.ink },
   proof: {
@@ -273,6 +273,6 @@ const styles = themedStyles(() => StyleSheet.create({
     elevation: 4, shadowColor: '#1F3A6B', shadowOpacity: 0.16, shadowRadius: 8, shadowOffset: { width: 0, height: 3 },
   },
   actionLabel: { marginTop: 4, fontSize: 12, fontWeight: '600', color: colors.ink },
-  button: { marginTop: spacing.md, backgroundColor: colors.power, borderRadius: radius.button, paddingVertical: 14, alignItems: 'center' },
+  button: { marginTop: spacing.md, backgroundColor: colors.primary, borderRadius: radius.button, paddingVertical: 14, alignItems: 'center' },
   buttonText: { color: colors.white, fontSize: 15, fontWeight: '700' },
 }));

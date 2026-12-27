@@ -20,8 +20,6 @@ import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'YellaCoins'>;
 
-const PAGE_BG = '#EEF5FE';
-const BLUE = '#1456E8';
 const INK = '#0F1F4A';
 const MUTED = '#5B6B8C';
 const GREEN = '#12A150';
@@ -29,8 +27,8 @@ const RED = '#E5484D';
 const DARK_PAGE = '#0E121B';
 const isDark = () => colors.scheme === 'dark';
 const T = () => (isDark()
-  ? { page: DARK_PAGE, ink: colors.ink, muted: colors.muted, blue: '#7FA8FF', card: colors.surface, tip: colors.powerLight, line: colors.border }
-  : { page: PAGE_BG, ink: INK, muted: MUTED, blue: BLUE, card: '#FFFFFF', tip: '#DCE8FD', line: '#DCE8FD' });
+  ? { page: DARK_PAGE, ink: colors.ink, muted: colors.muted, blue: colors.powerDark, card: colors.surface, tip: colors.powerLight, line: colors.border }
+  : { page: colors.wash, ink: INK, muted: MUTED, blue: colors.primary, card: '#FFFFFF', tip: colors.primarySoft, line: colors.primarySoft });
 
 const SKYLINE_ART = require('../../../assets/coins/coins-skyline.webp');    // 396 x 184
 const COIN = require('../../../assets/coins/coins-coin.webp');              // 80 x 80
@@ -96,7 +94,7 @@ export default function YellaCoinsScreen({ navigation }: Props) {
           <View style={styles().heroText}>
             <View style={styles().titleRow}>
               <Text style={styles().heroTitle}>Use</Text>
-              <Text style={[styles().heroTitle, { color: BLUE }]}>Yella</Text>
+              <Text style={[styles().heroTitle, { color: colors.primary }]}>Yella</Text>
               <Text style={styles().heroTitle}>coins</Text>
             </View>
             <Text style={styles().heroSub}>& get discounts on rides!</Text>
@@ -110,7 +108,7 @@ export default function YellaCoinsScreen({ navigation }: Props) {
             </View>
             <Pressable style={styles().learnBtn} onPress={onLearn} accessibilityRole="button">
               <Text style={styles().learnText}>LEARN MORE</Text>
-              <Ionicons name="arrow-forward" size={16} color={BLUE} style={{ marginLeft: 6 }} />
+              <Ionicons name="arrow-forward" size={16} color={colors.primary} style={{ marginLeft: 6 }} />
             </Pressable>
           </View>
         </View>
@@ -201,7 +199,7 @@ const styles = themedStyles(() => StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   back: { padding: 10 },
   headerTitle: { flex: 1, fontSize: 22, fontWeight: '800', color: T().ink, marginLeft: 4 },
-  hero: { marginHorizontal: spacing.md, paddingVertical: spacing.md, ...(isDark() ? { paddingHorizontal: spacing.md, borderRadius: 28, overflow: 'hidden', backgroundColor: '#EEF5FE' } : {}) },
+  hero: { marginHorizontal: spacing.md, paddingVertical: spacing.md, ...(isDark() ? { paddingHorizontal: spacing.md, borderRadius: 28, overflow: 'hidden', backgroundColor: colors.wash } : {}) },
   heroText: { alignItems: 'flex-start' },
   titleRow: { flexDirection: 'row', alignItems: 'center' },
   heroTitle: { fontSize: 30, fontWeight: '900', color: INK, marginRight: 8 },
@@ -212,7 +210,7 @@ const styles = themedStyles(() => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm,
     paddingHorizontal: 18, paddingVertical: 10, borderRadius: 22, backgroundColor: 'rgba(20,86,232,0.12)',
   },
-  learnText: { fontSize: 14, fontWeight: '800', color: BLUE },
+  learnText: { fontSize: 14, fontWeight: '800', color: colors.primary },
   balanceCard: {
     marginHorizontal: spacing.md, marginTop: spacing.sm, padding: spacing.md, minHeight: 124,
     borderRadius: 28, backgroundColor: T().card, borderWidth: 2, borderColor: T().line,

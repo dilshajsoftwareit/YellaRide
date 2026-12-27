@@ -19,14 +19,12 @@ import { useLanguage } from '../../i18n/LanguageProvider';
 type Props = NativeStackScreenProps<RootStackParamList, 'ParcelBooking'>;
 
 const DARK_PAGE = '#0E121B';
-const PAGE = '#EEF7FE';
 const INK = '#0F1F4A';
-const DEEP = '#0B2A8A';
 const MUTED = '#5B6B8C';
 type Field = 'pickup' | 'delivery';
 const T = () => (colors.scheme === 'dark'
-  ? { page: DARK_PAGE, deep: '#8DB6FF', ink: colors.ink, muted: colors.muted, card: colors.surface, line: colors.border }
-  : { page: PAGE, deep: DEEP, ink: INK, muted: MUTED, card: '#FFFFFF', line: '#E1EEFB' });
+  ? { page: DARK_PAGE, deep: colors.powerDark, ink: colors.ink, muted: colors.muted, card: colors.surface, line: colors.border }
+  : { page: colors.primarySoft, deep: colors.powerDark, ink: INK, muted: MUTED, card: '#FFFFFF', line: colors.primarySoft });
 
 const tips = [
   { icon: 'cube-outline', label: 'Pack it securely' },
@@ -84,7 +82,12 @@ export default function ParcelOverviewScreen({ navigation, route }: Props) {
     getProfile().then((result) => {
       const details = { name: result.name ?? '', phone: result.phone ?? '' };
       setProfile(details);
-      setDraft((current) => ({ ...current, senderName: current.senderName || details.name, senderPhone: current.senderPhone || details.phone }));
+      setDraft((current) => ({
+        ...current,
+        senderName: current.senderUsesProfile ? details.name : current.senderName || details.name,
+        receiverName: current.receiverUsesProfile ? details.name : current.receiverName,
+        senderPhone: current.senderPhone || details.phone,
+      }));
     }).catch(() => {});
   }, [setDraft]));
 
@@ -193,7 +196,7 @@ const styles = themedStyles(() => StyleSheet.create({
   content: { padding: 16 },
   intro: {
     flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20,
-    backgroundColor: colors.scheme === 'dark' ? '#172D4F' : '#DCEBFF',
+    backgroundColor: colors.powerLight,
   },
   parcelIcon: { width: 60, height: 60, borderRadius: 30, backgroundColor: T().card, alignItems: 'center', justifyContent: 'center' },
   headline: { color: T().deep, fontSize: 22, fontWeight: '800', fontStyle: 'italic' },
@@ -238,9 +241,9 @@ const styles = themedStyles(() => StyleSheet.create({
   legalText: { color: T().muted, fontSize: 13, textAlign: 'center', lineHeight: 20 },
   link: { color: colors.power, fontWeight: '700' },
   footer: { paddingHorizontal: 16, paddingTop: 8, gap: 16 },
-  primaryButton: { minHeight: 54, borderRadius: 16, backgroundColor: '#0B57D0', alignItems: 'center', justifyContent: 'center' },
+  primaryButton: { minHeight: 54, borderRadius: 16, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   primaryText: { color: colors.white, fontSize: 16, fontWeight: '800', textAlign: 'center' },
-  disabled: { backgroundColor: '#A9C4F5' },
+  disabled: { backgroundColor: colors.primaryDisabled },
   timingOverlay: { flex: 1, alignItems: 'flex-start', paddingHorizontal: spacing.md, backgroundColor: 'rgba(0,0,0,0.22)' }, timingScrim: { ...StyleSheet.absoluteFill }, timingMenu: { width: 250, maxWidth: '100%', paddingHorizontal: spacing.md, borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.scheme === 'dark' ? colors.border : 'transparent', elevation: 12 },
   timingOption: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.divider }, timingOptionText: { flex: 1, color: colors.ink, fontSize: 15, fontWeight: '600' },
 }));

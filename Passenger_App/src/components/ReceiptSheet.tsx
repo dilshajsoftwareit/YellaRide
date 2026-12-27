@@ -18,11 +18,12 @@ import { themedStyles } from '../theme/runtime';
 type Props = {
   visible: boolean;
   rideId: string; // used for the request
+  parcelMethod?: string;
   label: string; // shown to the person, e.g. #RD1794757
   onClose: () => void;
 };
 
-export default function ReceiptSheet({ visible, rideId, label, onClose }: Props) {
+export default function ReceiptSheet({ visible, rideId, label, parcelMethod, onClose }: Props) {
   useAppTheme();
   const insets = useSafeAreaInsets();
   const [email, setEmail] = useState('');
@@ -80,8 +81,9 @@ export default function ReceiptSheet({ visible, rideId, label, onClose }: Props)
               </View>
               <Text style={styles().sentTitle}>Demo receipt</Text>
               <Text style={styles().sentText}>
-                Receipt preview for ride {label} to {email.trim()}.
+                {parcelMethod ? 'Receipt preview for parcel ' : 'Receipt preview for ride '}{label} to {email.trim()}.
               </Text>
+              {!!parcelMethod && <Text style={styles().sentText}>Payment method: {parcelMethod}</Text>}
               <Text style={styles().demo}>Demo only. No email was sent.</Text>
               <Pressable style={styles().primary} onPress={onClose}>
                 <Text style={styles().primaryText}>Done</Text>
@@ -90,7 +92,10 @@ export default function ReceiptSheet({ visible, rideId, label, onClose }: Props)
           ) : (
             <>
               <Text style={styles().title}>Send receipt</Text>
-              <Text style={styles().sub}>Preview a simulated email receipt for ride {label}.</Text>
+              <Text style={styles().sub}>
+                {parcelMethod ? 'Preview a simulated email receipt for parcel ' : 'Preview a simulated email receipt for ride '}{label}.
+              </Text>
+              {!!parcelMethod && <Text style={styles().sub}>Payment method: {parcelMethod}</Text>}
 
               <Text style={styles().inputLabel}>Email address</Text>
               <TextInput keyboardAppearance={colors.scheme}
@@ -149,7 +154,7 @@ const styles = themedStyles(() => StyleSheet.create({
   inputError: { borderColor: colors.danger },
   error: { fontSize: 12, color: colors.danger, marginTop: 6 },
   primary: {
-    marginTop: spacing.md, backgroundColor: colors.power, borderRadius: radius.button,
+    marginTop: spacing.md, backgroundColor: colors.primary, borderRadius: radius.button,
     paddingVertical: 16, alignItems: 'center', alignSelf: 'stretch',
   },
   disabled: { backgroundColor: colors.disabledSurface },

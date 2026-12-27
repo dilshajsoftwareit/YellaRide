@@ -80,7 +80,7 @@ export default function OffersScreen({ navigation, route }: Props) {
 
   return (
     <PageGradient
-      colors={colors.scheme === 'dark' ? DARK_BG : ['#DCEAFF', '#EEF4FF', '#FFFFFF']}
+      colors={colors.scheme === 'dark' ? DARK_BG : [colors.primarySoft, colors.wash, '#FFFFFF']}
       locations={[0, 0.45, 1]}
       style={[styles().container, { paddingTop: insets.top }]}
     >
@@ -138,7 +138,7 @@ export default function OffersScreen({ navigation, route }: Props) {
                   <Text style={styles().offerTitle}>{c.title}</Text>
                   <Text style={styles().sub}>{c.desc}</Text>
                 </View>
-                <Ionicons name="chevron-forward" size={20} color={colors.ink} />
+                <Ionicons name="chevron-forward" size={20} color={colors.power} />
               </Pressable>
             ))}
           </>
@@ -156,8 +156,8 @@ export default function OffersScreen({ navigation, route }: Props) {
 }
 
 const styles = themedStyles(() => {
-  // Outline that makes cards stand out: soft blue in light theme, lighter navy in dark theme.
-  const cardBorder = colors.scheme === 'dark' ? '#33436A' : '#D6E2F5';
+  // Outline that makes cards stand out: use the current surface border.
+  const cardBorder = colors.border;
   return StyleSheet.create({
   container: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
@@ -221,7 +221,7 @@ const styles = themedStyles(() => {
   // Offer icon
   iconWrap: { width: 64, height: 56, alignItems: 'center', justifyContent: 'center' },
   iconTile: {
-    width: 50, height: 38, borderRadius: 10, backgroundColor: colors.power,
+    width: 50, height: 38, borderRadius: 10, backgroundColor: colors.primary,
     alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-12deg' }],
   },
   iconTileCalendar: { width: 42, height: 42, borderRadius: 12, transform: [{ rotate: '-6deg' }] },
@@ -231,7 +231,7 @@ const styles = themedStyles(() => {
   footer: { paddingTop: spacing.sm },
   button: {
     marginHorizontal: spacing.md,
-    backgroundColor: colors.power,
+    backgroundColor: colors.primary,
     borderRadius: radius.button,
     paddingVertical: 16,
     alignItems: 'center',

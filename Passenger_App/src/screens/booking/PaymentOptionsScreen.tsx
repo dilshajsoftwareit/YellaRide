@@ -49,7 +49,7 @@ export default function PaymentOptionsScreen({ navigation }: Props) {
 
   return (
     <PageGradient
-      colors={colors.scheme === 'dark' ? DARK_BG : ['#DCEAFF', '#EEF4FF', '#FFFFFF']}
+      colors={colors.scheme === 'dark' ? DARK_BG : [colors.primarySoft, colors.wash, '#FFFFFF']}
       locations={[0, 0.45, 1]}
       style={[styles().container, { paddingTop: insets.top }]}
     >
@@ -107,8 +107,8 @@ export default function PaymentOptionsScreen({ navigation }: Props) {
 }
 
 const styles = themedStyles(() => {
-  // Outline that makes cards stand out: soft blue in light theme, lighter navy in dark theme.
-  const cardBorder = colors.scheme === 'dark' ? '#33436A' : '#D6E2F5';
+  // Outline that makes cards stand out: use the current surface border.
+  const cardBorder = colors.border;
   return StyleSheet.create({
   container: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
@@ -148,7 +148,7 @@ const styles = themedStyles(() => {
   footer: { paddingTop: spacing.sm },
   button: {
     marginHorizontal: spacing.md,
-    backgroundColor: colors.power,
+    backgroundColor: colors.primary,
     borderRadius: radius.button,
     paddingVertical: 16,
     alignItems: 'center',

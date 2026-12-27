@@ -1,3 +1,4 @@
+import { cards } from '../../theme/cards';
 import { usePageStyle } from '../../theme/AppBackground';
 import { LocalizedText as Text, LocalizedTextInput as TextInput, LocalizedPressable as Pressable } from '../../i18n/Localized';
 import { useState } from 'react';
@@ -13,15 +14,10 @@ import { useParcelDraft } from '../../context/ParcelDraftContext';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ParcelDetails'>;
 
-const PAGE = '#EAF5FF';
-const DEEP = '#0B2A8A';
-const SOFT_BLUE = '#B5D3F5';
 const DARK_PAGE = '#0E121B';
-const DARK_DEEP = '#CFE0FF';
 const isDark = () => colors.scheme === 'dark';
-const pageColor = () => (isDark() ? DARK_PAGE : PAGE);
-const deepColor = () => (isDark() ? DARK_DEEP : DEEP);
-const softColor = () => (isDark() ? colors.border : SOFT_BLUE);
+const pageColor = () => (isDark() ? DARK_PAGE : colors.primarySoft);
+const softColor = () => (isDark() ? colors.border : colors.primaryDisabled);
 
 export default function ParcelDetailsScreen({ navigation, route }: Props) {
   const pageStyle = usePageStyle();
@@ -49,7 +45,7 @@ export default function ParcelDetailsScreen({ navigation, route }: Props) {
     <View style={[styles().screen, { paddingTop: insets.top }, pageStyle]}>
       <View style={styles().header}>
         <Pressable style={styles().back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back">
-          <Ionicons name="arrow-back" size={26} color={deepColor()} />
+          <Ionicons name="arrow-back" size={26} color={colors.powerDark} />
         </Pressable>
         <Ionicons name="cube" size={28} color={colors.power} />
         <Text style={styles().title}>Parcel details</Text>
@@ -128,22 +124,10 @@ const styles = themedStyles(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: pageColor() },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: spacing.xs },
-  title: { fontSize: 22, fontWeight: '800', color: deepColor(), marginLeft: spacing.sm },
+  title: { fontSize: 22, fontWeight: '800', color: colors.powerDark, marginLeft: spacing.sm },
   content: { padding: spacing.md },
-  card: {
-    padding: spacing.md,
-    marginBottom: spacing.md,
-    borderWidth: 1,
-    borderColor: softColor(),
-    borderRadius: 24,
-    backgroundColor: colors.surface,
-    shadowColor: '#1B5FA8',
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 3,
-  },
-  section: { fontSize: 21, fontWeight: '800', color: deepColor(), marginBottom: spacing.sm },
+  card: { ...cards.surface, padding: spacing.md, marginBottom: spacing.md },
+  section: { fontSize: 21, fontWeight: '800', color: colors.powerDark, marginBottom: spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: { minHeight: 44, borderRadius: 22, borderWidth: 1, borderColor: softColor(), backgroundColor: colors.surface, paddingHorizontal: spacing.md, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: colors.powerLight, borderColor: colors.power, borderWidth: 1.5 },
@@ -153,7 +137,7 @@ const styles = themedStyles(() => StyleSheet.create({
   notes: { minHeight: 120, borderRadius: 20, borderWidth: 1, borderColor: softColor(), backgroundColor: colors.surface, color: colors.ink, padding: spacing.md, fontSize: 15, textAlignVertical: 'top' },
   counter: { color: colors.muted, fontSize: 12, textAlign: 'right', marginTop: 4 },
   footerButtonWrap: { paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
-  save: { minHeight: 56, borderRadius: 28, backgroundColor: colors.power, alignItems: 'center', justifyContent: 'center' },
+  save: { minHeight: 56, borderRadius: 28, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.55 },
   saveText: { color: colors.white, fontSize: 17, fontWeight: '800' },
 }));

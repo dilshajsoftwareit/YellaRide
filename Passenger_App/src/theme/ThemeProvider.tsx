@@ -1,5 +1,4 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { applyColorScheme, getProfileTheme } from './colors';
 
@@ -23,20 +22,17 @@ type ThemeContextValue = {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const systemScheme = useColorScheme();
   const [preference, setPreferenceState] = useState<ThemePreference>('auto');
   const [userPhone, setUserPhone] = useState<string | null>(null);
   // loginAs restores userGender from the active account's local profile snapshot.
   const [gender, setSavedGender] = useState('');
   const [previewGender, setPreviewGender] = useState<string | null>(null);
-  const activeGender = userPhone ? previewGender ?? gender : null;
+  const activeGender = previewGender ?? (userPhone ? gender : null);
   const profileTheme = useMemo(() => getProfileTheme(activeGender), [activeGender]);
   const wallpaper = profileTheme.wallpaper;
-  const waves = wallpaper != null;
+  const waves = true; // White uses the same transparent screen and map layout.
   const [ready, setReady] = useState(false);
-  const dark = userPhone && preference !== 'auto'
-    ? preference === 'dark'
-    : systemScheme === 'dark';
+  const dark = preference === 'dark';
 
   useEffect(() => {
     Promise.all([AsyncStorage.getItem('userPhone'), AsyncStorage.getItem(LEGACY_STORAGE_KEY)]).then(async ([phone, legacy]) => {
@@ -55,7 +51,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }).catch(() => setReady(true));
   }, []);
 
-  applyColorScheme(dark ? 'dark' : 'light');
+  applyColorScheme(dark ? 'dark' : 'light', profileTheme);
 
   const activateUser = useCallback(async (phone: string) => {
     setPreviewGender(null);
@@ -86,6 +82,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     await AsyncStorage.setItem(preferenceKey(userPhone), value);
   }, [userPhone]);
   const value = useMemo(() => ({ profileTheme, wallpaper, setPreviewGender, waves, setSavedGender, preference, setPreference, activateUser, clearUser, userPhone, ready, dark }), [profileTheme, wallpaper, waves, preference, setPreference, activateUser, clearUser, userPhone, ready, dark]);
+  if (!ready) return null;
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 

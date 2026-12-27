@@ -1,3 +1,4 @@
+import { clearStopTrip } from './stopWaiting';
 import type { Driver, RideRequest } from '../types/ride';
 
 // Set to true to always see the "No driver found" screen (S17).
@@ -50,8 +51,9 @@ export async function findDriver(ride: RideRequest): Promise<Driver | null> {
 }
 
 // Mock. Later: POST /rides/{id}/cancel.
-export async function cancelRide(_rideId: string): Promise<void> {
+export async function cancelRide(rideId: string): Promise<void> {
   await delay(300);
+  await clearStopTrip(rideId);
 }
 export async function stopSharing(_rideId: string): Promise<void> {
   await delay(200);

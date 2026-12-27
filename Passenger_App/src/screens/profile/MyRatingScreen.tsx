@@ -87,7 +87,6 @@ export default function MyRatingScreen() {
         <View style={styles().summaryCard}>
           <View style={styles().summaryHeader}>
             <Text style={styles().summaryTitle}>Your rating summary</Text>
-            {rating?.demo ? <Text style={styles().demoBadge}>Demo data</Text> : null}
           </View>
           {rating ? (
             <>
@@ -99,10 +98,9 @@ export default function MyRatingScreen() {
               <Text style={styles().body}>
                 {rating.ratedRides} {rating.ratedRides === 1 ? 'rated ride' : 'rated rides'}
               </Text>
-              {rating.demo ? <Text style={styles().demoNote}>Sample values for this prototype; they are not your account rating.</Text> : null}
             </>
           ) : (
-            <Text style={styles().body}>No ratings yet</Text>
+            <Text style={styles().body}>No rating yet</Text>
           )}
         </View>
       </ScrollView>
@@ -127,9 +125,7 @@ const styles = themedStyles(() => StyleSheet.create({
   summaryCard: { marginTop: spacing.lg, padding: spacing.md, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background },
   summaryHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.xs },
   summaryTitle: { fontSize: 17, fontWeight: '800', color: colors.ink },
-  demoBadge: { color: colors.power, fontSize: 12, fontWeight: '700', backgroundColor: colors.powerLight, paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: 12 },
   averageRow: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.md },
   average: { fontSize: 30, fontWeight: '800', color: colors.ink, marginLeft: spacing.sm },
   outOf: { fontSize: 16, color: colors.muted, marginLeft: 4 },
-  demoNote: { marginTop: spacing.sm, fontSize: 12, lineHeight: 18, color: colors.muted },
 }));

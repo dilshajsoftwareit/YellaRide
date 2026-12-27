@@ -1,3 +1,4 @@
+import { cards } from '../../theme/cards';
 import { usePageStyle } from '../../theme/AppBackground';
 import { LocalizedText as Text, LocalizedPressable as Pressable, LocalizedTextInput as TextInput } from '../../i18n/Localized';
 import { useState } from 'react';
@@ -15,15 +16,10 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ParcelRating'>;
 const TAGS = ['On time', 'Careful with parcel', 'Polite', 'Easy handover', 'Late', 'Rude'];
 const LABELS = ['', 'Very bad', 'Bad', 'Okay', 'Good', 'Excellent'];
 
-const PAGE = '#EAF5FF';
-const DEEP = '#0B2A8A';
-const SOFT_BLUE = '#B5D3F5';
 const DARK_PAGE = '#0E121B';
-const DARK_DEEP = '#CFE0FF';
 const isDark = () => colors.scheme === 'dark';
-const pageColor = () => (isDark() ? DARK_PAGE : PAGE);
-const deepColor = () => (isDark() ? DARK_DEEP : DEEP);
-const softColor = () => (isDark() ? colors.border : SOFT_BLUE);
+const pageColor = () => (isDark() ? DARK_PAGE : colors.primarySoft);
+const softColor = () => (isDark() ? colors.border : colors.primaryDisabled);
 
 export default function ParcelRatingScreen({ navigation, route }: Props) {
   const pageStyle = usePageStyle();
@@ -119,29 +115,16 @@ export default function ParcelRatingScreen({ navigation, route }: Props) {
 const styles = themedStyles(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: pageColor() },
   header: { minHeight: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.md },
-  title: { color: deepColor(), fontSize: 22, fontWeight: '800' },
+  title: { color: colors.powerDark, fontSize: 22, fontWeight: '800' },
   skip: { color: colors.power, fontSize: 16, fontWeight: '700' },
   content: { padding: spacing.md },
-  card: {
-    alignItems: 'center',
-    padding: spacing.md,
-    marginBottom: spacing.md,
-    borderWidth: 1,
-    borderColor: softColor(),
-    borderRadius: 24,
-    backgroundColor: colors.surface,
-    shadowColor: '#1B5FA8',
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 3,
-  },
+  card: { ...cards.surface, alignItems: 'center', padding: spacing.md, marginBottom: spacing.md },
   rider: { alignItems: 'center', marginTop: spacing.xs },
   avatar: { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.powerLight },
   avatarText: { color: colors.power, fontSize: 32, fontWeight: '800' },
-  riderName: { marginTop: spacing.sm, color: deepColor(), fontSize: 19, fontWeight: '800' },
+  riderName: { marginTop: spacing.sm, color: colors.powerDark, fontSize: 19, fontWeight: '800' },
   muted: { marginTop: 2, color: colors.muted, fontSize: 13 },
-  question: { marginTop: spacing.lg, color: deepColor(), fontSize: 18, fontWeight: '800' },
+  question: { marginTop: spacing.lg, color: colors.powerDark, fontSize: 18, fontWeight: '800' },
   stars: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
   label: { minHeight: 24, marginTop: spacing.sm, color: colors.ink, fontSize: 16, fontWeight: '700' },
   tags: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
@@ -152,7 +135,7 @@ const styles = themedStyles(() => StyleSheet.create({
   input: { alignSelf: 'stretch', minHeight: 90, marginTop: spacing.lg, padding: spacing.md, borderWidth: 1, borderColor: softColor(), borderRadius: 20, backgroundColor: colors.surface, color: colors.ink, fontSize: 15, textAlignVertical: 'top' },
   footer: { flexShrink: 0 },
   footerButtonWrap: { paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
-  button: { minHeight: 56, borderRadius: 28, backgroundColor: colors.power, alignItems: 'center', justifyContent: 'center' },
+  button: { minHeight: 56, borderRadius: 28, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.55 },
   buttonText: { color: colors.white, fontSize: 17, fontWeight: '800' },
 }));

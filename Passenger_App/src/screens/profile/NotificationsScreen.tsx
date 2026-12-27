@@ -1,3 +1,4 @@
+import { cards } from '../../theme/cards';
 import {
   localizedAlert,
   LocalizedText as Text,
@@ -389,7 +390,7 @@ export default function NotificationsScreen({ navigation }: Props) {
                 </View>
                 <Text style={styles().body} translate={false}>{n.body}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={20} color={colors.ink} style={styles().chevron} />
+              <Ionicons name="chevron-forward" size={20} color={colors.power} style={styles().chevron} />
             </Pressable>
           );
         }}
@@ -436,13 +437,7 @@ const createStyles = (palette: NotificationPalette) => StyleSheet.create({
   section: { fontSize: 19, lineHeight: 24, fontWeight: '800', color: colors.ink },
   sectionDate: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   sectionDateText: { color: colors.muted, fontSize: 13, fontWeight: '600' },
-  card: {
-    minHeight: 88, flexDirection: 'row', alignItems: 'center',
-    marginHorizontal: spacing.md, marginBottom: spacing.sm, padding: 12,
-    borderWidth: 1, borderColor: palette.border, borderRadius: radius.cardLarge,
-    backgroundColor: colors.surface, shadowColor: colors.ink, shadowOpacity: 0.04,
-    shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1,
-  },
+  card: { ...cards.surface, minHeight: 88, flexDirection: 'row', alignItems: 'center', marginHorizontal: spacing.md, marginBottom: spacing.sm, padding: 16 },
   cardUnread: { backgroundColor: palette.unread },
   iconCircle: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
   unreadDot: {

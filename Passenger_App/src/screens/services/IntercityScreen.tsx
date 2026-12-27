@@ -95,7 +95,7 @@ export default function IntercityScreen({ navigation, route }: Props) {
   useAppTheme();
   const insets = useSafeAreaInsets();
   const sheetGradient: [string, string, ...string[]] =
-    colors.scheme === 'dark' ? [DARK_PAGE, DARK_PAGE] : ['#E4EEFF', '#F4F8FF', '#FFFFFF'];
+    colors.scheme === 'dark' ? [DARK_PAGE, DARK_PAGE] : [colors.primarySoft, colors.wash, '#FFFFFF'];
   const { trip, updateTrip, resetTrip } = useIntercityTrip();
   const { pickup: from, destination: to, tripType, pickupMode, reservedDate, reservedTime, returnDate, returnTime, passengers: pax } = trip;
   const mapRef = useRef<MapViewHandle>(null);
@@ -677,7 +677,7 @@ export default function IntercityScreen({ navigation, route }: Props) {
           </Marker>
         ) : null}
         {from && to && distanceKm(from, to) >= 0.05 ? (
-          <Polyline coordinates={[from, to]} strokeColor={colors.power} strokeWidth={4} lineDashPattern={[8, 5]} />
+          <Polyline coordinates={[from, to]} strokeColor={colors.mapBlue} strokeWidth={4} lineDashPattern={[8, 5]} />
         ) : null}
       </MapView>
 
@@ -769,7 +769,7 @@ export default function IntercityScreen({ navigation, route }: Props) {
                   <Text style={styles().routeAddress} numberOfLines={1} translate={false}>{from.address}</Text>
                 ) : null}
               </View>
-              <Ionicons name="chevron-forward" size={20} color={colors.muted} />
+              <Ionicons name="chevron-forward" size={20} color={colors.power} />
             </Pressable>
             <View style={styles().swapRow}>
               <Pressable style={styles().swapButton} onPress={swapLocations} accessibilityRole="button" accessibilityLabel="Swap pickup and destination">
@@ -790,7 +790,7 @@ export default function IntercityScreen({ navigation, route }: Props) {
                   <Text style={styles().routeAddress} numberOfLines={1} translate={false}>{to.address}</Text>
                 ) : null}
               </View>
-              <Ionicons name="chevron-forward" size={20} color={colors.muted} />
+              <Ionicons name="chevron-forward" size={20} color={colors.power} />
             </Pressable>
           </View>
 
@@ -1078,7 +1078,7 @@ export default function IntercityScreen({ navigation, route }: Props) {
 const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   map: { ...StyleSheet.absoluteFill },
-  header: { borderWidth: 1, borderColor: edge(), position: 'absolute', left: spacing.md, right: spacing.md, zIndex: 3, flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: 22, backgroundColor: colors.surface, elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
+  header: { borderWidth: 1, borderColor: edge(), position: 'absolute', left: spacing.md, right: spacing.md, zIndex: 3, flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: 22, backgroundColor: 'transparent', elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { flex: 1, fontSize: 20, fontWeight: '700', color: colors.ink, marginLeft: 4 },
   mapActions: { position: 'absolute', right: spacing.md, zIndex: 2 },
@@ -1098,7 +1098,7 @@ const styles = themedStyles(() => StyleSheet.create({
   pin: { marginBottom: 46 },
   mapPickBar: { borderTopWidth: 1, borderColor: edge(), position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 3, paddingTop: spacing.md, paddingHorizontal: spacing.md, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: colors.surface, elevation: 8 },
   mapPickTitle: { textAlign: 'center', fontSize: 16, fontWeight: '700', color: colors.ink, marginBottom: spacing.md },
-  mapPickConfirm: { minHeight: 54, borderRadius: radius.button, backgroundColor: colors.power, alignItems: 'center', justifyContent: 'center' },
+  mapPickConfirm: { minHeight: 54, borderRadius: radius.button, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   mapPickConfirmText: { color: colors.white, fontSize: 16, fontWeight: '700' },
   mapPickCancel: { minHeight: 48, marginTop: spacing.sm, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
   mapPickCancelText: { color: colors.ink, fontSize: 15, fontWeight: '600' },
@@ -1143,7 +1143,7 @@ const styles = themedStyles(() => StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
   },
   stepValue: { width: 48, textAlign: 'center', fontSize: 20, fontWeight: '800', color: colors.ink },
-  search: { marginTop: spacing.lg, backgroundColor: colors.power, borderRadius: radius.button, paddingVertical: 16, alignItems: 'center' },
+  search: { marginTop: spacing.lg, backgroundColor: colors.primary, borderRadius: radius.button, paddingVertical: 16, alignItems: 'center' },
   searchDisabled: { backgroundColor: colors.disabledSurface },
   searchText: { color: colors.white, fontSize: 16, fontWeight: '700' },
   searchTextDisabled: { color: colors.muted },
@@ -1182,7 +1182,7 @@ const styles = themedStyles(() => StyleSheet.create({
   timeOptionSubtitleRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4, gap: spacing.xs },
   timeOptionTitleDisabled: { fontSize: 18, fontWeight: '700', color: colors.muted },
   timeOptionSubDisabled: { fontSize: 14, color: colors.muted },
-  doneButton: { marginTop: 'auto', minHeight: 56, borderRadius: 28, backgroundColor: colors.power, alignItems: 'center', justifyContent: 'center' },
+  doneButton: { marginTop: 'auto', minHeight: 56, borderRadius: 28, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   doneButtonText: { color: colors.white, fontSize: 17, fontWeight: '800' },
   reservationSnackbar: { position: 'absolute', left: spacing.md, right: spacing.md, bottom: '64%', zIndex: 5, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.button, backgroundColor: colors.ink, elevation: 5 },
   reservationSnackbarText: { color: colors.white, fontSize: 14, fontWeight: '600', textAlign: 'center' },

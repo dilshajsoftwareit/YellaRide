@@ -2,12 +2,12 @@ import { colors } from './colors';
 
 export function themedStyles<T>(create: () => T): () => T {
   let scheme = colors.scheme;
-  let primary = colors.primary;
+  let softAccent = colors.primarySoft;
   let cached: T;
   return () => {
-    if (cached === undefined || scheme !== colors.scheme || primary !== colors.primary) {
+    if (cached === undefined || scheme !== colors.scheme || softAccent !== colors.primarySoft) {
       scheme = colors.scheme;
-      primary = colors.primary;
+      softAccent = colors.primarySoft;
       cached = create();
     }
     return cached;

@@ -1,3 +1,4 @@
+import { cards } from '../../theme/cards';
 import { usePageStyle } from '../../theme/AppBackground';
 import {
   LocalizedText as Text,
@@ -11,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { TOPICS, LAST_RIDE } from '../../data/helpTopics';
-import { colors, spacing, radius } from '../../theme/colors';
+import { colors, spacing } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Help'>;
@@ -74,13 +75,13 @@ export default function HelpScreen({ navigation }: Props) {
           >
             <MaterialCommunityIcons name={LAST_RIDE.icon} size={36} color={colors.ink} style={styles().rideIcon} />
             <View style={{ flex: 1 }}>
-              <Text style={styles().ridePlace} numberOfLines={1}>{LAST_RIDE.place}</Text>
+              <Text style={styles().ridePlace}>{LAST_RIDE.place}</Text>
               <Text style={styles().rideMeta}>{LAST_RIDE.when}</Text>
               <Text style={styles().rideMeta}>
                 {'\u20B9'}{LAST_RIDE.fare} {'\u2022'} {LAST_RIDE.status}
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={20} color={colors.ink} />
+            <Ionicons name="chevron-forward" size={20} color={colors.power} />
           </Pressable>
           <View style={styles().divider} />
           <Pressable
@@ -89,11 +90,11 @@ export default function HelpScreen({ navigation }: Props) {
           >
             <Ionicons name="time-outline" size={24} color={colors.ink} style={styles().rideIcon} />
             <Text style={styles().historyText}>Full Ride history</Text>
-            <Ionicons name="chevron-forward" size={20} color={colors.ink} />
+            <Ionicons name="chevron-forward" size={20} color={colors.power} />
           </Pressable>
         </View>
 
-        <Text style={styles().section}>Help topics</Text>
+        <Text style={[styles().section, cards.nextSection]}>Help topics</Text>
         <View style={styles().card}>
           <View style={styles().search}>
             <Ionicons name="search" size={22} color={colors.ink} />
@@ -114,12 +115,12 @@ export default function HelpScreen({ navigation }: Props) {
 
           {q.length >= 2 ? (
             <View>
-              {matches.map((m) => {
+              {matches.map((m, index) => {
                 const on = open === m.key;
                 return (
                   <Pressable
                     key={m.key}
-                    style={styles().faqRow}
+                    style={[cards.row, index > 0 && cards.separator]}
                     onPress={() => setOpen(on ? null : m.key)}
                   >
                     <View style={{ flex: 1 }}>
@@ -151,7 +152,7 @@ export default function HelpScreen({ navigation }: Props) {
                   <MaterialCommunityIcons name={t.icon} size={26} color={topicColor(t.color)} />
                 </View>
                 <Text style={styles().topicText}>{t.title}</Text>
-                <Ionicons name="chevron-forward" size={20} color={colors.ink} />
+                <Ionicons name="chevron-forward" size={20} color={colors.power} />
               </Pressable>
             ))
           )}
@@ -172,35 +173,28 @@ const styles = themedStyles(() => StyleSheet.create({
   },
   ticketsText: { marginLeft: 8, fontSize: 15, fontWeight: '700', color: colors.ink },
   content: { padding: spacing.md, paddingBottom: spacing.xl },
-  section: { fontSize: 16, fontWeight: '700', color: colors.ink, marginTop: spacing.sm, marginBottom: spacing.sm },
-  card: {
-    backgroundColor: colors.surface, borderRadius: radius.card, marginBottom: spacing.md,
-    elevation: 2, overflow: 'hidden',
-  },
-  rideRow: { flexDirection: 'row', alignItems: 'center', padding: spacing.md },
-  rideIcon: { width: 56 },
+  section: { fontSize: 16, fontWeight: '700', color: colors.ink, ...cards.title },
+  card: { ...cards.surface, ...cards.list },
+  rideRow: cards.row,
+  rideIcon: { width: 40, textAlign: 'center' },
   ridePlace: { fontSize: 16, fontWeight: '800', color: colors.ink },
   rideMeta: { fontSize: 14, color: colors.muted, marginTop: 2 },
-  divider: { height: 1, backgroundColor: colors.divider },
-  historyRow: { flexDirection: 'row', alignItems: 'center', padding: spacing.md },
+  divider: { height: 1, backgroundColor: '#E8ECF2' },
+  historyRow: cards.row,
   historyText: { flex: 1, fontSize: 16, fontWeight: '700', color: colors.ink },
   search: {
-    flexDirection: 'row', alignItems: 'center', margin: spacing.md, paddingHorizontal: spacing.md,
+    flexDirection: 'row', alignItems: 'center', marginVertical: 16, paddingHorizontal: spacing.md,
     minHeight: 52, borderRadius: 26, backgroundColor: colors.background,
   },
   searchInput: { flex: 1, marginLeft: spacing.sm, fontSize: 15, color: colors.ink, paddingVertical: 10 },
-  topicRow: { flexDirection: 'row', alignItems: 'center', minHeight: 72, paddingHorizontal: spacing.md },
-  topicBorder: { borderTopWidth: 1, borderTopColor: colors.divider },
-  badge: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  topicText: { flex: 1, marginHorizontal: spacing.md, fontSize: 16, fontWeight: '700', color: colors.ink },
-  faqRow: {
-    flexDirection: 'row', alignItems: 'center', padding: spacing.md,
-    borderTopWidth: 1, borderTopColor: colors.divider,
-  },
+  topicRow: cards.row,
+  topicBorder: cards.separator,
+  badge: cards.icon,
+  topicText: { flex: 1, fontSize: 16, lineHeight: 20, fontWeight: '700', color: colors.ink },
   faqTopic: { fontSize: 12, fontWeight: '700', color: colors.power, marginBottom: 2 },
   faqQ: { fontSize: 15, fontWeight: '700', color: colors.ink },
   faqA: { fontSize: 14, color: colors.muted, marginTop: 6, lineHeight: 20 },
-  noMatch: { padding: spacing.md, alignItems: 'center' },
+  noMatch: { paddingVertical: spacing.md, alignItems: 'center' },
   noMatchText: { fontSize: 14, color: colors.muted },
   link: { marginTop: 6, fontSize: 15, fontWeight: '800', color: colors.power },
 }));

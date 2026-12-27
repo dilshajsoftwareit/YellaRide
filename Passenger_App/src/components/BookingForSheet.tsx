@@ -253,7 +253,7 @@ export default function BookingForSheet({ visible, riders, selected, onSelect, o
   };
 
   const sheetGradient: [string, string, ...string[]] =
-    colors.scheme === 'dark' ? [colors.surface, colors.surface] : ['#E4EEFF', '#F4F8FF', '#FFFFFF'];
+    colors.scheme === 'dark' ? [colors.surface, colors.surface] : [colors.primarySoft, colors.wash, '#FFFFFF'];
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
       <KeyboardAvoidingView style={styles().fill} behavior="padding">
@@ -413,7 +413,7 @@ const styles = themedStyles(() => StyleSheet.create({
   listCard: { borderWidth: 1, borderColor: edge(), paddingHorizontal: spacing.md, borderRadius: 22, backgroundColor: colors.surface, elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
   noteText: { marginLeft: spacing.sm, fontSize: 14, color: colors.ink, flex: 1 },
   done: {
-    marginTop: spacing.lg, backgroundColor: colors.power, borderRadius: 32,
+    marginTop: spacing.lg, backgroundColor: colors.primary, borderRadius: 32,
     paddingVertical: 16, alignItems: 'center',
   },
   doneText: { color: colors.white, fontSize: 17, fontWeight: '700' },

@@ -427,7 +427,7 @@ export default function HomeScreen() {
               accessibilityLabel="Manage saved places"
             >
               <Text style={styles().viewAllText}>Manage</Text>
-              <Ionicons name="chevron-forward" size={16} color={colors.muted} />
+              <Ionicons name="chevron-forward" size={16} color={colors.power} />
             </Pressable>
           </View>
           <View style={styles().savedPlaces}>
@@ -502,7 +502,7 @@ export default function HomeScreen() {
               accessibilityLabel="View all services"
             >
               <Text style={styles().viewAllText}>View All</Text>
-              <Ionicons name="chevron-forward" size={16} color={colors.muted} />
+              <Ionicons name="chevron-forward" size={16} color={colors.power} />
             </Pressable>
           </View>
           <View style={styles().exploreTiles}>

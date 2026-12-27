@@ -4,13 +4,14 @@ import { LocalizedText as Text } from '../../i18n/Localized';
 import { colors } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
-type Props = { style?: StyleProp<ViewStyle> };
+type Props = { style?: StyleProp<ViewStyle>; onLightBackground?: boolean };
 
-export default function YellaRideLogo({ style }: Props) {
+export default function YellaRideLogo({ style, onLightBackground }: Props) {
   return (
     <View style={[styles().brand, style]} accessible accessibilityRole="image" accessibilityLabel="YellaRide logo">
       <Ionicons name="location-sharp" size={30} color="#FFC107" />
-      <Text style={styles().wordmark} translate={false}>YellaRide</Text>
+      <Text style={[styles().wordmark, onLightBackground && { color: '#0B1F3A' }]}
+        allowFontScaling={!onLightBackground} translate={false}>YellaRide</Text>
     </View>
   );
 }

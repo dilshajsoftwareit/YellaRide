@@ -279,7 +279,7 @@ const styles = themedStyles(() => StyleSheet.create({
     minHeight: 40, justifyContent: 'center', paddingHorizontal: 14, marginRight: 8, marginBottom: 8,
     borderRadius: 20, borderWidth: 1.5, borderColor: colors.border,
   },
-  chipOn: { backgroundColor: colors.power, borderColor: colors.power },
+  chipOn: { backgroundColor: colors.primary, borderColor: colors.power },
   chipText: { fontSize: 14, fontWeight: '600', color: colors.ink },
   chipTextOn: { color: colors.white },
 

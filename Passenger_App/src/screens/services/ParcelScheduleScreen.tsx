@@ -89,7 +89,7 @@ export default function ParcelScheduleScreen({ navigation }: Props) {
 
   return (
     <PageGradient
-      colors={colors.scheme === 'dark' ? DARK_BG : ['#DCEAFF', '#EEF4FF', '#FFFFFF']}
+      colors={colors.scheme === 'dark' ? DARK_BG : [colors.primarySoft, colors.wash, '#FFFFFF']}
       locations={[0, 0.45, 1]}
       style={[styles().container, { paddingTop: insets.top }]}
     >
@@ -146,7 +146,7 @@ const styles = themedStyles(() => StyleSheet.create({
   chosenText: { marginTop: spacing.lg, textAlign: 'center', fontSize: 20, fontWeight: '800', color: colors.ink },
   note: { marginTop: spacing.sm, textAlign: 'center', fontSize: 14, color: colors.muted },
   footer: { paddingTop: spacing.sm, paddingHorizontal: spacing.md },
-  button: { backgroundColor: colors.power, borderRadius: radius.button, paddingVertical: 16, alignItems: 'center' },
+  button: { backgroundColor: colors.primary, borderRadius: radius.button, paddingVertical: 16, alignItems: 'center' },
   buttonDisabled: { backgroundColor: colors.disabledSurface },
   buttonText: { color: colors.white, fontSize: 16, fontWeight: '700' },
   cancel: {

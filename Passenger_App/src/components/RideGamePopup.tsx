@@ -1,3 +1,4 @@
+import { colors as theme } from '../theme/colors';
 import { useRef } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -110,7 +111,7 @@ export default function RideGamePopup({ rideId, onClose }: Props) {
         <Animated.View style={[ui.card, pop]}>
           <ScrollView bounces={false} style={ui.scroll} showsVerticalScrollIndicator={false}>
             <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <LinearGradient colors={['#0057FF', '#4D8DFF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={ui.banner}>
+              <LinearGradient colors={theme.primaryGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={ui.banner}>
                 {confetti.map((_, index) => <Sprinkle key={index} index={index} burst={burst} />)}
               </LinearGradient>
               <LogoPuzzle snap={snap} />

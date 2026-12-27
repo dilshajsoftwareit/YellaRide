@@ -2,6 +2,10 @@ import type { Place } from '../data/places';
 import type { Coord } from '../utils/distance';
 import type { FareOption } from '../services/fares';
 
+// Visits follow the confirmed stop order, even if two stops have the same place ID.
+export type StopVisit = { arrivedAt: number; resumedAt?: number };
+export type StopTiming = { startedAt: number; visits: StopVisit[] };
+
 export type RideRequest = {
   pickup: Coord;
   pickupName?: string;
@@ -18,6 +22,7 @@ export type RideRequest = {
     departureDate: number;
     returnDate?: number;
   };
+  stopTiming?: StopTiming;
   waiting?: { seconds: number; charge: number }; // time the driver waited at pickup, and the charge for it
 };
 

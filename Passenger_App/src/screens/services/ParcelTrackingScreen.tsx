@@ -51,9 +51,9 @@ export default function ParcelTrackingScreen({ navigation, route }: Props) {
   const { parcel } = route.params;
   const { language } = useLanguage();
   const insets = useSafeAreaInsets();
-  // Soft blue at the top of the sheet, fading to white. Dark mode keeps the plain surface color.
+  // Soft theme tint at the top of the sheet, fading to white. Dark mode keeps the plain surface color.
   const sheetGradient: [string, string, ...string[]] =
-    colors.scheme === 'dark' ? [colors.surface, colors.surface] : ['#E4EEFF', '#F4F8FF', '#FFFFFF'];
+    colors.scheme === 'dark' ? [colors.surface, colors.surface] : [colors.primarySoft, colors.wash, '#FFFFFF'];
   const scheduled = parcel.pickupType === 'scheduled' && !!parcel.scheduledPickup;
   const [started, setStarted] = useState(() => !scheduled || parcel.scheduledPickup!.startAt <= Date.now());
   const [tick, setTick] = useState(0);
@@ -161,7 +161,7 @@ export default function ParcelTrackingScreen({ navigation, route }: Props) {
   return (
     <View style={styles().container}>
       <MapView style={StyleSheet.absoluteFill} initialRegion={region} userInterfaceStyle={colors.scheme}>
-        <Polyline coordinates={[pos, pickup]} strokeColor={colors.power} strokeWidth={4} />
+        <Polyline coordinates={[pos, pickup]} strokeColor={colors.mapBlue} strokeWidth={4} />
         <Marker coordinate={pickup} title="Pickup" pinColor="green" />
         {!searching && <Marker coordinate={pos} title={parcel.rider.name} pinColor="blue" />}
       </MapView>
@@ -276,7 +276,7 @@ const styles = themedStyles(() => StyleSheet.create({
     borderWidth: 1, borderColor: colors.border,
     elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.15, shadowRadius: 4, shadowOffset: { width: 0, height: 2 },
   },
-  stepDotOn: { backgroundColor: colors.power, borderColor: colors.power },
+  stepDotOn: { backgroundColor: colors.primary, borderColor: colors.power },
   stepLabel: { marginTop: 4, fontSize: 11, fontWeight: '600', color: colors.muted, textAlign: 'center' },
   stepLabelOn: { color: colors.ink },
   waitCard: {
@@ -300,6 +300,6 @@ const styles = themedStyles(() => StyleSheet.create({
   },
   actionIconDanger: { backgroundColor: colors.dangerSurface, borderColor: colors.scheme === 'dark' ? colors.danger : 'transparent' },
   actionLabel: { marginTop: 4, fontSize: 12, fontWeight: '600', color: colors.ink },
-  button: { marginTop: spacing.md, backgroundColor: colors.power, borderRadius: radius.button, paddingVertical: 14, alignItems: 'center' },
+  button: { marginTop: spacing.md, backgroundColor: colors.primary, borderRadius: radius.button, paddingVertical: 14, alignItems: 'center' },
   buttonText: { color: colors.white, fontSize: 15, fontWeight: '700' },
 }));

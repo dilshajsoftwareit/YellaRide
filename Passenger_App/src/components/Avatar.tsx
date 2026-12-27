@@ -1,3 +1,4 @@
+import { nameInitial } from '../services/profileRules';
 import {
   LocalizedText as Text
 } from '../i18n/Localized';
@@ -20,7 +21,7 @@ export default function Avatar({ uri, name, size = 56 }: Props) {
   return (
     <View style={[styles().base, styles().fallback, box]}>
       {name ? (
-        <Text style={[styles().letter, { fontSize: size * 0.42 }]}>{name.charAt(0).toUpperCase()}</Text>
+        <Text translate={false} style={[styles().letter, { fontSize: size * 0.42 }]}>{nameInitial(name)}</Text>
       ) : (
         <Ionicons name="person" size={size * 0.5} color={colors.power} />
       )}

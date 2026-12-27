@@ -10,7 +10,6 @@ import { colors, radius } from '../theme/colors';
 import { themedStyles } from '../theme/runtime';
 import { useAppTheme } from '../theme/ThemeProvider';
 
-const BADGE_DEFAULT = '#0057FF';
 
 type Props = {
   service: Service;
@@ -34,7 +33,7 @@ export default function ServiceTile({ service, onPress, width = '33.33%' }: Prop
           style={styles().image}
         />
         {service.badge ? (
-          <View style={[styles().badge, { backgroundColor: service.badgeColor ?? BADGE_DEFAULT }]}>
+          <View style={[styles().badge, { backgroundColor: service.badgeColor ?? colors.primary }]}>
             <MaterialCommunityIcons name={service.badge} size={14} color="#FFFFFF" />
           </View>
         ) : null}

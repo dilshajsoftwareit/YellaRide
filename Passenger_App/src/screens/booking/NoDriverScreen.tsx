@@ -36,7 +36,7 @@ export default function NoDriverScreen({ navigation, route }: Props) {
 
   return (
     <PageGradient
-      colors={colors.scheme === 'dark' ? DARK_BG : ['#DCEAFF', '#EEF4FF', '#FFFFFF']}
+      colors={colors.scheme === 'dark' ? DARK_BG : [colors.primarySoft, colors.wash, '#FFFFFF']}
       locations={[0, 0.45, 1]}
       style={[styles().container, { paddingTop: insets.top, paddingBottom: insets.bottom + spacing.md }]}
     >
@@ -91,7 +91,7 @@ const styles = themedStyles(() => StyleSheet.create({
   },
   title: { fontSize: 26, fontWeight: '800', color: colors.ink },
   text: { fontSize: 15, color: colors.muted, textAlign: 'center', marginTop: 10, paddingHorizontal: spacing.md },
-  primary: { backgroundColor: colors.power, borderRadius: radius.button, paddingVertical: 16, alignItems: 'center' },
+  primary: { backgroundColor: colors.primary, borderRadius: radius.button, paddingVertical: 16, alignItems: 'center' },
   primaryText: { color: colors.white, fontSize: 16, fontWeight: '700' },
   secondary: {
     marginTop: spacing.sm, borderRadius: radius.button, backgroundColor: colors.surface,

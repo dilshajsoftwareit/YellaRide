@@ -34,7 +34,7 @@ export default function ParcelCancelScreen({ navigation, route }: Props) {
   const [busy, setBusy] = useState(false);
 
   const bgGradient: [string, string, ...string[]] =
-    colors.scheme === 'dark' ? [colors.surface, colors.surface] : ['#E4EEFF', '#F4F8FF', '#FFFFFF'];
+    colors.scheme === 'dark' ? [colors.surface, colors.surface] : [colors.primarySoft, colors.wash, '#FFFFFF'];
   const reasons = stage === 'review' ? REVIEW_REASONS : stage === 'finding' ? FINDING_REASONS : RIDER_REASONS;
   const fee = stage === 'arrived';
   const total = fee ? FEE + waitCharge : 0;
@@ -126,7 +126,7 @@ const styles = themedStyles(() => StyleSheet.create({
   reason: { flexDirection: 'row', alignItems: 'center', minHeight: 54, borderBottomWidth: 1, borderBottomColor: colors.divider },
   reasonText: { marginLeft: spacing.sm, fontSize: 15, fontWeight: '600', color: colors.ink, flex: 1 },
   input: { minHeight: 80, marginTop: spacing.sm, padding: spacing.md, borderWidth: 1.5, borderColor: colors.border, borderRadius: radius.card, backgroundColor: colors.surface, color: colors.ink, fontSize: 15, textAlignVertical: 'top' },
-  keep: { marginTop: spacing.md, backgroundColor: colors.power, borderRadius: radius.button, paddingVertical: 16, alignItems: 'center' },
+  keep: { marginTop: spacing.md, backgroundColor: colors.primary, borderRadius: radius.button, paddingVertical: 16, alignItems: 'center' },
   keepText: { color: colors.white, fontSize: 16, fontWeight: '700' },
   cancel: { marginTop: spacing.sm, borderRadius: radius.button, borderWidth: 1.5, borderColor: colors.danger, paddingVertical: 14, alignItems: 'center' },
   disabled: { opacity: 0.5 },

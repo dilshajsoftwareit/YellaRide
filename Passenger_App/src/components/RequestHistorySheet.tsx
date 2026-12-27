@@ -22,7 +22,6 @@ import { colors, radius, spacing } from '../theme/colors';
 import { themedStyles } from '../theme/runtime';
 
 const edge = () => (colors.scheme === 'dark' ? '#3B4A6E' : 'transparent');
-const CARD_GRADIENT_LIGHT: [string, string, ...string[]] = ['#E4EEFF', '#F4F8FF', '#FFFFFF'];
 
 type Props = {
   visible: boolean;
@@ -106,7 +105,7 @@ export default function RequestHistorySheet({ visible, onClose, defaultEmail = '
         <Pressable style={styles().backdrop} onPress={onClose} accessibilityLabel="Close" />
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <LinearGradient
-            colors={colors.scheme === 'dark' ? [colors.surface, colors.surface] : CARD_GRADIENT_LIGHT}
+            colors={colors.scheme === 'dark' ? [colors.surface, colors.surface] : [colors.primarySoft, colors.wash, '#FFFFFF']}
             style={[styles().sheet, { paddingBottom: insets.bottom + spacing.md }]}
           >
             <ThemedBackground topRadius={28} />
@@ -214,7 +213,7 @@ const styles = themedStyles(() => StyleSheet.create({
   input: { flex: 1, fontSize: 17, color: colors.ink, paddingVertical: 0 },
   button: {
     minHeight: 56, alignItems: 'center', justifyContent: 'center',
-    borderRadius: radius.pill, backgroundColor: colors.power, marginTop: spacing.xs,
+    borderRadius: radius.pill, backgroundColor: colors.primary, marginTop: spacing.xs,
   },
   buttonDisabled: { backgroundColor: colors.scheme === 'dark' ? colors.powerLight : colors.lightBlueSurface },
   buttonText: { fontSize: 17, fontWeight: '700', color: colors.white },

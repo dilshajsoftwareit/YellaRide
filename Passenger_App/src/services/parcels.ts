@@ -36,6 +36,7 @@ export type Parcel = {
   vehicleId?: ParcelVehicleId;
   vehicleName?: string;
   paymentMethod?: string;
+  paidAt?: number;
   payAt?: 'pickup' | 'drop';
   cancelReason?: string;
   cancelFee?: number;
@@ -245,6 +246,20 @@ export async function cancelParcel(id: string, reason: string, fee: number): Pro
   await AsyncStorage.setItem(key, JSON.stringify(parcels.map((parcel) => (
     parcel.id === id ? { ...parcel, cancelReason: reason, cancelFee: fee, cancelledAt: Date.now() } : parcel
   ))));
+}
+
+export async function saveParcelPayment(id: string, paymentMethod: string): Promise<Parcel> {
+  const key = await parcelStorageKey();
+  const parcels: Parcel[] = JSON.parse((await AsyncStorage.getItem(key)) ?? '[]');
+  const parcel = parcels.find(item => item.id === id);
+  if (!parcel) throw new Error('Parcel not found');
+  // Delivery updates the stored status independently of the navigation params.
+  if (!parcel.paidAt) {
+    parcel.paymentMethod = paymentMethod;
+    parcel.paidAt = Date.now();
+    await AsyncStorage.setItem(key, JSON.stringify(parcels));
+  }
+  return parcel;
 }
 
 export async function updateParcelStatus(id: string, status: ParcelStatus): Promise<void> {

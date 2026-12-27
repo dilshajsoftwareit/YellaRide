@@ -1,3 +1,4 @@
+import { cards } from '../../theme/cards';
 import { usePageStyle } from '../../theme/AppBackground';
 import {
   LocalizedText as Text,
@@ -17,7 +18,7 @@ import { normalizeMethod } from '../../services/paymentPrefs';
 import { useLanguage } from '../../i18n/LanguageProvider';
 import ReceiptSheet from '../../components/ReceiptSheet';
 import HomeButton from '../../components/HomeButton';
-import { colors, spacing, radius } from '../../theme/colors';
+import { colors, spacing } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RideDetails'>;
@@ -185,7 +186,7 @@ export default function RideDetailsScreen({ navigation, route }: Props) {
               <Text style={styles().helpTitle}>Need help?</Text>
               <Text style={styles().helpSub}>We&apos;re a tap away</Text>
             </View>
-            <Ionicons name="chevron-forward" size={22} color={colors.ink} />
+            <Ionicons name="chevron-forward" size={22} color={colors.power} />
           </Pressable>
         </View>
 
@@ -207,7 +208,10 @@ export default function RideDetailsScreen({ navigation, route }: Props) {
                 <>
                   <SumRow label="Base fare" value={'\u20B9' + item.base} />
                   <SumRow label={'Distance (' + item.km + ' km)'} value={'\u20B9' + (item.estFare - item.base)} />
-                  {!!item.waitingCharge && <SumRow label="Waiting charge" value={'\u20B9' + item.waitingCharge} />}
+                  {!!item.waitingCharge && <SumRow label="Pickup waiting" value={'\u20B9' + item.waitingCharge} />}
+                  {item.stopCharges?.map((charge, i) => (
+                    <SumRow key={i} label={'Stop ' + (i + 1) + ' waiting'} value={'\u20B9' + charge} />
+                  ))}
                   {!!item.tip && <SumRow label="Tip" value={'\u20B9' + item.tip} />}
                 </>
               )}
@@ -246,6 +250,7 @@ export default function RideDetailsScreen({ navigation, route }: Props) {
         visible={receiptOpen}
         rideId={item.id}
         label={rideId}
+        parcelMethod={item.kind === 'parcel' ? item.paymentMethod : undefined}
         onClose={() => setReceiptOpen(false)}
       />
     </View>
@@ -260,7 +265,7 @@ const styles = themedStyles(() => StyleSheet.create({
   back: { padding: 10 },
   headerTitle: { flex: 1, fontSize: 26, fontWeight: '800', color: colors.ink, marginLeft: 6 },
   content: { padding: spacing.md, paddingBottom: spacing.xl * 2 },
-  card: { backgroundColor: colors.surface, borderRadius: radius.card, padding: spacing.md, elevation: 2, overflow: 'hidden' },
+  card: { ...cards.surface, padding: spacing.md, overflow: 'hidden' },
   topRow: { flexDirection: 'row', alignItems: 'flex-start' },
   title: { fontSize: 24, fontWeight: '800', color: colors.ink },
   sub: { fontSize: 16, color: colors.muted, marginTop: 4 },
@@ -291,7 +296,7 @@ const styles = themedStyles(() => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', marginTop: spacing.md, marginHorizontal: -spacing.md,
     marginBottom: -spacing.md, padding: spacing.md, backgroundColor: colors.powerLight,
   },
-  helpIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#4A90E2', alignItems: 'center', justifyContent: 'center' },
+  helpIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   helpTitle: { fontSize: 20, fontWeight: '800', color: colors.ink },
   helpSub: { fontSize: 17, color: colors.muted, marginTop: 2 },
   summaryHead: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.lg, marginBottom: spacing.sm },

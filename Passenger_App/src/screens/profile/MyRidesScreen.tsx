@@ -641,7 +641,7 @@ const styles = themedStyles(() => StyleSheet.create({
   emptyBtn: {
     width: '100%', maxWidth: 420, minHeight: 52, flexDirection: 'row', gap: spacing.sm,
     alignItems: 'center', justifyContent: 'center', marginTop: spacing.lg,
-    backgroundColor: colors.power, borderRadius: radius.pill,
+    backgroundColor: colors.primary, borderRadius: radius.pill,
   },
   emptyBtnText: { color: colors.white, fontSize: 15, fontWeight: '800' },
   olderCard: {
@@ -661,7 +661,7 @@ const styles = themedStyles(() => StyleSheet.create({
   olderBtnText: { color: colors.power, fontSize: 14, fontWeight: '800' },
   scheduleBtn: {
     position: 'absolute', left: spacing.md, right: spacing.md, minHeight: 52, borderRadius: radius.pill,
-    alignItems: 'center', justifyContent: 'center', backgroundColor: colors.power, zIndex: 4, elevation: 4,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, zIndex: 4, elevation: 4,
   },
   scheduleBtnText: { color: colors.white, fontSize: 15, fontWeight: '800' },
   skeletonList: { gap: spacing.sm },

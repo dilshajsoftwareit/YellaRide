@@ -1,3 +1,4 @@
+import { cards } from '../../theme/cards';
 import { PageGradient } from '../../theme/AppBackground';
 import { localizedAlert ,
   LocalizedText as Text,
@@ -33,7 +34,7 @@ function OptionRow({
       <View style={[styles().badge, { backgroundColor: o.color }]}>
         <Text style={styles().badgeText}>{o.badge}</Text>
       </View>
-      <View style={{ flex: 1, marginHorizontal: spacing.sm }}>
+      <View style={{ flex: 1 }}>
         <Text style={styles().name}>{o.label}</Text>
         <Text style={[styles().sub, subLow && styles().subLow]}>{sub}</Text>
       </View>
@@ -91,9 +92,9 @@ export default function PaymentsScreen({ navigation }: Props) {
 
   return (
     <PageGradient
-      colors={colors.scheme === 'dark' ? [DARK_PAGE, DARK_PAGE, DARK_PAGE] : ['#DCEAFF', '#EEF4FF', '#FFFFFF']}
+      colors={colors.scheme === 'dark' ? [DARK_PAGE, DARK_PAGE, DARK_PAGE] : [colors.primarySoft, colors.wash, '#FFFFFF']}
       locations={[0, 0.45, 1]}
-      style={[styles().container, { paddingTop: insets.top }]}
+      style={[styles().container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}
     >
 
       <View style={styles().header}>
@@ -108,7 +109,7 @@ export default function PaymentsScreen({ navigation }: Props) {
       </View>
 
       <ScrollView
-        contentContainerStyle={[styles().content, { paddingBottom: insets.bottom + spacing.md }]}
+        contentContainerStyle={[styles().content, { paddingBottom: spacing.md }]}
         showsVerticalScrollIndicator={false}
       >
         <Text style={styles().section}>Pay with</Text>
@@ -126,7 +127,7 @@ export default function PaymentsScreen({ navigation }: Props) {
           ))}
         </View>
 
-        <Text style={styles().section}>Wallets</Text>
+        <Text style={[styles().section, cards.nextSection]}>Wallets</Text>
         <View style={styles().card}>
           <Pressable style={styles().walletRow} onPress={() => navigation.navigate('Wallet')}>
             <View style={styles().walletIcon}>
@@ -138,7 +139,7 @@ export default function PaymentsScreen({ navigation }: Props) {
                 {low ? 'Low balance: ' : 'Balance: '}{'\u20B9'}{balance}
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={20} color={colors.ink} />
+            <Ionicons name="chevron-forward" size={20} color={colors.power} />
           </Pressable>
           <Pressable style={styles().addMoney} onPress={onAddMoney}>
             <Ionicons name="add" size={22} color={colors.power} />
@@ -146,13 +147,13 @@ export default function PaymentsScreen({ navigation }: Props) {
           </Pressable>
         </View>
 
-        <View style={[styles().card, { marginTop: spacing.lg }]}>
+        <View style={[styles().card, { marginTop: 24 }]}>
           <Pressable style={styles().passbookRow} onPress={() => navigation.navigate('Passbook')}>
             <View style={styles().walletIcon}>
               <Ionicons name="receipt-outline" size={24} color={colors.power} />
             </View>
             <Text style={styles().passbookText}>Passbook</Text>
-            <Ionicons name="chevron-forward" size={20} color={colors.ink} />
+            <Ionicons name="chevron-forward" size={20} color={colors.power} />
           </Pressable>
         </View>
       </ScrollView>
@@ -162,7 +163,7 @@ export default function PaymentsScreen({ navigation }: Props) {
 
 const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1 },
-  center: { flex: 1, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  center: { flex: 1, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
 
   // Top bar
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
@@ -171,46 +172,34 @@ const styles = themedStyles(() => StyleSheet.create({
   helpBtn: {
     flexDirection: 'row', alignItems: 'center', minHeight: 38, paddingHorizontal: 14,
     borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: edge(),
-    elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 6, shadowOffset: { width: 0, height: 2 },
   },
   helpText: { marginLeft: 6, fontSize: 14, fontWeight: '700', color: colors.ink },
 
   content: { paddingHorizontal: spacing.md, paddingTop: spacing.md },
-  section: { fontSize: 20, fontWeight: '800', color: colors.ink, marginTop: spacing.lg, marginBottom: spacing.sm },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: edge(),
-    paddingHorizontal: spacing.md,
-    elevation: 2,
-    shadowColor: '#1F3A6B', shadowOpacity: 0.07, shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
-  },
+  section: { fontSize: 20, fontWeight: '800', color: colors.ink, ...cards.title },
+  card: { ...cards.surface, ...cards.list },
 
   // Wallet card
-  walletRow: { flexDirection: 'row', alignItems: 'center', paddingTop: spacing.md },
-  walletIcon: {
-    width: 44, height: 44, borderRadius: 22, backgroundColor: colors.powerLight,
-    alignItems: 'center', justifyContent: 'center', marginRight: spacing.sm,
-  },
+  walletRow: cards.row,
+  walletIcon: { ...cards.icon, backgroundColor: colors.powerLight },
   walletName: { fontSize: 17, fontWeight: '800', color: colors.ink },
   balance: { fontSize: 14, fontWeight: '600', color: colors.muted, marginTop: 2 },
   balanceLow: { color: colors.danger },
   addMoney: {
     flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', minHeight: 44,
     paddingHorizontal: spacing.md, borderRadius: 22, backgroundColor: colors.powerLight,
-    marginVertical: spacing.md,
+    marginLeft: 52, marginBottom: 16,
   },
-  addMoneyText: { marginLeft: 8, fontSize: 16, fontWeight: '800', color: colors.power },
+  addMoneyText: { flexShrink: 1, marginLeft: 8, fontSize: 16, fontWeight: '800', color: colors.power },
 
   // Pay with rows
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 64 },
-  rowBorder: { borderTopWidth: 1, borderTopColor: colors.divider },
-  badge: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  row: cards.row,
+  rowBorder: cards.separator,
+  badge: cards.icon,
   badgeText: { fontSize: 13, fontWeight: '800', color: colors.white },
   name: { fontSize: 16, fontWeight: '700', color: colors.ink },
   sub: { fontSize: 12, color: colors.muted, marginTop: 2 },
   subLow: { color: colors.danger },
-  passbookRow: { flexDirection: 'row', alignItems: 'center', minHeight: 64 },
+  passbookRow: cards.row,
   passbookText: { flex: 1, fontSize: 16, fontWeight: '700', color: colors.ink },
 }));

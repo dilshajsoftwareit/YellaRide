@@ -250,7 +250,7 @@ const styles = themedStyles(() => StyleSheet.create({
   },
   pickedTop: { flexDirection: 'row', alignItems: 'center' },
   saveBtn: {
-    marginTop: spacing.md, backgroundColor: colors.power, borderRadius: radius.button,
+    marginTop: spacing.md, backgroundColor: colors.primary, borderRadius: radius.button,
     paddingVertical: 14, alignItems: 'center',
   },
   saveText: { color: colors.white, fontSize: 16, fontWeight: '700' },

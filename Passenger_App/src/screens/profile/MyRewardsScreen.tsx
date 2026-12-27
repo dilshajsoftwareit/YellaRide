@@ -18,15 +18,13 @@ import { notify } from '../../services/notifications';
 import HomeButton from '../../components/HomeButton';
 
 
-const PAGE_BG = '#EEF4FE';
 const INK = '#0F1F4A';
 const MUTED = '#5B6B8C';
-const DEEP_BLUE = '#0B3AA0';
 const DARK_PAGE = '#0E121B';
 const isDark = () => colors.scheme === 'dark';
 const T = () => (isDark()
-  ? { page: DARK_PAGE, ink: colors.ink, muted: colors.muted, deep: '#8DB6FF', card: colors.surface, line: colors.border }
-  : { page: PAGE_BG, ink: INK, muted: MUTED, deep: DEEP_BLUE, card: '#FFFFFF', line: '#DCE4F2' });
+  ? { page: DARK_PAGE, ink: colors.ink, muted: colors.muted, deep: colors.powerDark, card: colors.surface, line: colors.border }
+  : { page: colors.wash, ink: INK, muted: MUTED, deep: colors.powerDark, card: '#FFFFFF', line: '#DCE4F2' });
 
 const COIN_ICON = require('../../../assets/rewards/rewards-coin.webp');       // 78 x 74
 const VOUCHER_ICON = require('../../../assets/rewards/rewards-voucher.webp'); // 86 x 72
@@ -331,7 +329,7 @@ export default function MyRewardsScreen({ navigation }: Props) {
 // New look. Fixed light colours, so it matches the design in any theme.
 const ui = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: T().page },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, gap: spacing.sm, backgroundColor: '#EEF4FD', zIndex: 1 },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, gap: spacing.sm, backgroundColor: colors.wash, zIndex: 1 },
   back: {
     width: 44, height: 44, borderRadius: 22, backgroundColor: T().card, borderWidth: 1, borderColor: isDark() ? colors.border : 'transparent',
     alignItems: 'center', justifyContent: 'center', elevation: 1,
@@ -346,10 +344,10 @@ const ui = themedStyles(() => StyleSheet.create({
   helpText: { flexShrink: 1, fontSize: 15, fontWeight: '800', color: T().ink },
   heading: {
     paddingHorizontal: spacing.md, paddingVertical: 12, gap: spacing.sm,
-    ...(isDark() ? { backgroundColor: '#EEF4FE', borderRadius: 20 } : {}),
+    ...(isDark() ? { backgroundColor: colors.wash, borderRadius: 20 } : {}),
   },
-  headingTitle: { fontSize: 24, fontWeight: '700', color: DEEP_BLUE },
-  subtitle: { fontSize: 16, fontWeight: '500', color: DEEP_BLUE },
+  headingTitle: { fontSize: 24, fontWeight: '700', color: colors.powerDark },
+  subtitle: { fontSize: 16, fontWeight: '500', color: colors.powerDark },
   underline: { width: 48, height: 4, borderRadius: 2, backgroundColor: '#FFC21A' },
   summary: {
     flexDirection: 'row', marginHorizontal: spacing.md, paddingVertical: 12,
@@ -399,7 +397,7 @@ const styles = themedStyles(() => StyleSheet.create({
   card: {
     width: '47%', aspectRatio: 1, marginBottom: spacing.md, padding: spacing.sm,
     alignItems: 'center', justifyContent: 'center',
-    borderRadius: radius.card, backgroundColor: colors.power, elevation: 2,
+    borderRadius: radius.card, backgroundColor: colors.primary, elevation: 2,
   },
   cardOpen: { backgroundColor: colors.powerLight },
   cardText: { marginTop: spacing.sm, fontSize: 15, fontWeight: '800', color: colors.white, textAlign: 'center' },
@@ -429,7 +427,7 @@ const styles = themedStyles(() => StyleSheet.create({
   hintText: { marginTop: spacing.sm, fontSize: 18, fontWeight: '800', color: colors.white },
   primary: {
     alignSelf: 'stretch', alignItems: 'center', marginTop: spacing.md, paddingVertical: 14,
-    borderRadius: radius.button, backgroundColor: colors.power,
+    borderRadius: radius.button, backgroundColor: colors.primary,
   },
   primaryText: { color: colors.white, fontSize: 16, fontWeight: '700' },
 }));

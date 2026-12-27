@@ -1,3 +1,4 @@
+import { cards } from '../../theme/cards';
 import { usePageStyle } from '../../theme/AppBackground';
 import {
   LocalizedText as Text,
@@ -19,7 +20,6 @@ import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ParcelAddress'>;
 
-const PAGE_BG = '#EAF5FF';
 
 function coordinates(latitude: number, longitude: number) {
   return `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
@@ -201,23 +201,12 @@ export default function ParcelAddressScreen({ navigation, route }: Props) {
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  container: { flex: 1, backgroundColor: PAGE_BG },
+  container: { flex: 1, backgroundColor: colors.primarySoft },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: spacing.xs },
   title: { flex: 1, color: colors.ink, fontSize: 22, fontWeight: '800', marginLeft: spacing.sm },
   content: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, gap: spacing.md },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: '#D5E8FA',
-    padding: spacing.md,
-    shadowColor: '#1B5FA8',
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 3,
-  },
+  card: { ...cards.surface, padding: spacing.md },
   cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm },
   cardTitle: { color: colors.ink, fontSize: 21, fontWeight: '800' },
   locateBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },

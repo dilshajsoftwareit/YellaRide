@@ -1,3 +1,4 @@
+import { cards } from '../../theme/cards';
 import { tabBarSpace } from '../../navigation/ScreenWrapper';
 import { usePageStyle } from '../../theme/AppBackground';
 import {
@@ -21,8 +22,13 @@ import { logoutCurrentAccount } from '../../services/authSession';
 import { useParcelDraft } from '../../context/ParcelDraftContext';
 import { emptyParcelDraft } from '../../types/parcelDraft';
 import { useIntercityTrip } from '../../context/IntercityTripContext';
-import { colors, spacing, radius } from '../../theme/colors';
+import { colors, spacing } from '../../theme/colors';
 import { themedStyles } from '../../theme/runtime';
+
+import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
+import { LinearGradient } from 'expo-linear-gradient';
+import { getHistory } from '../../services/history';
+import { getCoinBalance } from '../../services/coins';
 
 type Item = {
   id: string;
@@ -32,17 +38,23 @@ type Item = {
   route?: string;
 };
 
-const ITEMS: Item[] = [
-  { id: 'help', label: 'Help', icon: 'help-circle-outline', route: 'Help' },
-  { id: 'payment', label: 'Payment', icon: 'cash-outline', route: 'Payments' },
-  { id: 'rides', label: 'My Rides', icon: 'time-outline', route: 'MyRides' },
-  { id: 'safety', label: 'Safety', icon: 'shield-checkmark-outline', route: 'Safety' },
-  { id: 'refer', label: 'Refer and Earn', sub: 'Get \u20B950', icon: 'gift-outline', route: 'ReferEarn' },
-  { id: 'rewards', label: 'My Rewards', icon: 'ribbon-outline', route: 'MyRewards' },
-  { id: 'games', label: 'YellaGames', sub: 'Play and have fun', icon: 'game-controller-outline', route: 'YellaGames' },
-  { id: 'coins', label: 'Yella Coins', icon: 'disc-outline', route: 'YellaCoins' },
-  { id: 'notifications', label: 'Notifications', icon: 'notifications-outline', route: 'Notifications' },
-  { id: 'settings', label: 'Settings', icon: 'settings-outline', route: 'Settings' },
+const groups: { title: string; items: Item[] }[] = [
+  { title: 'Account', items: [
+    { id: 'payment', label: 'Payment', icon: 'cash-outline', route: 'Payments' },
+    { id: 'rides', label: 'My Rides', icon: 'time-outline', route: 'MyRides' },
+    { id: 'notifications', label: 'Notifications', icon: 'notifications-outline', route: 'Notifications' },
+    { id: 'settings', label: 'Settings', icon: 'settings-outline', route: 'Settings' },
+  ] },
+  { title: 'Rewards', items: [
+    { id: 'rewards', label: 'My Rewards', icon: 'ribbon-outline', route: 'MyRewards' },
+    { id: 'coins', label: 'Yella Coins', icon: 'disc-outline', route: 'YellaCoins' },
+    { id: 'refer', label: 'Refer and Earn', sub: 'Get \u20B950', icon: 'gift-outline', route: 'ReferEarn' },
+    { id: 'games', label: 'YellaGames', sub: 'Play and have fun', icon: 'game-controller-outline', route: 'YellaGames' },
+  ] },
+  { title: 'Support', items: [
+    { id: 'help', label: 'Help', icon: 'help-circle-outline', route: 'Help' },
+    { id: 'safety', label: 'Safety', icon: 'shield-checkmark-outline', route: 'Safety' },
+  ] },
 ];
 
 export default function ProfileScreen() {
@@ -56,13 +68,24 @@ export default function ProfileScreen() {
   const [profile, setProfile] = useState<Profile>({ name: '', phone: '', email: '', gender: '' });
   const [rating, setRating] = useState<MyRating | null>(null);
 
+  const [rides, setRides] = useState<number>();
+  const [coins, setCoins] = useState<number>();
+  const reduced = useReducedMotion();
+  const enter = (index: number) => reduced ? undefined : FadeInDown.duration(280).delay(index * 55);
+
   // Reload every time the tab is opened, so edits show straight away.
   useFocusEffect(
     useCallback(() => {
-      Promise.all([getProfile(), getMyRating()]).then(([nextProfile, nextRating]) => {
-        setProfile(nextProfile);
-        setRating(nextRating);
-      });
+      let active = true;
+      Promise.all([getProfile(), getMyRating(), getHistory().catch(() => null), getCoinBalance().catch(() => undefined)])
+        .then(([nextProfile, nextRating, history, balance]) => {
+          if (!active) return;
+          setProfile(nextProfile);
+          setRating(nextRating);
+          setRides(history?.filter(item => item.kind === 'ride' && item.status === 'completed').length);
+          setCoins(balance);
+        });
+      return () => { active = false; };
     }, [])
   );
 
@@ -101,80 +124,99 @@ export default function ProfileScreen() {
       },
     ]);
 
+  const stats = [
+    { label: 'My Rating', icon: 'star', color: '#F5B301', route: 'MyRating', value: rating?.average.toFixed(2) ?? t('No rating yet') },
+    { label: 'My Rides', icon: 'car', color: colors.power, route: 'MyRides', value: rides },
+    { label: 'Yella Coins', icon: 'disc', color: '#DF8900', route: 'YellaCoins', value: coins },
+  ] as const;
+  const missing = status.missing.map(field => t(field));
+  const hint = missing.length > 1
+    ? missing.slice(0, -1).join(', ') + ' ' + t('and') + ' ' + missing[missing.length - 1]
+    : missing[0];
+  const bottom = tabBarSpace + insets.bottom;
+  const st = styles();
+
   return (
-    <View style={[styles().container, { paddingTop: insets.top + 8 }, pageStyle]}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles().content, { paddingBottom: spacing.xl + tabBarSpace + insets.bottom }]}>
-        <Text style={styles().title}>Profile</Text>
-        <View style={styles().card}>
-          <Pressable style={styles().profileMain} onPress={() => navigation.navigate('EditProfile')} accessibilityRole="button" accessibilityLabel={t('Open profile details')}>
-            <Avatar uri={profile.photo} name={profile.name} size={56} />
-            <View style={styles().cardText}>
-              <Text style={styles().name} numberOfLines={1} translate={false}>{profile.name || 'Add your name'}</Text>
-              <Text style={styles().phone} translate={false}>{profile.phone ? '+91 ' + profile.phone : 'Add your phone number'}</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={22} color={colors.ink} />
+    <View style={[st.container, { paddingTop: insets.top + 8 }, pageStyle]}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: spacing.md, paddingBottom: bottom + 32 }}>
+        <Text style={st.title}>Profile</Text>
+        <Animated.View entering={enter(0)}>
+          <Pressable onPress={() => navigation.navigate('EditProfile')} accessibilityRole="button"
+            accessibilityHint={t('Open profile details')} style={({ pressed }) => pressed && st.pressed}>
+            <LinearGradient colors={colors.primaryGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={st.hero}>
+              <View style={st.identity}>
+                <View>
+                  <Avatar uri={profile.photo} name={profile.name} size={72} />
+                  <View style={st.camera}><Ionicons name="camera" size={15} color={colors.primary} /></View>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={st.name} translate={false}>{profile.name || t('Add your name')}</Text>
+                  <Text style={st.phone} translate={false}>{profile.phone ? '+91 ' + profile.phone : t('Add your phone number')}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color="white" />
+              </View>
+              <View style={st.wrap}>
+                <View style={st.chip}>
+                  <Ionicons name={status.phoneVerified ? 'checkmark' : 'alert-circle-outline'} size={14} color={status.phoneVerified ? '#77FFBC' : 'white'} />
+                  <Text style={st.small}>{status.phoneVerified ? 'Phone verified' : 'Phone not verified'}</Text>
+                </View>
+                <View style={st.chip}>
+                  <View style={[st.dot, !status.active && { backgroundColor: '#FFB7AD' }]} />
+                  <Text style={st.small}>{status.active ? 'Account active' : 'Account inactive'}</Text>
+                </View>
+              </View>
+              {status.percent < 100 && (
+                <View style={{ gap: 8 }}>
+                  <View style={st.track}><View style={[st.fill, { width: `${status.percent}%` }]} /></View>
+                  <View style={[st.wrap, { justifyContent: 'space-between' }]}>
+                    <Text style={st.small}>{status.percent}% {t('complete')}</Text>
+                    <Text style={[st.small, { textDecorationLine: 'underline' }]}>{hint ? t('Add') + ' ' + hint : t('Edit profile')}</Text>
+                  </View>
+                </View>
+              )}
+            </LinearGradient>
           </Pressable>
-          <View style={styles().cardDivider} />
-          <Pressable style={styles().ratingRow} onPress={() => navigation.navigate('MyRating')} accessibilityRole="button" accessibilityLabel={rating ? `${rating.average.toFixed(2)} ${t('out of 5')}, ${t('My Rating')}${rating.demo ? `, ${t('Demo data')}` : ''}` : `${t('My Rating')}, ${t('No ratings yet')}`}>
-            <Ionicons name="star" size={25} color="#F5B301" style={styles().ratingIcon} />
-            <View style={styles().ratingText}>
-              <Text style={styles().ratingLabel}>My Rating</Text>
-              {rating ? <View style={styles().ratingDetail}>
-                <Text style={styles().ratingValue} translate={false}>{rating.average.toFixed(2)} / 5</Text>
-                {rating.demo ? <Text style={styles().ratingDemo}>Demo data</Text> : null}
-              </View> : <Text style={styles().ratingValue}>No ratings yet</Text>}
-            </View>
-            <Ionicons name="chevron-forward" size={22} color={colors.ink} />
-          </Pressable>
-        </View>
+        </Animated.View>
 
-        <Pressable style={styles().status} onPress={() => navigation.navigate('EditProfile')}>
-          <View style={styles().statusTop}>
-            <View style={styles().badge}>
-              <Ionicons
-                name={status.phoneVerified ? 'shield-checkmark' : 'shield-outline'}
-                size={16}
-                color={status.phoneVerified ? colors.success : colors.muted}
-              />
-              <Text style={styles().badgeText}>
-                {status.phoneVerified ? 'Phone verified' : 'Phone not verified'}
-              </Text>
-            </View>
-            <View style={styles().badge}>
-              <View style={[styles().dot, { backgroundColor: status.active ? colors.success : colors.danger }]} />
-              <Text style={styles().badgeText}>{status.active ? 'Account active' : 'Account inactive'}</Text>
-            </View>
-          </View>
+        <Animated.View entering={enter(1)} style={st.stats}>
+          {stats.map(stat => (
+            <Pressable key={stat.route} accessibilityRole="button" onPress={() => navigation.navigate(stat.route)}
+              style={({ pressed }) => [st.tile, pressed && st.pressed]}>
+              <Ionicons name={stat.icon} size={22} color={stat.color} />
+              <Text style={[st.value, stat.route === 'MyRating' && !rating && { fontSize: 13 }]}>{stat.value ?? '\u2014'}</Text>
+              <Text style={st.label}>{stat.label}</Text>
+            </Pressable>
+          ))}
+        </Animated.View>
 
-          <View style={styles().progressRow}>
-            <View style={styles().track}>
-              <View style={[styles().fill, { flex: status.percent }]} />
-              <View style={{ flex: 100 - status.percent }} />
+        {groups.map((group, index) => (
+          <Animated.View key={group.title} entering={enter(index + 2)}>
+            <Text accessibilityRole="header" style={st.section}>{group.title}</Text>
+            <View style={st.card}>
+              {group.items.map((item, i) => (
+                <Pressable key={item.id} accessibilityRole="button" onPress={() => onItem(item)}
+                  style={({ pressed }) => [st.row, i > 0 && st.divider, pressed && st.highlight]}>
+                  <View style={[st.icon, { backgroundColor: colors.powerLight }]}>
+                    <Ionicons name={item.icon} size={21} color={colors.power} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={st.rowLabel}>{item.label}</Text>
+                    {item.sub && <Text style={st.sub}>{item.sub}</Text>}
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={colors.power} />
+                </Pressable>
+              ))}
             </View>
-            <Text style={styles().percent}>{status.percent}%</Text>
-          </View>
-          <Text style={styles().statusHint}>
-            {status.missing.length === 0
-              ? 'Your profile is complete'
-              : 'Add: ' + status.missing.join(', ')}
-          </Text>
-        </Pressable>
-
-        {ITEMS.map((item) => (
-          <Pressable key={item.id} style={styles().row} onPress={() => onItem(item)}>
-            <Ionicons name={item.icon} size={26} color={colors.muted} style={styles().rowIcon} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles().rowLabel}>{item.label}</Text>
-              {item.sub ? <Text style={styles().rowSub}>{item.sub}</Text> : null}
-            </View>
-            <Ionicons name="chevron-forward" size={20} color={colors.ink} />
-          </Pressable>
+          </Animated.View>
         ))}
-
-        <Pressable style={styles().row} onPress={onLogout}>
-          <Ionicons name="log-out-outline" size={26} color={colors.danger} style={styles().rowIcon} />
-          <Text style={[styles().rowLabel, { color: colors.danger, flex: 1 }]}>Log out</Text>
-        </Pressable>
+        <Animated.View entering={enter(5)} style={{ marginTop: 18 }}>
+          <Pressable accessibilityRole="button" onPress={onLogout} style={({ pressed }) => [st.card, st.row, pressed && st.highlight]}>
+            <View style={[st.icon, { backgroundColor: '#FFECEF' }]}>
+              <Ionicons name="log-out-outline" size={21} color={colors.danger} />
+            </View>
+            <Text style={[st.rowLabel, { color: colors.danger }]}>Log out</Text>
+          </Pressable>
+        </Animated.View>
       </ScrollView>
     </View>
   );
@@ -182,40 +224,31 @@ export default function ProfileScreen() {
 
 const styles = themedStyles(() => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  title: { fontSize: 28, fontWeight: '800', color: colors.ink, marginBottom: spacing.md },
-  content: { paddingHorizontal: spacing.md },
-  card: {
-    paddingHorizontal: spacing.md, borderRadius: radius.card,
-    backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.border, elevation: 3, marginBottom: spacing.sm,
-  },
-  profileMain: { flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.md, minHeight: 80 },
-  cardText: { flex: 1, marginHorizontal: spacing.md },
-  name: { fontSize: 17, fontWeight: '800', color: colors.ink },
-  phone: { fontSize: 14, color: colors.muted, marginTop: 2 },
-  cardDivider: { height: 1, backgroundColor: colors.divider },
-  ratingRow: { flexDirection: 'row', alignItems: 'center', minHeight: 64, paddingVertical: spacing.sm },
-  ratingIcon: { width: 44, marginLeft: 4 },
-  ratingText: { flex: 1 },
-  ratingDetail: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
-  ratingLabel: { fontSize: 16, fontWeight: '700', color: colors.ink },
-  ratingValue: { fontSize: 13, color: colors.muted, marginTop: 2 },
-  ratingDemo: { fontSize: 11, color: colors.power, marginTop: 2, fontWeight: '700' },
-  status: {
-    padding: spacing.md, borderRadius: radius.card, backgroundColor: colors.background, marginBottom: spacing.sm,
-  },
-  statusTop: { flexDirection: 'row', justifyContent: 'space-between' },
-  badge: { flexDirection: 'row', alignItems: 'center' },
-  badgeText: { marginLeft: 6, fontSize: 13, fontWeight: '700', color: colors.ink },
-  dot: { width: 10, height: 10, borderRadius: 5 },
-  progressRow: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.md },
-  track: {
-    flex: 1, flexDirection: 'row', height: 8, borderRadius: 4, backgroundColor: colors.border, overflow: 'hidden',
-  },
-  fill: { backgroundColor: colors.power },
-  percent: { marginLeft: spacing.sm, fontSize: 13, fontWeight: '800', color: colors.ink },
-  statusHint: { marginTop: 6, fontSize: 13, color: colors.muted },
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 64, borderBottomWidth: 1, borderBottomColor: colors.divider },
-  rowIcon: { width: 44 },
-  rowLabel: { fontSize: 16, fontWeight: '700', color: colors.ink },
-  rowSub: { fontSize: 13, color: colors.muted, marginTop: 2 },
+  title: { fontSize: 28, fontWeight: '800', color: colors.ink, minHeight: 64, paddingRight: 62 },
+  hero: { padding: 18, borderRadius: 24, gap: 15 },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  camera: { position: 'absolute', bottom: 0, right: 0, width: 26, height: 26, borderRadius: 13,
+    backgroundColor: 'white', alignItems: 'center', justifyContent: 'center', borderColor: colors.primary, borderWidth: 2 },
+  name: { fontSize: 20, fontWeight: '800', color: 'white' },
+  phone: { fontSize: 14, color: 'white', marginTop: 4 },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 5,
+    borderRadius: 16, backgroundColor: colors.deep + '77' },
+  small: { flexShrink: 1, color: 'white', fontWeight: '600', fontSize: 12 },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#77FFBC' },
+  track: { height: 5, borderRadius: 3, backgroundColor: '#FFFFFF55' },
+  fill: { height: 5, borderRadius: 3, backgroundColor: colors.primarySoft },
+  stats: { flexDirection: 'row', gap: 9, marginTop: 14 },
+  tile: { ...cards.surface, flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 14, paddingHorizontal: 4, gap: 4 },
+  value: { color: colors.ink, fontWeight: '800', fontSize: 18, textAlign: 'center', minHeight: 22, textAlignVertical: 'center' },
+  label: { color: colors.muted, fontSize: 12, fontWeight: '600', textAlign: 'center' },
+  section: { color: colors.ink, fontWeight: '700', fontSize: 15, marginTop: 20, marginBottom: 8, marginLeft: 4 },
+  card: { ...cards.surface, overflow: 'hidden' },
+  row: { minHeight: 60, paddingHorizontal: 15, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.divider },
+  icon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  rowLabel: { fontSize: 16, fontWeight: '600', color: colors.ink },
+  sub: { fontSize: 13, color: colors.muted, marginTop: 2 },
+  pressed: { opacity: 0.83 },
+  highlight: { backgroundColor: colors.powerLight },
 }));

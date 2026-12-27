@@ -1,3 +1,4 @@
+import { useReducedMotion } from 'react-native-reanimated';
 import {
   LocalizedPressable as Pressable,
   LocalizedText as Text,
@@ -291,6 +292,7 @@ function MonthPicker({
 }
 
 export default function DobDatePicker({ visible, value, onSelect, onClose }: Props) {
+  const reduced = useReducedMotion();
   useAppTheme();
   const { language } = useLanguage();
   const insets = useSafeAreaInsets();
@@ -365,7 +367,7 @@ export default function DobDatePicker({ visible, value, onSelect, onClose }: Pro
     <Modal
       visible={visible}
       transparent
-      animationType="fade"
+      animationType={reduced ? "none" : "fade"}
       onRequestClose={onClose}
       onShow={() => {
         const selected = parseValue(value);
@@ -529,7 +531,7 @@ const styles = themedStyles(() => StyleSheet.create({
   pressedDayCell: { backgroundColor: colors.powerLight },
   dayCircle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   todayCircle: { borderWidth: 1, borderColor: colors.power },
-  selectedCircle: { backgroundColor: colors.power, borderColor: colors.power },
+  selectedCircle: { backgroundColor: colors.primary, borderColor: colors.power },
   dayText: { color: colors.ink, fontSize: 14, textAlign: 'center' },
   disabledDayText: { color: '#C7CDD6' },
   selectedDayText: { color: colors.white, fontWeight: '800' },

@@ -54,7 +54,6 @@ export default function CancelRideScreen({ navigation, route }: Props) {
   const reasons = searching ? SEARCH_REASONS : DRIVER_REASONS;
   // No fee is ever charged while searching, whatever the caller passed.
   const fee = !searching && feeApplies;
-  const waitCharge = fee ? ride?.waiting?.charge ?? 0 : 0;
 
   const onCancel = async () => {
     if (!reason) {
@@ -66,7 +65,7 @@ export default function CancelRideScreen({ navigation, route }: Props) {
       // Later: send the reason too, e.g. cancelRide(rideId, { reason, stage }).
       await cancelRide(rideId);
       // Save to My Rides. Runs in the background so the screen never waits for it.
-      if (ride) recordRide(ride, rideId, 'cancelled', { fee: fee ? FEE + waitCharge : 0 }).catch(() => {});
+      if (ride) recordRide(ride, rideId, 'cancelled', { fee: fee ? FEE : 0 }).catch(() => {});
       navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
     } catch {
       setBusy(false);
@@ -76,7 +75,7 @@ export default function CancelRideScreen({ navigation, route }: Props) {
 
   return (
     <PageGradient
-      colors={colors.scheme === 'dark' ? DARK_BG : ['#DCEAFF', '#EEF4FF', '#FFFFFF']}
+      colors={colors.scheme === 'dark' ? DARK_BG : [colors.primarySoft, colors.wash, '#FFFFFF']}
       locations={[0, 0.45, 1]}
       style={[styles().container, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.md }]}
     >
@@ -90,8 +89,7 @@ export default function CancelRideScreen({ navigation, route }: Props) {
         />
         <Text style={styles().noticeText}>
           {fee
-            ? 'Your driver has arrived. A cancellation fee of \u20B9' + FEE + ' applies.' +
-              (waitCharge > 0 ? ' The waiting charge of \u20B9' + waitCharge + ' is also added.' : '')
+            ? 'Your driver has arrived. A cancellation fee of \u20B9' + FEE + ' applies.'
             : searching
             ? 'Free cancellation. We will stop looking for a driver.'
             : 'Free cancellation. No fee will be charged.'}
@@ -151,7 +149,7 @@ const styles = themedStyles(() => StyleSheet.create({
     borderBottomWidth: 1, borderBottomColor: colors.divider,
   },
   reasonText: { marginLeft: spacing.sm, fontSize: 15, fontWeight: '600', color: colors.ink, flex: 1 },
-  keep: { marginTop: spacing.md, backgroundColor: colors.power, borderRadius: radius.button, paddingVertical: 16, alignItems: 'center' },
+  keep: { marginTop: spacing.md, backgroundColor: colors.primary, borderRadius: radius.button, paddingVertical: 16, alignItems: 'center' },
   keepText: { color: colors.white, fontSize: 16, fontWeight: '700' },
   cancel: {
     marginTop: spacing.sm, borderRadius: radius.button, borderWidth: 1.5, borderColor: colors.danger,

@@ -82,7 +82,7 @@ export default function HomeMap({
             accessibilityLabel="Your current location"
           >
             <View style={styles().locationTag}>
-              <Ionicons name="navigate" size={13} color={colors.power} />
+              <Ionicons name="navigate" size={13} color={colors.mapBlue} />
               <Text style={styles().locationTagText}>Your Location</Text>
             </View>
           </Marker>

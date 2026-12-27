@@ -389,7 +389,7 @@ const styles = themedStyles(() => StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: colors.surface,
+    backgroundColor: 'transparent',
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingHorizontal: spacing.md,
@@ -418,7 +418,7 @@ const styles = themedStyles(() => StyleSheet.create({
   hint: { fontSize: 12, color: colors.muted, marginTop: spacing.sm },
   button: {
     marginTop: spacing.md,
-    backgroundColor: colors.power,
+    backgroundColor: colors.primary,
     borderRadius: radius.button,
     paddingVertical: 16,
     alignItems: 'center',

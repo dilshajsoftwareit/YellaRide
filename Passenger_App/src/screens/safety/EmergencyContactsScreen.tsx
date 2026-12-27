@@ -1,3 +1,5 @@
+import NumberPadDone from '../../components/NumberPadDone';
+import { useKeyboardForm } from '../../hooks/useKeyboardForm';
 import { usePageStyle } from '../../theme/AppBackground';
 import { localizedAlert ,
   LocalizedText as Text,
@@ -26,6 +28,7 @@ type Mode = 'checking' | 'ask' | 'blocked' | 'list' | 'manual';
 export default function EmergencyContactsScreen({ navigation }: Props) {
   const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
+  const { scroll, scrollProps, label, input, padding } = useKeyboardForm(2);
   const [mode, setMode] = useState<Mode>('checking');
   const [hasPermission, setHasPermission] = useState(false);
   const [denied, setDenied] = useState(false);
@@ -288,13 +291,13 @@ export default function EmergencyContactsScreen({ navigation }: Props) {
     return (
       <View style={[styles().container, { paddingTop: insets.top }, pageStyle]}>
         {Header}
-        <ScrollView contentContainerStyle={styles().manual} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={scroll} {...scrollProps} contentContainerStyle={[styles().manual, padding]}>
           <Text style={styles().manualTitle}>Add an emergency contact</Text>
           <Text style={styles().manualSub}>You can send your ride details to this person from Share trip.</Text>
           {Selected}
 
-          <Text style={styles().label}>Name</Text>
-          <TextInput keyboardAppearance={colors.scheme}
+          <Text {...label(0)} style={styles().label}>Name</Text>
+          <TextInput {...input(0)} keyboardAppearance={colors.scheme}
             style={[styles().input, !!mErr && styles().inputError]}
             placeholder="Contact name"
             placeholderTextColor={colors.muted}
@@ -306,10 +309,10 @@ export default function EmergencyContactsScreen({ navigation }: Props) {
             }}
           />
 
-          <Text style={styles().label}>Mobile number</Text>
+          <Text {...label(1)} style={styles().label}>Mobile number</Text>
           <View style={[styles().input, styles().phoneRow, !!mErr && styles().inputError]}>
             <Text style={styles().prefix}>+91</Text>
-            <TextInput keyboardAppearance={colors.scheme}
+            <TextInput {...input(1)} inputAccessoryViewID="emergencyPhone" keyboardAppearance={colors.scheme}
               style={styles().phoneInput}
               placeholder="10-digit number"
               placeholderTextColor={colors.muted}
@@ -333,6 +336,7 @@ export default function EmergencyContactsScreen({ navigation }: Props) {
             </Pressable>
           )}
         </ScrollView>
+        <NumberPadDone id="emergencyPhone" />
       </View>
     );
   }
@@ -442,7 +446,7 @@ const styles = themedStyles(() => StyleSheet.create({
   askText: { fontSize: 15, color: colors.muted, textAlign: 'center', marginTop: 10, lineHeight: 22 },
   deniedText: { fontSize: 13, color: colors.danger, textAlign: 'center', marginTop: spacing.md },
   footer: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
-  primary: { backgroundColor: colors.power, borderRadius: radius.button, paddingVertical: 16, alignItems: 'center' },
+  primary: { backgroundColor: colors.primary, borderRadius: radius.button, paddingVertical: 16, alignItems: 'center' },
   disabled: { backgroundColor: colors.disabledSurface },
   primaryText: { color: colors.white, fontSize: 16, fontWeight: '700' },
   outline: {

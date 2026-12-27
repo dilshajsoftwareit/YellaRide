@@ -1,3 +1,4 @@
+import { cards } from '../../theme/cards';
 import { usePageStyle } from '../../theme/AppBackground';
 import {
   LocalizedText as Text,
@@ -99,11 +100,11 @@ const styles = themedStyles(() => StyleSheet.create({
   emptyTitle: { fontSize: 18, fontWeight: '800', color: colors.ink, marginTop: spacing.md },
   emptyText: { fontSize: 14, color: colors.muted, marginTop: 4 },
   button: {
-    marginTop: spacing.lg, backgroundColor: colors.power, borderRadius: radius.button,
+    marginTop: spacing.lg, backgroundColor: colors.primary, borderRadius: radius.button,
     paddingVertical: 14, paddingHorizontal: spacing.xl,
   },
   buttonText: { color: colors.white, fontSize: 15, fontWeight: '700' },
-  card: { backgroundColor: colors.surface, borderRadius: radius.card, padding: spacing.md, marginBottom: spacing.sm, elevation: 2 },
+  card: { ...cards.surface, padding: spacing.md, marginBottom: spacing.sm },
   cardTop: { flexDirection: 'row', alignItems: 'center' },
   cat: { flex: 1, fontSize: 15, fontWeight: '800', color: colors.ink },
   tag: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, marginLeft: spacing.sm },

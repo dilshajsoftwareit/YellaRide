@@ -1,13 +1,14 @@
+import { colors } from '../theme/colors';
+import { useAppTheme } from '../theme/ThemeProvider';
 import { sceneBase, ScreenWrapper, tabBarGap, tabBarHeight } from './ScreenWrapper';
-import { BlurTargetView, BlurView } from 'expo-blur';
-import { createRef, useCallback, useEffect, useState, type ComponentRef, type RefObject } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
 import { pendingRating, pendingInvitation, startAttempt, type RideReward } from '../games/rewards';
 import { useHasActiveTrip } from '../games/TripGameLayout';
 import RideGamePopup from '../components/RideGamePopup';
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { Keyboard, Platform, Pressable, Text, View, StyleSheet } from 'react-native';
+import { Animated, Keyboard, Pressable, Text, View, StyleSheet } from 'react-native';
 import { useLanguage } from '../i18n/LanguageProvider';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import SearchScreen from '../screens/booking/SearchScreen';
@@ -19,21 +20,27 @@ import type { MainTabParamList, RootStackParamList } from './types';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
-// A development client can receive newer JS before its native views are rebuilt.
-// Keep the white frost layer alone when either Android view is unavailable.
-const canBlur = Platform.OS !== 'android' || Boolean(
-  globalThis.expo?.getViewConfig?.('ExpoBlur', 'ExpoBlurTargetView') &&
-  globalThis.expo?.getViewConfig?.('ExpoBlur', 'ExpoBlurView')
-);
-const TabBackground = canBlur ? BlurTargetView : View;
-
 const icons: Record<string, [keyof typeof Ionicons.glyphMap, keyof typeof Ionicons.glyphMap]> = {
   Ride: ['home-outline', 'home'],
   Travel: ['airplane-outline', 'airplane'],
   Profile: ['person-outline', 'person'],
 };
 
-function GlassTabs({ state, navigation, target }: BottomTabBarProps & { target: RefObject<ComponentRef<typeof View> | null> }) {
+function TabPill({ active, color }: { active: boolean; color: string }) {
+  const [opacity] = useState(() => new Animated.Value(active ? 1 : 0));
+  useEffect(() => {
+    const fade = Animated.timing(opacity, {
+      toValue: active ? 1 : 0, duration: 200, useNativeDriver: true,
+    });
+    fade.start();
+    return () => fade.stop();
+  }, [active, opacity]);
+
+  return <Animated.View pointerEvents="none" style={[styles.pill, { backgroundColor: color, opacity }]} />;
+}
+
+function FloatingTabs({ state, navigation }: BottomTabBarProps) {
+  const { profileTheme } = useAppTheme();
   const { t } = useLanguage();
   const insets = useSafeAreaInsets();
   const [keyboardOpen, setKeyboardOpen] = useState(() => Keyboard.isVisible());
@@ -48,38 +55,29 @@ function GlassTabs({ state, navigation, target }: BottomTabBarProps & { target: 
 
   if (keyboardOpen) return null;
   return (
-    <View style={[styles.shadow, { bottom: insets.bottom + tabBarGap }]}>
-      <View style={styles.glass}>
-        {canBlur && (
-          <BlurView style={StyleSheet.absoluteFill} tint="light" intensity={38}
-            blurMethod="dimezisBlurView" blurTarget={target} />
-        )}
-        <View style={styles.frost}>
-          <View style={styles.row}>
-            {state.routes.map((route, index) => {
-              const active = state.index === index;
-              const color = active ? '#0A5BD6' : '#3F4A5A';
-              const label = t(route.name === 'Ride' ? 'Home' : route.name);
-              return (
-                <Pressable key={route.key} style={[styles.tab, active && styles.highlight]} accessibilityRole="tab"
-                  accessibilityLabel={label} accessibilityState={{ selected: active }}
-                  onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
-                  onPress={() => {
-                    const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-                    if (!event.defaultPrevented && index !== state.index) navigation.navigate(route.name, route.params);
-                  }}>
-                  {route.name === 'Schedule Ride'
-                    ? <MaterialCommunityIcons name={active ? 'calendar-clock' : 'calendar-clock-outline'} size={24} color={color} />
-                    : <Ionicons name={icons[route.name][active ? 1 : 0]} size={24} color={color} />}
-                  <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.label, { color, fontWeight: active ? '700' : '400' }]}>
-                    {label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-      </View>
+    <View style={[styles.bar, { bottom: insets.bottom + tabBarGap }]}>
+      {state.routes.map((route, index) => {
+        const active = state.index === index;
+        const color = active ? colors.primary : '#475569';
+        const label = t(route.name === 'Ride' ? 'Home' : route.name);
+        return (
+          <Pressable key={route.key} style={styles.tab} accessibilityRole="tab"
+            accessibilityLabel={label} accessibilityState={{ selected: active }}
+            onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
+            onPress={() => {
+              const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+              if (!event.defaultPrevented && index !== state.index) navigation.navigate(route.name, route.params);
+            }}>
+            <TabPill active={active} color={profileTheme.softAccent} />
+            {route.name === 'Schedule Ride'
+              ? <MaterialCommunityIcons name={active ? 'calendar-clock' : 'calendar-clock-outline'} size={24} color={color} />
+              : <Ionicons name={icons[route.name][active ? 1 : 0]} size={24} color={color} />}
+            <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.label, { color }]}>
+              {label}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -131,24 +129,11 @@ function RideTab() {
 }
 
 export default function MainTabs() {
-  const [targets] = useState(() => ({
-    Ride: createRef<ComponentRef<typeof View>>(),
-    'Schedule Ride': createRef<ComponentRef<typeof View>>(),
-    Travel: createRef<ComponentRef<typeof View>>(),
-    Profile: createRef<ComponentRef<typeof View>>(),
-  }));
-
   return (
     <Tab.Navigator
       backBehavior="history"
-      screenLayout={({ route, children }) => (
-        <TabBackground ref={targets[route.name as keyof typeof targets]} style={styles.scene}>
-          <ScreenWrapper route={route}>{children}</ScreenWrapper>
-        </TabBackground>
-      )}
-      tabBar={props => (
-        <GlassTabs {...props} target={targets[props.state.routes[props.state.index].name as keyof typeof targets]} />
-      )}
+      screenLayout={({ route, children }) => <ScreenWrapper route={route}>{children}</ScreenWrapper>}
+      tabBar={props => <FloatingTabs {...props} />}
       screenOptions={{ headerShown: false, sceneStyle: sceneBase, animation: 'none' }}
     >
       <Tab.Screen name="Ride" component={RideTab} />
@@ -160,20 +145,16 @@ export default function MainTabs() {
 }
 
 const styles = StyleSheet.create({
-  scene: { flex: 1 },
-  shadow: {
+  bar: {
     position: 'absolute', left: 16, right: 16, height: tabBarHeight,
-    borderRadius: tabBarHeight / 2, backgroundColor: 'rgba(255,255,255,0.01)',
+    flexDirection: 'row', padding: 6, borderRadius: 999, backgroundColor: '#FFFFFF',
     shadowColor: '#203959', shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.18, shadowRadius: 16, elevation: 8,
   },
-  glass: {
-    flex: 1, overflow: 'hidden', borderRadius: tabBarHeight / 2,
-    borderWidth: 1, borderColor: '#FFFFFF',
+  tab: {
+    flex: 1, minWidth: 0, paddingHorizontal: 5, borderRadius: 999, overflow: 'hidden',
+    alignItems: 'center', justifyContent: 'center', gap: 2,
   },
-  frost: { flex: 1, padding: 4, backgroundColor: 'rgba(255,255,255,0.70)' },
-  row: { flex: 1, flexDirection: 'row' },
-  highlight: { borderRadius: 32, backgroundColor: '#DCEBFF' },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  label: { fontSize: 12, textAlign: 'center', maxWidth: '100%' },
+  pill: { ...StyleSheet.absoluteFill, borderRadius: 999 },
+  label: { fontSize: 12, fontWeight: '500', textAlign: 'center', width: '100%', height: 16, textAlignVertical: 'center' },
 });

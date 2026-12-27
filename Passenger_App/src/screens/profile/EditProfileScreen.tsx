@@ -1,20 +1,25 @@
-import { genderOptions as GENDERS } from '../../services/profileRules';
+import { useFocusEffect } from '@react-navigation/native';
+import NumberPadDone from '../../components/NumberPadDone';
+import { useKeyboardForm } from '../../hooks/useKeyboardForm';
+import SuccessPopup from '../../components/SuccessPopup';
+import { useLanguage } from '../../i18n/LanguageProvider';
+import { genderOptions as GENDERS, isValidName, normalizeName } from '../../services/profileRules';
 import { ThemedBackground, usePageStyle } from '../../theme/AppBackground';
-import { isValidPhone, isValidEmail } from '../../services/auth';
+import { isValidEmail } from '../../services/auth';
 import { localizedAlert ,
   LocalizedText as Text,
   LocalizedPressable as Pressable,
   LocalizedTextInput as TextInput
 } from '../../i18n/Localized';
 import { useAppTheme } from '../../theme/ThemeProvider';
-import { useEffect, useState } from 'react';
-import { View, StyleSheet, ScrollView, ActivityIndicator, Modal } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { View, StyleSheet, ScrollView, ActivityIndicator, Keyboard, Modal } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
-import { getProfile, saveProfile } from '../../services/userProfile';
+import { getProfile, saveProfile, type Profile } from '../../services/userProfile';
 import { displayDob, parseDob } from '../../utils/dob';
 import DobDatePicker from '../../components/DobDatePicker';
 import Avatar from '../../components/Avatar';
@@ -23,6 +28,14 @@ import { themedStyles } from '../../theme/runtime';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'EditProfile'>;
 type Errors = { email?: string; dob?: string; line?: string; pin?: string };
+
+function editableValues(p: Omit<Profile, 'phone'>) {
+  return {
+    name: normalizeName(p.name), email: p.email.trim(), gender: p.gender,
+    dob: p.dob ?? '', addressLine: p.addressLine?.trim() ?? '',
+    area: p.area?.trim() ?? '', city: p.city?.trim() ?? '', pincode: p.pincode ?? '',
+  };
+}
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
@@ -39,15 +52,22 @@ function SheetRow({
 
 export default function EditProfileScreen({ navigation }: Props) {
   const pageStyle = usePageStyle();
-  const { setSavedGender, waves } = useAppTheme();
+  const { setSavedGender, setPreviewGender, waves } = useAppTheme();
   const fieldSurface = waves && { backgroundColor: colors.surface };
   const insets = useSafeAreaInsets();
+  const { scroll, scrollProps, label, input, padding, open: keyboardOpen } = useKeyboardForm(6);
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState('');
+  const busy = useRef(false);
+  const validName = isValidName(name);
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [savedGender, setLockedGender] = useState('');
   const [gender, setGender] = useState('');
+  useFocusEffect(useCallback(() => {
+    if (!loading) setPreviewGender(gender);
+    return () => setPreviewGender(null);
+  }, [gender, loading, setPreviewGender]));
   const [dobText, setDobText] = useState('');
   const [dobPickerOpen, setDobPickerOpen] = useState(false);
   const [photo, setPhoto] = useState('');
@@ -59,10 +79,20 @@ export default function EditProfileScreen({ navigation }: Props) {
   const [pincode, setPincode] = useState('');
   const [errors, setErrors] = useState<Errors>({});
   const [sheetOpen, setSheetOpen] = useState(false);
+  const { t } = useLanguage();
+  const [successOpen, setSuccessOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const [saved, setSaved] = useState<ReturnType<typeof editableValues> | null>(null);
+  const draft = editableValues({
+    name, email, gender, dob: parseDob(dobText) ?? dobText, addressLine, area, city, pincode,
+  });
+  const changed = saved && Object.entries(draft).some(([key, value]) => saved[key as keyof typeof draft] !== value);
+  const saveDisabled = !changed || !validName || saving || successOpen;
 
   useEffect(() => {
     getProfile().then((p) => {
+      setSaved(editableValues(p));
       setName(p.name);
       setPhone(p.phone);
       setEmail(p.email);
@@ -140,8 +170,8 @@ export default function EditProfileScreen({ navigation }: Props) {
   };
 
   const onSave = () => {
+    if (saveDisabled || busy.current) return;
     const e: Errors = {};
-    if (!isValidPhone(phone)) return localizedAlert('Enter a valid 10-digit mobile number.');
     if (email.trim() && !isValidEmail(email)) {
       e.email = 'That email address does not look right.';
     }
@@ -159,35 +189,36 @@ export default function EditProfileScreen({ navigation }: Props) {
     if (!savedGender && gender) {
       localizedAlert('Confirm gender', `Gender: ${gender}\nYou can't change this later.`, [
         { text: 'Edit', style: 'cancel' },
-        { text: 'Confirm', onPress: () => persistChanges(dobIso) },
+        { text: 'Confirm', onPress: () => persistChanges() },
       ]);
       return;
     }
-    void persistChanges(dobIso);
+    void persistChanges();
   };
 
-  const persistChanges = async (dobIso: string | null | undefined) => {
+  const persistChanges = async () => {
+    if (busy.current) return;
+    busy.current = true;
     setSaving(true);
     try {
+      const { gender: selectedGender, ...fields } = draft;
       await saveProfile({
-        phone,
-        email: email.trim() || null,
-        ...(!savedGender && gender ? { gender } : {}),
-        dob: dobIso ?? '',
-        addressLine: addressLine.trim(),
-        area: area.trim(),
-        city: city.trim(),
-        pincode,
+        ...fields,
+        email: fields.email || null,
+        ...(!savedGender && selectedGender ? { gender: selectedGender } : {}),
       });
+      setSaved(draft);
+      setName(draft.name);
       setLockedGender(gender);
       setSavedGender(gender);
+      Keyboard.dismiss();
+      setSuccessOpen(true);
+    } catch (error) {
+      console.warn('Profile save failed', error instanceof Error ? error.message : 'Unknown failure');
+      localizedAlert("Couldn't save changes. Please try again.");
+    } finally {
+      busy.current = false;
       setSaving(false);
-      localizedAlert('Profile updated', 'Your changes are saved.', [
-        { text: 'OK', onPress: () => navigation.goBack() },
-      ]);
-    } catch {
-      setSaving(false);
-      localizedAlert('Could not save', 'Please try again.');
     }
   };
 
@@ -208,7 +239,7 @@ export default function EditProfileScreen({ navigation }: Props) {
         <Text style={styles().headerTitle}>Edit profile</Text>
       </View>
 
-      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles().content} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scroll} {...scrollProps} style={{ flex: 1 }} contentContainerStyle={[styles().content, padding]}>
         <Pressable style={styles().avatarWrap} onPress={() => setSheetOpen(true)}>
           <Avatar uri={preview || photo} name={name} size={96} />
           <View style={styles().camera}>
@@ -253,19 +284,28 @@ export default function EditProfileScreen({ navigation }: Props) {
           </View>
         )}
 
-        <Text style={styles().label}>Name</Text>
-        <View accessible accessibilityState={{ disabled: true }} style={[styles().input, styles().locked]}>
-          <Text translate={false} style={styles().lockedText}>{name}</Text>
+        <Text {...label(0)} style={styles().label}>Name</Text>
+        <TextInput {...input(0)}
+          style={[styles().input, fieldSurface, !validName && styles().inputError]}
+          keyboardAppearance={colors.scheme}
+          accessibilityLabel="Name"
+          value={name}
+          onChangeText={setName}
+          autoCapitalize="words"
+          autoCorrect={false}
+          editable={!saving}
+        />
+        {!validName && <Text style={styles().error}>Enter a valid name</Text>}
+
+        <Text style={styles().label}>Phone</Text>
+        <View pointerEvents="none" accessible accessibilityState={{ disabled: true }} style={[styles().input, styles().locked]}>
+          <Text translate={false} style={styles().lockedText}>{phone ? '+91 ' + phone : ''}</Text>
           <Ionicons name="lock-closed-outline" size={18} color="#606B79" />
         </View>
         <Text style={styles().hint}>To correct this, contact support.</Text>
 
-        <Text style={styles().label}>Phone</Text>
-        <TextInput style={[styles().input, fieldSurface]} value={phone} keyboardType="phone-pad"
-          maxLength={10} onChangeText={t => setPhone(t.replace(/\D/g, ''))} />
-
-        <Text style={styles().label}>Email (optional)</Text>
-        <TextInput keyboardAppearance={colors.scheme}
+        <Text {...label(1)} style={styles().label}>Email (optional)</Text>
+        <TextInput {...input(1)} keyboardAppearance={colors.scheme}
           style={[styles().input, fieldSurface, !!errors.email && styles().inputError]}
           placeholder="you@example.com"
           placeholderTextColor={colors.muted}
@@ -317,11 +357,13 @@ export default function EditProfileScreen({ navigation }: Props) {
 
         <Text style={styles().section}>Address (optional)</Text>
 
-        <Text style={styles().label}>House number and street</Text>
-        <TextInput keyboardAppearance={colors.scheme}
+        <Text {...label(2)} style={styles().label}>House number and street</Text>
+        <TextInput {...input(2)} keyboardAppearance={colors.scheme}
           style={[styles().input, fieldSurface, !!errors.line && styles().inputError]}
           placeholder="e.g. 31-5-1, Daba Gardens"
           placeholderTextColor={colors.muted}
+          multiline
+          scrollEnabled={false}
           maxLength={80}
           value={addressLine}
           onChangeText={(t) => {
@@ -331,8 +373,8 @@ export default function EditProfileScreen({ navigation }: Props) {
         />
         {!!errors.line && <Text style={styles().error}>{errors.line}</Text>}
 
-        <Text style={styles().label}>Area or locality</Text>
-        <TextInput keyboardAppearance={colors.scheme}
+        <Text {...label(3)} style={styles().label}>Area or locality</Text>
+        <TextInput {...input(3)} keyboardAppearance={colors.scheme}
           style={[styles().input, fieldSurface]}
           placeholder="Area"
           placeholderTextColor={colors.muted}
@@ -343,8 +385,8 @@ export default function EditProfileScreen({ navigation }: Props) {
 
         <View style={styles().twoCols}>
           <View style={{ flex: 1, marginRight: spacing.sm }}>
-            <Text style={styles().label}>City</Text>
-            <TextInput keyboardAppearance={colors.scheme}
+            <Text {...label(4)} style={styles().label}>City</Text>
+            <TextInput {...input(4)} keyboardAppearance={colors.scheme}
               style={[styles().input, fieldSurface]}
               placeholder="City"
               placeholderTextColor={colors.muted}
@@ -354,8 +396,8 @@ export default function EditProfileScreen({ navigation }: Props) {
             />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles().label}>Pincode</Text>
-            <TextInput keyboardAppearance={colors.scheme}
+            <Text {...label(5)} style={styles().label}>Pincode</Text>
+            <TextInput {...input(5)} inputAccessoryViewID="profilePin" keyboardAppearance={colors.scheme}
               style={[styles().input, fieldSurface, !!errors.pin && styles().inputError]}
               placeholder="6 digits"
               placeholderTextColor={colors.muted}
@@ -371,13 +413,22 @@ export default function EditProfileScreen({ navigation }: Props) {
         </View>
         {!!errors.pin && <Text style={styles().error}>{errors.pin}</Text>}
       </ScrollView>
+      <NumberPadDone id="profilePin" />
 
-      <View style={[styles().footer, { paddingBottom: insets.bottom + 12 }]}>
-        <Pressable style={[styles().button, saving && styles().disabled]} onPress={onSave} disabled={saving}>
+      {!keyboardOpen && <View style={[styles().footer, { paddingBottom: insets.bottom + 12 }]}>
+        <Pressable style={[styles().button, saveDisabled && styles().disabled]} onPress={onSave} disabled={saveDisabled}>
           {saving ? <ActivityIndicator color={colors.white} /> : <Text style={styles().buttonText}>Save</Text>}
         </Pressable>
-      </View>
+      </View>}
 
+      {successOpen && (
+        <SuccessPopup
+          title={t('Profile updated')}
+          message={t('Your changes are saved.')}
+          buttonText={t('OK')}
+          onClose={() => setSuccessOpen(false)}
+        />
+      )}
 
       {/* Photo source options */}
       <Modal visible={sheetOpen} transparent animationType="slide" onRequestClose={() => setSheetOpen(false)}>
@@ -410,14 +461,14 @@ const styles = themedStyles(() => StyleSheet.create({
   avatarWrap: { alignSelf: 'center', marginBottom: spacing.sm },
   camera: {
     position: 'absolute', right: 0, bottom: 0, width: 30, height: 30, borderRadius: 15,
-    backgroundColor: colors.power, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center',
     borderWidth: 2, borderColor: colors.white,
   },
   pending: { alignSelf: 'center', fontSize: 12, color: colors.muted, marginBottom: spacing.sm },
   photoBtns: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginBottom: spacing.sm },
   photoSave: {
     minHeight: 44, minWidth: 130, paddingHorizontal: spacing.md, borderRadius: 22,
-    backgroundColor: colors.power, alignItems: 'center', justifyContent: 'center', marginRight: spacing.sm,
+    backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginRight: spacing.sm,
   },
   photoSaveText: { fontSize: 15, fontWeight: '800', color: colors.white },
   photoOutline: {
@@ -457,11 +508,11 @@ const styles = themedStyles(() => StyleSheet.create({
     minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radius.button, borderWidth: 1.5,
     borderColor: colors.border, justifyContent: 'center', marginRight: spacing.sm, marginBottom: spacing.sm,
   },
-  chipOn: { backgroundColor: colors.power, borderColor: colors.power },
+  chipOn: { backgroundColor: colors.primary, borderColor: colors.power },
   chipText: { fontSize: 14, fontWeight: '600', color: colors.ink },
   chipTextOn: { color: colors.white },
   footer: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.divider },
-  button: { backgroundColor: '#0056FF', borderRadius: radius.button, paddingVertical: 16, alignItems: 'center' },
+  button: { backgroundColor: colors.primary, borderRadius: radius.button, paddingVertical: 16, alignItems: 'center' },
   disabled: { backgroundColor: colors.disabledSurface },
   buttonText: { color: colors.white, fontSize: 16, fontWeight: '700' },
   fill: { flex: 1, justifyContent: 'flex-end' },

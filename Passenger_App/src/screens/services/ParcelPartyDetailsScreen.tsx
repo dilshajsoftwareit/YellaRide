@@ -1,6 +1,9 @@
+import NumberPadDone from '../../components/NumberPadDone';
+import { useKeyboardForm } from '../../hooks/useKeyboardForm';
 import { usePageStyle } from '../../theme/AppBackground';
 import { LocalizedText as Text, LocalizedTextInput as TextInput, LocalizedPressable as Pressable, localizedAlert } from '../../i18n/Localized';
-import { useEffect, useRef, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Keyboard, Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import * as Location from 'expo-location';
 import MapView, { Marker } from '../../components/maps/AppMap';
@@ -22,12 +25,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ParcelPartyDetails'>;
 type PhoneOption = { id: string; label: string; number: string };
 const shortcuts = ['Home', 'Work', 'Gym', 'College', 'Hostel'];
 
-const PAGE = '#EAF5FF';
-const DEEP = '#0B2A8A';
-const SOFT_BLUE = '#B5D3F5'; // light, thin outline for cards, inputs, pills and chips
 // Dark theme: light-blue headings and the theme's own border colour.
-const deep = () => (colors.scheme === 'dark' ? '#8DB6FF' : DEEP);
-const soft = () => (colors.scheme === 'dark' ? colors.border : SOFT_BLUE);
+const soft = () => (colors.scheme === 'dark' ? colors.border : colors.primaryDisabled);
 
 function validPoint(place: Place | null): place is Place {
   return !!place && !!place.name.trim() && !!place.address.trim()
@@ -51,6 +50,7 @@ function coordText(lat: number, lng: number) { return `${lat.toFixed(5)}, ${lng.
 export default function ParcelPartyDetailsScreen({ navigation, route }: Props) {
   const pageStyle = usePageStyle();
   const insets = useSafeAreaInsets();
+  const { scroll, scrollProps, focus, input, padding, open: keyboardOpen } = useKeyboardForm(4);
   const { field, draft: baseDraft, returnTo = 'ParcelBooking' } = route.params;
   const { setDraft: persistDraft } = useParcelDraft();
   const pickup = field === 'pickup';
@@ -70,11 +70,19 @@ export default function ParcelPartyDetailsScreen({ navigation, route }: Props) {
   const [phoneOptions, setPhoneOptions] = useState<PhoneOption[]>([]);
   const [savedShortcuts, setSavedShortcuts] = useState<{ Home: Place | null; Work: Place | null }>({ Home: null, Work: null });
   const [contactMessage, setContactMessage] = useState('');
-  const searchRef = useRef<any>(null);
 
+
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    getProfile().then((result) => {
+      if (!active) return;
+      setProfile({ name: result.name, phone: result.phone });
+      if (useMyContact) setName(result.name);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [useMyContact]));
 
   useEffect(() => {
-    getProfile().then((result) => setProfile({ name: result.name ?? '', phone: result.phone ?? '' })).catch(() => {});
     accountStorage.multiGet(['savedHome', 'savedWork']).then(([home, work]) => {
       const parse = (entry: [string, string | null]): Place | null => {
         try { return entry[1] ? JSON.parse(entry[1]) as Place : null; } catch { return null; }
@@ -216,13 +224,13 @@ export default function ParcelPartyDetailsScreen({ navigation, route }: Props) {
     setQuery(''); setResults([]); Keyboard.dismiss();
   };
   const selectShortcut = (label: string) => {
-    if (label === 'Add New') { searchRef.current?.focus(); return; }
+    if (label === 'Add New') { focus(0); return; }
     if ((label === 'Home' || label === 'Work') && savedShortcuts[label]) {
       selectPlace(savedShortcuts[label]!);
       return;
     }
     setQuery(label);
-    searchRef.current?.focus();
+    focus(0);
   };
   const placeRow = (item: Place, icon: 'time-outline' | 'search-outline', last: boolean) => (
     <Pressable key={`${item.id}-${item.name}`} style={[styles().placeRow, last && styles().placeRowLast]} onPress={() => selectPlace(item)} accessibilityRole="button" accessibilityLabel={`Use ${item.name} for ${pickup ? 'pickup' : 'delivery'}`}>
@@ -237,11 +245,11 @@ export default function ParcelPartyDetailsScreen({ navigation, route }: Props) {
   return (
     <View style={[styles().screen, { paddingTop: insets.top }, pageStyle]}>
       <View style={styles().header}>
-        <Pressable style={styles().back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back"><Ionicons name="arrow-back" size={26} color={deep()} /></Pressable>
+        <Pressable style={styles().back} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back"><Ionicons name="arrow-back" size={26} color={colors.powerDark} /></Pressable>
         <Ionicons name="location" size={30} color={pickup ? colors.success : colors.danger} />
         <Text style={styles().title}>{title}</Text>
       </View>
-      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={[styles().content, { paddingBottom: spacing.md }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scroll} {...scrollProps} contentContainerStyle={[styles().content, { paddingBottom: spacing.md }, padding]} showsVerticalScrollIndicator={false}>
         <View style={styles().placeCard}>
           <View style={styles().selectedHeading}><Text style={styles().cardTitle}>{pickup ? 'Pickup location' : 'Delivery location'}</Text><Pressable onPress={() => { void getCurrentLocation(); }} disabled={locating} accessibilityRole="button" accessibilityLabel={`Use current location for ${field}`}>
             {locating ? <ActivityIndicator color={colors.power} /> : <Ionicons name="locate-outline" size={26} color={colors.power} />}
@@ -262,59 +270,60 @@ export default function ParcelPartyDetailsScreen({ navigation, route }: Props) {
             <Pressable style={styles().mapOverlay} onPress={openMap} accessibilityRole="button" accessibilityLabel={`Adjust ${field} point on map`}><Ionicons name="options-outline" size={18} color={colors.white} /><Text style={styles().mapOverlayText}>Adjust pin</Text></Pressable>
           </View>
           {place ? <View style={styles().selectedPlace}><Ionicons name="location" size={20} color={pickup ? colors.success : colors.danger} /><View style={styles().placeCopy}><Text style={styles().placeName} numberOfLines={2} translate={false}>{place.name}</Text><Text style={styles().placeAddress} numberOfLines={2} translate={false}>{place.address}</Text></View><Pressable onPress={() => setPlace(null)} accessibilityRole="button" accessibilityLabel={`Clear ${field} draft`}><Ionicons name="close-circle-outline" size={22} color={colors.muted} /></Pressable></View> : null}
-          <View style={styles().searchBox}><Ionicons name="search-outline" size={22} color={colors.ink} /><TextInput ref={searchRef} style={styles().searchInput} value={query} onChangeText={setQuery} placeholder={pickup ? 'Search pickup address' : 'Search drop address'} placeholderTextColor={colors.muted} returnKeyType="search" accessibilityLabel={`Search ${field} address`} />{searching ? <ActivityIndicator color={colors.power} /> : null}</View>
+          <View style={styles().searchBox}><Ionicons name="search-outline" size={22} color={colors.ink} /><TextInput {...input(0)} style={styles().searchInput} value={query} onChangeText={setQuery} placeholder={pickup ? 'Search pickup address' : 'Search drop address'} placeholderTextColor={colors.muted} accessibilityLabel={`Search ${field} address`} />{searching ? <ActivityIndicator color={colors.power} /> : null}</View>
           <Pressable style={styles().mapButton} onPress={openMap} accessibilityRole="button" accessibilityLabel={`Select ${field} on map`}><Ionicons name="map-outline" size={22} color={colors.ink} /><Text style={styles().mapButtonText}>Select on map</Text></Pressable>
         </View>
         {!!addressIssue ? <Text style={styles().error} accessibilityRole="alert">{addressIssue}</Text> : null}
         {listItems.length ? <View style={styles().listCard}><Text style={styles().cardTitle}>{searchActive ? 'Suggestions' : 'Recent places'}</Text>{listItems.map((item, index) => placeRow(item, searchActive ? 'search-outline' : 'time-outline', index === listItems.length - 1))}</View> : null}
         {searchActive && !searching && results.length === 0 ? <Text style={styles().empty}>No places found. Try another address or choose on the map.</Text> : null}
         <Text style={styles().sectionTitle}>{pickup ? 'Pickup address detail' : 'Receiver details'}</Text>
-        <View style={styles().inputWrap}><Ionicons name="home-outline" size={22} color={colors.muted} /><TextInput style={styles().input} value={building} onChangeText={(value) => { setBuilding(value); persistParty(pickup ? { pickupBuilding: value } : { deliveryBuilding: value }); }} placeholder="House no. / Building (optional)" placeholderTextColor={colors.muted} accessibilityLabel="House or building number, optional" /></View>
+        <View style={styles().inputWrap}><Ionicons name="home-outline" size={22} color={colors.muted} /><TextInput {...input(1)} style={styles().input} value={building} onChangeText={(value) => { setBuilding(value); persistParty(pickup ? { pickupBuilding: value } : { deliveryBuilding: value }); }} placeholder="House no. / Building (optional)" placeholderTextColor={colors.muted} accessibilityLabel="House or building number, optional" /></View>
         <Text style={styles().sectionTitle}>Add contact details</Text>
         <Text style={styles().contactPrivacy}>Only the contact you select is used. Your address book is not imported.</Text>
-        <View style={styles().inputWrap}><Ionicons name="person-outline" size={21} color={colors.ink} /><TextInput style={styles().input} value={name} onChangeText={(value) => { setName(value); setUseMyContact(false); setContactMessage(''); persistParty(pickup ? { senderName: value, senderUsesProfile: false } : { receiverName: value, receiverUsesProfile: false }); }} placeholder={pickup ? 'Sender name' : 'Receiver name'} placeholderTextColor={colors.muted} accessibilityLabel={pickup ? 'Sender name' : 'Receiver name'} /><Pressable onPress={() => { void chooseContact(); }} disabled={contactLoading} accessibilityRole="button" accessibilityLabel={contactLoading ? 'Opening contacts' : `Choose ${pickup ? 'sender' : 'receiver'} from contacts`} accessibilityHint="Opens the system picker. Only the contact you choose is used.">{contactLoading ? <ActivityIndicator color={colors.power} /> : <Ionicons name="person-circle-outline" size={26} color={colors.muted} />}</Pressable></View>
+        <View style={styles().inputWrap}><Ionicons name="person-outline" size={21} color={colors.ink} /><TextInput {...input(2)} style={styles().input} value={name} onChangeText={(value) => { setName(value); setUseMyContact(false); setContactMessage(''); persistParty(pickup ? { senderName: value, senderUsesProfile: false } : { receiverName: value, receiverUsesProfile: false }); }} placeholder={pickup ? 'Sender name' : 'Receiver name'} placeholderTextColor={colors.muted} accessibilityLabel={pickup ? 'Sender name' : 'Receiver name'} /><Pressable onPress={() => { void chooseContact(); }} disabled={contactLoading} accessibilityRole="button" accessibilityLabel={contactLoading ? 'Opening contacts' : `Choose ${pickup ? 'sender' : 'receiver'} from contacts`} accessibilityHint="Opens the system picker. Only the contact you choose is used.">{contactLoading ? <ActivityIndicator color={colors.power} /> : <Ionicons name="person-circle-outline" size={26} color={colors.muted} />}</Pressable></View>
         {!!nameIssue ? <Text style={styles().fieldError} accessibilityRole="alert">{nameIssue}</Text> : null}
         <Pressable style={styles().checkboxRow} onPress={() => toggleProfileContact(!useMyContact)} accessibilityRole="checkbox" accessibilityState={{ checked: useMyContact }}><View style={[styles().checkbox, useMyContact && styles().checkboxOn]}>{useMyContact ? <Ionicons name="checkmark" size={15} color={colors.white} /> : null}</View><Text style={styles().checkboxText}>Use my contact for this booking</Text></Pressable>
-        <View style={styles().inputWrap}><Ionicons name="call-outline" size={21} color={colors.ink} /><TextInput style={styles().input} value={phone} onChangeText={(value) => { const normalized = value.replace(/\D/g, '').slice(-10); setPhone(normalized); setUseMyContact(false); setContactMessage(''); persistParty(pickup ? { senderPhone: normalized, senderUsesProfile: false } : { receiverPhone: normalized, receiverUsesProfile: false }); }} placeholder="Phone number" placeholderTextColor={colors.muted} keyboardType="phone-pad" maxLength={10} accessibilityLabel={`${pickup ? 'Sender' : 'Receiver'} phone number`} /></View>
+        <View style={styles().inputWrap}><Ionicons name="call-outline" size={21} color={colors.ink} /><TextInput {...input(3)} inputAccessoryViewID="parcelPhone" style={styles().input} value={phone} onChangeText={(value) => { const normalized = value.replace(/\D/g, '').slice(-10); setPhone(normalized); setUseMyContact(false); setContactMessage(''); persistParty(pickup ? { senderPhone: normalized, senderUsesProfile: false } : { receiverPhone: normalized, receiverUsesProfile: false }); }} placeholder="Phone number" placeholderTextColor={colors.muted} keyboardType="phone-pad" maxLength={10} accessibilityLabel={`${pickup ? 'Sender' : 'Receiver'} phone number`} /></View>
         {!!phoneIssue ? <Text style={styles().fieldError} accessibilityRole="alert">{phoneIssue}</Text> : null}
         {!!contactMessage ? <Text style={styles().contactMessage} accessibilityRole="alert">{contactMessage}</Text> : null}
         {phoneOptions.length > 1 ? <View style={styles().listCard}><Text style={styles().cardTitle}>Choose a phone number</Text>{phoneOptions.map((option) => <Pressable key={option.id} style={styles().phoneRow} onPress={() => { const value = option.number.replace(/\D/g, '').slice(-10); setPhone(value); persistParty(pickup ? { senderPhone: value } : { receiverPhone: value }); setPhoneOptions([]); }} accessibilityRole="button" accessibilityLabel={`${option.label}, ${option.number}`}><Text style={styles().placeName}>{option.label}</Text><Text style={styles().placeAddress}>{option.number}</Text></Pressable>)}</View> : null}
         <Text style={styles().sectionTitle}>Add to favourites</Text>
         <View style={styles().shortcuts}>{[...shortcuts, 'Add New'].map((label) => <Pressable key={label} style={styles().shortcut} onPress={() => selectShortcut(label)} accessibilityRole="button" accessibilityLabel={`${label} address shortcut`}><Ionicons name={label === 'Add New' ? 'add' : label === 'Home' ? 'home-outline' : label === 'Work' ? 'briefcase-outline' : 'bookmark-outline'} size={17} color={colors.muted} /><Text style={styles().shortcutText}>{label}</Text></Pressable>)}</View>
       </ScrollView>
-      <View style={[styles().footer, { paddingBottom: insets.bottom + spacing.sm }]} pointerEvents="box-none">
+      <NumberPadDone id="parcelPhone" />
+      {!keyboardOpen && <View style={[styles().footer, { paddingBottom: insets.bottom + spacing.sm }]} pointerEvents="box-none">
         <View style={styles().footerButtonWrap}>
           <Pressable style={[styles().confirmButton, !!validation && styles().disabled]} onPress={confirm} disabled={!!validation} accessibilityRole="button" accessibilityState={{ disabled: !!validation }} accessibilityHint={validation || `Save ${pickup ? 'pickup' : 'delivery'} and contact details`}><Text style={styles().confirmText}>Confirm {pickup ? 'pickup' : 'drop'} details</Text></Pressable>
         </View>
-      </View>
+      </View>}
     </View>
   );
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.scheme === 'dark' ? '#0E121B' : PAGE },
+  screen: { flex: 1, backgroundColor: colors.scheme === 'dark' ? '#0E121B' : colors.primarySoft },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: spacing.xs },
-  title: { color: deep(), fontSize: 22, fontWeight: '800', marginLeft: spacing.sm },
+  title: { color: colors.powerDark, fontSize: 22, fontWeight: '800', marginLeft: spacing.sm },
   content: { padding: spacing.md },
-  placeCard: { padding: spacing.md, borderWidth: 1, borderColor: soft(), borderRadius: 24, marginBottom: spacing.md, backgroundColor: colors.surface, shadowColor: '#1B5FA8', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  placeCard: { padding: spacing.md, borderWidth: 1, borderColor: soft(), borderRadius: 24, marginBottom: spacing.md, backgroundColor: colors.surface, shadowColor: colors.powerDark, shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
   selectedHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },
-  cardTitle: { color: deep(), fontSize: 21, fontWeight: '800', marginBottom: spacing.xs },
-  sectionTitle: { color: deep(), fontSize: 20, fontWeight: '800', marginTop: spacing.md, marginBottom: spacing.sm },
+  cardTitle: { color: colors.powerDark, fontSize: 21, fontWeight: '800', marginBottom: spacing.xs },
+  sectionTitle: { color: colors.powerDark, fontSize: 20, fontWeight: '800', marginTop: spacing.md, marginBottom: spacing.sm },
   selectedPlace: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm, marginBottom: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.divider },
   placeCopy: { flex: 1 },
-  placeName: { color: deep(), fontSize: 16, fontWeight: '700' },
+  placeName: { color: colors.powerDark, fontSize: 16, fontWeight: '700' },
   placeAddress: { color: colors.muted, fontSize: 14, marginTop: 2 },
   mapPreview: { height: 180, overflow: 'hidden', borderRadius: 18, marginBottom: spacing.sm, backgroundColor: colors.powerLight, borderWidth: 1, borderColor: soft() },
   map: { flex: 1 },
-  mapOverlay: { position: 'absolute', right: spacing.sm, bottom: spacing.sm, minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.md, borderRadius: 20, backgroundColor: DEEP },
+  mapOverlay: { position: 'absolute', right: spacing.sm, bottom: spacing.sm, minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.md, borderRadius: 20, backgroundColor: colors.powerDark },
   mapOverlayText: { color: colors.white, fontSize: 14, fontWeight: '700' },
   empty: { color: colors.muted, fontSize: 14, textAlign: 'center', marginBottom: spacing.md },
   searchBox: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, borderWidth: 1.5, borderColor: colors.power, borderRadius: 27, backgroundColor: colors.surface },
   searchInput: { flex: 1, minHeight: 50, color: colors.ink, fontSize: 16 },
   mapButton: { alignSelf: 'flex-start', minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, marginTop: spacing.sm, borderWidth: 1, borderColor: soft(), borderRadius: 24, backgroundColor: colors.surface },
   mapButtonText: { color: colors.ink, fontSize: 15, fontWeight: '700' },
-  listCard: { padding: spacing.md, marginBottom: spacing.md, borderWidth: 1, borderColor: soft(), borderRadius: 24, backgroundColor: colors.surface, shadowColor: '#1B5FA8', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  listCard: { padding: spacing.md, marginBottom: spacing.md, borderWidth: 1, borderColor: soft(), borderRadius: 24, backgroundColor: colors.surface, shadowColor: colors.powerDark, shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
   placeRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.divider },
   placeRowLast: { borderBottomWidth: 0 },
   inputWrap: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, marginBottom: spacing.sm, borderWidth: 1, borderColor: soft(), borderRadius: 22, backgroundColor: colors.surface },
@@ -324,7 +333,7 @@ const styles = themedStyles(() => StyleSheet.create({
   fieldError: { color: colors.danger, fontSize: 13, lineHeight: 18, marginTop: -spacing.xs, marginBottom: spacing.sm },
   checkboxRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   checkbox: { width: 22, height: 22, borderWidth: 1.5, borderColor: colors.border, borderRadius: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
-  checkboxOn: { backgroundColor: colors.power, borderColor: colors.power },
+  checkboxOn: { backgroundColor: colors.primary, borderColor: colors.power },
   checkboxText: { color: colors.ink, fontSize: 14 },
   phoneRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: colors.divider },
   shortcuts: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },

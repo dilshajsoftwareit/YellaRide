@@ -1,3 +1,4 @@
+import { cards } from '../../theme/cards';
 import { ThemedBackground, PageGradient } from '../../theme/AppBackground';
 import { localizedAlert ,
   LocalizedText as Text,
@@ -82,7 +83,7 @@ export default function SharedAutoScreen({ navigation }: Props) {
   useAppTheme();
   const insets = useSafeAreaInsets();
   const bgGradient: [string, string, ...string[]] =
-    colors.scheme === 'dark' ? [DARK_PAGE, DARK_PAGE] : ['#E4EEFF', '#F4F8FF', '#FFFFFF'];
+    colors.scheme === 'dark' ? [DARK_PAGE, DARK_PAGE] : [colors.primarySoft, colors.wash, '#FFFFFF'];
   const [mode, setMode] = useState<Mode>('now');
   const [reversed, setReversed] = useState(false);
   const [pickup, setPickup] = useState<string | null>(null);
@@ -439,11 +440,7 @@ const styles = themedStyles(() => StyleSheet.create({
     width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface,
     alignItems: 'center', justifyContent: 'center', elevation: 4, borderWidth: 1, borderColor: edge(),
   },
-  card: {
-    marginHorizontal: spacing.md, marginTop: spacing.md, padding: spacing.md,
-    borderRadius: 22, backgroundColor: colors.surface, borderWidth: 1, borderColor: edge(),
-    elevation: 3, shadowColor: '#1F3A6B', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
-  },
+  card: { ...cards.surface, marginHorizontal: spacing.md, marginTop: spacing.md, padding: spacing.md },
   modeRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
   modeChip: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 23, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface },
   modeChipOn: { borderColor: colors.power, backgroundColor: colors.power },
@@ -469,7 +466,7 @@ const styles = themedStyles(() => StyleSheet.create({
   sub: { fontSize: 14, color: colors.muted, marginTop: 4 },
   button: {
     marginTop: spacing.md, minHeight: 54, alignItems: 'center', justifyContent: 'center',
-    borderRadius: 27, backgroundColor: colors.power,
+    borderRadius: 27, backgroundColor: colors.primary,
   },
   buttonDisabled: { backgroundColor: colors.disabledSurface },
   buttonText: { color: colors.white, fontSize: 16, fontWeight: '700' },

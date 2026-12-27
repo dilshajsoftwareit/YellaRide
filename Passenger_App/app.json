@@ -6,19 +6,19 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#FDFEFF",
+    "backgroundColor": "#FFFFFF",
     "androidStatusBar": {
       "barStyle": "dark-content",
-      "backgroundColor": "#FDFEFF",
+      "backgroundColor": "#00000000",
       "translucent": true
     },
     "plugins": [
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash-icon.png",
-          "imageWidth": 180,
-          "backgroundColor": "#FDFEFF"
+          "image": "./assets/launch-tile.png",
+          "imageWidth": 112,
+          "backgroundColor": "#FFFFFF"
         }
       ],
       "expo-system-ui",
@@ -78,14 +78,14 @@
       "./withStandaloneDebug"
     ],
     "ios": {
-      "backgroundColor": "#FDFEFF",
+      "backgroundColor": "#FFFFFF",
       "supportsTablet": true
     },
     "android": {
       "package": "com.yellaride.passenger",
       "versionCode": 1,
       "userInterfaceStyle": "automatic",
-      "backgroundColor": "#FDFEFF",
+      "backgroundColor": "#FFFFFF",
       "softwareKeyboardLayoutMode": "resize",
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
