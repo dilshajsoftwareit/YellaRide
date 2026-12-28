@@ -70,6 +70,16 @@ class DriverKycSecurityTest {
     private static final UUID USER_ID =
             UUID.fromString("22222222-2222-2222-2222-222222222222");
 
+    @MockitoBean
+
+    private com.mobility.driverservice.service.DriverDocumentService driverDocumentService;
+
+
+    @MockitoBean
+
+    private com.mobility.driverservice.service.DriverSelfieService driverSelfieService;
+
+
     @Test
     void adminCanAccessKycReviewEndpoint() throws Exception {
 

@@ -1,4 +1,3 @@
-
 package com.mobility.driverservice.service;
 
 import java.io.IOException;
@@ -14,8 +13,10 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class PrivateDocumentStorageService {
@@ -84,7 +85,8 @@ public class PrivateDocumentStorageService {
                     contentType = "image/png";
 
                 } else {
-                    throw new IllegalArgumentException(
+                    throw new ResponseStatusException(
+                            HttpStatus.UNSUPPORTED_MEDIA_TYPE,
                             "Only PDF, JPEG and PNG documents are supported."
                     );
                 }
@@ -107,7 +109,8 @@ public class PrivateDocumentStorageService {
                         totalBytes += bytesRead;
 
                         if (totalBytes > MAX_FILE_SIZE) {
-                            throw new IllegalArgumentException(
+                            throw new ResponseStatusException(
+                                    HttpStatus.PAYLOAD_TOO_LARGE,
                                     "Document size cannot exceed 10 MB."
                             );
                         }
@@ -254,13 +257,15 @@ public class PrivateDocumentStorageService {
     private void validateFile(MultipartFile file) {
 
         if (file == null || file.isEmpty()) {
-            throw new IllegalArgumentException(
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
                     "Document file is required."
             );
         }
 
         if (file.getSize() > MAX_FILE_SIZE) {
-            throw new IllegalArgumentException(
+            throw new ResponseStatusException(
+                    HttpStatus.PAYLOAD_TOO_LARGE,
                     "Document size cannot exceed 10 MB."
             );
         }

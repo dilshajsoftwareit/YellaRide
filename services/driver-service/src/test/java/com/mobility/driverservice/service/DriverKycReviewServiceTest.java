@@ -370,7 +370,7 @@ class DriverKycReviewServiceTest {
     void shouldPersistApplicationRejectionReasonAndTimestamp() {
         Driver driver = createDriver(false);
 
-        when(driverRepository.findById(driver.getId()))
+        when(driverRepository.findByIdForUpdate(driver.getId()))
                 .thenReturn(Optional.of(driver));
 
         when(documentRepository.findAllByDriverId(driver.getId()))
@@ -412,7 +412,7 @@ class DriverKycReviewServiceTest {
                 DriverDocumentType.AADHAAR
         );
 
-        when(driverRepository.findById(driver.getId()))
+        when(driverRepository.findByIdForUpdate(driver.getId()))
                 .thenReturn(Optional.of(driver));
 
         when(documentRepository.findById(expiredDocument.getId()))
@@ -464,7 +464,7 @@ class DriverKycReviewServiceTest {
             Driver driver,
             DriverDocument... documents) {
 
-        when(driverRepository.findById(driver.getId()))
+        when(driverRepository.findByIdForUpdate(driver.getId()))
                 .thenReturn(Optional.of(driver));
 
         when(documentRepository.findAllByDriverId(driver.getId()))

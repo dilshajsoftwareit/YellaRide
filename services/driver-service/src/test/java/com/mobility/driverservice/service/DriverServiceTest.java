@@ -428,6 +428,68 @@ class DriverServiceTest {
         verify(driverRepository).save(driver);
     }
 
+
+    @Test
+    void shouldRejectUpdatingDriverWithAnotherDriversLicenseNumber() {
+
+        Driver driver = createDriver();
+
+        DriverUpdateRequest request = new DriverUpdateRequest();
+        request.setLicenseNumber(" ap0120267654321 ");
+
+        when(driverRepository.findById(driverId))
+                .thenReturn(Optional.of(driver));
+
+        when(driverRepository.existsByLicenseNumberAndIdNot(
+                "AP0120267654321", driverId))
+                .thenReturn(true);
+
+        assertThrows(
+                DuplicateLicenseException.class,
+                () -> driverService.updateDriver(driverId, userId, request)
+        );
+
+        verify(driverRepository).existsByLicenseNumberAndIdNot(
+                "AP0120267654321", driverId);
+
+        verify(driverMapper, never()).updateEntity(
+                any(Driver.class), any(DriverUpdateRequest.class));
+
+        verify(driverRepository, never()).save(any(Driver.class));
+    }
+
+
+    @Test
+    void shouldAllowOwnerToUpdateLicenseWithNormalizedValue() {
+
+        Driver driver = createDriver();
+
+        DriverUpdateRequest request = new DriverUpdateRequest();
+        request.setLicenseNumber(" ap0120267654321 ");
+
+        when(driverRepository.findById(driverId))
+                .thenReturn(Optional.of(driver));
+
+        when(driverRepository.existsByLicenseNumberAndIdNot(
+                "AP0120267654321", driverId))
+                .thenReturn(false);
+
+        when(driverRepository.save(driver)).thenReturn(driver);
+
+        mockDriverResponse(driver);
+
+        DriverResponse result =
+                driverService.updateDriver(driverId, userId, request);
+
+        assertEquals(driverId, result.getId());
+        assertEquals("AP0120267654321", request.getLicenseNumber());
+
+        verify(driverRepository).existsByLicenseNumberAndIdNot(
+                "AP0120267654321", driverId);
+        verify(driverMapper).updateEntity(driver, request);
+        verify(driverRepository).save(driver);
+    }
+
     @Test
     void shouldRejectAnotherUserUpdatingDriverProfile() {
 

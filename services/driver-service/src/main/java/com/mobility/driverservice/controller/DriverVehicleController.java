@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -25,8 +26,7 @@ public class DriverVehicleController {
 
     private final DriverVehicleAssignmentService assignmentService;
 
-    public DriverVehicleController(
-            DriverVehicleAssignmentService assignmentService) {
+    public DriverVehicleController(DriverVehicleAssignmentService assignmentService) {
         this.assignmentService = assignmentService;
     }
 
@@ -34,24 +34,22 @@ public class DriverVehicleController {
     public ResponseEntity<DriverVehicleResponse> assignVehicle(
             @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody DriverVehicleRequest request) {
-
         UUID userId = AuthenticatedUser.getUserId(jwt);
-
-        DriverVehicleResponse response =
-                assignmentService.assignVehicle(userId, request);
-
-        return ResponseEntity.status(HttpStatus.OK).body(response);
+        return ResponseEntity.ok(assignmentService.assignVehicle(userId, request));
     }
 
     @GetMapping
     public ResponseEntity<DriverVehicleResponse> getAssignedVehicle(
             @AuthenticationPrincipal Jwt jwt) {
-
         UUID userId = AuthenticatedUser.getUserId(jwt);
+        return ResponseEntity.ok(assignmentService.getAssignedVehicle(userId));
+    }
 
-        DriverVehicleResponse response =
-                assignmentService.getAssignedVehicle(userId);
-
-        return ResponseEntity.ok(response);
+    @DeleteMapping
+    public ResponseEntity<Void> removeVehicleAssignment(
+            @AuthenticationPrincipal Jwt jwt) {
+        UUID userId = AuthenticatedUser.getUserId(jwt);
+        assignmentService.removeVehicleAssignment(userId);
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 }

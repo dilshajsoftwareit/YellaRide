@@ -49,6 +49,9 @@ public class DriverDocumentService {
      * Uploads or replaces a driver's document.
      *
      * Evidence can be changed only while KYC is PENDING or REJECTED.
+     * The driver row lock serializes this operation with KYC submission
+     * and Admin review decisions.
+     *
      * The new file is deleted if the database transaction rolls back.
      * The previous file is deleted only after the transaction commits.
      */
@@ -63,7 +66,12 @@ public class DriverDocumentService {
                     "Driver ID is required.");
         }
 
-        ensureEvidenceCanBeChanged(driverId);
+        Driver driver = driverRepository.findByIdForUpdate(driverId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Driver profile not found."));
+
+        ensureEvidenceCanBeChanged(driver);
 
         if (request == null || request.getFile() == null
                 || request.getFile().isEmpty()) {
@@ -99,7 +107,7 @@ public class DriverDocumentService {
                 storageService.store(request.getFile());
 
         try {
-            document.setDriverId(driverId);
+            document.setDriverId(driver.getId());
             document.setDocumentType(documentType);
             document.setStorageKey(stored.storageKey());
             document.setOriginalFileName(stored.originalFileName());
@@ -153,12 +161,7 @@ public class DriverDocumentService {
      * Prevents evidence changes after KYC has entered review
      * or has already been approved.
      */
-    private void ensureEvidenceCanBeChanged(UUID driverId) {
-
-        Driver driver = driverRepository.findById(driverId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Driver profile not found."));
+    private void ensureEvidenceCanBeChanged(Driver driver) {
 
         VerificationStatus status = driver.getVerificationStatus();
 

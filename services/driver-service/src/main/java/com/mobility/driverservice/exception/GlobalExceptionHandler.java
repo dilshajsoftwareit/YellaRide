@@ -1,4 +1,3 @@
-
 package com.mobility.driverservice.exception;
 
 import java.util.HashMap;
@@ -16,18 +15,17 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(DriverNotFoundException.class)
-    public ResponseEntity<Map<String, String>> handleNotFound(
-            DriverNotFoundException ex) {
-
+    @ExceptionHandler({
+        DriverNotFoundException.class,
+        UserAccountNotFoundException.class,
+        DriverVehicleAssignmentNotFoundException.class
+    })
+    public ResponseEntity<Map<String, String>> handleNotFound(RuntimeException ex) {
         return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
-    // Handle authenticated users attempting to access another user's data.
     @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<Map<String, String>> handleAccessDenied(
-            AccessDeniedException ex) {
-
+    public ResponseEntity<Map<String, String>> handleAccessDenied(AccessDeniedException ex) {
         return buildResponse(
                 HttpStatus.FORBIDDEN,
                 ex.getMessage() != null
@@ -38,83 +36,52 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({
         DriverAlreadyExistsException.class,
-        DuplicateLicenseException.class
+        DuplicateLicenseException.class,
+        VehicleAlreadyAssignedException.class
     })
-    public ResponseEntity<Map<String, String>> handleConflict(
-            RuntimeException ex) {
-
+    public ResponseEntity<Map<String, String>> handleConflict(RuntimeException ex) {
         return buildResponse(HttpStatus.CONFLICT, ex.getMessage());
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<Map<String, String>> handleDatabaseConflict(
-            DataIntegrityViolationException ex) {
-
+    public ResponseEntity<Map<String, String>> handleDatabaseConflict(DataIntegrityViolationException ex) {
         return buildResponse(
                 HttpStatus.CONFLICT,
-                "A driver record with the supplied unique details already exists."
+                "A record with the supplied unique details already exists."
         );
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, String>> handleValidation(
-            MethodArgumentNotValidException ex) {
-
+    public ResponseEntity<Map<String, String>> handleValidation(MethodArgumentNotValidException ex) {
         Map<String, String> errors = new HashMap<>();
-
         ex.getBindingResult().getFieldErrors().forEach(error ->
-                errors.put(
-                        error.getField(),
-                        error.getDefaultMessage()
-                )
+                errors.put(error.getField(), error.getDefaultMessage())
         );
-
         return ResponseEntity.badRequest().body(errors);
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public ResponseEntity<Map<String, String>> handleTypeMismatch(
-            MethodArgumentTypeMismatchException ex) {
-
+    public ResponseEntity<Map<String, String>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
         return buildResponse(
                 HttpStatus.BAD_REQUEST,
                 "Invalid value supplied for: " + ex.getName()
         );
     }
 
-    @ExceptionHandler(UserAccountNotFoundException.class)
-    public ResponseEntity<Map<String, String>> handleUserNotFound(
-            UserAccountNotFoundException ex) {
-
-        return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage());
-    }
-
     @ExceptionHandler(UserAccountNotActiveException.class)
-    public ResponseEntity<Map<String, String>> handleInactiveUser(
-            UserAccountNotActiveException ex) {
-
+    public ResponseEntity<Map<String, String>> handleInactiveUser(UserAccountNotActiveException ex) {
         return buildResponse(HttpStatus.CONFLICT, ex.getMessage());
     }
 
     @ExceptionHandler(UserProfileServiceUnavailableException.class)
-    public ResponseEntity<Map<String, String>> handleUserProfileUnavailable(
-            UserProfileServiceUnavailableException ex) {
-
-        return buildResponse(
-                HttpStatus.SERVICE_UNAVAILABLE,
-                ex.getMessage()
-        );
+    public ResponseEntity<Map<String, String>> handleUserProfileUnavailable(UserProfileServiceUnavailableException ex) {
+        return buildResponse(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
     }
 
-    private ResponseEntity<Map<String, String>> buildResponse(
-            HttpStatus status,
-            String message) {
-
+    private ResponseEntity<Map<String, String>> buildResponse(HttpStatus status, String message) {
         Map<String, String> body = new HashMap<>();
-
         body.put("error", status.getReasonPhrase());
         body.put("message", message);
-
         return ResponseEntity.status(status).body(body);
     }
 }

@@ -60,7 +60,14 @@ public class DriverKycService {
             );
         }
 
-        Driver driver = driverRepository.findByUserId(userId)
+        Driver existingDriver = driverRepository.findByUserId(userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Driver profile not found."
+                ));
+
+        Driver driver = driverRepository
+                .findByIdForUpdate(existingDriver.getId())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Driver profile not found."

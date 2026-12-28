@@ -1,4 +1,3 @@
-
 server:
   port: ${SERVER_PORT:8082}
 
@@ -69,5 +68,4 @@ storage:
 
 # User Profile Service integration
 user-profile:
-  base-url: ${USER_PROFILE_BASE_URL:http://localhost:8083}
-  internal-api-key: ${INTERNAL_SERVICE_API_KEY}
+  base-url: ${USER_PROFILE_BASE_URL:http://user-profile-service}

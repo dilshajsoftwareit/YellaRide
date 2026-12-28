@@ -108,6 +108,16 @@ class DriverKycReviewControllerTest {
         );
     }
 
+    @MockitoBean
+
+    private com.mobility.driverservice.service.DriverDocumentService driverDocumentService;
+
+
+    @MockitoBean
+
+    private com.mobility.driverservice.service.DriverSelfieService driverSelfieService;
+
+
     @Test
     void adminCanFetchPendingApplications() throws Exception {
 
@@ -275,4 +285,68 @@ class DriverKycReviewControllerTest {
 
         verifyNoInteractions(reviewService);
     }
+
+    @Test
+    void shouldRejectApplicationDecisionWhenApprovalIsMissing()
+            throws Exception {
+
+        mockMvc.perform(put(
+                "/api/v1/driver/admin/kyc/{driverId}/decision",
+                DRIVER_ID)
+                .with(admin())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"reason\": null}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.approved")
+                        .value("Approval decision is required."));
+
+        verifyNoInteractions(reviewService);
+    }
+
+    @Test
+    void shouldRejectDocumentDecisionWhenApprovalIsMissing()
+            throws Exception {
+
+        mockMvc.perform(put(
+                "/api/v1/driver/admin/kyc/{driverId}/documents/{documentId}",
+                DRIVER_ID,
+                DOCUMENT_ID)
+                .with(admin())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.approved")
+                        .value("Approval decision is required."));
+
+        verifyNoInteractions(reviewService);
+    }
+
+
+    @Test
+    void shouldRejectDocumentDecisionWhenReasonExceeds500Characters()
+            throws Exception {
+
+        String longReason = "A".repeat(501);
+
+        String request = objectMapper.writeValueAsString(
+                new DriverKycReviewDecisionRequest() {{
+                    setApproved(false);
+                    setReason(longReason);
+                }}
+        );
+
+        mockMvc.perform(put(
+                "/api/v1/driver/admin/kyc/{driverId}/documents/{documentId}",
+                DRIVER_ID,
+                DOCUMENT_ID)
+                .with(admin())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.reason")
+                        .value("Rejection reason cannot exceed 500 characters."));
+
+        verifyNoInteractions(reviewService);
+    }
+
 }

@@ -1,19 +1,21 @@
 package com.mobility.driverservice.dto;
 
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public class DriverKycReviewDecisionRequest {
 
-    private boolean approved;
+    @NotNull(message = "Approval decision is required.")
+    private Boolean approved;
 
     @Size(max = 500, message = "Rejection reason cannot exceed 500 characters.")
     private String reason;
 
-    public boolean isApproved() {
+    public Boolean getApproved() {
         return approved;
     }
 
-    public void setApproved(boolean approved) {
+    public void setApproved(Boolean approved) {
         this.approved = approved;
     }
 

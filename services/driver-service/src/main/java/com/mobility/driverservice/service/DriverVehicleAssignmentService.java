@@ -1,6 +1,6 @@
-
 package com.mobility.driverservice.service;
 
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -11,6 +11,8 @@ import com.mobility.driverservice.dto.DriverVehicleResponse;
 import com.mobility.driverservice.entity.Driver;
 import com.mobility.driverservice.entity.DriverVehicleAssignment;
 import com.mobility.driverservice.exception.DriverNotFoundException;
+import com.mobility.driverservice.exception.DriverVehicleAssignmentNotFoundException;
+import com.mobility.driverservice.exception.VehicleAlreadyAssignedException;
 import com.mobility.driverservice.repository.DriverRepository;
 import com.mobility.driverservice.repository.DriverVehicleAssignmentRepository;
 
@@ -23,103 +25,85 @@ public class DriverVehicleAssignmentService {
     public DriverVehicleAssignmentService(
             DriverRepository driverRepository,
             DriverVehicleAssignmentRepository assignmentRepository) {
-
         this.driverRepository = driverRepository;
         this.assignmentRepository = assignmentRepository;
     }
 
-    /**
-     * Assigns a vehicle to a driver.
-     * A driver can have only one assigned vehicle.
-     * A vehicle can belong to only one driver.
-     */
     @Transactional
-    public DriverVehicleResponse assignVehicle(
-            UUID userId,
-            DriverVehicleRequest request) {
-
+    public DriverVehicleResponse assignVehicle(UUID userId, DriverVehicleRequest request) {
         if (request == null || request.getVehicleId() == null) {
-            throw new IllegalArgumentException(
-                    "Vehicle ID is required."
-            );
+            throw new IllegalArgumentException("Vehicle ID is required.");
         }
 
-        Driver driver = getDriverByUserId(userId);
-
+        Driver driver = getDriverByUserIdForUpdate(userId);
         UUID driverId = driver.getId();
         UUID vehicleId = request.getVehicleId();
 
-        if (assignmentRepository.existsByDriverId(driverId)) {
-            throw new IllegalStateException(
-                    "A vehicle is already assigned to this driver."
-            );
-        }
+        assignmentRepository.findByVehicleId(vehicleId)
+                .filter(existing -> !existing.getDriverId().equals(driverId))
+                .ifPresent(existing -> {
+                    throw new VehicleAlreadyAssignedException(
+                            "This vehicle is already assigned to another driver."
+                    );
+                });
 
-        if (assignmentRepository.existsByVehicleId(vehicleId)) {
-            throw new IllegalStateException(
-                    "This vehicle is already assigned to another driver."
-            );
-        }
-
-        DriverVehicleAssignment assignment =
-                new DriverVehicleAssignment();
-
-        assignment.setDriverId(driverId);
-        assignment.setVehicleId(vehicleId);
-
-        DriverVehicleAssignment saved =
-                assignmentRepository.save(assignment);
-
-        return mapToResponse(saved);
+        return assignmentRepository.findByDriverId(driverId)
+                .map(existing -> updateExistingAssignment(existing, vehicleId))
+                .orElseGet(() -> createAssignment(driverId, vehicleId));
     }
 
-    /**
-     * Retrieves the vehicle assigned to a driver.
-     */
+    private DriverVehicleResponse updateExistingAssignment(
+            DriverVehicleAssignment existing, UUID vehicleId) {
+        if (existing.getVehicleId().equals(vehicleId)) {
+            return mapToResponse(existing);
+        }
+
+        existing.setVehicleId(vehicleId);
+        existing.setAssignedAt(OffsetDateTime.now());
+
+        return mapToResponse(assignmentRepository.save(existing));
+    }
+
+    private DriverVehicleResponse createAssignment(UUID driverId, UUID vehicleId) {
+        DriverVehicleAssignment assignment = new DriverVehicleAssignment();
+        assignment.setDriverId(driverId);
+        assignment.setVehicleId(vehicleId);
+        return mapToResponse(assignmentRepository.save(assignment));
+    }
+
     @Transactional(readOnly = true)
     public DriverVehicleResponse getAssignedVehicle(UUID userId) {
-
         Driver driver = getDriverByUserId(userId);
 
         DriverVehicleAssignment assignment =
                 assignmentRepository.findByDriverId(driver.getId())
                         .orElseThrow(() ->
-                                new IllegalStateException(
-                                        "No vehicle is assigned to this driver."
+                                new DriverVehicleAssignmentNotFoundException(
+                                        "No vehicle is currently assigned to this driver."
                                 )
                         );
 
         return mapToResponse(assignment);
     }
 
-    /**
-     * Removes the vehicle assignment for a driver.
-     */
     @Transactional
     public void removeVehicleAssignment(UUID userId) {
-
-        Driver driver = getDriverByUserId(userId);
+        Driver driver = getDriverByUserIdForUpdate(userId);
 
         DriverVehicleAssignment assignment =
                 assignmentRepository.findByDriverId(driver.getId())
                         .orElseThrow(() ->
-                                new IllegalStateException(
-                                        "No vehicle assignment found for this driver."
+                                new DriverVehicleAssignmentNotFoundException(
+                                        "No vehicle assignment exists for this driver."
                                 )
                         );
 
         assignmentRepository.delete(assignment);
     }
 
-    /**
-     * Finds the driver using the associated user ID.
-     */
     private Driver getDriverByUserId(UUID userId) {
-
         if (userId == null) {
-            throw new IllegalArgumentException(
-                    "User ID is required."
-            );
+            throw new IllegalArgumentException("User ID is required.");
         }
 
         return driverRepository.findByUserId(userId)
@@ -130,12 +114,16 @@ public class DriverVehicleAssignmentService {
                 );
     }
 
-    /**
-     * Converts the entity into a response DTO.
-     */
-    private DriverVehicleResponse mapToResponse(
-            DriverVehicleAssignment assignment) {
+    private Driver getDriverByUserIdForUpdate(UUID userId) {
+        Driver driver = getDriverByUserId(userId);
 
+        return driverRepository.findByIdForUpdate(driver.getId())
+                .orElseThrow(() ->
+                        new DriverNotFoundException("Driver profile no longer exists.")
+                );
+    }
+
+    private DriverVehicleResponse mapToResponse(DriverVehicleAssignment assignment) {
         return new DriverVehicleResponse(
                 assignment.getDriverId(),
                 assignment.getVehicleId(),

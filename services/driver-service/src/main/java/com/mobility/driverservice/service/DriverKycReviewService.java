@@ -90,7 +90,7 @@ public class DriverKycReviewService {
 
         validateRequest(request);
 
-        Driver driver = getDriver(driverId);
+        Driver driver = getDriverForUpdate(driverId);
         requireUnderReview(driver);
 
         DriverDocument document = documentRepository.findById(documentId)
@@ -119,7 +119,7 @@ public class DriverKycReviewService {
                     "This document cannot be reviewed. The driver must upload a valid replacement.");
         }
 
-        if (request.isApproved()) {
+        if (Boolean.TRUE.equals(request.getApproved())) {
 
             if (isExpired(document, LocalDate.now())) {
 
@@ -155,10 +155,10 @@ public class DriverKycReviewService {
 
         validateRequest(request);
 
-        Driver driver = getDriver(driverId);
+        Driver driver = getDriverForUpdate(driverId);
         requireUnderReview(driver);
 
-        if (!request.isApproved()) {
+        if (Boolean.FALSE.equals(request.getApproved())) {
 
             driver.setVerificationStatus(VerificationStatus.REJECTED);
             driver.setLastKycRejectionReason(
@@ -278,6 +278,20 @@ public class DriverKycReviewService {
                         "Driver profile not found."));
     }
 
+    private Driver getDriverForUpdate(UUID driverId) {
+
+        if (driverId == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Driver ID is required.");
+        }
+
+        return driverRepository.findByIdForUpdate(driverId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Driver profile not found."));
+    }
+
     private void requireUnderReview(Driver driver) {
 
         if (driver.getVerificationStatus()
@@ -298,7 +312,13 @@ public class DriverKycReviewService {
                     "Review decision is required.");
         }
 
-        if (!request.isApproved()) {
+        if (request.getApproved() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Approval decision is required.");
+        }
+
+        if (Boolean.FALSE.equals(request.getApproved())) {
             requireReason(request.getReason());
         }
     }

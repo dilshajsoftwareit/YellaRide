@@ -12,6 +12,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 class PrivateDocumentStorageServiceTest {
 
@@ -109,8 +111,8 @@ class PrivateDocumentStorageServiceTest {
 
     @Test
     void shouldRejectNullFile() {
-        assertThrows(
-                IllegalArgumentException.class,
+        assertStoreStatus(
+                HttpStatus.BAD_REQUEST,
                 () -> storageService.store(null)
         );
     }
@@ -124,8 +126,8 @@ class PrivateDocumentStorageServiceTest {
                 new byte[0]
         );
 
-        assertThrows(
-                IllegalArgumentException.class,
+        assertStoreStatus(
+                HttpStatus.BAD_REQUEST,
                 () -> storageService.store(file)
         );
     }
@@ -139,8 +141,8 @@ class PrivateDocumentStorageServiceTest {
                 "This is not a real PDF".getBytes()
         );
 
-        assertThrows(
-                IllegalArgumentException.class,
+        assertStoreStatus(
+                HttpStatus.UNSUPPORTED_MEDIA_TYPE,
                 () -> storageService.store(file)
         );
 
@@ -171,8 +173,8 @@ class PrivateDocumentStorageServiceTest {
                 oversizedContent
         );
 
-        assertThrows(
-                IllegalArgumentException.class,
+        assertStoreStatus(
+                HttpStatus.PAYLOAD_TOO_LARGE,
                 () -> storageService.store(file)
         );
     }
@@ -297,4 +299,16 @@ class PrivateDocumentStorageServiceTest {
                 () -> linkedStorage.store(file)
         );
     }
+    private void assertStoreStatus(
+            HttpStatus expectedStatus,
+            org.junit.jupiter.api.function.Executable action) {
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                action
+        );
+
+        assertEquals(expectedStatus, exception.getStatusCode());
+    }
+
 }

@@ -1,4 +1,3 @@
-
 package com.mobility.driverservice.service;
 
 import java.time.OffsetDateTime;
@@ -39,7 +38,12 @@ public class DriverAvailabilityService {
         this.availabilityMapper = availabilityMapper;
     }
 
-    // 1. Update driver availability
+    /**
+     * Updates the authenticated driver's availability.
+     *
+     * The driver row is locked first so concurrent availability changes,
+     * including initial record creation, are serialized per driver.
+     */
     public AvailabilityResponse updateAvailability(
             UUID driverId,
             AvailabilityRequest request) {
@@ -47,11 +51,10 @@ public class DriverAvailabilityService {
         if (request == null) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Availability request is required"
-            );
+                    "Availability request is required");
         }
 
-        Driver driver = getDriver(driverId);
+        Driver driver = getDriverForUpdate(driverId);
 
         AvailabilityStatus requestedStatus =
                 request.getAvailabilityStatus();
@@ -59,14 +62,12 @@ public class DriverAvailabilityService {
         if (requestedStatus == null) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Availability status is required"
-            );
+                    "Availability status is required");
         }
 
         DriverAvailability availability =
                 getOrCreateAvailability(driver);
 
-        // Only approved and active drivers can go online.
         if (requestedStatus == AvailabilityStatus.AVAILABLE) {
 
             validateDriverEligibility(driver);
@@ -76,29 +77,24 @@ public class DriverAvailabilityService {
 
                 throw new ResponseStatusException(
                         HttpStatus.CONFLICT,
-                        "Driver cannot become available during an active ride"
-                );
+                        "Driver cannot become available during an active ride");
             }
         }
 
-        // A driver cannot go offline during an active ride.
         if (requestedStatus == AvailabilityStatus.OFFLINE
                 && availability.getAvailabilityStatus()
                         == AvailabilityStatus.BUSY) {
 
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
-                    "Driver cannot go offline during an active ride"
-            );
+                    "Driver cannot go offline during an active ride");
         }
 
-        // BUSY status is controlled by Trip Management.
         if (requestedStatus == AvailabilityStatus.BUSY) {
 
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
-                    "Busy status can only be updated by Trip Management"
-            );
+                    "Busy status can only be updated by Trip Management");
         }
 
         availability.setAvailabilityStatus(requestedStatus);
@@ -110,22 +106,36 @@ public class DriverAvailabilityService {
         return availabilityMapper.toResponse(savedAvailability);
     }
 
-    // 2. Get driver availability
+    /**
+     * Retrieves availability without creating or modifying database records.
+     * A driver without an availability row is reported as OFFLINE.
+     */
+    @Transactional(readOnly = true)
     public AvailabilityResponse getAvailability(UUID driverId) {
 
-        Driver driver = getDriver(driverId);
+        getDriver(driverId);
 
-        DriverAvailability availability =
-                availabilityRepository.findByDriver_Id(driverId)
-                        .orElseGet(() -> createOfflineAvailability(driver));
+        return availabilityRepository.findByDriver_Id(driverId)
+                .map(availabilityMapper::toResponse)
+                .orElseGet(() -> {
+                    AvailabilityResponse response =
+                            new AvailabilityResponse();
 
-        return availabilityMapper.toResponse(availability);
+                    response.setDriverId(driverId);
+                    response.setAvailabilityStatus(
+                            AvailabilityStatus.OFFLINE);
+
+                    return response;
+                });
     }
 
-    // 3. Mark driver as busy (Trip Management integration)
+    /**
+     * Internal transition for Trip Management after a ride is assigned.
+     * Not exposed through the driver-facing availability controller.
+     */
     public AvailabilityResponse markBusy(UUID driverId) {
 
-        Driver driver = getDriver(driverId);
+        Driver driver = getDriverForUpdate(driverId);
 
         validateDriverEligibility(driver);
 
@@ -133,30 +143,30 @@ public class DriverAvailabilityService {
                 availabilityRepository.findByDriver_Id(driverId)
                         .orElseThrow(() -> new ResponseStatusException(
                                 HttpStatus.CONFLICT,
-                                "Driver availability must be initialized first"
-                        ));
+                                "Driver availability must be initialized first"));
 
         if (availability.getAvailabilityStatus()
                 != AvailabilityStatus.AVAILABLE) {
 
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
-                    "Only available drivers can become busy"
-            );
+                    "Only available drivers can become busy");
         }
 
         availability.setAvailabilityStatus(AvailabilityStatus.BUSY);
         availability.setLastActiveAt(OffsetDateTime.now());
 
         return availabilityMapper.toResponse(
-                availabilityRepository.save(availability)
-        );
+                availabilityRepository.save(availability));
     }
 
-    // 4. Mark driver as available after completing a ride
+    /**
+     * Internal transition for Trip Management after a ride is completed.
+     * Not exposed through the driver-facing availability controller.
+     */
     public AvailabilityResponse markAvailable(UUID driverId) {
 
-        Driver driver = getDriver(driverId);
+        Driver driver = getDriverForUpdate(driverId);
 
         validateDriverEligibility(driver);
 
@@ -164,38 +174,32 @@ public class DriverAvailabilityService {
                 availabilityRepository.findByDriver_Id(driverId)
                         .orElseThrow(() -> new ResponseStatusException(
                                 HttpStatus.NOT_FOUND,
-                                "Driver availability record not found"
-                        ));
+                                "Driver availability record not found"));
 
         if (availability.getAvailabilityStatus()
                 != AvailabilityStatus.BUSY) {
 
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
-                    "Driver is not currently busy"
-            );
+                    "Driver is not currently busy");
         }
 
         availability.setAvailabilityStatus(
-                AvailabilityStatus.AVAILABLE
-        );
+                AvailabilityStatus.AVAILABLE);
 
         availability.setLastActiveAt(OffsetDateTime.now());
 
         return availabilityMapper.toResponse(
-                availabilityRepository.save(availability)
-        );
+                availabilityRepository.save(availability));
     }
 
-    // 5. Validate driver eligibility
     private void validateDriverEligibility(Driver driver) {
 
         if (driver.getDriverStatus() != DriverStatus.ACTIVE) {
 
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
-                    "Driver account is not active"
-            );
+                    "Driver account is not active");
         }
 
         if (driver.getVerificationStatus()
@@ -203,28 +207,36 @@ public class DriverAvailabilityService {
 
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
-                    "Driver KYC verification is not approved"
-            );
+                    "Driver KYC verification is not approved");
         }
     }
 
-    // 6. Retrieve driver
     private Driver getDriver(UUID driverId) {
 
         if (driverId == null) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Driver ID is required"
-            );
+                    "Driver ID is required");
         }
 
         return driverRepository.findById(driverId)
                 .orElseThrow(() -> new DriverNotFoundException(
-                        "Driver not found with ID: " + driverId
-                ));
+                        "Driver not found with ID: " + driverId));
     }
 
-    // 7. Get existing availability or create a new one
+    private Driver getDriverForUpdate(UUID driverId) {
+
+        if (driverId == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Driver ID is required");
+        }
+
+        return driverRepository.findByIdForUpdate(driverId)
+                .orElseThrow(() -> new DriverNotFoundException(
+                        "Driver not found with ID: " + driverId));
+    }
+
     private DriverAvailability getOrCreateAvailability(
             Driver driver) {
 
@@ -232,7 +244,6 @@ public class DriverAvailabilityService {
                 .orElseGet(() -> createOfflineAvailability(driver));
     }
 
-    // 8. Create default OFFLINE availability
     private DriverAvailability createOfflineAvailability(
             Driver driver) {
 
@@ -240,8 +251,7 @@ public class DriverAvailabilityService {
 
         availability.setDriver(driver);
         availability.setAvailabilityStatus(
-                AvailabilityStatus.OFFLINE
-        );
+                AvailabilityStatus.OFFLINE);
 
         return availabilityRepository.save(availability);
     }

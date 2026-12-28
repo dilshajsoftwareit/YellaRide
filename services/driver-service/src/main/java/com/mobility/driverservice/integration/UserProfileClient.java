@@ -1,9 +1,9 @@
-
 package com.mobility.driverservice.integration;
 
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -16,16 +16,15 @@ public class UserProfileClient {
     private final RestClient restClient;
 
     public UserProfileClient(
-            RestClient.Builder userProfileRestClientBuilder) {
+            RestClient.Builder userProfileRestClientBuilder,
+            @Value("${user-profile.base-url:http://user-profile-service}")
+            String baseUrl) {
 
         this.restClient = userProfileRestClientBuilder
-                .baseUrl("http://user-profile-service")
+                .baseUrl(baseUrl)
                 .build();
     }
 
-    /**
-     * Fetch an existing user using User ID.
-     */
     public UserProfileLookupResponse getUserById(UUID userId) {
 
         return restClient.get()
@@ -34,10 +33,6 @@ public class UserProfileClient {
                 .body(UserProfileLookupResponse.class);
     }
 
-    /**
-     * Find a user using their registered phone number.
-     * Returns empty when the user does not exist.
-     */
     public Optional<UserProfileLookupResponse> findUserByPhoneNumber(
             String phoneNumber) {
 

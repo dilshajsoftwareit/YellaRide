@@ -1,4 +1,3 @@
-
 package com.mobility.driverservice.service;
 
 import java.util.Locale;
@@ -36,7 +35,13 @@ public class DriverProfileDetailsService {
         this.driverMapper = driverMapper;
     }
 
-    // Update driver's personal profile details
+    /**
+     * Updates the authenticated driver's personal profile details.
+     *
+     * The driver row is locked before reading or creating the
+     * personal-details record. This serializes concurrent updates
+     * for the same driver, including simultaneous first-time updates.
+     */
     public DriverResponse updatePersonalDetails(
             UUID userId,
             DriverPersonalDetailsRequest request) {
@@ -65,7 +70,13 @@ public class DriverProfileDetailsService {
             );
         }
 
-        Driver driver = driverRepository.findByUserId(userId)
+        Driver existingDriver = driverRepository.findByUserId(userId)
+                .orElseThrow(() -> new DriverNotFoundException(
+                        "Driver not found for user ID: " + userId
+                ));
+
+        Driver driver = driverRepository
+                .findByIdForUpdate(existingDriver.getId())
                 .orElseThrow(() -> new DriverNotFoundException(
                         "Driver not found for user ID: " + userId
                 ));

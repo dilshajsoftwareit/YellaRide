@@ -75,7 +75,9 @@ class DriverAvailabilityServiceTest {
     }
 
     private void initializeDriver() {
-        when(driverRepository.findById(driverId))
+        lenient().when(driverRepository.findById(driverId))
+                .thenReturn(Optional.of(driver));
+        lenient().when(driverRepository.findByIdForUpdate(driverId))
                 .thenReturn(Optional.of(driver));
     }
 
@@ -118,7 +120,7 @@ class DriverAvailabilityServiceTest {
 
     @Test
     void shouldRejectUpdateWhenDriverDoesNotExist() {
-        when(driverRepository.findById(driverId))
+        when(driverRepository.findByIdForUpdate(driverId))
                 .thenReturn(Optional.empty());
 
         assertThrows(
@@ -324,36 +326,26 @@ class DriverAvailabilityServiceTest {
     }
 
     @Test
-    void shouldCreateOfflineAvailabilityWhenRecordDoesNotExist() {
+    void shouldReturnOfflineWhenAvailabilityRecordDoesNotExist() {
         initializeDriver();
 
         when(availabilityRepository.findByDriver_Id(driverId))
                 .thenReturn(Optional.empty());
 
-        when(availabilityRepository.save(any(DriverAvailability.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
-
-        when(availabilityMapper.toResponse(any(DriverAvailability.class)))
-                .thenReturn(response);
-
         AvailabilityResponse result =
                 availabilityService.getAvailability(driverId);
 
         assertNotNull(result);
-
-        ArgumentCaptor<DriverAvailability> captor =
-                ArgumentCaptor.forClass(DriverAvailability.class);
-
-        verify(availabilityRepository).save(captor.capture());
-
-        DriverAvailability savedAvailability = captor.getValue();
-
+        assertEquals(driverId, result.getDriverId());
         assertEquals(
                 AvailabilityStatus.OFFLINE,
-                savedAvailability.getAvailabilityStatus()
+                result.getAvailabilityStatus()
         );
 
-        assertSame(driver, savedAvailability.getDriver());
+        verify(availabilityRepository).findByDriver_Id(driverId);
+        verify(availabilityRepository, never())
+                .save(any(DriverAvailability.class));
+        verifyNoInteractions(availabilityMapper);
     }
 
     // TRIP MANAGEMENT - MARK BUSY

@@ -2,6 +2,8 @@ package com.mobility.driverservice.service;
 
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +23,9 @@ import com.mobility.driverservice.service.PrivateDocumentStorageService.StoredDo
 
 @Service
 public class DriverSelfieService {
+
+    private static final Logger log =
+            LoggerFactory.getLogger(DriverSelfieService.class);
 
     private static final String SELFIE_URI =
             "/api/v1/driver/selfie";
@@ -42,20 +47,34 @@ public class DriverSelfieService {
     /**
      * Uploads or replaces a driver's selfie.
      * Selfie changes are allowed only while KYC is PENDING or REJECTED.
+     * The driver row lock serializes this operation with KYC submission
+     * and Admin review decisions.
      */
     @Transactional
     public DriverSelfieResponse uploadSelfie(
             UUID userId,
             MultipartFile selfieFile) {
 
-        Driver driver = driverRepository.findByUserId(userId)
+        if (userId == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "User ID is required.");
+        }
+
+        Driver existingDriver = driverRepository.findByUserId(userId)
+                .orElseThrow(() -> new DriverNotFoundException(
+                        "Driver profile not found for user: " + userId));
+
+        Driver driver = driverRepository
+                .findByIdForUpdate(existingDriver.getId())
                 .orElseThrow(() -> new DriverNotFoundException(
                         "Driver profile not found for user: " + userId));
 
         ensureEvidenceCanBeChanged(driver);
 
         if (selfieFile == null || selfieFile.isEmpty()) {
-            throw new IllegalArgumentException(
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
                     "Selfie image is required.");
         }
 
@@ -65,9 +84,10 @@ public class DriverSelfieService {
         if (!"image/jpeg".equalsIgnoreCase(storedDocument.contentType())
                 && !"image/png".equalsIgnoreCase(storedDocument.contentType())) {
 
-            storageService.delete(storedDocument.storageKey());
+            deleteSafely(storedDocument.storageKey());
 
-            throw new IllegalArgumentException(
+            throw new ResponseStatusException(
+                    HttpStatus.UNSUPPORTED_MEDIA_TYPE,
                     "Selfie must be a JPEG or PNG image.");
         }
 
@@ -84,7 +104,7 @@ public class DriverSelfieService {
                 : existingSelfie;
 
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-            storageService.delete(storedDocument.storageKey());
+            deleteSafely(storedDocument.storageKey());
 
             throw new IllegalStateException(
                     "Transaction synchronization is not active.");
@@ -102,12 +122,11 @@ public class DriverSelfieService {
                                     && !previousStorageKey.equals(
                                             storedDocument.storageKey())) {
 
-                                storageService.delete(previousStorageKey);
+                                deleteSafely(previousStorageKey);
                             }
 
                         } else {
-                            storageService.delete(
-                                    storedDocument.storageKey());
+                            deleteSafely(storedDocument.storageKey());
                         }
                     }
                 });
@@ -120,7 +139,7 @@ public class DriverSelfieService {
 
         return new DriverSelfieResponse(
                 SELFIE_URI,
-                saved.getCreatedAt());
+                saved.getUpdatedAt());
     }
 
     private void ensureEvidenceCanBeChanged(Driver driver) {
@@ -137,12 +156,60 @@ public class DriverSelfieService {
         }
     }
 
+    /**
+     * Deletes a stored file without allowing cleanup errors to mask
+     * the result of the database operation.
+     */
+    private void deleteSafely(String storageKey) {
+
+        if (storageKey == null || storageKey.isBlank()) {
+            return;
+        }
+
+        try {
+            storageService.delete(storageKey);
+
+        } catch (RuntimeException exception) {
+            log.error(
+                    "Unable to clean up driver selfie storage key: {}",
+                    storageKey,
+                    exception);
+        }
+    }
+
+    /**
+     * Retrieves the authenticated driver's selfie.
+     */
     @Transactional(readOnly = true)
     public SelfieFile getSelfieFile(UUID userId) {
 
         Driver driver = driverRepository.findByUserId(userId)
                 .orElseThrow(() -> new DriverNotFoundException(
                         "Driver profile not found for user: " + userId));
+
+        return readSelfie(driver);
+    }
+
+    /**
+     * Retrieves a driver's selfie by driver ID for Admin KYC review.
+     */
+    @Transactional(readOnly = true)
+    public SelfieFile getSelfieFileByDriverId(UUID driverId) {
+
+        if (driverId == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Driver ID is required.");
+        }
+
+        Driver driver = driverRepository.findById(driverId)
+                .orElseThrow(() -> new DriverNotFoundException(
+                        "Driver profile not found: " + driverId));
+
+        return readSelfie(driver);
+    }
+
+    private SelfieFile readSelfie(Driver driver) {
 
         DriverSelfie selfie = selfieRepository
                 .findByDriverId(driver.getId())

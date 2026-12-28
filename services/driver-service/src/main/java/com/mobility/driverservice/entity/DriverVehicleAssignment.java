@@ -21,12 +21,11 @@ public class DriverVehicleAssignment {
     @Column(name = "driver_id", nullable = false, unique = true)
     private UUID driverId;
 
-    // Reference to the vehicle owned by Vehicle Service.
-    // No local Vehicle entity is required.
+    // Vehicle ID is owned by the separate Vehicle Service.
     @Column(name = "vehicle_id", nullable = false, unique = true)
     private UUID vehicleId;
 
-    @Column(name = "assigned_at", nullable = false, updatable = false)
+    @Column(name = "assigned_at", nullable = false)
     private OffsetDateTime assignedAt;
 
     @Column(name = "updated_at", nullable = false)
@@ -37,13 +36,10 @@ public class DriverVehicleAssignment {
         if (id == null) {
             id = UUID.randomUUID();
         }
-
         OffsetDateTime now = OffsetDateTime.now();
-
         if (assignedAt == null) {
             assignedAt = now;
         }
-
         updatedAt = now;
     }
 
@@ -52,43 +48,14 @@ public class DriverVehicleAssignment {
         updatedAt = OffsetDateTime.now();
     }
 
-    public UUID getId() {
-        return id;
-    }
-
-    public void setId(UUID id) {
-        this.id = id;
-    }
-
-    public UUID getDriverId() {
-        return driverId;
-    }
-
-    public void setDriverId(UUID driverId) {
-        this.driverId = driverId;
-    }
-
-    public UUID getVehicleId() {
-        return vehicleId;
-    }
-
-    public void setVehicleId(UUID vehicleId) {
-        this.vehicleId = vehicleId;
-    }
-
-    public OffsetDateTime getAssignedAt() {
-        return assignedAt;
-    }
-
-    public void setAssignedAt(OffsetDateTime assignedAt) {
-        this.assignedAt = assignedAt;
-    }
-
-    public OffsetDateTime getUpdatedAt() {
-        return updatedAt;
-    }
-
-    public void setUpdatedAt(OffsetDateTime updatedAt) {
-        this.updatedAt = updatedAt;
-    }
+    public UUID getId() { return id; }
+    public void setId(UUID id) { this.id = id; }
+    public UUID getDriverId() { return driverId; }
+    public void setDriverId(UUID driverId) { this.driverId = driverId; }
+    public UUID getVehicleId() { return vehicleId; }
+    public void setVehicleId(UUID vehicleId) { this.vehicleId = vehicleId; }
+    public OffsetDateTime getAssignedAt() { return assignedAt; }
+    public void setAssignedAt(OffsetDateTime assignedAt) { this.assignedAt = assignedAt; }
+    public OffsetDateTime getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(OffsetDateTime updatedAt) { this.updatedAt = updatedAt; }
 }
