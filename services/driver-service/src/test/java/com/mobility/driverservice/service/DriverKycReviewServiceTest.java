@@ -25,12 +25,15 @@ import com.mobility.driverservice.dto.DriverKycReviewDecisionRequest;
 import com.mobility.driverservice.dto.DriverKycReviewResponse;
 import com.mobility.driverservice.entity.Driver;
 import com.mobility.driverservice.entity.DriverDocument;
+import com.mobility.driverservice.entity.DriverSelfie;
 import com.mobility.driverservice.enums.DriverDocumentStatus;
 import com.mobility.driverservice.enums.DriverDocumentType;
 import com.mobility.driverservice.enums.DriverStatus;
 import com.mobility.driverservice.enums.VerificationStatus;
 import com.mobility.driverservice.mapper.DriverDocumentMapper;
 import com.mobility.driverservice.repository.DriverDocumentRepository;
+import com.mobility.driverservice.repository.DriverPersonalDetailsRepository;
+import com.mobility.driverservice.repository.DriverSelfieRepository;
 import com.mobility.driverservice.repository.DriverRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -42,6 +45,12 @@ class DriverKycReviewServiceTest {
     @Mock
     private DriverDocumentRepository documentRepository;
 
+    @Mock
+    private DriverSelfieRepository selfieRepository;
+
+    @Mock
+    private DriverPersonalDetailsRepository personalDetailsRepository;
+
     private DriverKycReviewService kycReviewService;
 
     @BeforeEach
@@ -49,7 +58,9 @@ class DriverKycReviewServiceTest {
         kycReviewService = new DriverKycReviewService(
                 driverRepository,
                 documentRepository,
-                new DriverDocumentMapper()
+                new DriverDocumentMapper(),
+                selfieRepository,
+                personalDetailsRepository
         );
     }
 
@@ -63,6 +74,7 @@ class DriverKycReviewServiceTest {
                 approvedDocument(driver, DriverDocumentType.LICENCE),
                 approvedDocument(driver, DriverDocumentType.RC)
         );
+        mockApprovedSelfie(driver);
 
         DriverKycReviewResponse response =
                 kycReviewService.decideApplication(
@@ -77,6 +89,9 @@ class DriverKycReviewServiceTest {
 
         assertEquals(DriverStatus.ACTIVE, driver.getDriverStatus());
         assertEquals(DriverStatus.ACTIVE, response.driverStatus());
+        org.mockito.Mockito.verify(personalDetailsRepository)
+                .save(org.mockito.ArgumentMatchers.argThat(details ->
+                        "/api/v1/driver/selfie".equals(details.getAvatarUri())));
     }
 
     @Test
@@ -89,6 +104,7 @@ class DriverKycReviewServiceTest {
                 approvedDocument(driver, DriverDocumentType.LICENCE),
                 approvedDocument(driver, DriverDocumentType.RC)
         );
+        mockApprovedSelfie(driver);
 
         DriverKycReviewResponse response =
                 kycReviewService.decideApplication(
@@ -115,6 +131,7 @@ class DriverKycReviewServiceTest {
                 approvedDocument(driver, DriverDocumentType.LICENCE),
                 approvedDocument(driver, DriverDocumentType.RC)
         );
+        mockApprovedSelfie(driver);
 
         DriverKycReviewResponse response =
                 kycReviewService.decideApplication(
@@ -170,6 +187,7 @@ class DriverKycReviewServiceTest {
                 approvedDocument(driver, DriverDocumentType.LICENCE),
                 approvedDocument(driver, DriverDocumentType.RC)
         );
+        mockApprovedSelfie(driver);
 
         DriverKycReviewResponse response =
                 kycReviewService.decideApplication(
@@ -206,6 +224,7 @@ class DriverKycReviewServiceTest {
                 approvedDocument(driver, DriverDocumentType.LICENCE),
                 approvedDocument(driver, DriverDocumentType.RC)
         );
+        mockApprovedSelfie(driver);
 
         DriverKycReviewResponse response =
                 kycReviewService.decideApplication(
@@ -437,6 +456,50 @@ class DriverKycReviewServiceTest {
         verify(documentRepository).save(expiredDocument);
     }
 
+    @Test
+    void shouldNotApproveKycWhenLivePhotoIsMissing() {
+        Driver driver = createDriver(false);
+        mockDriverAndApprovedDocuments(driver);
+        when(selfieRepository.findByDriverId(driver.getId()))
+                .thenReturn(Optional.empty());
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> kycReviewService.decideApplication(
+                        driver.getId(),
+                        approvedDecision())
+        );
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        assertEquals(
+                VerificationStatus.UNDER_REVIEW,
+                driver.getVerificationStatus());
+        org.mockito.Mockito.verifyNoInteractions(personalDetailsRepository);
+    }
+
+    @Test
+    void shouldNotPublishPhotoWhenAdminRejectsKyc() {
+        Driver driver = createDriver(false);
+        when(driverRepository.findByIdForUpdate(driver.getId()))
+                .thenReturn(Optional.of(driver));
+        when(documentRepository.findAllByDriverId(driver.getId()))
+                .thenReturn(List.of());
+
+        DriverKycReviewDecisionRequest rejection =
+                new DriverKycReviewDecisionRequest();
+        rejection.setApproved(false);
+        rejection.setReason("Live photo is unclear.");
+
+        kycReviewService.decideApplication(driver.getId(), rejection);
+
+        assertEquals(
+                VerificationStatus.REJECTED,
+                driver.getVerificationStatus());
+        org.mockito.Mockito.verifyNoInteractions(
+                selfieRepository,
+                personalDetailsRepository);
+    }
+
     private Driver createDriver(boolean trainingCompleted) {
         Driver driver = new Driver();
 
@@ -458,6 +521,7 @@ class DriverKycReviewServiceTest {
                 approvedDocument(driver, DriverDocumentType.LICENCE),
                 approvedDocument(driver, DriverDocumentType.RC)
         );
+        mockApprovedSelfie(driver);
     }
 
     private void mockDriverAndDocuments(
@@ -469,6 +533,17 @@ class DriverKycReviewServiceTest {
 
         when(documentRepository.findAllByDriverId(driver.getId()))
                 .thenReturn(List.of(documents));
+
+    }
+
+    private void mockApprovedSelfie(Driver driver) {
+        DriverSelfie selfie = new DriverSelfie();
+        selfie.setDriverId(driver.getId());
+        selfie.setStorageKey("private/driver-selfies/test.jpg");
+        selfie.setContentType("image/jpeg");
+
+        when(selfieRepository.findByDriverId(driver.getId()))
+                .thenReturn(Optional.of(selfie));
     }
 
     private DriverDocument approvedDocument(

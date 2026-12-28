@@ -17,12 +17,16 @@ import com.mobility.driverservice.dto.DriverKycReviewDecisionRequest;
 import com.mobility.driverservice.dto.DriverKycReviewResponse;
 import com.mobility.driverservice.entity.Driver;
 import com.mobility.driverservice.entity.DriverDocument;
+import com.mobility.driverservice.entity.DriverPersonalDetails;
+import com.mobility.driverservice.entity.DriverSelfie;
 import com.mobility.driverservice.enums.DriverDocumentStatus;
 import com.mobility.driverservice.enums.DriverDocumentType;
 import com.mobility.driverservice.enums.DriverStatus;
 import com.mobility.driverservice.enums.VerificationStatus;
 import com.mobility.driverservice.mapper.DriverDocumentMapper;
 import com.mobility.driverservice.repository.DriverDocumentRepository;
+import com.mobility.driverservice.repository.DriverPersonalDetailsRepository;
+import com.mobility.driverservice.repository.DriverSelfieRepository;
 import com.mobility.driverservice.repository.DriverRepository;
 
 @Service
@@ -52,18 +56,27 @@ public class DriverKycReviewService {
     private static final String EXPIRED_REASON =
             "Document has expired.";
 
+    private static final String APPROVED_SELFIE_URI =
+            "/api/v1/driver/selfie";
+
     private final DriverRepository driverRepository;
     private final DriverDocumentRepository documentRepository;
     private final DriverDocumentMapper documentMapper;
+    private final DriverSelfieRepository selfieRepository;
+    private final DriverPersonalDetailsRepository personalDetailsRepository;
 
     public DriverKycReviewService(
             DriverRepository driverRepository,
             DriverDocumentRepository documentRepository,
-            DriverDocumentMapper documentMapper) {
+            DriverDocumentMapper documentMapper,
+            DriverSelfieRepository selfieRepository,
+            DriverPersonalDetailsRepository personalDetailsRepository) {
 
         this.driverRepository = driverRepository;
         this.documentRepository = documentRepository;
         this.documentMapper = documentMapper;
+        this.selfieRepository = selfieRepository;
+        this.personalDetailsRepository = personalDetailsRepository;
     }
 
     @Transactional(readOnly = true)
@@ -231,6 +244,28 @@ public class DriverKycReviewService {
                     HttpStatus.CONFLICT,
                     message.toString().trim());
         }
+
+        // The single live photo submitted for KYC is also the driver's
+        // profile photo, but it becomes visible as the approved avatar only
+        // after an Admin approves the complete KYC application.
+        DriverSelfie approvedSelfie = selfieRepository
+                .findByDriverId(driverId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Cannot approve KYC without an uploaded live photo."));
+
+        DriverPersonalDetails personalDetails = personalDetailsRepository
+                .findByDriver_Id(driverId)
+                .orElseGet(() -> {
+                    DriverPersonalDetails details = new DriverPersonalDetails();
+                    details.setDriver(driver);
+                    return details;
+                });
+
+        // Store only the authenticated application endpoint, never the
+        // private storage key. The selfie itself is stored once.
+        personalDetails.setAvatarUri(APPROVED_SELFIE_URI);
+        personalDetailsRepository.save(personalDetails);
 
         driver.setVerificationStatus(VerificationStatus.APPROVED);
 

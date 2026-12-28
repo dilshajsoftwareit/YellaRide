@@ -17,6 +17,8 @@ import org.springframework.web.server.ResponseStatusException;
 import com.mobility.driverservice.dto.DriverKycReviewDecisionRequest;
 import com.mobility.driverservice.mapper.DriverDocumentMapper;
 import com.mobility.driverservice.repository.DriverDocumentRepository;
+import com.mobility.driverservice.repository.DriverPersonalDetailsRepository;
+import com.mobility.driverservice.repository.DriverSelfieRepository;
 import com.mobility.driverservice.repository.DriverRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -28,6 +30,12 @@ class DriverKycReviewDecisionValidationTest {
     @Mock
     private DriverDocumentRepository documentRepository;
 
+    @Mock
+    private DriverSelfieRepository selfieRepository;
+
+    @Mock
+    private DriverPersonalDetailsRepository personalDetailsRepository;
+
     private DriverKycReviewService service;
 
     @BeforeEach
@@ -35,7 +43,9 @@ class DriverKycReviewDecisionValidationTest {
         service = new DriverKycReviewService(
                 driverRepository,
                 documentRepository,
-                new DriverDocumentMapper()
+                new DriverDocumentMapper(),
+                selfieRepository,
+                personalDetailsRepository
         );
     }
 
@@ -50,7 +60,7 @@ class DriverKycReviewDecisionValidationTest {
         );
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
-        verifyNoInteractions(driverRepository, documentRepository);
+        verifyNoInteractions(driverRepository, documentRepository, selfieRepository, personalDetailsRepository);
     }
 
     @Test
@@ -67,7 +77,7 @@ class DriverKycReviewDecisionValidationTest {
         );
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
-        verifyNoInteractions(driverRepository, documentRepository);
+        verifyNoInteractions(driverRepository, documentRepository, selfieRepository, personalDetailsRepository);
     }
 
     @Test
@@ -83,6 +93,6 @@ class DriverKycReviewDecisionValidationTest {
         );
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
-        verifyNoInteractions(driverRepository, documentRepository);
+        verifyNoInteractions(driverRepository, documentRepository, selfieRepository, personalDetailsRepository);
     }
 }

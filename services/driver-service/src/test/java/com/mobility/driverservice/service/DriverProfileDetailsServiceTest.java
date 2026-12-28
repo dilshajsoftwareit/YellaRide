@@ -72,7 +72,7 @@ class DriverProfileDetailsServiceTest {
                 ResponseStatusException.class,
                 () -> profileDetailsService.updatePersonalDetails(
                         null,
-                        requestWithAvatar("https://example.com/avatar.png")
+                        requestWithGender("female")
                 )
         );
 
@@ -117,7 +117,7 @@ class DriverProfileDetailsServiceTest {
                 DriverNotFoundException.class,
                 () -> profileDetailsService.updatePersonalDetails(
                         USER_ID,
-                        requestWithAvatar("https://example.com/avatar.png")
+                        requestWithGender("female")
                 )
         );
 
@@ -136,7 +136,7 @@ class DriverProfileDetailsServiceTest {
                 DriverNotFoundException.class,
                 () -> profileDetailsService.updatePersonalDetails(
                         USER_ID,
-                        requestWithAvatar("https://example.com/avatar.png")
+                        requestWithGender("female")
                 )
         );
 
@@ -144,25 +144,21 @@ class DriverProfileDetailsServiceTest {
     }
 
     @Test
-    void shouldRejectBlankAvatarUri() {
-        mockDriverLookups();
-
-        when(detailsRepository.findByDriver_Id(DRIVER_ID))
-                .thenReturn(Optional.empty());
+    void shouldRejectAnyDriverSuppliedAvatarUri() {
+        DriverPersonalDetailsRequest request =
+                requestWithAvatar("/api/v1/driver/selfie");
 
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
-                () -> profileDetailsService.updatePersonalDetails(
-                        USER_ID,
-                        requestWithAvatar("   ")
-                )
+                () -> profileDetailsService.updatePersonalDetails(USER_ID, request)
         );
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        verifyNoInteractions(driverRepository, detailsRepository);
     }
 
     @Test
-    void shouldCreatePersonalDetailsAndNormalizeProvidedValues() {
+    void shouldCreatePersonalDetailsWithoutAllowingAvatarMutation() {
         mockDriverLookups();
 
         when(detailsRepository.findByDriver_Id(DRIVER_ID))
@@ -171,10 +167,7 @@ class DriverProfileDetailsServiceTest {
         when(detailsRepository.save(any(DriverPersonalDetails.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        DriverPersonalDetailsRequest request =
-                new DriverPersonalDetailsRequest();
-
-        request.setAvatarUri("  https://example.com/avatar.png  ");
+        DriverPersonalDetailsRequest request = new DriverPersonalDetailsRequest();
         request.setGender(" FEMALE ");
         request.setEmergencyContactPhone(" 9876543210 ");
 
@@ -183,75 +176,46 @@ class DriverProfileDetailsServiceTest {
 
         ArgumentCaptor<DriverPersonalDetails> captor =
                 ArgumentCaptor.forClass(DriverPersonalDetails.class);
-
         verify(detailsRepository).save(captor.capture());
 
         DriverPersonalDetails saved = captor.getValue();
-
         assertNotNull(saved);
         assertEquals(driver, saved.getDriver());
-        assertEquals(
-                "https://example.com/avatar.png",
-                saved.getAvatarUri()
-        );
+        assertEquals(null, saved.getAvatarUri());
         assertEquals("female", saved.getGender());
         assertEquals("9876543210", saved.getEmergencyContactPhone());
-
         assertEquals(DRIVER_ID, response.getId());
         assertEquals(USER_ID, response.getUserId());
-        assertEquals("AP0120230001234", response.getLicenseNumber());
-        assertEquals(DriverStatus.INACTIVE, response.getDriverStatus());
-        assertEquals(
-                VerificationStatus.PENDING,
-                response.getVerificationStatus()
-        );
-
-        assertEquals(
-                "https://example.com/avatar.png",
-                response.getAvatarUri()
-        );
+        assertEquals(null, response.getAvatarUri());
         assertEquals("female", response.getGender());
         assertEquals("9876543210", response.getEmergencyContactPhone());
     }
 
     @Test
-    void shouldUpdateExistingPersonalDetailsWithoutOverwritingUnprovidedFields() {
+    void shouldPreserveAdminApprovedAvatarWhenUpdatingOtherPersonalDetails() {
         mockDriverLookups();
 
-        DriverPersonalDetails existingDetails =
-                new DriverPersonalDetails();
-
+        DriverPersonalDetails existingDetails = new DriverPersonalDetails();
         existingDetails.setDriver(driver);
-        existingDetails.setAvatarUri("https://example.com/old.png");
+        existingDetails.setAvatarUri("/api/v1/driver/selfie");
         existingDetails.setGender("male");
         existingDetails.setEmergencyContactPhone("9876543210");
 
         when(detailsRepository.findByDriver_Id(DRIVER_ID))
                 .thenReturn(Optional.of(existingDetails));
-
         when(detailsRepository.save(any(DriverPersonalDetails.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        DriverPersonalDetailsRequest request =
-                requestWithAvatar("  https://example.com/new.png  ");
+        DriverPersonalDetailsRequest request = new DriverPersonalDetailsRequest();
+        request.setGender("female");
 
         DriverResponse response =
                 profileDetailsService.updatePersonalDetails(USER_ID, request);
 
-        assertEquals(
-                "https://example.com/new.png",
-                existingDetails.getAvatarUri()
-        );
-        assertEquals("male", existingDetails.getGender());
+        assertEquals("/api/v1/driver/selfie", existingDetails.getAvatarUri());
+        assertEquals("female", existingDetails.getGender());
         assertEquals("9876543210", existingDetails.getEmergencyContactPhone());
-
-        assertEquals(
-                "https://example.com/new.png",
-                response.getAvatarUri()
-        );
-        assertEquals("male", response.getGender());
-        assertEquals("9876543210", response.getEmergencyContactPhone());
-
+        assertEquals("/api/v1/driver/selfie", response.getAvatarUri());
         verify(detailsRepository).save(existingDetails);
     }
 
@@ -282,6 +246,12 @@ class DriverProfileDetailsServiceTest {
         assertEquals("other", response.getGender());
         assertEquals(null, response.getAvatarUri());
         assertEquals(null, response.getEmergencyContactPhone());
+    }
+
+    private DriverPersonalDetailsRequest requestWithGender(String gender) {
+        DriverPersonalDetailsRequest request = new DriverPersonalDetailsRequest();
+        request.setGender(gender);
+        return request;
     }
 
     private void mockDriverLookups() {

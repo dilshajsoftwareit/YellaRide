@@ -60,13 +60,19 @@ public class DriverProfileDetailsService {
             );
         }
 
-        if (request.getAvatarUri() == null
-                && request.getGender() == null
+        if (request.getAvatarUri() != null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Profile photo is assigned automatically after Admin KYC approval."
+            );
+        }
+
+        if (request.getGender() == null
                 && request.getEmergencyContactPhone() == null) {
 
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "At least one personal detail must be provided"
+                    "At least one editable personal detail must be provided"
             );
         }
 
@@ -91,20 +97,6 @@ public class DriverProfileDetailsService {
 
                             return newDetails;
                         });
-
-        if (request.getAvatarUri() != null) {
-
-            String avatarUri = request.getAvatarUri().trim();
-
-            if (avatarUri.isEmpty()) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Avatar URI cannot be empty"
-                );
-            }
-
-            details.setAvatarUri(avatarUri);
-        }
 
         if (request.getGender() != null) {
 
