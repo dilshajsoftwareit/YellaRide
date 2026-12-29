@@ -1,0 +1,509 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>YellaRide Intelligence Layer</title>
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f6f8;
+            color: #20252d;
+        }
+
+        header {
+            background: #ffda35;
+            padding: 20px;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        header small {
+            font-size: 13px;
+            font-weight: normal;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 340px 1fr;
+            min-height: calc(100vh - 68px);
+        }
+
+        aside {
+            background: white;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        label {
+            display: block;
+            margin: 12px 0 5px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #d9dce1;
+            border-radius: 7px;
+            font-size: 14px;
+        }
+
+        button {
+            margin-top: 16px;
+            background: #ffda35;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: wait;
+        }
+
+        #map {
+            min-height: 600px;
+            height: 100%;
+        }
+
+        .route-card {
+            background: white; text-align: left; font-weight: normal;
+            border: 1px solid #ddd;
+            padding: 12px;
+            margin-top: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .selected {
+            border: 2px solid #2563eb;
+            background: #eff6ff;
+        }
+
+        .metric {
+            margin-top: 6px;
+            font-size: 13px;
+        }
+
+        #status {
+            font-size: 13px;
+            margin-top: 14px;
+            overflow-wrap: anywhere;
+        }
+
+        .note {
+            font-size: 12px;
+            color: #64748b;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 760px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            #map {
+                height: 65vh;
+                min-height: 350px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    YellaRide
+    <small> | Intelligence Layer</small>
+</header>
+
+<div class="layout">
+
+    <aside>
+
+        <h2>Route Optimization</h2>
+
+        <p class="note">
+            Choose a route on the map or in the list. Traffic adjustments use configured estimates.
+        </p>
+
+        <label for="originLat">Pickup latitude</label>
+        <input id="originLat" type="number"
+               step="any" value="17.6868">
+
+        <label for="originLng">Pickup longitude</label>
+        <input id="originLng" type="number"
+               step="any" value="83.2185">
+
+        <label for="destinationLat">
+            Destination latitude
+        </label>
+        <input id="destinationLat" type="number"
+               step="any" value="17.7750">
+
+        <label for="destinationLng">
+            Destination longitude
+        </label>
+        <input id="destinationLng" type="number"
+               step="any" value="83.3500">
+
+        <label for="preference">Route preference</label>
+
+        <select id="preference">
+            <option value="balanced">Balanced</option>
+            <option value="fastest">Fastest</option>
+            <option value="shortest">Shortest</option>
+        </select>
+
+        <label for="alternatives">Maximum routes</label>
+
+        <select id="alternatives">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3" selected>3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+        </select>
+
+        <button id="optimizeButton">
+            Optimize Route
+        </button>
+
+        <p id="status" role="status"></p>
+
+        <p id="active" aria-live="polite"></p>
+        <h3>Available Routes</h3>
+
+        <div id="routeResults"></div>
+
+    </aside>
+
+    <div id="map"></div>
+
+</div>
+
+<script>
+
+    const map = L.map("map").setView(
+        [17.73, 83.29],
+        12
+    );
+
+    L.tileLayer(
+        "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {
+            attribution:
+                '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            maxZoom: 19
+        }
+    ).addTo(map);
+
+    const routeLayer = L.featureGroup().addTo(map);
+    const markerLayer = L.featureGroup().addTo(map);
+
+    const statusElement =
+        document.getElementById("status");
+
+    const resultsElement =
+        document.getElementById("routeResults");
+
+    const optimizeButton =
+        document.getElementById("optimizeButton");
+
+    function readCoordinate(id, min, max) {
+
+        const raw =
+            document.getElementById(id).value.trim();
+
+        const value = Number(raw);
+
+        if (
+            raw === "" ||
+            !Number.isFinite(value) ||
+            value < min ||
+            value > max
+        ) {
+            throw new Error(
+                "Invalid coordinate: " + id
+            );
+        }
+
+        return value;
+    }
+
+    function getPayload() {
+
+        return {
+            origin: {
+                latitude: readCoordinate(
+                    "originLat", -90, 90
+                ),
+                longitude: readCoordinate(
+                    "originLng", -180, 180
+                )
+            },
+
+            destination: {
+                latitude: readCoordinate(
+                    "destinationLat", -90, 90
+                ),
+                longitude: readCoordinate(
+                    "destinationLng", -180, 180
+                )
+            },
+
+            preference:
+                document.getElementById(
+                    "preference"
+                ).value,
+
+            alternatives: Number(
+                document.getElementById(
+                    "alternatives"
+                ).value
+            )
+        };
+    }
+
+    function addMetric(card, label, value) {
+
+        const element =
+            document.createElement("div");
+
+        element.className = "metric";
+
+        element.textContent =
+            label + ": " + value;
+
+        card.appendChild(element);
+    }
+
+    function renderRouteCard(feature, color) {
+
+        const properties = feature.properties;
+
+        const card =
+            document.createElement("button");
+        card.style.borderLeft = "6px solid " + color;
+
+        card.className = properties.selected
+            ? "route-card selected"
+            : "route-card";
+
+        const heading =
+            document.createElement("strong");
+
+        heading.textContent =
+            properties.selected
+                ? "Recommended Route"
+                : "Alternative Route";
+
+        card.appendChild(heading);
+
+        addMetric(
+            card,
+            "Route",
+            properties.route_id
+        );
+
+        addMetric(
+            card,
+            "Distance",
+            (properties.distance_meters / 1000)
+                .toFixed(2) + " km"
+        );
+
+        addMetric(
+            card,
+            "Provider duration",
+            (properties.duration_seconds / 60)
+                .toFixed(1) + " min"
+        );
+
+        addMetric(
+            card,
+            "Predicted ETA",
+            properties.eta_seconds == null
+                ? "Unavailable"
+                : (properties.eta_seconds / 60)
+                    .toFixed(1) + " min"
+        );
+
+        addMetric(
+            card,
+            "Score",
+            properties.score == null
+                ? "Unavailable"
+                : properties.score.toFixed(4)
+        );
+
+        addMetric(
+            card,
+            "Provider",
+            properties.provider
+        );
+
+        resultsElement.appendChild(card);
+        return card;
+    }
+
+    const active = document.getElementById("active");
+    const palette = ["#1854c8", "#c2410c", "#047857", "#9333ea", "#be185d"];
+
+    function renderRoutes(data, payload) {
+        if (!data.features?.length) throw new Error("No road routes available");
+        const rendered = data.features.map((feature, index) => {
+            const color = palette[index];
+            const layer = L.geoJSON(feature, {style: {color}});
+            routeLayer.addLayer(layer);
+            const card = renderRouteCard(feature, color);
+            const select = () => selectRoute(feature.properties);
+            card.addEventListener("click", select);
+            layer.on("click", select);
+            return {feature, layer, card};
+        });
+
+        function selectRoute(route) {
+            active.dataset.routeId = route.route_id;
+            active.textContent = 'Selected ' + route.route_id + ' / ' +
+                route.provider.toUpperCase() + ' / ' +
+                (route.distance_meters / 1000).toFixed(2) + ' km / ' +
+                (route.effective_duration_seconds / 60).toFixed(1) + ' min';
+            for (const {feature, layer, card} of rendered) {
+                const chosen = feature.properties.route_id === route.route_id;
+                card.classList.toggle("selected", chosen);
+                card.setAttribute("aria-pressed", String(chosen));
+                layer.setStyle({weight: chosen ? 7 : 4, opacity: chosen ? 1 : 0.58});
+                if (chosen) layer.bringToFront();
+            }
+        }
+        selectRoute(data.features.find(f => f.properties.selected).properties);
+
+        L.circleMarker(
+            [
+                payload.origin.latitude,
+                payload.origin.longitude
+            ],
+            {
+                radius: 9,
+                color: "#ffffff",
+                fillColor: "#16a34a",
+                fillOpacity: 1,
+                weight: 3
+            }
+        ).bindTooltip("Pickup")
+         .addTo(markerLayer);
+
+        L.circleMarker(
+            [
+                payload.destination.latitude,
+                payload.destination.longitude
+            ],
+            {
+                radius: 9,
+                color: "#ffffff",
+                fillColor: "#dc2626",
+                fillOpacity: 1,
+                weight: 3
+            }
+        ).bindTooltip("Destination")
+         .addTo(markerLayer);
+
+        const bounds = L.featureGroup([
+            routeLayer,
+            markerLayer
+        ]).getBounds();
+
+        if (bounds.isValid()) {
+
+            map.fitBounds(bounds, {
+                padding: [35, 35]
+            });
+
+        }
+    }
+
+    async function optimizeRoute() {
+
+        optimizeButton.disabled = true;
+        active.textContent = "";
+        delete active.dataset.routeId;
+
+        statusElement.textContent =
+            "Generating optimized routes...";
+
+        routeLayer.clearLayers();
+        markerLayer.clearLayers();
+        resultsElement.replaceChildren();
+
+        try {
+
+            const payload = getPayload();
+
+            const response = await fetch(
+                "/api/v1/routes/geojson",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type":
+                            "application/json"
+                    },
+                    body: JSON.stringify(payload)
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+
+                throw new Error(
+                    typeof data.detail === "string"
+                        ? data.detail
+                        : "Route request failed"
+                );
+            }
+
+            renderRoutes(data, payload);
+            const source = data.metadata.duration_source === "m04_eta"
+                ? "M04 estimate" : "Provider time";
+
+            statusElement.textContent = source + " / " +
+                `${data.metadata.total_routes} route(s) generated in ` +
+                `${data.metadata.processing_time_ms} ms`;
+
+        } catch (error) {
+
+            statusElement.textContent =
+                error.message;
+
+        } finally {
+
+            optimizeButton.disabled = false;
+        }
+    }
+
+    optimizeButton.addEventListener(
+        "click",
+        optimizeRoute
+    );
+
+</script>
+
+</body>
+</html>

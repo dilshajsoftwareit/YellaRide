@@ -32,6 +32,7 @@ class Settings(BaseSettings):
 
     # Request Configuration
 
+    M05_ROUTE_TTL: int = 300
     REQUEST_TIMEOUT: float = 10.0
     MAX_RETRIES: int = 1
 

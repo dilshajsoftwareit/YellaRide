@@ -1,5 +1,9 @@
 from fastapi import FastAPI
 
+from app.route_optimization import api_router, visualization_router
+from app.route_optimization.monitoring import router as monitoring_router
+from app.route_optimization.live import create_live_service
+
 from app.api.eta_metrics import (
     router as eta_metrics_router,
 )
@@ -52,6 +56,10 @@ app = FastAPI(
     )
 )
 
+app.state.route_optimization_service = create_live_service()
+app.include_router(api_router.router)
+app.include_router(visualization_router.router)
+app.include_router(monitoring_router.router)
 app.include_router(routing_router)
 
 app.include_router(usage_router)

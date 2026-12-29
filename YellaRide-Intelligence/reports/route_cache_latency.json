@@ -1,0 +1,93 @@
+{
+  "finished_utc": "2026-12-29T11:28:28.598232+00:00",
+  "samples": [
+    {
+      "target": 1,
+      "attempt": "first",
+      "http": 200,
+      "latency_ms": 914.634,
+      "cache": "miss",
+      "routes": 1,
+      "providers": {
+        "osrm": "success"
+      },
+      "source": "m04_eta",
+      "redis_hits": 0
+    },
+    {
+      "target": 1,
+      "attempt": "repeat",
+      "http": 200,
+      "latency_ms": 22.74,
+      "cache": "hit",
+      "routes": 1,
+      "providers": {
+        "osrm": "success"
+      },
+      "source": "m04_eta",
+      "redis_hits": 1
+    },
+    {
+      "target": 1,
+      "attempt": "first",
+      "http": 200,
+      "latency_ms": 729.851,
+      "cache": "miss",
+      "routes": 1,
+      "providers": {
+        "osrm": "success"
+      },
+      "source": "m04_eta",
+      "redis_hits": 0
+    },
+    {
+      "target": 1,
+      "attempt": "repeat",
+      "http": 200,
+      "latency_ms": 18.624,
+      "cache": "hit",
+      "routes": 1,
+      "providers": {
+        "osrm": "success"
+      },
+      "source": "m04_eta",
+      "redis_hits": 1
+    },
+    {
+      "target": 3,
+      "attempt": "first",
+      "http": 200,
+      "latency_ms": 2179.761,
+      "cache": "miss",
+      "routes": 2,
+      "providers": {
+        "osrm": "success",
+        "ors": "success"
+      },
+      "source": "m04_eta",
+      "redis_hits": 0
+    }
+  ],
+  "target_1_hit": {
+    "samples": 2,
+    "average_ms": 20.682,
+    "minimum_ms": 18.624,
+    "maximum_ms": 22.74,
+    "p95_ms": 22.74
+  },
+  "target_1_miss": {
+    "samples": 2,
+    "average_ms": 822.243,
+    "minimum_ms": 729.851,
+    "maximum_ms": 914.634,
+    "p95_ms": 914.634
+  },
+  "target_3_hit": null,
+  "target_3_miss": {
+    "samples": 1,
+    "average_ms": 2179.761,
+    "minimum_ms": 2179.761,
+    "maximum_ms": 2179.761,
+    "p95_ms": 2179.761
+  }
+}
