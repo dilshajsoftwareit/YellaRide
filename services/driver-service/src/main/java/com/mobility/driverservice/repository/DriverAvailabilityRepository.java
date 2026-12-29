@@ -1,9 +1,13 @@
 package com.mobility.driverservice.repository;
 
+import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.mobility.driverservice.entity.DriverAvailability;
@@ -20,4 +24,17 @@ public interface DriverAvailabilityRepository
     Optional<DriverAvailability> findByDriver_IdAndAvailabilityStatus(
             UUID driverId,
             AvailabilityStatus availabilityStatus);
+
+    @Modifying
+    @Query("""
+            UPDATE DriverAvailability availability
+            SET availability.connectivityStatus =
+                    com.mobility.driverservice.enums.ConnectivityStatus.DISCONNECTED
+            WHERE availability.connectivityStatus =
+                    com.mobility.driverservice.enums.ConnectivityStatus.CONNECTED
+              AND availability.lastHeartbeatAt IS NOT NULL
+              AND availability.lastHeartbeatAt < :cutoff
+            """)
+    int disconnectStaleHeartbeats(
+            @Param("cutoff") OffsetDateTime cutoff);
 }
