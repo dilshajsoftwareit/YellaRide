@@ -11,7 +11,9 @@ describe('driver onboarding gate', () => {
   });
   it('requires activation and confirmed training', () => {
     expect(canEnterDriverHome(true, { kycStatus: 'APPROVED', trainingCompleted: false }, 'APPROVED')).toBe(false);
-    expect(canEnterDriverHome(true, { kycStatus: 'APPROVED', trainingCompleted: true }, 'AUTO_APPROVED')).toBe(false);
+    for (const status of ['AUTO_APPROVED', 'UNDER_REVIEW', 'INCOMPLETE', 'REJECTED', undefined]) {
+      expect(canEnterDriverHome(true, { kycStatus: 'APPROVED', trainingCompleted: true }, status)).toBe(false);
+    }
     expect(canEnterDriverHome(true, { kycStatus: 'APPROVED', trainingCompleted: true }, 'APPROVED')).toBe(true);
   });
 });

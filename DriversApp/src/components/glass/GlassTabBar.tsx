@@ -2,6 +2,7 @@ import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useAndroidKeyboard } from '../../hooks/useAndroidKeyboard';
 import { useTheme } from '../../hooks/useTheme';
 import { useUiText } from '../../i18n/useUiText';
 import { useAppStore } from '../../store/useAppStore';
@@ -13,6 +14,8 @@ export function GlassTabBar({ state, descriptors, navigation, insets }: BottomTa
   const ui = useUiText();
   const isOnline = useAppStore(s => Boolean(s.driver?.isOnline));
   const activeRide = useAppStore(s => s.activeRide);
+  const keyboardOpen = useAndroidKeyboard();
+  if (keyboardOpen) return null;
   const active = state.routes[state.index].name;
   const selectedName = active === 'ScheduledTab' ? 'RidesTab' : active;
   const accent = colors.mode === 'dark' ? colors.goldOnInk : colors.primary;

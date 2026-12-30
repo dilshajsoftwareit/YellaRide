@@ -1,3 +1,4 @@
+import { rideVehicleType } from '../store/rideVehicle';
 import { useTranslation } from 'react-i18next';
 import { useEffect } from 'react';
 
@@ -9,6 +10,7 @@ import { deriveWalletState, useWalletPrototypeStore } from '../store/walletProto
 import { RideStatus } from '../types';
 import { evaluateDriverOnlineAvailability } from '../utils/goOnlineAvailability';
 import { canAddSharedPassenger, evaluateOfferThrottle } from '../utils/rideStateMachine';
+import { isVehicleEligibleForShared } from '../utils/fare';
 
 export function useRideStream() {
   const { t } = useTranslation();
@@ -25,6 +27,9 @@ export function useRideStream() {
   const hasActiveRide = Boolean(activeRide);
   const hasNextRide = Boolean(nextRide);
   const hasIncomingRide = Boolean(incomingRide);
+  const requestsSeenToday = useAppStore((s) => s.requestsSeenToday);
+  const vehicleType = useAppStore(rideVehicleType);
+  const acceptSharedRides = useAppStore((s) => s.acceptSharedRides);
   const isOffline = useAppStore((s) => s.isOffline);
   const setIncomingRide = useAppStore((s) => s.setIncomingRide);
   const markNextRideCancelled = useAppStore((s) => s.markNextRideCancelled);
@@ -194,7 +199,12 @@ export function useRideStream() {
     const delayMs = Math.max(jitterMs, throttle.retryAfterMs);
 
     const timer = setTimeout(() => {
-      void triggerSimulatedRequest().catch(() => undefined);
+      const sharedEligible =
+        acceptSharedRides && isVehicleEligibleForShared(vehicleType);
+      const offerShared = sharedEligible && (requestsSeenToday + 1) % 3 === 0;
+      void triggerSimulatedRequest({ forceMode: offerShared ? 'shared' : 'solo' }).catch(
+        () => undefined,
+      );
     }, delayMs);
     return () => clearTimeout(timer);
   }, [
@@ -206,6 +216,9 @@ export function useRideStream() {
     hasActiveRide,
     hasNextRide,
     hasIncomingRide,
+    acceptSharedRides,
+    vehicleType,
+    requestsSeenToday,
     lastOfferAtMs,
     lastAcceptedAtMs,
     lastDeclinedAtMs,

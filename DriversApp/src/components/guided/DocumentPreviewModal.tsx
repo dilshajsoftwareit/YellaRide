@@ -9,17 +9,40 @@ export function DocumentPreviewModal({
   onClose,
   onReplace,
   onDelete,
+  declineLabel,
 }: {
   uri?: string;
   title: string;
   onClose: () => void;
-  onReplace: () => void;
-  onDelete: () => void;
+  onReplace?: () => void;
+  onDelete?: () => void;
+  declineLabel?: string;
 }) {
   const ui = useUiText();
   const { colors, typography } = useTheme();
+  const [pdfError, setPdfError] = useState('');
+  const [openingPdf, setOpeningPdf] = useState(false);
   const [zoom, setZoom] = useState(false);
   const [failed, setFailed] = useState(false);
+  const isPdf = Boolean(uri?.toLowerCase().split('?')[0].endsWith('.pdf'));
+  const openPdf = async () => {
+    if (!uri || openingPdf) return;
+    setOpeningPdf(true);
+    setPdfError('');
+    try {
+      const { File } = await import('expo-file-system');
+      const file = new File(uri);
+      if (!(await file.canPreview())) {
+        setPdfError('No PDF viewer is available, or the file is missing.');
+        return;
+      }
+      await file.preview({ mimeType: 'application/pdf' });
+    } catch {
+      setPdfError('Unable to open this PDF. Please check the saved file and PDF viewer.');
+    } finally {
+      setOpeningPdf(false);
+    }
+  };
   return (
     <Modal
       visible={Boolean(uri)}
@@ -28,6 +51,7 @@ export function DocumentPreviewModal({
       onShow={() => {
         setZoom(false);
         setFailed(false);
+        setPdfError('');
       }}
     >
       <ScreenContainer
@@ -35,12 +59,20 @@ export function DocumentPreviewModal({
         footer={
           <View style={{ gap: 8 }}>
             <AppButton label={ui("Looks good")} onPress={onClose} />
-            <AppButton label={ui("Retake / Replace")} variant="secondary" onPress={onReplace} />
-            <AppButton label={ui("Delete")} variant="ghost" onPress={onDelete} />
+            {onReplace && <AppButton label={ui("Retake / Replace")} variant="secondary" onPress={onReplace} />}
+            {onDelete && <AppButton label={declineLabel ?? ui("Delete")} variant="ghost" onPress={onDelete} />}
           </View>
         }
       >
-        {uri && !uri.startsWith('camera://') && !failed ? (
+        {isPdf ? (
+          <View style={{ minHeight: 240, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
+            <Icon name="FileText" size={56} color={colors.primary} />
+            <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>PDF document selected</Text>
+            <Text style={[typography.caption, { color: colors.textSecondary, textAlign: 'center' }]}>Open the saved document using your device PDF viewer.</Text>
+            <AppButton label="Open PDF" loading={openingPdf} onPress={() => void openPdf()} />
+            {!!pdfError && <Text accessibilityRole="alert" style={{ color: colors.danger }}>{pdfError}</Text>}
+          </View>
+        ) : uri && !uri.startsWith('camera://') && !failed ? (
           <ScrollView horizontal maximumZoomScale={4}>
             <Image
               accessible
@@ -54,15 +86,15 @@ export function DocumentPreviewModal({
         ) : (
           <Text style={[typography.body, { color: colors.textSecondary }]}>
             {failed
-              ? 'Unable to open image. Replace it to try again.'
+              ? 'Unable to open image.'
               : 'Demo capture — no image file'}
           </Text>
         )}
-        <AppButton
+        {!isPdf && uri && !uri.startsWith('camera://') && !failed && <AppButton
           label={zoom ? 'Fit image' : ui("Zoom in")}
           variant="ghost"
           onPress={() => setZoom(!zoom)}
-        />
+        />}
       </ScreenContainer>
     </Modal>
   );
@@ -93,6 +125,7 @@ export function UploadPreview({
   const ui = useUiText();
   const [open, setOpen] = useState(false);
   const { colors, radii, typography } = useTheme();
+  const isPdf = Boolean(uri?.toLowerCase().split('?')[0].endsWith('.pdf'));
   return (
     <View
       style={{
@@ -135,7 +168,12 @@ export function UploadPreview({
             backgroundColor: colors.inputFill,
           }}
         >
-          {uri && !uri.startsWith('camera://') ? (
+          {isPdf ? (
+            <View style={{ alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 100 }}>
+              <Icon name="FileText" size={40} color={colors.primary} />
+              <Text style={[typography.bodyStrong, { color: colors.primary }]}>PDF</Text>
+            </View>
+          ) : uri && !uri.startsWith('camera://') ? (
             <Image source={{ uri }} resizeMode="contain" style={{ width: '100%', height: 100 }} />
           ) : (
             (guide ?? <Icon name={uri ? 'FileCheck' : 'Upload'} size={40} color={colors.primary} />)
@@ -143,8 +181,8 @@ export function UploadPreview({
           <Text style={[typography.bodyStrong, { color: colors.textPrimary, textAlign: 'center' }]}>
             {uri ? 'Tap to preview' : 'Upload ' + title}
           </Text>
-          {!uri ? (
-            <Text style={[typography.caption, { color: colors.textSecondary }]}>{ui("Choose a clear JPG or PNG image")}</Text>
+            {!uri ? (
+            <Text style={[typography.caption, { color: colors.textSecondary }]}>{ui("PNG, JPEG or PDF · up to 10 MB")}</Text>
           ) : null}
         </Pressable>
         {uri ? (

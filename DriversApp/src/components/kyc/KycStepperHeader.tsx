@@ -35,7 +35,7 @@ export function getKycOverallStatusMeta(status: KycOverallStatus): {
 } {
   switch (status) {
     case 'AUTO_APPROVED':
-      return { labelKey: 'kyc.common.autoApproved', label: 'Auto Approved', tone: 'online' };
+      return { labelKey: 'kyc.common.underReview', label: 'Under Review', tone: 'warning' };
     case 'APPROVED':
       return { labelKey: 'kyc.common.approved', label: 'Approved', tone: 'online' };
     case 'UNDER_REVIEW':
@@ -52,12 +52,12 @@ export function getKycOverallStatusMeta(status: KycOverallStatus): {
 interface KycStepperHeaderProps {
   title: string;
   subtitle?: string;
-  currentStep?: KycDocumentType | 'IDENTITY' | 'REVIEW' | 'STATUS' | 'APPROVED';
+  currentStep?: KycDocumentType | 'IDENTITY' | 'PERSONAL' | 'LICENSE' | 'VEHICLE' | 'REVIEW' | 'STATUS' | 'APPROVED';
   onBack?: () => void;
   right?: React.ReactNode;
 }
 
-const VISIBLE_STEPS = ['IDENTITY', 'VEHICLE', 'RC', 'PHOTOS'] as const;
+const VISIBLE_STEPS = ['PERSONAL', 'AADHAAR', 'LICENSE', 'VEHICLE'] as const;
 
 export function KycStepperHeader({
   title,
@@ -70,8 +70,12 @@ export function KycStepperHeader({
 
   const normalizedStep:
     (typeof VISIBLE_STEPS)[number] | 'REVIEW' | 'STATUS' | 'APPROVED' | undefined =
-    currentStep === 'AADHAAR' || currentStep === 'PAN' || currentStep === 'DL'
-      ? 'IDENTITY'
+    currentStep === 'IDENTITY' || currentStep === 'AADHAAR'
+      ? 'AADHAAR'
+      : currentStep === 'PAN' || currentStep === 'DL'
+        ? 'LICENSE'
+        : currentStep === 'RC' || currentStep === 'PHOTOS' || currentStep === 'FITNESS' || currentStep === 'INSURANCE' || currentStep === 'PUC' || currentStep === 'PERMIT'
+          ? 'VEHICLE'
       : currentStep;
 
   const isPostSteps =

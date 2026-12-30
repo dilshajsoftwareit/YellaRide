@@ -50,6 +50,8 @@
                                  "expo-build-properties"
                              ],
                  "android":  {
+                                 "softwareKeyboardLayoutMode":  "resize",
+                                 "allowBackup": false,
                                  "package":  "com.yellaride.driver",
                                  "permissions":  [
                                                      "android.permission.ACCESS_COARSE_LOCATION",

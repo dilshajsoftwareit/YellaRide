@@ -21,7 +21,7 @@ export function SystemStatesPreviewScreen({ navigation }: Props) {
   const setSystemBlock = useAppStore((s) => s.setSystemBlock);
   const simulateDocumentExpired = useAppStore((s) => s.simulateDocumentExpired);
   const simulateExpiryForTesting = useAppStore((s) => s.simulateExpiryForTesting);
-  const simulateVahanBlacklist = useAppStore((s) => s.simulateVahanBlacklist);
+  const simulateRcBlacklist = useAppStore((s) => s.simulateRcBlacklist);
   const coDriverOnlineMock = useAppStore((s) => s.coDriverOnlineMock);
   const setCoDriverOnlineMock = useAppStore((s) => s.setCoDriverOnlineMock);
   const simulateSubscriptionExpiringSoon = useAppStore((s) => s.simulateSubscriptionExpiringSoon);
@@ -109,12 +109,12 @@ export function SystemStatesPreviewScreen({ navigation }: Props) {
             }}
           />
           <ListRow
-            title="Simulate VAHAN Blacklisted RC"
+            title="Simulate Blacklisted RC"
             icon="Ban"
             iconTone="danger"
             onPress={() => {
-              simulateVahanBlacklist(true);
-              showToast('Simulated VAHAN BLACKLISTED RC', 'danger');
+              simulateRcBlacklist(true);
+              showToast('Simulated BLACKLISTED RC', 'danger');
             }}
           />
           <ListRow

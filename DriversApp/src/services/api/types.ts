@@ -24,6 +24,10 @@ import {
   Vehicle,
   WalletTx,
 } from '../../types';
+export type ContactRequest = { field: 'email' | 'mobile'; value: string } & (
+  { step: 'start' } | { step: 'current' | 'new'; challengeId: string; otp: string }
+);
+export type ContactResult = { challengeId: string } | { verified: true };
 
 export interface RegisterPayload {
   name: string;
@@ -41,11 +45,30 @@ export interface AuthVerifyResult {
 }
 
 export interface AuthService {
+  changeContact(request: ContactRequest, driver: Driver): Promise<ContactResult>;
   sendOtp(mobile: string): Promise<{ requestId: string }>;
   verifyOtp(mobile: string, otp: string): Promise<AuthVerifyResult>;
   register(payload: RegisterPayload): Promise<{ requestId: string }>;
   refreshToken(refreshToken: string): Promise<AuthTokens>;
   logout(): Promise<void>;
+}
+
+export interface VehicleAssignmentResponse {
+  driverId: string;
+  vehicleId: string;
+  assignedAt: string;
+}
+
+export interface BankUpdateResponse {
+  maskedAccountNumber?: string | null;
+  maskedUpiId?: string | null;
+  verified?: boolean;
+}
+
+export interface TrainingCompletionResponse {
+  success: boolean;
+  trainingCompleted: boolean;
+  completedAt: string;
 }
 
 export interface DriverService {
@@ -64,7 +87,7 @@ export interface DriverService {
   verifyDocumentOtp(type: DocumentType, otp: string): Promise<boolean>;
   uploadSelfie(fileUri: string): Promise<{ selfieUri: string }>;
   submitKycForReview(): Promise<{ kycStatus: KycStatus }>;
-  completeTraining(): Promise<Driver>;
+  completeTraining(): Promise<TrainingCompletionResponse>;
   setOnlineStatus(online: boolean): Promise<{ isOnline: boolean }>;
 }
 
@@ -90,7 +113,13 @@ export interface RideService {
   validateQueuedRide?(rideId: string): Promise<{ valid: boolean; reason?: string }>;
   registerScheduledActiveRide?(ride: Ride): Promise<Ride>;
   syncSharedRideState?(rideId: string, sharedRide: SharedRide): Promise<Ride>;
-  rateRider(rideId: string, rating: number, tags: string[], comment?: string, keepForSettlement?: boolean): Promise<Ride>;
+  rateRider(
+    rideId: string,
+    rating: number,
+    tags: string[],
+    comment?: string,
+    keepForSettlement?: boolean,
+  ): Promise<Ride>;
   cancelRide(rideId: string, reason: string, isNoShow?: boolean): Promise<Ride>;
 }
 

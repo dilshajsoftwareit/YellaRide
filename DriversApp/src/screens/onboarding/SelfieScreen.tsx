@@ -1,12 +1,12 @@
 import { useUiText } from '../../i18n/useUiText';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as Haptics from 'expo-haptics';
-import * as ImagePicker from 'expo-image-picker';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton, Card, Icon, ScreenContainer, ScreenHeader, StatusChip } from '../../components';
+import { InAppCameraModal } from '../../components/kyc/InAppCameraModal';
 import { FadeUp, PopIn, PulseRing } from '../../components/ScreenMotion';
 import { isDemoMode } from '../../config/policy';
 import { useTheme } from '../../hooks/useTheme';
@@ -16,7 +16,7 @@ import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
 
 type Props = NativeStackScreenProps<OnboardingStackParamList, 'Selfie'>;
 
-export function SelfieScreen({ navigation }: Props) {
+export function SelfieScreen({ navigation, route }: Props) {
   const ui = useUiText();
   const { colors, spacing, typography } = useTheme();
   const { t } = useTranslation();
@@ -29,40 +29,11 @@ export function SelfieScreen({ navigation }: Props) {
     null,
   );
   const [loading, setLoading] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
 
-  const takeSelfie = async () => {
+  const takeSelfie = () => {
     setLivenessError(null);
-    try {
-      const perm = await ImagePicker.requestCameraPermissionsAsync();
-      if (!perm.granted) {
-        if (isDemoMode()) {
-          setSelfieUri('sample://selfie.jpg');
-        } else {
-          setLivenessError({
-            reason: t('onboarding.selfieCameraDenied'),
-            nextStep: t('onboarding.selfieCameraNextStep'),
-          });
-        }
-        return;
-      }
-      const res = await ImagePicker.launchCameraAsync({
-        cameraType: ImagePicker.CameraType.front,
-        allowsEditing: true,
-        quality: 0.8,
-      });
-      if (!res.canceled && res.assets[0]) {
-        setSelfieUri(res.assets[0].uri);
-      }
-    } catch {
-      if (isDemoMode()) {
-        setSelfieUri('sample://selfie.jpg');
-      } else {
-        setLivenessError({
-          reason: t('onboarding.selfieCaptureError'),
-          nextStep: t('onboarding.selfieRetakeStep'),
-        });
-      }
-    }
+    setCameraOpen(true);
   };
 
   const handleVerifyAndContinue = async (simulateFailure = false) => {
@@ -80,7 +51,7 @@ export function SelfieScreen({ navigation }: Props) {
         return;
       }
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
-      navigation.navigate('KycReviewSubmit');
+      navigation.navigate(route.params?.afterCapture ?? 'KycReviewSubmit');
     } finally {
       setLoading(false);
     }
@@ -128,7 +99,7 @@ export function SelfieScreen({ navigation }: Props) {
               label={t('onboarding.takePhoto')}
               variant="primary"
               icon="Camera"
-              onPress={() => void takeSelfie()}
+              onPress={takeSelfie}
             />
             {process.env.EXPO_PUBLIC_DEMO_MODE !== 'false' && isDemoMode() ? (
               <AppButton
@@ -239,6 +210,19 @@ export function SelfieScreen({ navigation }: Props) {
         </Text>
       </Card>
       </FadeUp>
+
+      <InAppCameraModal
+        visible={cameraOpen}
+        title={t('onboarding.selfieTitle')}
+        guideText={t('onboarding.selfieSubtitle')}
+        facing="front"
+        onClose={() => setCameraOpen(false)}
+        onCaptured={(uri) => {
+          setCameraOpen(false);
+          setLivenessError(null);
+          setSelfieUri(uri);
+        }}
+      />
     </ScreenContainer>
   );
 }

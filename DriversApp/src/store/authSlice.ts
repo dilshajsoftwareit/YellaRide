@@ -1,3 +1,5 @@
+import { clearKycFiles } from '../services/storage/kycFiles';
+import { clearVehicleImages } from '../services/storage/vehiclePhotos';
 /* eslint-disable @typescript-eslint/no-require-imports */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -116,13 +118,20 @@ export const createAuthSlice: AppSliceCreator<AuthSlice> = (set, get) => {
           referralCodeUsed: mergedDriver.referralCodeUsed,
         });
         if (mergedDriver.bankAccount)
-          await apiService.driver.updateBankAccount(mergedDriver.bankAccount);
+          mergedDriver.bankAccount = await apiService.driver.updateBankAccount(mergedDriver.bankAccount);
       }
       if (apiService.mode === 'mock')
         await secureStorage.setItem(
-          'yellaride_demo_driver_' + mobile,
+          'yellaride_demo_driver_' + mergedDriver.mobile,
           JSON.stringify(mergedDriver),
         );
+      if (apiService.mode === 'mock' && mergedDriver.email) {
+        const { emailKey } =
+          require('../services/api/mockAdapter') as typeof import('../services/api/mockAdapter');
+        const key = emailKey(mergedDriver.email);
+        if (!(await secureStorage.getItem(key)))
+          await secureStorage.setItem(key, mergedDriver.mobile);
+      }
       verifiedSignup = null;
       await changeAppLanguage(mergedDriver.language);
 
@@ -161,7 +170,7 @@ export const createAuthSlice: AppSliceCreator<AuthSlice> = (set, get) => {
         process.env.EXPO_PUBLIC_DEMO_MODE !== 'false' &&
         isDemoMode() &&
         !res.isNewUser &&
-        mobile ===
+        mergedDriver.mobile ===
           (require('../mocks/driverData') as typeof import('../mocks/driverData')).DEMO_MOBILE;
       await useWalletPrototypeStore.getState().syncDriverSession(mergedDriver, isDemoSeedMobile);
       set({
@@ -276,6 +285,7 @@ export const createAuthSlice: AppSliceCreator<AuthSlice> = (set, get) => {
           expensesError: null,
         });
         get().resetKycState();
+        if (driver && apiService.mode !== 'mock') await clearKycFiles(driver.id).catch(() => undefined);
         await get().resetScheduledState();
         useWalletPrototypeStore.getState().clearSessionData();
         useWalletPrototypeStore.getState().setActiveSubscriptionDiscountPct(0);
@@ -287,6 +297,7 @@ export const createAuthSlice: AppSliceCreator<AuthSlice> = (set, get) => {
       const driverId = get().driver?.id;
       const mobile = get().driver?.mobile;
       await get().logout();
+      if (driverId) { await clearVehicleImages(driverId).catch(() => undefined); await clearKycFiles(driverId).catch(() => undefined); }
       if (mobile && apiService.mode === 'mock') {
         await secureStorage.deleteItem('yellaride_demo_driver_' + mobile);
         await secureStorage.deleteItem('yellaride_signup_' + mobile);

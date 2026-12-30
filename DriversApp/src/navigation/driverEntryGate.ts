@@ -6,6 +6,6 @@ export function canEnterDriverHome(
 ): boolean {
   return authenticated &&
     driver?.kycStatus === 'APPROVED' &&
-    overallStatus !== 'AUTO_APPROVED' &&
+    overallStatus === 'APPROVED' &&
     driver?.trainingCompleted === true;
 }

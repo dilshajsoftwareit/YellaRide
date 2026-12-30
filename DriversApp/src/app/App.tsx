@@ -41,7 +41,15 @@ export function AppRoot() {
       useAppStore.getState().setOffline(offline);
     });
   }, []);
-  const startupReady = loadingTimeElapsed && (fontsReady || Boolean(fontError));
+  // Optional fonts and resume hints must not block the app indefinitely.
+  // RootNavigator still waits for session restoration before showing driver data.
+  const [introTimedOut, setIntroTimedOut] = useState(false);
+  const startupReady = introTimedOut || (loadingTimeElapsed && (fontsReady || Boolean(fontError)));
+  useEffect(() => {
+    if (startupReady) return;
+    const timer = setTimeout(() => setIntroTimedOut(true), LOADING_MIN_MS + SPLASH_MIN_MS);
+    return () => clearTimeout(timer);
+  }, [startupReady]);
 
   useEffect(() => {
     let alive = true;
@@ -87,7 +95,7 @@ export function AppRoot() {
       <StatusBar barStyle={themeMode === 'dark' ? 'light-content' : 'dark-content'} />
       {!startupReady ? (
         <LoadingScreen />
-      ) : !quickResume && !splashComplete ? (
+      ) : !introTimedOut && !quickResume && !splashComplete ? (
         <SplashScreen />
       ) : (
         <>

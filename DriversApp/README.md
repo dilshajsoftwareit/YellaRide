@@ -80,38 +80,17 @@ Set both in `.env` and restart with `npx expo start --clear` to switch from `moc
 - **Simulated locally when `EXPO_PUBLIC_API_URL` is unset**: OTP delivery, KYC review decisions, simulated ride requests (`__DEV__` button + stream), streak/coin backend persistence, VoIP calls, SOS alerts, and wallet withdrawals.
 - **Maps**: `<MapView>` uses `react-native-maps` when native `AIRMap` is registered and falls back to `<MockMap>` in Expo Go.
 
-## Driver KYC Flow (Mock Mode & Real Provider Setup)
+## Driver KYC Flow (Manual Admin Review)
 
-The end-to-end KYC workflow (`src/services/kyc/`, `src/store/kycSlice.ts`, `src/screens/kyc/`) covers **Stage A (Aadhaar -> PAN -> Driving Licence)** and **Stage B (Vehicle Details -> RC Upload & 3-Way VAHAN Tally -> Live Vehicle Photos)**, **Review & Decision Engine**, **Status / Re-upload (max 3 attempts -> forced review)**, and **Ongoing Compliance Monitoring** (30/15/7 day expiry reminders, auto-block on expiry, VAHAN re-sync, Stage B re-verification on vehicle change, and single-driver-online-per-RC locking).
+The four-step driver onboarding collects personal information and a selfie, Aadhaar or PAN, driving licence, vehicle information and RC, and three vehicle photos (front, back, side). Fitness, insurance, PUC and permit are optional. Submission stays under review until an admin approves or rejects it. Training remains required before going online.
 
-### Running in Mock Mode (Offline Default)
+### Development and demo
 
-By default, `EXPO_PUBLIC_KYC_PROVIDER` is unset (`mock`), so `kycService` runs offline using `createMockKycAdapter()`:
-1. Register a new partner account (or log in with a non-preapproved mobile) to enter **S1 KYC Hub** directly.
-2. Pre-approved demo login (`9876543210` / OTP `123456`) logs into the Home dashboard; from **Account -> System states preview (Demo)** you can simulate 7-day expiry reminders, DL expiry auto-block, VAHAN blacklisting, or co-driver RC online locks.
+Set `EXPO_PUBLIC_DEMO_MODE=true` and `EXPO_PUBLIC_KYC_PROVIDER=mock` to use local demo accounts, camera simulation, blur testing, demo admin decisions and compliance simulations. Login, ride and wallet OTPs retain their existing roles. Real builds use manual review with demo mode disabled.
 
-### Mock Test Values
+### Backend integration
 
-| Flow | Valid / Happy Path | Failure / Edge Test Values |
-| --- | --- | --- |
-| **Aadhaar (S2–S4)** | `2367 1234 3243` + OTP `123456` (Verhoeff valid) | Name `"Mismatch Person"` -> Name mismatch; wrong OTP 3x -> temporary lock + forced review; `"Network Error"` -> timeout recovery |
-| **PAN (S5–S6)** | `ABCDE1234F`, fuzzy match e.g. `"R Kumar"` vs `"Ramesh Kumar"` | `INVAL0000X` -> Invalid PAN; `MISMT1234F` -> Name mismatch |
-| **Driving Licence (S7–S8)** | `TS0920190041822` (`LMV, MCWG`) | `TS09EXP20180001` -> Expired; `TS09SOON2020001` -> Expiring <30d warning; `TS09BIKE2020001` -> Bike-only (blocks Cab in S9) |
-| **Vehicle & RC (S9–S11)** | `TS09EF4821` (Own Cab), `KA01AB1234` (Borrowed Cab, owner name ignored), `TS09BK2024` (Bike) | `TS09MM1111` (year `2020`/Petrol) -> Minor mismatch (editable); `TS09BL0000` -> Blacklisted RC; `TS09EI0000` -> Expired Insurance/Fitness |
-| **RC & Vehicle Photos (S10, S12)** | Camera capture (`camera://mock-valid-...`) | Mock camera buttons for `Blur/Glare` and `Plate Mismatch` |
-| **DigiLocker** | Available on S2, S5, S7, S10 | Includes sandbox scenario selector (`Valid`, `Name Mismatch`, `Expired`, `Blacklisted`) |
-
-### Plugging In Real KYC Providers
-
-Set `EXPO_PUBLIC_KYC_PROVIDER` (`digilocker` | `surepass` | `signzy` | `idfy` | `vahan`) and `EXPO_PUBLIC_API_URL` in `.env`, then restart with `npx expo start --clear`:
-
-```env
-EXPO_PUBLIC_KYC_PROVIDER=surepass
-EXPO_PUBLIC_API_URL=https://api.yourdomain.com
-EXPO_PUBLIC_DIGILOCKER_REDIRECT_URI=yellaride://kyc/digilocker/callback
-```
-
-> **Security notice:** Provider API keys, tokens, and OAuth client secrets (`Surepass`, `Signzy`, `IDfy`, `VAHAN`, `DigiLocker`) MUST be configured strictly on the backend API server and NEVER placed in `EXPO_PUBLIC_*` client environment variables.
+Set `EXPO_PUBLIC_DEMO_MODE=false`, `EXPO_PUBLIC_KYC_PROVIDER=manual` and the authorised `EXPO_PUBLIC_API_URL`. Confirm the proposed multipart contract with the backend before enabling `EXPO_PUBLIC_KYC_MULTIPART=true`; local file URIs alone are not uploaded bytes. The backend owns actual approval and rejection. The existing expiry reminders and vehicle online lock remain active.
 
 ## Driver Wallet UI (Static Prototype: W1–W15)
 

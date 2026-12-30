@@ -386,7 +386,22 @@ export function canAddSharedPassenger(
   return getSharedOccupiedSeats(shared) + seatsNeeded <= cap;
 }
 
+export function unpaidSharedDrops(shared: SharedRide) {
+  return shared.passengers.filter(p => p.status === 'DROPPED' && p.paymentStatus !== 'completed');
+}
+
+export function currentDropGroup(shared: SharedRide) {
+  const next = getNextPendingSharedStop(shared);
+  if (next?.type !== 'drop') return [];
+  return shared.stops.filter(stop =>
+    stop.type === 'drop' && !stop.completed && !stop.cancelled &&
+    stop.latitude === next.latitude && stop.longitude === next.longitude &&
+    shared.passengers.some(p => p.id === stop.passengerId && p.status === 'PICKED')
+  );
+}
+
 export function getNextPendingSharedStop(shared: SharedRide): SharedStop | null {
+  if (unpaidSharedDrops(shared).length) return null;
   for (const stop of shared.stops) {
     if (stop.completed || stop.cancelled) continue;
     const pax = shared.passengers.find((p) => p.id === stop.passengerId);

@@ -61,7 +61,6 @@ export interface ConfirmPhoneChangeResult {
 export interface UploadProfilePhotoInput {
   driverId: string;
   photoUri: string;
-  livenessSessionId: string;
   width?: number;
   height?: number;
   locationStripped: boolean;

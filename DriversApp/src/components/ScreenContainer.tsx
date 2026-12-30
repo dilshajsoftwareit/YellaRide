@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { Edge, SafeAreaView } from 'react-native-safe-area-context';
 
+import { useAndroidKeyboard } from '../hooks/useAndroidKeyboard';
 import { useTheme } from '../hooks/useTheme';
 import { CONTENT_MAX_WIDTH } from '../theme';
 import { OfflineBanner } from './OfflineBanner';
@@ -38,15 +39,19 @@ export function ScreenContainer({
   footer,
   contentStyle,
   noPadding = false,
-  nativeKeyboardResize = false,
+  nativeKeyboardResize = true,
   refreshing = false,
   onRefresh,
 }: ScreenContainerProps) {
   const { colors, layout, spacing } = useTheme();
+  // Android already resizes the viewport above the keyboard.
+  const keyboardOpen = useAndroidKeyboard(nativeKeyboardResize);
+  const visibleEdges = keyboardOpen ? edges.filter(edge => edge !== 'bottom') : edges;
   const pad = noPadding ? 0 : layout.screenPadding;
 
   const inner = scroll ? (
     <ScrollView
+      removeClippedSubviews={false}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
       refreshControl={
@@ -75,12 +80,13 @@ export function ScreenContainer({
 
   return (
     <SceneProvider>
-      <SafeAreaView edges={edges} style={[styles.flex, { backgroundColor: colors.background }]}>
+      <SafeAreaView edges={visibleEdges} style={[styles.flex, { backgroundColor: colors.background }]}>
         <GlassBackground variant={sceneVariant} />
         {header ? <View style={styles.centeredBox}>{header}</View> : null}
         <OfflineBanner />
         <KeyboardAvoidingView
           style={[styles.centeredBox, styles.flex]}
+          enabled={Platform.OS === 'ios' || !nativeKeyboardResize}
           behavior={Platform.OS === 'ios' ? 'padding' : nativeKeyboardResize ? undefined : 'height'}
           keyboardVerticalOffset={0}
         >

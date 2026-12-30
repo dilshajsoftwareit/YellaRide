@@ -1,36 +1,15 @@
-import { KycProviderId } from './types';
+import type { KycProviderId } from './types';
 
-/**
- * Client-side KYC configuration.
- * All third-party provider secrets (Surepass tokens, Signzy/IDfy/Vahan keys, DigiLocker client secrets)
- * live strictly on the backend gateway (`EXPO_PUBLIC_API_URL`) and are NEVER read from `EXPO_PUBLIC_*`.
- */
+/** Manual admin review in production; mock KYC only in explicit demo mode. */
 export interface KycProviderConfig {
-  activeProvider: KycProviderId;
+  activeProvider: Extract<KycProviderId, 'mock' | 'manual'>;
   apiBaseUrl: string;
-  digilocker: {
-    redirectUri: string;
-  };
 }
 
-const rawProvider = (process.env.EXPO_PUBLIC_KYC_PROVIDER ?? 'mock').trim().toLowerCase();
-const validProviders: KycProviderId[] = [
-  'mock',
-  'digilocker',
-  'surepass',
-  'signzy',
-  'idfy',
-  'vahan',
-];
+const demoMode = process.env.EXPO_PUBLIC_DEMO_MODE === 'true';
+const rawProvider = (process.env.EXPO_PUBLIC_KYC_PROVIDER ?? 'manual').trim().toLowerCase();
 
 export const kycConfig: KycProviderConfig = {
-  activeProvider: validProviders.includes(rawProvider as KycProviderId)
-    ? (rawProvider as KycProviderId)
-    : 'mock',
+  activeProvider: demoMode && rawProvider === 'mock' ? 'mock' : 'manual',
   apiBaseUrl: process.env.EXPO_PUBLIC_API_URL?.trim() ?? '',
-  digilocker: {
-    redirectUri:
-      process.env.EXPO_PUBLIC_DIGILOCKER_REDIRECT_URI?.trim() ??
-      'yellaride://kyc/digilocker/callback',
-  },
 };

@@ -1,6 +1,25 @@
-import { VehicleType } from './index';
+import type { DriverGender, VehicleType } from './index';
 
-export type KycDocumentType = 'AADHAAR' | 'PAN' | 'DL' | 'VEHICLE' | 'RC' | 'PHOTOS';
+export const GENDER_OPTIONS: readonly DriverGender[] = ['male', 'female', 'other', 'prefer_not_to_say'];
+
+export const GENDER_LABEL_KEYS: Record<DriverGender, string> = {
+  male: 'onboarding.genderMale',
+  female: 'onboarding.genderFemale',
+  other: 'onboarding.genderOther',
+  prefer_not_to_say: 'onboarding.genderPreferNotToSay',
+};
+
+export function isDriverGender(value: unknown): value is DriverGender {
+  return GENDER_OPTIONS.some((option) => option === value);
+}
+
+export function normalizeKycGender(value: unknown): DriverGender | '' {
+  if (value === 'Male') return 'male';
+  if (value === 'Female') return 'female';
+  return isDriverGender(value) ? value : '';
+}
+
+export type KycDocumentType = 'AADHAAR' | 'PAN' | 'DL' | 'VEHICLE' | 'RC' | 'PHOTOS' | 'FITNESS' | 'INSURANCE' | 'PUC' | 'PERMIT';
 
 export type KycDocumentStatus =
   | 'NOT_STARTED'
@@ -14,7 +33,28 @@ export type KycDocumentStatus =
 export type KycOverallStatus =
   'INCOMPLETE' | 'SUBMITTED' | 'AUTO_APPROVED' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED';
 
-export type KycFuelType = 'Petrol' | 'Diesel' | 'CNG' | 'Electric' | 'Hybrid';
+export type ManualKycStatus =
+  | 'NOT_STARTED' | 'IN_PROGRESS' | 'SUBMITTED' | 'UNDER_REVIEW'
+  | 'APPROVED' | 'CORRECTION_REQUIRED' | 'REJECTED';
+
+export interface ManualKycDraft {
+ identityType?: 'PAN' | 'AADHAAR'; panMaskedNumber?: string; panFrontUri?: string; rcFrontUri?: string; rcBackUri?: string;
+  fullName: string; dateOfBirth: string; gender: DriverGender | ''; email: string; mobileNumber: string;
+  aadhaarMaskedNumber: string; aadhaarFrontUri?: string; aadhaarBackUri?: string;
+  licenseNumber: string; licenseIssuedDate: string; licenseExpiryDate: string;
+  licenseFrontUri?: string; licenseBackUri?: string;
+  vehicleCategory: 'auto' | 'bike' | 'car' | ''; vehicleBrand: string; vehicleModel: string; vehicleColor: string; vehicleFuel?: KycFuelType | ''; registrationNumber: string;
+  productionYear: number | null; numberPlateUri?: string; fullBikeUri?: string;
+  fitnessUri?: string; insuranceUri?: string; pucUri?: string; permitUri?: string;
+  sideViewUri?: string; frontViewUri?: string; rearViewUri?: string; leftViewUri?: string; rightViewUri?: string;
+  declarationAccepted: boolean; status: ManualKycStatus; submittedAt: string | null;
+}
+
+export const KYC_FUEL_TYPES = ['Petrol', 'Diesel', 'CNG', 'Electric', 'Hybrid'] as const;
+export type KycFuelType = (typeof KYC_FUEL_TYPES)[number];
+export function isKycFuelType(value: unknown): value is KycFuelType {
+  return KYC_FUEL_TYPES.some((fuel) => fuel === value);
+}
 
 export type VehicleOwnership = 'OWN' | 'BORROWED';
 
@@ -22,7 +62,6 @@ export type VehiclePhotoAngle = 'front' | 'back' | 'left' | 'right';
 
 export type RcComplianceStatus = 'ACTIVE' | 'BLACKLISTED' | 'CANCELLED' | 'STOLEN' | 'EXPIRED';
 
-export type RcTallyOutcome = 'ALL_MATCH' | 'MINOR_MISMATCH' | 'HARD_FAIL';
 
 export interface KycProfile {
   driver_id: string;
@@ -42,7 +81,7 @@ export interface AadhaarExtractedData {
   gender: string;
   masked_aadhaar: string;
   address_summary: string;
-  source: 'OTP' | 'DIGILOCKER' | 'MANUAL_UPLOAD';
+  source: 'OTP' | 'MANUAL_UPLOAD';
   front_uri?: string;
   back_uri?: string;
 }
@@ -54,7 +93,7 @@ export interface PanExtractedData {
   masked_pan: string;
   name_match: boolean;
   match_score: number;
-  source: 'MANUAL' | 'DIGILOCKER' | 'MANUAL_UPLOAD';
+  source: 'MANUAL' | 'MANUAL_UPLOAD';
   front_uri?: string;
 }
 
@@ -70,7 +109,7 @@ export interface DlExtractedData {
   days_to_expiry: number;
   name_match: boolean;
   match_score: number;
-  source: 'MANUAL' | 'DIGILOCKER' | 'MANUAL_UPLOAD';
+  source: 'MANUAL' | 'MANUAL_UPLOAD';
   front_uri?: string;
   back_uri?: string;
 }
@@ -93,67 +132,6 @@ export interface KycVehicleDetails {
   insurance_exp?: string;
   permit_exp?: string;
   puc_exp?: string;
-}
-
-export interface RcOcrData {
-  front_uri: string;
-  back_uri?: string;
-  source: 'UPLOAD' | 'DIGILOCKER';
-  quality_ok: boolean;
-  quality_issues: string[];
-  reg_no: string;
-  make: string;
-  model: string;
-  fuel: KycFuelType;
-  year: number;
-  vehicle_class: string;
-  chassis_partial: string;
-  engine_partial: string;
-  rc_status: RcComplianceStatus;
-  owner_name?: string;
-  fitness_exp: string;
-  insurance_exp: string;
-  permit_exp: string;
-  puc_exp: string;
-}
-
-export interface VahanRecord {
-  reg_no: string;
-  make: string;
-  model: string;
-  fuel: KycFuelType;
-  year: number;
-  vehicle_class: string;
-  chassis_partial: string;
-  engine_partial: string;
-  rc_status: RcComplianceStatus;
-  owner_name?: string;
-  fitness_exp: string;
-  insurance_exp: string;
-  permit_exp: string;
-  puc_exp: string;
-  synced_at: string;
-}
-
-export type TallyCellStatus = 'MATCH' | 'MINOR_MISMATCH' | 'HARD_FAIL' | 'INFO';
-
-export interface RcTallyRow {
-  key: string;
-  label: string;
-  entered: string;
-  rc: string;
-  vahan: string;
-  status: TallyCellStatus;
-  note?: string;
-}
-
-export interface RcTallyResult {
-  outcome: RcTallyOutcome;
-  rows: RcTallyRow[];
-  minor_mismatch_fields: string[];
-  hard_fail_reasons: string[];
-  summary_reason?: string;
-  evaluated_at: string;
 }
 
 export interface VehiclePhotoEntry {
@@ -180,6 +158,7 @@ export interface KycDocumentRecord {
   uploaded_files?: {
     front_uri?: string;
     back_uri?: string;
+    extra_uri?: string;
     uploaded_at?: string;
   };
   reject_reason?: string;
@@ -212,7 +191,6 @@ export interface KycAuditLogEntry {
     | 'ADMIN_APPROVED'
     | 'ADMIN_REJECTED'
     | 'ADMIN_REQUESTED_INFO'
-    | 'VAHAN_RESYNC'
     | 'DOC_EXPIRED'
     | 'VEHICLE_CHANGED';
   target: string;
@@ -221,6 +199,7 @@ export interface KycAuditLogEntry {
 }
 
 export interface KycDrafts {
+  manualKyc?: ManualKycDraft;
   identityWizard?: {
     document: number;
     phase: number;
@@ -233,8 +212,6 @@ export interface KycDrafts {
   aadhaarName?: string;
   aadhaarMaskedPreview?: string;
   aadhaarConsent?: boolean;
-  aadhaarRequestId?: string;
-  aadhaarMaskedMobile?: string;
   panNumber?: string;
   panName?: string;
   panDob?: string;
@@ -259,6 +236,7 @@ export interface KycDrafts {
   rcFrontUri?: string;
   rcBackUri?: string;
   onboardingPermissionsDone?: boolean;
+  manualSelfieUri?: string;
   selfieLivenessVerified?: boolean;
   selfieLivenessRef?: string;
   selfieLivenessReason?: string;

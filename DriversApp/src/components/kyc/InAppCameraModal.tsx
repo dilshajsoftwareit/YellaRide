@@ -1,3 +1,4 @@
+import Svg, { Ellipse, Path } from 'react-native-svg';
 import { useUiText } from '../../i18n/useUiText';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import React, { useRef, useState } from 'react';
@@ -15,18 +16,18 @@ interface InAppCameraModalProps {
   visible: boolean;
   title: string;
   guideText: string;
+  facing?: 'front' | 'back';
   onClose: () => void;
   onCaptured: (uri: string) => void;
-  allowPlateMismatchSim?: boolean;
 }
 
 export function InAppCameraModal({
   visible,
   title,
   guideText,
+  facing = 'back',
   onClose,
   onCaptured,
-  allowPlateMismatchSim = false,
 }: InAppCameraModalProps) {
   const ui = useUiText();
   const { colors, radii, spacing, typography } = useTheme();
@@ -48,7 +49,7 @@ export function InAppCameraModal({
           return;
         }
       }
-      onCaptured(`camera://live-${Date.now()}.jpg`);
+      setError(t('kyc.camera.shutterError'));
     } catch {
       setError(t('kyc.camera.shutterError'));
     } finally {
@@ -88,36 +89,19 @@ export function InAppCameraModal({
                 }}
               />
             )}
-            {isMock ? (
+            {isMock && facing !== 'front' ? (
               <View style={{ gap: spacing.xs }}>
                 <AppButton
-                  label={ui("Mock Camera: Capture Clear Photo")}
+                  label={ui('Mock Camera: Capture Clear Photo')}
                   variant="secondary"
                   icon="CheckCircle2"
                   onPress={() => onCaptured(`camera://mock-valid-${Date.now()}.jpg`)}
                 />
-                {allowPlateMismatchSim ? (
-                  <View style={{ flexDirection: 'row', gap: spacing.xs }}>
-                    <AppButton
-                      label={ui("Sim: Plate Mismatch")}
-                      variant="ghost"
-                      style={{ flex: 1 }}
-                      onPress={() => onCaptured(`camera://mock-wrong_plate-${Date.now()}.jpg`)}
-                    />
-                    <AppButton
-                      label={ui("Sim: Blur/Dark")}
-                      variant="ghost"
-                      style={{ flex: 1 }}
-                      onPress={() => onCaptured(`camera://mock-blur-${Date.now()}.jpg`)}
-                    />
-                  </View>
-                ) : (
-                  <AppButton
-                    label={ui("Sim: Blurry / Glare RC")}
-                    variant="ghost"
-                    onPress={() => onCaptured(`camera://mock-blur-glare-${Date.now()}.jpg`)}
-                  />
-                )}
+                <AppButton
+                  label={ui('Sim: Blurry / Glare RC')}
+                  variant="ghost"
+                  onPress={() => onCaptured(`camera://mock-blur-glare-${Date.now()}.jpg`)}
+                />
               </View>
             ) : null}
           </View>
@@ -128,6 +112,7 @@ export function InAppCameraModal({
             style={[
               styles.viewfinder,
               {
+                ...(facing === 'front' ? { height: 360 } : {}),
                 borderRadius: radii.lg,
                 borderColor: colors.primary,
                 backgroundColor: colors.surfaceTinted,
@@ -135,13 +120,40 @@ export function InAppCameraModal({
             ]}
           >
             {permission?.granted ? (
-              <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing="back" />
+              <>
+                {visible && (
+                  <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing={facing} />
+                )}
+                {facing === 'front' && (
+                  <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+                    <Svg width="100%" height="100%" viewBox="0 0 300 360">
+                      <Path
+                        fill="rgba(4,19,42,0.55)"
+                        fillRule="evenodd"
+                        d="M-600 -600H900V960H-600Z M150 40a104 140 0 1 0 0 280a104 140 0 1 0 0 -280Z"
+                      />
+                      <Ellipse
+                        cx="150"
+                        cy="180"
+                        rx="104"
+                        ry="140"
+                        stroke="white"
+                        strokeWidth="3"
+                        fill="none"
+                      />
+                    </Svg>
+                  </View>
+                )}
+              </>
             ) : (
               <View style={{ alignItems: 'center', gap: spacing.sm, padding: spacing.lg }}>
                 <Icon name="Camera" size={48} color={colors.primary} />
                 <Text
                   maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                  style={[typography.bodyStrong, { color: colors.textPrimary, textAlign: 'center' }]}
+                  style={[
+                    typography.bodyStrong,
+                    { color: colors.textPrimary, textAlign: 'center' },
+                  ]}
                 >
                   {t('kyc.camera.permRequiredTitle')}
                 </Text>

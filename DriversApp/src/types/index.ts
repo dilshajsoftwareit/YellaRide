@@ -53,14 +53,18 @@ export interface Document {
   otpVerified?: boolean;
 }
 
+export type DriverGender = 'male' | 'female' | 'other' | 'prefer_not_to_say';
+
 export interface BankAccount {
   mode: 'bank' | 'upi';
   accountHolder?: string;
   accountNumber?: string;
+  maskedAccountNumber?: string;
   ifscCode?: string;
   bankName?: string;
   branchName?: string;
   upiId?: string;
+  maskedUpiId?: string;
   verified: boolean;
 }
 
@@ -77,7 +81,7 @@ export interface Driver {
   pendingAvatarUri?: string;
   avatarStatus?: 'NONE' | 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED';
   avatarRejectionReason?: string;
-  gender?: 'male' | 'female' | 'other' | 'prefer_not_to_say';
+  gender?: DriverGender;
   emergencyContactPhone?: string;
   rating: number;
   totalTrips: number;

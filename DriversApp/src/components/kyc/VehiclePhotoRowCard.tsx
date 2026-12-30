@@ -218,6 +218,7 @@ export function VehiclePhotoRowCard({
           setPreviewOpen(false);
           onRemove();
         }}
+        declineLabel={ui("Decline")}
       />
     </Card>
     </Animated.View>

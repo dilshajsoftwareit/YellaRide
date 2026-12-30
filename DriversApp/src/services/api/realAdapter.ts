@@ -17,11 +17,10 @@ import {
   Streak,
   StreakState,
   Ticket,
-  Vehicle,
   WalletTx,
 } from '../../types';
 import { HttpClient } from './httpClient';
-import { AuthVerifyResult, BackendAdapter } from './types';
+import { AuthVerifyResult, BackendAdapter, BankUpdateResponse, TrainingCompletionResponse, VehicleAssignmentResponse } from './types';
 
 export function createRealAdapter(apiUrl: string): BackendAdapter {
   const http = new HttpClient(apiUrl);
@@ -29,12 +28,18 @@ export function createRealAdapter(apiUrl: string): BackendAdapter {
   return {
     mode: 'real',
     auth: {
+      changeContact: (body) =>
+        http.request('/api/v1/auth/contact/change', { method: 'POST', body }),
       sendOtp: (mobile) =>
-        http.request('/api/v1/auth/otp/send', { method: 'POST', body: { mobile }, skipAuth: true }),
+        http.request('/api/v1/auth/otp/send', {
+          method: 'POST',
+          body: mobile.includes('@') ? { email: mobile } : { mobile },
+          skipAuth: true,
+        }),
       async verifyOtp(mobile, otp) {
         const res = await http.request<AuthVerifyResult>('/api/v1/auth/otp/verify', {
           method: 'POST',
-          body: { mobile, otp },
+          body: mobile.includes('@') ? { email: mobile, otp } : { mobile, otp },
           skipAuth: true,
         });
         await http.saveTokens(res.tokens);
@@ -58,12 +63,33 @@ export function createRealAdapter(apiUrl: string): BackendAdapter {
     },
     driver: {
       getProfile: () => http.request<Driver>('/api/v1/driver/profile'),
-      updatePersonalDetails: (patch) =>
-        http.request<Driver>('/api/v1/driver/profile', { method: 'PATCH', body: patch }),
-      updateVehicle: (vehicle) =>
-        http.request<Vehicle>('/api/v1/driver/vehicle', { method: 'PUT', body: vehicle }),
-      updateBankAccount: (bank) =>
-        http.request<BankAccount>('/api/v1/driver/bank', { method: 'PUT', body: bank }),
+      updatePersonalDetails: async (patch) => {
+        if (patch.gender !== undefined && !['male', 'female', 'other', 'prefer_not_to_say'].includes(patch.gender)) {
+          throw new Error('INVALID_PROFILE_GENDER');
+        }
+        return http.request<Driver>('/api/v1/driver/profile', { method: 'PATCH', body: patch });
+      },
+      async updateVehicle(vehicle) {
+        if (!vehicle.id?.trim()) throw new Error('VEHICLE_ID_REQUIRED');
+        const assigned = await http.request<VehicleAssignmentResponse>('/api/v1/driver/vehicle', {
+          method: 'PUT', body: { vehicleId: vehicle.id },
+        });
+        if (assigned?.vehicleId !== vehicle.id) throw new Error('VEHICLE_ASSIGNMENT_NOT_CONFIRMED');
+        return vehicle;
+      },
+      async updateBankAccount(bank) {
+        const { mode, accountHolder, accountNumber, ifscCode, bankName, branchName, upiId } = bank;
+        const saved = await http.request<BankUpdateResponse>('/api/v1/driver/bank', {
+          method: 'PUT', body: { mode, accountHolder, accountNumber, ifscCode, bankName, branchName, upiId },
+        });
+        const result: BankAccount = {
+          mode, accountHolder, ifscCode, bankName, branchName,
+          maskedAccountNumber: saved.maskedAccountNumber ?? undefined,
+          maskedUpiId: saved.maskedUpiId ?? undefined,
+          verified: saved.verified === true,
+        };
+        return result;
+      },
       getDocuments: () => http.request<Document[]>('/api/v1/driver/documents'),
       sendDocumentOtp: (type: DocumentType) =>
         http.request<{ maskedMobile?: string }>(`/api/v1/driver/documents/${type}/otp/send`, {
@@ -111,7 +137,7 @@ export function createRealAdapter(apiUrl: string): BackendAdapter {
       submitKycForReview: () =>
         http.request<{ kycStatus: KycStatus }>('/api/v1/driver/kyc/submit', { method: 'POST' }),
       completeTraining: () =>
-        http.request<Driver>('/api/v1/driver/training/complete', { method: 'POST' }),
+        http.request<TrainingCompletionResponse>('/api/v1/driver/training/complete', { method: 'POST' }),
       setOnlineStatus: (online) =>
         http.request<{ isOnline: boolean }>('/api/v1/driver/availability', {
           method: 'PATCH',
@@ -133,10 +159,20 @@ export function createRealAdapter(apiUrl: string): BackendAdapter {
           method: 'POST',
           body: { codeOrOtp },
         }),
-      completeRideStop: (rideId, stopId, routeRevision) =>
-        http.request<Ride>(`/api/v1/rides/${encodeURIComponent(rideId)}/stops/${encodeURIComponent(stopId)}/complete`, {
-          method: 'POST', body: { routeRevision },
+      syncSharedRideState: (rideId, sharedRide) =>
+        http.request<Ride>(`/api/v1/rides/${encodeURIComponent(rideId)}/shared/sync`, {
+          method: 'POST',
+          body: { sharedRide },
+          retries: 0,
         }),
+      completeRideStop: (rideId, stopId, routeRevision) =>
+        http.request<Ride>(
+          `/api/v1/rides/${encodeURIComponent(rideId)}/stops/${encodeURIComponent(stopId)}/complete`,
+          {
+            method: 'POST',
+            body: { routeRevision },
+          },
+        ),
       completeRide: (rideId) =>
         http.request<Ride>(`/api/v1/rides/${rideId}/complete`, { method: 'POST' }),
       confirmPayment: (rideId, _simulateFailure, paymentMethodOverride) =>

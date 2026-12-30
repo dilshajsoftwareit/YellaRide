@@ -67,7 +67,7 @@ function main() {
         NODE_ENV: 'production',
         EXPO_PUBLIC_DEMO_MODE: 'false',
         EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL || 'https://api.yellaride.invalid',
-        EXPO_PUBLIC_KYC_PROVIDER: process.env.EXPO_PUBLIC_KYC_PROVIDER || 'digilocker',
+        EXPO_PUBLIC_KYC_PROVIDER: process.env.EXPO_PUBLIC_KYC_PROVIDER || 'manual',
       },
     },
   );

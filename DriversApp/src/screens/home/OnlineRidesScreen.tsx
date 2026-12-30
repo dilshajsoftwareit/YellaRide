@@ -1,3 +1,4 @@
+import { SharedRideControl } from './SharedRideControl';
 import { checkNetworkOffline } from '../../utils/networkReadiness';
 import { useUiText } from '../../i18n/useUiText';
 import { CompositeNavigationProp } from '@react-navigation/native';
@@ -31,7 +32,7 @@ import { HomeStackParamList, MainTabsParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import { deriveWalletState, useWalletPrototypeStore } from '../../store/walletPrototypeStore';
 import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
-import { isVehicleEligibleForShared } from '../../utils/fare';
+import { sharedEligible as selectSharedEligible } from '../../store/rideVehicle';
 import { evaluateDriverOnlineAvailability } from '../../utils/goOnlineAvailability';
 import { findImminentOnlineBlockingScheduledRide } from '../../utils/scheduledRideStateMachine';
 import { GoOnlineChecklistSheet } from './GoOnlineChecklistSheet';
@@ -46,7 +47,7 @@ type FilterKey = 'all' | 'nearby' | 'high_fare' | 'surge';
 type ModeFilter = 'all' | 'solo' | 'shared';
 type SortKey = 'nearest' | 'highest_fare';
 
-export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav } & Pick<Props, 'route'>) {
+export function OnlineRidesScreen({ navigation, route }: { navigation: OnlineRidesNav } & Pick<Props, 'route'>) {
   const ui = useUiText();
   useKeepAwake();
   const { colors, layout, radii, spacing, typography } = useTheme();
@@ -84,7 +85,8 @@ export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav }
   });
 
   const [filter, setFilter] = useState<FilterKey>('all');
-  const [modeFilter, setModeFilter] = useState<ModeFilter>('all');
+  const modeFilter = route.params?.mode ?? 'all';
+  const setModeFilter = (mode: ModeFilter) => navigation.setParams({ mode });
   const [sortBy, setSortBy] = useState<SortKey>('nearest');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -125,7 +127,7 @@ export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav }
   }, [requestCount]);
 
   const isOnline = Boolean(driver?.isOnline);
-  const sharedEligible = isVehicleEligibleForShared(driver?.vehicle?.type);
+  const sharedEligible = useAppStore(selectSharedEligible);
   const nearestHotspot = defaultHotspots[0];
 
   const filteredRequests = useMemo(() => {
@@ -278,6 +280,7 @@ export function OnlineRidesScreen({ navigation }: { navigation: OnlineRidesNav }
             </Card>
           ) : null}
 
+          {modeFilter === 'shared' && <SharedRideControl />}
           <GlassSegmented
             value={modeFilter}
             onChange={setModeFilter}

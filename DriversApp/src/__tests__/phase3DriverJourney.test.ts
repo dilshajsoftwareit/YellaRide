@@ -238,6 +238,7 @@ describe('Phase 3: Driver Journey, Safety, Onboarding & Communication', () => {
     expect(blockedKyc.reason).toBe('kyc_pending');
 
     // Demo-approving KYC keeps trainingCompleted = false (never auto-completed)
+    await useAppStore.getState().demoApproveKyc();
     await useAppStore.getState().activateApprovedDriver();
     expect(useAppStore.getState().driver?.kycStatus).toBe('APPROVED');
     expect(useAppStore.getState().driver?.trainingCompleted).toBe(false);

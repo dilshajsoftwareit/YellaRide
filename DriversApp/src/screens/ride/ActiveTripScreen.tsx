@@ -1,10 +1,12 @@
+import { openGoogleMaps } from '../../utils/openGoogleMaps';
+import { PaymentScreen } from './PaymentScreen';
 import { getNextRideStop, getRideStops, rideRouteLegKey } from '../../utils/rideStops';
 import { useUiText } from '../../i18n/useUiText';
 import { CompositeNavigationProp, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, Share, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import {
   AppButton,
@@ -42,6 +44,8 @@ import { formatDistance, formatMinutes } from '../../utils/format';
 import {
   buildSharedTripStopsCountLabel,
   getNextPendingSharedStop,
+  unpaidSharedDrops,
+  currentDropGroup,
   isSharedRideAllCompleted,
 } from '../../utils/rideStateMachine';
 
@@ -132,12 +136,14 @@ export function ActiveTripScreen() {
 
   const isShared = activeRide.rideMode === 'shared' && Boolean(activeRide.sharedRide);
   const shared = activeRide.sharedRide;
+  if (shared && unpaidSharedDrops(shared).length) return <PaymentScreen />;
+  const dropGroup = shared ? currentDropGroup(shared) : [];
   const nextStop = shared ? getNextPendingSharedStop(shared) : null;
   const sharedAllDone = shared ? isSharedRideAllCompleted(shared) : true;
   const orderedStops = getRideStops(activeRide);
   const nextSoloStop = getNextRideStop(activeRide);
   const stopNumber = nextSoloStop ? orderedStops.findIndex(stop => stop.id === nextSoloStop.id) + 1 : 0;
-  const nextDestination = nextSoloStop ?? activeRide.drop;
+  const nextDestination = nextStop ?? nextSoloStop ?? activeRide.drop;
   const handleStopReached = async () => {
     if (!nextSoloStop || stopBusyRef.current) return;
     stopBusyRef.current = true;
@@ -161,11 +167,11 @@ export function ActiveTripScreen() {
   };
 
   return (
-    <ScreenContainer edges={['bottom']}
+    <ScreenContainer nativeKeyboardResize edges={['bottom']}
       header={
         <ScreenHeader
           title={t('ride.activeTrip')}
-          subtitle={nextSoloStop ? t('ride.passengerStopNumber', { number: stopNumber }) + ': ' + nextDestination.address : t('ride.drop') + ': ' + activeRide.drop.address.split(',')[0]}
+          subtitle={nextSoloStop ? t('ride.passengerStopNumber', { number: stopNumber }) + ': ' + nextDestination.address : t(nextStop?.type === 'pickup' ? 'ride.pickup' : 'ride.drop') + ': ' + nextDestination.address.split(',')[0]}
           right={
             <IconButton
               icon="ShieldAlert"
@@ -197,9 +203,11 @@ export function ActiveTripScreen() {
     >
       <Card ink padding={18} style={styles.hero}>
         <PulseHalo color={colors.onInk} size={50} spread={1.8}>
-          <View style={[styles.heroBadge, { backgroundColor: colors.onInk }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={ui("Open Google Maps to destination")}
+            onPress={() => void openGoogleMaps(nextDestination).catch(() => showToast(ui("Could not open Google Maps."), 'warning'))}
+            style={[styles.heroBadge, { backgroundColor: colors.onInk }]}>
             <Icon name="Navigation" size={22} color={colors.primary} strokeWidth={2.2} />
-          </View>
+          </Pressable>
         </PulseHalo>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Text
@@ -278,7 +286,7 @@ export function ActiveTripScreen() {
                   maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
                   style={[typography.subtitle, { color: colors.textPrimary }]}
                 >
-                  {nextStop.passengerName}
+                  {dropGroup.length ? dropGroup.map(stop => stop.passengerName).join(', ') : nextStop.passengerName}
                 </Text>
                 <Text
                   maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
@@ -314,7 +322,7 @@ export function ActiveTripScreen() {
                   ) : (
                     <AppButton
                       label={t('shared.confirmDropCta', {
-                        name: nextStop.passengerName.split(' ')[0],
+                        name: dropGroup.map(stop => stop.passengerName.split(' ')[0]).join(', '),
                       })}
                       variant="online"
                       icon="CheckCircle2"
@@ -461,7 +469,7 @@ export function ActiveTripScreen() {
           </Text>
           <View style={{ width: '100%' }}>
             <TextField label={t('ride.enterPin')} value={paxOtp} keyboardType="number-pad"
-              maxLength={4} editable={!paxVerifying} autoCorrect={false} placeholder="– – – –"
+              maxLength={4} editable={!paxVerifying} autoCorrect={false} placeholder="----"
               style={{ textAlign: 'center', fontSize: 28, letterSpacing: 12, fontVariant: ['tabular-nums'] }}
               onChangeText={(val) => { setPaxOtpError(undefined); setPaxOtp(val.replace(/\D/g, '').slice(0, 4)); }}
               error={paxOtpError} />

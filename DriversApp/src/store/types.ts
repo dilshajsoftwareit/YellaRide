@@ -21,6 +21,7 @@ import {
   KycProfile,
   KycStatus,
   KycVehicleDetails,
+  ManualKycDraft,
   NavigationAppOption,
   PaidSubscriptionTierId,
   PaymentMethod,
@@ -28,8 +29,6 @@ import {
   PreviewRideDetails,
   QueuedAction,
   QueuedRide,
-  RcOcrData,
-  RcTallyResult,
   Ride,
   ScheduledReleaseReason,
   ScheduledRide,
@@ -39,20 +38,10 @@ import {
   SubscriptionRecord,
   SystemBlockType,
   ThemeMode,
-  VahanRecord,
   Vehicle,
   VehiclePhotoAngle,
   VehiclePhotoEntry,
 } from '../types';
-import {
-  AadhaarInitResult,
-  AadhaarVerifyOtpResult,
-  DigiLockerBundleResult,
-  DigiLockerBundleScenario,
-  DigiLockerCallbackResult,
-  DlVerifyResult,
-  PanVerifyResult,
-} from '../services/kyc/types';
 import { ExpiryFieldKey, OngoingKycEvaluation } from '../services/kyc/ongoingKycMonitor';
 import { ScheduledServerEvent } from '../services/scheduling/types';
 import { ScheduledConflictResult } from '../utils/scheduledRideStateMachine';
@@ -101,32 +90,9 @@ export interface DriverSlice {
     emergencyContactPhone?: string;
     language: AppLanguage;
   }) => Promise<void>;
-  requestPhoneChange: (input: {
-    newMobile: string;
-    reauthMode: 'PIN' | 'OLD_OTP';
-    pin?: string;
-    oldChallengeId?: string;
-    oldOtp?: string;
-    nowMs?: number;
-  }) => Promise<{
-    ok: boolean;
-    challengeId?: string;
-    cooldownSeconds?: number;
-    devOtpPreview?: string;
-    errorReason?: string;
-  }>;
-  confirmPhoneChange: (input: {
-    newMobile: string;
-    newChallengeId: string;
-    newOtp: string;
-    nowMs?: number;
-  }) => Promise<{
-    ok: boolean;
-    updatedMobile?: string;
-    attemptsRemaining?: number;
-    lockedUntilMs?: number | null;
-    errorReason?: string;
-  }>;
+  changeContact: (
+    request: import('../services/api/types').ContactRequest,
+  ) => Promise<import('../services/api/types').ContactResult>;
   updateVehicle: (vehicle: Vehicle) => Promise<void>;
   updateBankAccount: (bank: BankAccount) => Promise<void>;
   uploadDocument: (
@@ -256,7 +222,12 @@ export interface TripSlice {
     paymentMethodOverride?: import('../types').PaymentMethod,
   ) => Promise<boolean>;
   finishCompletedRide: () => Promise<Ride | null>;
-  rateRider: (rating: number, tags: string[], comment?: string, keepForSettlement?: boolean) => Promise<void>;
+  rateRider: (
+    rating: number,
+    tags: string[],
+    comment?: string,
+    keepForSettlement?: boolean,
+  ) => Promise<void>;
   cancelActiveRide: (reason: string, isNoShow?: boolean) => Promise<Ride | null>;
   clearActiveRide: () => void;
   loadChat: (rideId: string) => Promise<void>;
@@ -304,37 +275,19 @@ export interface KycSlice {
   kycVehicle: KycVehicleDetails | null;
   kycAuditLog: KycAuditLogEntry[];
   kycDrafts: KycDrafts;
-  rcOcrResult: RcOcrData | null;
-  vahanResult: VahanRecord | null;
-  rcTallyResult: RcTallyResult | null;
   vehiclePhotos: VehiclePhotoEntry[];
   kycReminderLog: Record<string, string>;
   coDriverOnlineMock: boolean;
   initKycForDriver: (driverId: string, preApproved?: boolean) => void;
   resetKycState: () => void;
   saveKycDraft: (patch: Partial<KycDrafts>) => void;
-  startAadhaarOtp: (input: {
-    aadhaarNumber: string;
-    name: string;
-    consent: boolean;
-  }) => Promise<AadhaarInitResult>;
-  verifyAadhaarOtp: (input: {
-    otp: string;
-    enteredName?: string;
-    isReupload?: boolean;
-  }) => Promise<{ result: AadhaarVerifyOtpResult; document: KycDocumentRecord }>;
-  verifyPanManual: (input: {
-    panNumber: string;
-    name: string;
-    dob: string;
-    isReupload?: boolean;
-  }) => Promise<{ result: PanVerifyResult; document: KycDocumentRecord }>;
-  verifyDlManual: (input: {
-    dlNumber: string;
-    dob: string;
-    name: string;
-    isReupload?: boolean;
-  }) => Promise<{ result: DlVerifyResult; document: KycDocumentRecord }>;
+  saveManualKycDraft: (patch: Partial<ManualKycDraft>) => void;
+  submitManualKycApplication: (
+
+  ) => Promise<{
+    overallStatus: 'UNDER_REVIEW' | 'AUTO_APPROVED' | 'APPROVED';
+    submittedAt: string;
+  }>;
   submitManualIdentityDocuments: (input: {
     name: string;
     dob: string;
@@ -353,28 +306,6 @@ export interface KycSlice {
     result: import('../services/kyc/types').ManualIdentityUploadResult;
     documents: KycDocumentRecord[];
   }>;
-  fetchDocViaDigiLocker: (input: {
-    docType: KycDocumentType;
-    approved: boolean;
-    mockScenario?: 'valid' | 'name_mismatch' | 'expired' | 'blacklisted';
-    isReupload?: boolean;
-  }) => Promise<{ callback: DigiLockerCallbackResult; document?: KycDocumentRecord }>;
-  verifyIdentityBundleViaDigiLocker: (input: {
-    maskedIdentifier?: string;
-    approved: boolean;
-    scenario?: DigiLockerBundleScenario;
-    isReupload?: boolean;
-  }) => Promise<{ bundle: DigiLockerBundleResult }>;
-  saveKycVehicleDetails: (
-    vehicle: Omit<KycVehicleDetails, 'driver_id'>,
-  ) => Promise<KycVehicleDetails>;
-  processRcUpload: (input: { frontUri: string; backUri?: string }) => Promise<RcOcrData>;
-  updateRcOcrDraft: (patch: Partial<RcOcrData>) => void;
-  runRcTally: (isReupload?: boolean) => Promise<{ vahan: VahanRecord; tally: RcTallyResult }>;
-  captureAndVerifyVehiclePhoto: (input: {
-    angle: VehiclePhotoAngle;
-    photoUri: string;
-  }) => Promise<VehiclePhotoEntry>;
   submitKycApplication: (declarationAccepted: boolean) => Promise<{
     overallStatus: 'AUTO_APPROVED' | 'UNDER_REVIEW';
     submittedAt: string;
@@ -385,7 +316,11 @@ export interface KycSlice {
   }>;
   activateApprovedDriver: () => Promise<void>;
   demoApproveKyc: () => Promise<void>;
-  markDocumentResubmitted: (docType: KycDocumentType) => Promise<void>;
+  markDocumentResubmitted: (
+    docType: KycDocumentType,
+    uploadedFiles?: { front_uri?: string; back_uri?: string; extra_uri?: string },
+    details?: { masked_number: string; expiry_date?: string; issued_date?: string; extracted_data?: Record<string, unknown> },
+  ) => Promise<void>;
   resubmitAfterFixes: () => Promise<{
     overallStatus: 'AUTO_APPROVED' | 'UNDER_REVIEW';
     submittedAt: string;
@@ -393,12 +328,12 @@ export interface KycSlice {
     forcedManualReview: boolean;
   }>;
   runOngoingComplianceCheck: () => Promise<OngoingKycEvaluation>;
-  runVahanResync: () => Promise<VahanRecord | null>;
   startVehicleChangeFlow: () => void;
   clearVehiclePhotos: (angle?: VehiclePhotoAngle) => void;
   simulateExpiryForTesting: (field: ExpiryFieldKey, daysLeft: number) => void;
-  simulateVahanBlacklist: (blacklisted: boolean) => void;
+  simulateRcBlacklist: (blacklisted: boolean) => void;
   setCoDriverOnlineMock: (active: boolean) => void;
+  captureManualSelfie: (uri: string) => Promise<string>;
   verifySelfieLiveness: (input: {
     selfieUri: string;
     simulateFailure?: boolean;

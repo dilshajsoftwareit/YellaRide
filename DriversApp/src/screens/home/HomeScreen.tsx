@@ -1,3 +1,5 @@
+import { SharedRideControl } from './SharedRideControl';
+import { rideVehicleType } from '../../store/rideVehicle';
 import { getRideStops, getNextRideStop, rideNavigationDestination, rideRouteLegKey } from '../../utils/rideStops';
 import { checkNetworkOffline } from '../../utils/networkReadiness';
 import { useUiText } from '../../i18n/useUiText';
@@ -47,7 +49,13 @@ export function HomeScreen() {
   const { params } = useRoute<RouteProp<HomeStackParamList, 'Home'>>();
   const focused = useIsFocused();
   const { colors, spacing, typography } = useTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = (i18n.resolvedLanguage ?? i18n.language ?? "en").split("-")[0];
+  const confirmationCopy = language === "te"
+    ? { online: "ఆన్‌లైన్‌లోకి వెళ్లాలా?", offline: "ఆఫ్‌లైన్‌లోకి వెళ్లాలా?", onlineBody: "తనిఖీలు పూర్తయిన తర్వాత సమీప రైడ్ అభ్యర్థనలు అందుతాయి.", offlineBody: "కొత్త రైడ్ అభ్యర్థనలు రావడం ఆగిపోతుంది." }
+    : language === "hi"
+      ? { online: "ऑनलाइन जाएँ?", offline: "ऑफलाइन जाएँ?", onlineBody: "जाँच पूरी होने के बाद आपको आस-पास की राइड के अनुरोध मिलेंगे।", offlineBody: "आपको नए राइड अनुरोध मिलना बंद हो जाएगा।" }
+      : { online: "Go online?", offline: "Go offline?", onlineBody: "After the readiness checks, you can receive nearby ride requests.", offlineBody: "You will stop receiving new ride requests." };
 
   const driver = useAppStore((s) => s.driver);
   const coords = useAppStore((s) => s.coords);
@@ -75,6 +83,8 @@ export function HomeScreen() {
   const duesPaise = walletBalances.duesPaise;
   const duesHardLimitPaise = walletConfig.duesHardLimitPaise;
 
+  const [statusConfirmation, setStatusConfirmation] = useState<"online" | "offline" | null>(null);
+  const [statusChanging, setStatusChanging] = useState(false);
   const [checklistVisible, setChecklistVisible] = useState(false);
   const [confirmOfflineQueuedVisible, setConfirmOfflineQueuedVisible] = useState(false);
   const [offlineConfirmLoading, setOfflineConfirmLoading] = useState(false);
@@ -100,6 +110,7 @@ export function HomeScreen() {
     });
   }, [kycDocuments, kycVehicle, kycProfile.vehicle_change_pending, runOngoingComplianceCheck]);
 
+  const vehicleType = useAppStore(rideVehicleType);
   const isOnline = Boolean(driver?.isOnline);
   const unreadCount = notifications.filter((n) => !n.read).length;
   const activeRide = useAppStore((s) => s.activeRide);
@@ -165,25 +176,47 @@ export function HomeScreen() {
     }
   };
 
-  const handleToggleOnline = useDebouncePress(async () => {
+  const handleToggleOnline = useDebouncePress(() => {
+    if (activeRide || statusConfirmation || statusChanging || checklistVisible || confirmOfflineQueuedVisible) return;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
-    if (!isOnline) {
+    if (!isOnline && !onlineAvailability.canGoOnline) {
+      if (onlineAvailability.reasonMessage) showToast(onlineAvailability.reasonMessage, 'warning');
+      return;
+    }
+    setStatusConfirmation(isOnline ? 'offline' : 'online');
+  });
+
+  const confirmStatusChange = useDebouncePress(async () => {
+    if (!statusConfirmation || statusChanging) return;
+    const current = useAppStore.getState();
+    if (current.activeRide || Boolean(current.driver?.isOnline) !== (statusConfirmation === 'offline')) {
+      setStatusConfirmation(null);
+      return;
+    }
+    if (statusConfirmation === 'online') {
+      setStatusConfirmation(null);
       if (!onlineAvailability.canGoOnline) {
-        if (onlineAvailability.reasonMessage) {
-          showToast(onlineAvailability.reasonMessage, 'warning');
-        }
+        if (onlineAvailability.reasonMessage) showToast(onlineAvailability.reasonMessage, 'warning');
         return;
       }
       setChecklistVisible(true);
       return;
     }
-    const res = await setOnline(false);
-    if (!res.ok && res.reason === 'queued_ride_cancel_required') {
-      setConfirmOfflineQueuedVisible(true);
-      return;
-    }
-    if (res.ok) {
-      showToast(t('home.youAreOffline'), 'info');
+    setStatusChanging(true);
+    try {
+      const res = await setOnline(false);
+      setStatusConfirmation(null);
+      if (!res.ok && res.reason === 'queued_ride_cancel_required') {
+        setConfirmOfflineQueuedVisible(true);
+      } else if (res.ok) {
+        showToast(t('home.youAreOffline'), 'info');
+      } else {
+        showToast(t('system.genericErrorBody'), 'warning');
+      }
+    } catch {
+      showToast(t('system.genericErrorBody'), 'warning');
+    } finally {
+      setStatusChanging(false);
     }
   });
 
@@ -243,7 +276,7 @@ export function HomeScreen() {
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: activeRide ? colors.surface : '#083D91' }}>
       <View style={{ flex: 1 }} onLayout={(e) => setMapHeight(e.nativeEvent.layout.height)}>
         {activeRide?.status !== RideStatus.COMPLETED ? <LiveNavMap driverCoords={locationStatus === 'ready' || ride ? coords : null}
-          destination={destination} markers={routeMarkers} zoom={15} zoomCommand={zoomCommand} vehicleKind={vehicleKindFromType(driver?.vehicle?.type)}
+          destination={destination} markers={routeMarkers} zoom={15} zoomCommand={zoomCommand} vehicleKind={vehicleKindFromType(vehicleType)}
           height={activeRide ? Math.max(180, windowHeight * 0.46 - 24) : mapHeight} style={{ borderRadius: 0 }} recenterSignal={locationRevision + mapRecenterSignal + rideMapSignal}
           showBanner={Boolean(activeRide)} bannerTop={12} onRouteInfo={info => { if (activeRide) publishRideRouteEstimate({ rideId: rideRouteLegKey(activeRide), ...info }); }} hideDemoButton demoSignal={isDemoMode() ? demoMapSignal : undefined} /> : <View style={{ flex: 1, backgroundColor: colors.background }} />}
         {!activeRide ? <>
@@ -286,7 +319,7 @@ export function HomeScreen() {
         </> : null}
         {!activeRide ? <View pointerEvents="box-none" style={styles.bottom}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-            <Pressable accessibilityRole="button" onPress={() => navigation.navigate('OnlineRides')} style={[styles.nearby, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Pressable accessibilityRole="button" onPress={() => navigation.navigate('OnlineRides', {mode:'all'})} style={[styles.nearby, { backgroundColor: colors.surface, borderColor: colors.border }]}>
               <Icon name="MapPin" size={19} color="#C38B08" /><Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>{ui("Nearby rides")}</Text>
               <Icon name="ChevronRight" size={15} color={colors.textSecondary} />
             </Pressable>
@@ -300,11 +333,33 @@ export function HomeScreen() {
               <View style={{ height: 32, width: 1, backgroundColor: colors.border }} />
               <View style={styles.stat}><Icon name="Route" size={22} color={colors.primary} /><View style={{ flex: 1 }}><Text numberOfLines={1} style={[typography.caption, { color: colors.textSecondary }]}>{t('home.distanceToday')}</Text><Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>{distanceToday.toFixed(1)} km</Text></View></View>
             </View>
+            <SharedRideControl onOpen={() => navigation.navigate('OnlineRides', {mode:'shared'})} />
             {!isOnline && !onlineAvailability.canGoOnline ? <Pressable onPress={handleFixAvailability}><Text style={{ color: colors.textPrimary }}>{onlineAvailability.reasonMessage}</Text></Pressable> : null}
             {locationRefreshing ? <Text style={{ color: colors.textSecondary }}>{ui("Updating location…")}</Text> : null}
           </View>
         </View> : null}
       </View>
+      <BottomSheet
+        visible={statusConfirmation !== null}
+        onClose={() => { if (!statusChanging) setStatusConfirmation(null); }}
+      >
+        <View style={{ gap: spacing.md }}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE_BODY} style={[typography.sectionTitle, { color: colors.textPrimary }]}>
+            {statusConfirmation === 'online' ? confirmationCopy.online : confirmationCopy.offline}
+          </Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE_BODY} style={[typography.body, { color: colors.textSecondary }]}>
+            {statusConfirmation === 'online' ? confirmationCopy.onlineBody : confirmationCopy.offlineBody}
+          </Text>
+          <AppButton
+            label={t(statusConfirmation === 'online' ? 'home.goOnline' : 'home.goOffline')}
+            variant={statusConfirmation === 'online' ? 'online' : 'danger'}
+            loading={statusChanging}
+            disabled={statusChanging}
+            onPress={() => void confirmStatusChange()}
+          />
+          <AppButton label={t('common.cancel')} variant="secondary" disabled={statusChanging} onPress={() => setStatusConfirmation(null)} />
+        </View>
+      </BottomSheet>
       <GoOnlineChecklistSheet
         visible={checklistVisible}
         onClose={() => setChecklistVisible(false)}

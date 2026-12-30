@@ -1,6 +1,5 @@
 import { getRideStops } from '../../utils/rideStops';
 import { useUiText } from '../../i18n/useUiText';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
@@ -30,7 +29,6 @@ import { useDebouncePress } from '../../hooks/useDebouncePress';
 import { useTheme } from '../../hooks/useTheme';
 import { PaymentOrder } from '../../mock/wallet/types';
 import { navigateAfterPayment } from '../../navigation/rideNavigation';
-import { RideOverlayStackParamList } from '../../navigation/types';
 import { paymentProviderApi } from '../../services/wallet';
 import { useWalletPrototypeStore } from '../../store/walletPrototypeStore';
 import { useAppStore } from '../../store/useAppStore';
@@ -39,14 +37,14 @@ import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
 import { formatINR, formatPaise } from '../../utils/format';
 import { formatIstDateTime, formatIstTime } from '../../utils/istDate';
 import {
+  unpaidSharedDrops,
   areAllSharedPaymentsCompleted,
   getSharedPaymentProgress,
 } from '../../utils/rideStateMachine';
 
-type Props = NativeStackScreenProps<RideOverlayStackParamList, 'Payment'>;
 type CollectTab = 'cash' | 'upi';
 
-export function PaymentScreen({ navigation: _navigation }: Props) {
+export function PaymentScreen() {
   const ui = useUiText();
   const { colors, spacing, typography } = useTheme();
   const { t } = useTranslation();
@@ -610,7 +608,8 @@ export function PaymentScreen({ navigation: _navigation }: Props) {
   const shared = activeRide.rideMode === 'shared' ? activeRide.sharedRide : undefined;
 
   if (shared) {
-    const payablePassengers = shared.passengers.filter(
+    const atDrop = activeRide.status === RideStatus.STARTED;
+    const payablePassengers = atDrop ? unpaidSharedDrops(shared) : shared.passengers.filter(
       (p) => p.status !== 'CANCELLED' && p.status !== 'NO_SHOW',
     );
     const allPaxPaid = areAllSharedPaymentsCompleted(shared);
@@ -618,7 +617,7 @@ export function PaymentScreen({ navigation: _navigation }: Props) {
     return (
       <ScreenContainer edges={['top', 'bottom']}
       header={<ScreenHeader title={t('ride.paymentTitle')} />}
-        footer={
+        footer={atDrop ? undefined :
           <View style={{ gap: spacing.xs }}>
             <Text
               maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
@@ -657,10 +656,10 @@ export function PaymentScreen({ navigation: _navigation }: Props) {
             <SeatDotsIndicator filled={shared.seatsFilled} capacity={shared.seatCapacity} />
           </View>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.largeNumber, { color: colors.textPrimary }]}>
-            {formatPaise(shared.totalFarePaise)}
+            {formatPaise(atDrop ? payablePassengers.reduce((sum, p) => sum + p.fareSplitPaise, 0) : shared.totalFarePaise)}
           </Text>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.caption, { color: colors.textSecondary }]}>
-            {t('shared.driverNetSummary', { net: formatPaise(shared.driverNetPaise) })}
+            {atDrop ? payablePassengers.map(p => p.name).join(', ') : t('shared.driverNetSummary', { net: formatPaise(shared.driverNetPaise) })}
           </Text>
         </Card>
 
@@ -707,7 +706,7 @@ export function PaymentScreen({ navigation: _navigation }: Props) {
                   </View>
                 ) : null}
 
-                {!usesWallet ? (
+                {!paid && !usesWallet ? (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 4 }}>
                     <Text
                       maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}

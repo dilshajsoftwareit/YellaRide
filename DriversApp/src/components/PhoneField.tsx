@@ -78,6 +78,7 @@ export function PhoneField({ label, error, helperText, style, onFocus, onBlur, .
           <Icon name="ChevronDown" size={16} color={colors.textSecondary} />
         </Pressable>
         <TextInput
+          disableFullscreenUI
           accessibilityLabel={label}
           keyboardType="phone-pad"
           placeholderTextColor={colors.textMuted}

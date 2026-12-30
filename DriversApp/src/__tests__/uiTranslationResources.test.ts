@@ -52,3 +52,12 @@ describe('App translation coverage', () => {
     expect(telugu.get(key)).toMatch(/[\u0c00-\u0c7f]/);
   });
 });
+
+
+test('all four gender labels are available in each locale', () => {
+  for (const locale of [en, hi, te]) {
+    const labels = [locale.onboarding.genderMale, locale.onboarding.genderFemale, locale.onboarding.genderOther, locale.onboarding.genderPreferNotToSay];
+    expect(new Set(labels).size).toBe(4);
+    expect(labels.every(Boolean)).toBe(true);
+  }
+});

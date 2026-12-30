@@ -120,6 +120,7 @@ export const OTPInput = forwardRef<OTPInputHandle, OTPInputProps>(function OTPIn
           fully transparent input does not receive touches. */}
       <View pointerEvents="box-none" style={styles.hiddenInputLayer}>
       <TextInput
+        disableFullscreenUI
         ref={inputRef}
         value={digits}
         editable={!disabled}

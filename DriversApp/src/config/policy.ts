@@ -38,13 +38,6 @@ export const SUPPORT_CONTACTS = {
   sosEmergencyNumber: '112',
 } as const;
 
-export const FEATURE_FLAGS = {
-  /**
-   * Manual KYC entry remains enabled as fallback behind a single policy flag.
-   */
-  kycManualEntryFallback: process.env.EXPO_PUBLIC_ENABLE_KYC_MANUAL !== 'false',
-} as const;
-
 export const QUEUE_POLICY = {
   maxQueuedRides: 1,
   /** Behaviour when a new ride request arrives while activeRide and nextRide are both filled. */

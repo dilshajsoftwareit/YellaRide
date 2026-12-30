@@ -20,7 +20,7 @@ import { AccountStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import { MAX_FONT_SCALE_DENSE } from '../../theme';
 import { AppLanguage, NavigationAppOption } from '../../types';
-import { isVehicleEligibleForShared } from '../../utils/fare';
+import { sharedEligible as selectSharedEligible } from '../../store/rideVehicle';
 
 type Props = NativeStackScreenProps<AccountStackParamList, 'Settings'>;
 
@@ -47,14 +47,14 @@ export function SettingsScreen({ navigation }: Props) {
   const navigationApp = useAppStore((s) => s.navigationApp);
   const notificationsEnabled = useAppStore((s) => s.notificationsEnabled);
   const acceptSharedRides = useAppStore((s) => s.acceptSharedRides);
-  const driver = useAppStore((s) => s.driver);
+
 
   const setLanguage = useAppStore((s) => s.setLanguage);
   const setThemeMode = useAppStore((s) => s.setThemeMode);
   const setNavigationApp = useAppStore((s) => s.setNavigationApp);
   const setNotificationsEnabled = useAppStore((s) => s.setNotificationsEnabled);
   const setAcceptSharedRides = useAppStore((s) => s.setAcceptSharedRides);
-  const sharedEligible = isVehicleEligibleForShared(driver?.vehicle?.type);
+  const sharedEligible = useAppStore(selectSharedEligible);
 
   return (
     <ScreenContainer

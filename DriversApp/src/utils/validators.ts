@@ -27,37 +27,9 @@ export function isValidPan(pan: string): boolean {
 
 export function isValidAadhaar(aadhaar: string): boolean {
   const digits = aadhaar.replace(/\D/g, '');
-  if (!/^[2-9]\d{11}$/.test(digits)) return false;
-
-  const multiplicationTable = [
-    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-    [1, 2, 3, 4, 0, 6, 7, 8, 9, 5],
-    [2, 3, 4, 0, 1, 7, 8, 9, 5, 6],
-    [3, 4, 0, 1, 2, 8, 9, 5, 6, 7],
-    [4, 0, 1, 2, 3, 9, 5, 6, 7, 8],
-    [5, 9, 8, 7, 6, 0, 4, 3, 2, 1],
-    [6, 5, 9, 8, 7, 1, 0, 4, 3, 2],
-    [7, 6, 5, 9, 8, 2, 1, 0, 4, 3],
-    [8, 7, 6, 5, 9, 3, 2, 1, 0, 4],
-    [9, 8, 7, 6, 5, 4, 3, 2, 1, 0],
-  ];
-  const permutationTable = [
-    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-    [1, 5, 7, 6, 2, 8, 3, 0, 9, 4],
-    [5, 8, 0, 3, 7, 9, 6, 1, 4, 2],
-    [8, 9, 1, 6, 0, 4, 3, 5, 2, 7],
-    [9, 4, 5, 3, 1, 2, 6, 8, 7, 0],
-    [4, 2, 8, 6, 5, 7, 3, 9, 0, 1],
-    [2, 7, 9, 3, 8, 0, 6, 4, 1, 5],
-    [7, 0, 4, 6, 9, 1, 3, 2, 5, 8],
-  ];
-
-  let checksum = 0;
-  for (let index = 0; index < digits.length; index += 1) {
-    const digit = Number(digits[digits.length - index - 1]);
-    checksum = multiplicationTable[checksum][permutationTable[(index + 1) % 8][digit]];
-  }
-  return checksum === 0;
+  // Client-side validation only checks shape. Authenticity and checksum validation
+  // belong to the authorized backend verification service.
+  return /^\d{12}$/.test(digits);
 }
 
 export function maskDocumentNumber(value: string): string {
@@ -146,6 +118,18 @@ export function isValidVehicleReg(reg: string): boolean {
     /^[A-Z]{2}\d{1,2}[A-Z]{1,3}\d{3,4}$/.test(clean) ||
     /^\d{2}BH\d{4}[A-HJ-NP-Z]{1,2}$/.test(clean)
   );
+}
+
+export function isValidLicenseDateRange(issued: string, expiry: string): boolean {
+  if (!validIsoDate(issued) || !validIsoDate(expiry)) return false;
+  const today = new Date().toISOString().slice(0, 10);
+  return issued <= today && expiry > issued && expiry >= today;
+}
+
+function validIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T12:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
 export function isValidIfsc(ifsc: string): boolean {

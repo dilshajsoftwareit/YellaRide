@@ -3,7 +3,7 @@ const expoConfig = require('eslint-config-expo/flat');
 module.exports = [
   ...expoConfig,
   {
-    ignores: ['dist/**', 'dist-release-scan/**', 'node_modules/**', '.expo/**'],
+    ignores: ['dist/**', 'dist-release-scan/**', 'node_modules/**', '.expo/**', '.venv/**'],
   },
   {
     files: ['scripts/**/*.js', 'metro.config.js'],

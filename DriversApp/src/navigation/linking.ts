@@ -21,16 +21,9 @@ export const navigationLinking: LinkingOptions<RootStackParamList> = {
       Onboarding: {
         screens: {
           KycHub: 'onboarding/kyc',
-          IdentityVerification: 'onboarding/kyc/digilocker',
-          AadhaarEntry: 'onboarding/kyc/aadhaar',
-          AadhaarResult: 'onboarding/kyc/aadhaar-result',
-          PanEntry: 'onboarding/kyc/pan',
-          PanResult: 'onboarding/kyc/pan-result',
-          DrivingLicenceEntry: 'onboarding/kyc/dl',
-          DrivingLicenceResult: 'onboarding/kyc/dl-result',
+          IdentityVerification: 'onboarding/kyc/identity',
           VehicleDetails: 'onboarding/kyc/vehicle',
           RcUpload: 'onboarding/kyc/rc-upload',
-          RcTally: 'onboarding/kyc/rc-tally',
           VehiclePhotos: 'onboarding/kyc/photos',
           KycReviewSubmit: 'onboarding/kyc/review',
           KycStatus: 'onboarding/kyc/status',

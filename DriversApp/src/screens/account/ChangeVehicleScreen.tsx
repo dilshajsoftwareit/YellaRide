@@ -1,277 +1,194 @@
+import { VehiclePhotoGallery } from '../../components/VehiclePhotoGallery';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useState } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
-import {
-  AppButton,
-  BottomSheet,
-  Card,
-  ListRow,
-  ScreenContainer,
-  ScreenHeader,
-  StatusChip,
-  VehicleIcon,
-} from '../../components';
-import { getKycDocStatusMeta } from '../../components/kyc/KycStepperHeader';
-import { isDemoMode } from '../../config/policy';
-import { FadeUp } from '../../components/ScreenMotion';
+import { Card, ScreenContainer, ScreenHeader } from '../../components';
+import { VehicleIllustration, vehiclePaint } from '../../components/VehicleIllustration';
 import { useTheme } from '../../hooks/useTheme';
-import {
-  pushScreen,
-  safeGoBack,
-  useHardwareBackFallback,
-} from '../../navigation/safeGoBack';
+import { useUiText } from '../../i18n/useUiText';
+import { safeGoBack, useHardwareBackFallback } from '../../navigation/safeGoBack';
 import { AccountStackParamList } from '../../navigation/types';
-import { isMockKycProvider } from '../../services/kyc';
 import { useAppStore } from '../../store/useAppStore';
-import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
-import { KycDocumentType } from '../../types';
-import { KYC_DOC_META } from '../../utils/kycStateMachine';
 
 type Props = NativeStackScreenProps<AccountStackParamList, 'ChangeVehicle'>;
-
-const STAGE_B_DOCS: KycDocumentType[] = ['VEHICLE', 'RC', 'PHOTOS'];
 
 export function ChangeVehicleScreen({ navigation }: Props) {
   const { colors, spacing, typography } = useTheme();
   const { t } = useTranslation();
-
+  const ui = useUiText();
   useHardwareBackFallback(navigation, 'Account');
 
-  const driver = useAppStore((s) => s.driver);
-  const kycVehicle = useAppStore((s) => s.kycVehicle);
-  const kycProfile = useAppStore((s) => s.kycProfile);
-  const kycDocuments = useAppStore((s) => s.kycDocuments);
-  const startVehicleChangeFlow = useAppStore((s) => s.startVehicleChangeFlow);
-  const demoApproveKyc = useAppStore((s) => s.demoApproveKyc);
-  const showToast = useAppStore((s) => s.showToast);
-
-  const [confirmVisible, setConfirmVisible] = useState(false);
-
-  const vehicleType = kycVehicle?.type ?? driver?.vehicle?.type ?? 'cab';
-  const vehicleKind =
-    vehicleType === 'bike' ? 'bike' : vehicleType === 'auto' ? 'auto' : 'car';
-  const regNo = kycVehicle?.reg_no ?? driver?.vehicle?.registrationNumber ?? '—';
-  const makeModel = kycVehicle
-    ? `${kycVehicle.make} ${kycVehicle.model}`.trim()
-    : driver?.vehicle?.model ?? t('account.changeVehicle.noVehicleAssigned');
-  const fuelLabel = kycVehicle?.fuel ?? 'PETROL';
-  const colourLabel = kycVehicle?.colour ?? driver?.vehicle?.color ?? '—';
-
-  const stageBDocs = kycDocuments.filter((d) => STAGE_B_DOCS.includes(d.type));
-  const changePending = Boolean(kycProfile.vehicle_change_pending);
-  const isMock = isMockKycProvider();
-
-  const openStageStep = (docType: KycDocumentType) => {
-    if (docType === 'RC') {
-      pushScreen(navigation, 'RcUpload', { isReupload: true, inAccountFlow: true });
-    } else if (docType === 'PHOTOS') {
-      pushScreen(navigation, 'VehiclePhotos', { isReupload: true, inAccountFlow: true });
-    } else {
-      pushScreen(navigation, 'VehicleDetails', { isReupload: true, inAccountFlow: true });
-    }
-  };
-
-  const handleConfirmVehicleChange = () => {
-    setConfirmVisible(false);
-    startVehicleChangeFlow();
-    showToast(t('account.changeVehicle.startedToast'), 'info');
-    pushScreen(navigation, 'VehicleDetails', { isReupload: true, inAccountFlow: true });
-  };
-
-  const handleDemoRestore = async () => {
-    await demoApproveKyc();
-    showToast(t('account.changeVehicle.demoRestoredToast'), 'success');
-  };
-
+  const vehicleDocument = useAppStore(
+    (s) => s.kycDocuments.find((d) => d.type === 'VEHICLE')?.type ?? 'PHOTOS',
+  );
+  const saved = useAppStore((s) => s.kycVehicle);
+  const profile = useAppStore((s) => s.driver?.vehicle);
+  const draft = useAppStore((s) => s.kycDrafts.manualKyc);
+  const pending = useAppStore(
+    (s) =>
+      s.kycDocuments.find(
+        (doc) => (doc.type === 'PHOTOS' || doc.type === 'VEHICLE') && doc.status === 'RE_SUBMITTED',
+      )?.extracted_data,
+  );
+  // Select one record so a replacement never inherits details from another vehicle.
+  const vehicle = pending?.reg_no
+    ? pending
+    : (saved ??
+      (draft?.submittedAt
+        ? {
+            type: draft.vehicleCategory,
+            reg_no: draft.registrationNumber,
+            make: draft.vehicleBrand,
+            model: draft.vehicleModel,
+            colour: draft.vehicleColor,
+          }
+        : profile && {
+            type: profile.type,
+            reg_no: profile.registrationNumber,
+            make: undefined,
+            model: profile.model,
+            colour: profile.color,
+          }));
+  const type = vehicle?.type;
+  const colour = typeof vehicle?.colour === 'string' ? vehicle.colour : '';
+  const paint = vehiclePaint(colour);
+  const kind =
+    type === 'cab' || type === 'car'
+      ? ui('Car')
+      : type === 'bike'
+        ? ui('Bike')
+        : type === 'auto'
+          ? ui('Auto')
+          : '';
   return (
     <ScreenContainer
       header={
         <ScreenHeader
-          title={t('account.changeVehicle.title')}
+          title={ui('Vehicle Information')}
           onBack={() => safeGoBack(navigation, 'Account')}
         />
       }
-      footer={
-        <View style={{ gap: spacing.xs }}>
-          <AppButton
-            label={
-              changePending
-                ? t('account.changeVehicle.continueCta')
-                : t('account.changeVehicle.startCta')
-            }
-            variant="primary"
-            icon="Car"
-            onPress={() => {
-              if (changePending) {
-                openStageStep('VEHICLE');
-              } else {
-                setConfirmVisible(true);
-              }
-            }}
-          />
-          {isMock &&
-          process.env.EXPO_PUBLIC_DEMO_MODE !== 'false' &&
-          isDemoMode() &&
-          changePending ? (
-            <AppButton
-              label={t('account.changeVehicle.demoApproveCta')}
-              variant="secondary"
-              icon="BadgeCheck"
-              onPress={() => void handleDemoRestore()}
-            />
-          ) : null}
-        </View>
-      }
     >
-      {/* Current Registered Vehicle Card */}
-      <FadeUp>
-      <Card hero style={{ gap: spacing.sm, marginBottom: spacing.md }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-          <View
-            style={{
-              width: 48,
-              height: 48,
-              borderRadius: 24,
-              backgroundColor: colors.primarySoft,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <VehicleIcon
-              kind={vehicleKind}
-              size={24}
-              color={colors.primary}
-              accessibilityLabel={makeModel}
-            />
-          </View>
-          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+      {vehicle ? (
+        <Card style={{ alignItems: 'center', gap: spacing.md }}>
+          {vehicleDocument && (
             <Text
-              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-              style={[typography.sectionTitle, { color: colors.textPrimary }]}
+              accessibilityRole="button"
+              onPress={() =>
+                navigation.navigate('VehicleInformation', {
+                  isReupload: true,
+                  vehicleDocument: vehicleDocument === 'VEHICLE' ? 'VEHICLE' : 'PHOTOS',
+                })
+              }
+              style={[typography.body, { color: colors.primary, padding: 10 }]}
             >
-              {makeModel}
+              {ui('Update vehicle information')}
             </Text>
-            <Text
-              maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-              style={[typography.caption, { color: colors.textSecondary }]}
-            >
-              {regNo} • {vehicleType.toUpperCase()}
-            </Text>
-          </View>
-          <StatusChip
-            label={
-              changePending
-                ? t('account.changeVehicle.pendingChip')
-                : t('account.changeVehicle.verifiedChip')
+          )}
+          <VehiclePhotoGallery
+            fallback={
+              <View style={{ width: '100%', borderRadius: 16, backgroundColor: '#EAF3FF' }}>
+                {typeof type === 'string' && <VehicleIllustration kind={type} colour={colour} />}
+              </View>
             }
-            tone={changePending ? 'warning' : 'online'}
           />
-        </View>
-
-        <ListRow
-          title={t('account.changeVehicle.regNumberLabel')}
-          right={
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.bodyStrong, { color: colors.textPrimary }]}>
-              {regNo}
+          <View style={{ alignItems: 'center', gap: spacing.xs }}>
+            <Text style={[typography.title, { color: colors.textPrimary, textAlign: 'center' }]}>
+              {[vehicle.make, vehicle.model]
+                .filter((value) => typeof value === 'string')
+                .join(' ') || ui('Vehicle')}
             </Text>
-          }
-        />
-        <ListRow
-          title={t('account.changeVehicle.fuelColorLabel')}
-          hideDivider
-          right={
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.bodyStrong, { color: colors.textPrimary }]}>
-              {fuelLabel} • {colourLabel}
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexWrap: 'wrap',
+                gap: 8,
+              }}
+            >
+              {!!kind && (
+                <Text style={[typography.body, { color: colors.textSecondary }]}>{kind}</Text>
+              )}
+              {!!kind && !!colour && (
+                <View style={{ height: 14, width: 1, backgroundColor: colors.border }} />
+              )}
+              {paint && (
+                <View
+                  style={{
+                    width: 15,
+                    height: 15,
+                    borderRadius: 8,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    backgroundColor: paint,
+                  }}
+                />
+              )}
+              {!!colour && (
+                <Text style={[typography.body, { color: colors.textSecondary }]}>{colour}</Text>
+              )}
+            </View>
+          </View>
+          {'year' in vehicle && typeof vehicle.year === 'number' && (
+            <Text style={[typography.body, { color: colors.textSecondary }]}>
+              {ui('Year of manufacture')} ? {vehicle.year}
             </Text>
-          }
-        />
-      </Card>
-      </FadeUp>
-
-      {changePending ? (
-        <Card
-          tinted
-          style={{
-            gap: spacing.xs,
-            marginBottom: spacing.md,
-            borderColor: colors.warning,
-            borderWidth: 1,
-          }}
-        >
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.bodyStrong, { color: colors.warning }]}>
-            {t('account.changeVehicle.pendingBannerTitle')}
-          </Text>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE_BODY} style={[typography.caption, { color: colors.textSecondary }]}>
-            {t('account.changeVehicle.pendingBannerBody')}
-          </Text>
+          )}
+          {typeof vehicle.reg_no === 'string' && !!vehicle.reg_no && (
+            <View
+              accessible
+              accessibilityLabel={ui('Vehicle number') + ' ' + vehicle.reg_no}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'stretch',
+                borderWidth: 2,
+                borderColor: '#112C4B',
+                borderRadius: 8,
+                overflow: 'hidden',
+                backgroundColor: '#FFDA66',
+                maxWidth: '100%',
+              }}
+            >
+              <View
+                style={{
+                  backgroundColor: '#113B77',
+                  justifyContent: 'center',
+                  paddingHorizontal: 7,
+                }}
+              >
+                <Text style={{ fontSize: 11, fontWeight: '800', color: 'white' }}>IND</Text>
+              </View>
+              <Text
+                adjustsFontSizeToFit
+                numberOfLines={1}
+                style={{
+                  color: '#11243F',
+                  fontSize: 21,
+                  letterSpacing: 1.3,
+                  fontWeight: '800',
+                  paddingHorizontal: 14,
+                  paddingVertical: 7,
+                  flexShrink: 1,
+                }}
+              >
+                {vehicle.reg_no}
+              </Text>
+            </View>
+          )}
+          {pending?.reg_no ? (
+            <Text style={[typography.caption, { color: colors.textSecondary }]}>
+              {ui('Under review')}
+            </Text>
+          ) : null}
         </Card>
       ) : (
-        <Card tinted style={{ gap: spacing.xs, marginBottom: spacing.md }}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.bodyStrong, { color: colors.textPrimary }]}>
-            {t('account.changeVehicle.howItWorksTitle')}
-          </Text>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE_BODY} style={[typography.caption, { color: colors.textSecondary }]}>
-            {t('account.changeVehicle.howItWorksBody')}
-          </Text>
-        </Card>
-      )}
-
-      {/* Stage B Steps */}
-      <FadeUp delay={200}>
-      <Card style={{ gap: spacing.xs }}>
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE} style={[typography.sectionTitle, { color: colors.textPrimary }]}>
-          {t('account.changeVehicle.stepsTitle')}
+        <Text style={[typography.body, { color: colors.textSecondary }]}>
+          {t('account.changeVehicle.noVehicleAssigned')}
         </Text>
-        {stageBDocs.map((doc, idx) => {
-          const meta = getKycDocStatusMeta(doc.status);
-          return (
-            <ListRow
-              key={doc.id}
-              title={KYC_DOC_META[doc.type].title}
-              subtitle={doc.masked_number ?? meta.label}
-              icon={doc.type === 'RC' ? 'FileText' : doc.type === 'PHOTOS' ? 'Camera' : 'Car'}
-              iconTone={doc.status === 'VERIFIED' ? 'online' : 'warning'}
-              hideDivider={idx === stageBDocs.length - 1}
-              right={<StatusChip label={meta.label} tone={meta.tone} />}
-              onPress={() => openStageStep(doc.type)}
-            />
-          );
-        })}
-      </Card>
-      </FadeUp>
-
-      <BottomSheet visible={confirmVisible} onClose={() => setConfirmVisible(false)}>
-        <View style={{ gap: spacing.sm }}>
-          <Text
-            maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-            style={[typography.title, { color: colors.textPrimary, textAlign: 'center' }]}
-          >
-            {t('account.changeVehicle.confirmTitle')}
-          </Text>
-          <Text
-            maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
-            style={[typography.body, { color: colors.textSecondary, textAlign: 'center' }]}
-          >
-            {t('account.changeVehicle.confirmBody')}
-          </Text>
-          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-            <AppButton
-              label={t('common.cancel')}
-              variant="secondary"
-              style={{ flex: 1 }}
-              onPress={() => setConfirmVisible(false)}
-            />
-            <AppButton
-              label={t('account.changeVehicle.confirmCta')}
-              variant="primary"
-              style={{ flex: 1 }}
-              onPress={handleConfirmVehicleChange}
-            />
-          </View>
-        </View>
-      </BottomSheet>
+      )}
     </ScreenContainer>
   );
 }
