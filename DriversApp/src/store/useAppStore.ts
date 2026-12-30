@@ -149,6 +149,7 @@ export const useAppStore = create<AppStore>()(
         kycAuditLog: state.kycAuditLog,
         kycDrafts: {
           ...state.kycDrafts,
+          manualSelfieUri: stagedUri(state.kycDrafts.manualSelfieUri, state.driver?.id),
           manualKyc: state.kycDrafts.manualKyc
             ? {
                 ...state.kycDrafts.manualKyc,

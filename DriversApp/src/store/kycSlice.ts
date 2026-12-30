@@ -1,4 +1,5 @@
 import {isDemoMode} from '../config/policy';
+import { stageKycFile } from '../services/storage/kycFiles';
 import { saveVehicleImages } from '../services/storage/vehiclePhotos';
 import { isKycFuelType } from '../types/kyc';
 import { manualSteps } from '../utils/manualKyc';
@@ -376,11 +377,22 @@ export const createKycSlice: AppSliceCreator<KycSlice> = (set, get) => {
       }));
     },
 
+    async captureManualSelfie(uri) {
+      const driverId = get().driver?.id;
+      if (!driverId) throw new Error('Session expired. Sign in again.');
+      if (!/^file:\/\//i.test(uri)) throw new Error('Capture a live photo first.');
+      const saved = await stageKycFile(driverId, uri, 'selfie.jpg', 'image/jpeg');
+      if (get().driver?.id !== driverId) throw new Error('Session changed.');
+      get().saveKycDraft({ manualSelfieUri: saved, selfieLivenessVerified: undefined,
+        selfieLivenessRef: undefined, selfieLivenessReason: undefined });
+      return saved;
+    },
+
     async submitManualKycApplication() {
       const state = get();
       const draft = state.kycDrafts.manualKyc;
       if (!draft || !draft.declarationAccepted) throw new Error('DECLARATION_REQUIRED');
-      if(!manualSteps(draft,Boolean(state.driver?.avatarUri)).every(Boolean)) throw new Error('Complete all four steps and attach all required photos before submitting.');
+      if(!manualSteps(draft,Boolean(state.kycDrafts.manualSelfieUri)).every(Boolean)) throw new Error('Complete all four steps and attach all required photos before submitting.');
       if (!isKycFuelType(draft.vehicleFuel)) throw new Error('FUEL_TYPE_REQUIRED');
       const driverId = state.driver?.id ?? state.kycProfile.driver_id;
       const now = new Date().toISOString();
@@ -402,7 +414,7 @@ export const createKycSlice: AppSliceCreator<KycSlice> = (set, get) => {
       const res = await kycService.submitKyc({
         driverId, driverName: draft.fullName, driverMobile: draft.mobileNumber,
         personalInfo: { dateOfBirth: draft.dateOfBirth, gender: draft.gender, email: draft.email,
-          selfieUri: state.driver?.avatarUri },
+          selfieUri: state.kycDrafts.manualSelfieUri },
         city: state.driver?.city ?? 'Visakhapatnam', profile: { ...state.kycProfile, driver_id:driverId, overall_status: 'SUBMITTED' },
         documents: docs, vehicle, photos: [], declarationAcceptedAt: now,
       });

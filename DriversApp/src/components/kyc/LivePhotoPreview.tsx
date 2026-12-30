@@ -6,7 +6,7 @@ import { Icon } from '../Icon';
 type Props = {
   uri?: string;
   checking: boolean;
-  verified: boolean;
+  saved: boolean;
   failed: boolean;
   onPress: () => void;
 };
@@ -46,11 +46,11 @@ function Portrait() {
   );
 }
 
-export function LivePhotoPreview({ uri, checking, verified, failed, onPress }: Props) {
-  const done = verified && !checking && !failed;
+export function LivePhotoPreview({ uri, checking, saved, failed, onPress }: Props) {
+  const done = saved && !checking && !failed;
   const accent = done ? '#087552' : failed ? '#B42318' : '#083D91';
   const label = checking
-    ? 'Checking your photo?'
+    ? 'Saving your photo…'
     : done || uri
       ? 'Retake live photo'
       : 'Take live photo';
@@ -85,7 +85,7 @@ export function LivePhotoPreview({ uri, checking, verified, failed, onPress }: P
       {!checking && !failed && (
         <Text style={styles.hint}>
           {done
-            ? 'Live photo verified'
+            ? 'Photo saved for admin review'
             : 'Look straight ahead in good light. Keep your whole face visible.'}
         </Text>
       )}

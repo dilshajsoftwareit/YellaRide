@@ -14,7 +14,7 @@ export function KycHubScreen() {
   const status = useAppStore((s) => s.kycProfile.overall_status);
   const complete = manualSteps(
     draft,
-    useAppStore((s) => Boolean(s.driver?.avatarUri && s.kycDrafts.selfieLivenessVerified)),
+    useAppStore((s) => Boolean(s.kycDrafts.manualSelfieUri)),
   );
   const count = complete.filter(Boolean).length;
   const next = complete.findIndex((value) => !value);

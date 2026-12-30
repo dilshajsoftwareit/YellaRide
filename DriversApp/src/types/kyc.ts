@@ -284,6 +284,7 @@ export interface KycDrafts {
   rcFrontUri?: string;
   rcBackUri?: string;
   onboardingPermissionsDone?: boolean;
+  manualSelfieUri?: string;
   selfieLivenessVerified?: boolean;
   selfieLivenessRef?: string;
   selfieLivenessReason?: string;

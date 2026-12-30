@@ -15,7 +15,6 @@ import { OptionalVehicleDocumentsScreen } from '../screens/kyc/OptionalVehicleDo
 import { VehicleInformationScreen } from '../screens/kyc/VehicleInformationScreen';
 import { DocumentCaptureScreen } from '../screens/onboarding/DocumentCaptureScreen';
 import { PermissionsScreen } from '../screens/onboarding/PermissionsScreen';
-import { SelfieScreen } from '../screens/onboarding/SelfieScreen';
 import { TrainingScreen } from '../screens/onboarding/TrainingScreen';
 import { useAppStore } from '../store/useAppStore';
 import { OnboardingStackParamList } from './types';
@@ -65,7 +64,7 @@ export function OnboardingStack() {
       <Stack.Screen name="RcUpload" component={ManualRcUploadRoute} />
       <Stack.Screen name="RcTally" component={ManualRcTallyRoute} />
       <Stack.Screen name="VehiclePhotos" component={ManualVehiclePhotosRoute} />
-      <Stack.Screen name="Selfie" component={SelfieScreen} />
+      <Stack.Screen name="Selfie" component={PersonalInformationScreen} />
       <Stack.Screen name="Training" component={TrainingScreen} />
       <Stack.Screen name="OptionalVehicleDocuments" component={OptionalVehicleDocumentsScreen} />
       <Stack.Screen name="KycReviewSubmit" component={KycReviewSubmitScreen} />

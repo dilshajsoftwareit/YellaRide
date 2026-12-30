@@ -3,7 +3,8 @@ import { InAppCameraModal } from '../../components/kyc/InAppCameraModal';
 import { GENDER_OPTIONS } from '../../types/kyc';
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import type { RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { DateInput } from '../../components/guided/DateInput';
 import {
@@ -17,6 +18,7 @@ import { isValidDob, isValidEmail, isValidIndianMobile } from '../../utils/valid
 type Nav = NativeStackNavigationProp<OnboardingStackParamList, 'PersonalInformation'>;
 export function PersonalInformationScreen() {
   const nav = useNavigation<Nav>();
+  const route = useRoute<RouteProp<OnboardingStackParamList, 'Selfie'>>();
   const driver = useAppStore((s) => s.driver);
   const draft = useAppStore((s) => s.kycDrafts.manualKyc);
   const save = useAppStore((s) => s.saveManualKycDraft);
@@ -30,25 +32,23 @@ export function PersonalInformationScreen() {
   const [camera, setCamera] = useState(false);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState('');
-  const verified = useAppStore((s) => s.kycDrafts.selfieLivenessVerified);
-  const verify = useAppStore((s) => s.verifySelfieLiveness);
+  const savedSelfie = useAppStore((s) => s.kycDrafts.manualSelfieUri);
+  const saveSelfie = useAppStore((s) => s.captureManualSelfie);
   const capture = async (selfieUri: string) => {
     setPreview(selfieUri);
     setCamera(false);
     setChecking(true);
     setError('');
     try {
-      const result = await verify({ selfieUri });
-      if (!result.verified) setError(result.failureReason || 'Please retake your photo.');
+      setPreview(await saveSelfie(selfieUri));
     } catch {
-      setError('Could not verify your photo. Please try again.');
+      setError('Could not save your photo. Please retake it.');
     } finally {
       setChecking(false);
     }
   };
   const valid =
-    verified &&
-    driver?.avatarUri &&
+    savedSelfie &&
     !checking &&
     !error &&
     name.trim().length > 1 &&
@@ -66,7 +66,11 @@ export function PersonalInformationScreen() {
       email: email.trim(),
       mobileNumber: mobile.replace(/\D/g, ''),
     });
-    nav.navigate('AadhaarVerification');
+    if (route.name === 'Selfie' && route.params?.afterCapture === 'KycReviewSubmit') {
+      nav.navigate('KycReviewSubmit');
+    } else {
+      nav.navigate('AadhaarVerification');
+    }
   };
   return (
     <KycReferenceScreen
@@ -80,13 +84,13 @@ export function PersonalInformationScreen() {
         </Text>
         <KycReferencePanel title="Live photo">
           <LivePhotoPreview
-            uri={preview ?? (verified ? driver?.avatarUri : undefined)}
+            uri={preview ?? savedSelfie}
             checking={checking}
-            verified={!!verified && !!driver?.avatarUri}
+            saved={!!savedSelfie}
             failed={!!error}
             onPress={() => setCamera(true)}
           />
-          {error || (attempted && !checking && (!verified || !driver?.avatarUri)) ? (
+          {error || (attempted && !checking && !savedSelfie) ? (
             <Text accessibilityRole="alert" style={{ color: '#B42318' }}>
               {error || 'Take a live photo to continue.'}
             </Text>
@@ -94,7 +98,7 @@ export function PersonalInformationScreen() {
           <InAppCameraModal
             visible={camera}
             title="Live photo"
-            guideText="Centre your face inside the oval. Blink and smile, then take your photo."
+            guideText="Centre your face inside the oval in good light, then take your photo."
             facing="front"
             onClose={() => setCamera(false)}
             onCaptured={(uri) => void capture(uri)}

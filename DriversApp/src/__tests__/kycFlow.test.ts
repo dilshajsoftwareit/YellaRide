@@ -1,3 +1,4 @@
+import * as kycFiles from '../services/storage/kycFiles';
 import {accountDocuments} from '../utils/accountDocuments';
 import { DEMO_OTP } from '../mocks/data';
 import { createMockKycAdapter, MOCK_AADHAAR_OTP } from '../services/kyc/mockKycAdapter';
@@ -704,17 +705,16 @@ it.each(['PAN','AADHAAR'] as const)('queues manual %s KYC with two RC photos for
  panFrontUri:'pan.jpg',aadhaarFrontUri:'aadhaar1.jpg',aadhaarBackUri:'aadhaar2.jpg',panMaskedNumber:identityType==='PAN'?'XXXXX1234A':undefined,aadhaarMaskedNumber:identityType==='AADHAAR'?'XXXX XXXX 1234':'',
  licenseNumber:'AP3112345678901',licenseIssuedDate:'2020-01-01',licenseExpiryDate:'2040-01-01',licenseFrontUri:'dl1.jpg',licenseBackUri:'dl2.jpg',
  vehicleCategory:'bike',registrationNumber:'AP31AB1234',vehicleBrand:'Honda',vehicleModel:'Shine',vehicleColor:'Blue',rcFrontUri:'rc1.jpg',declarationAccepted:true});
- useAppStore.setState({driver:{...store.driver!,avatarUri:'live.jpg'}});
- useAppStore.setState({driver:{...useAppStore.getState().driver!,avatarUri:'live.jpg'}});
+ store.saveKycDraft({manualSelfieUri:'live.jpg'});
  await expect(store.submitManualKycApplication()).rejects.toThrow('four steps');
  store.saveManualKycDraft({rcBackUri:'rc2.jpg'});
  await expect(store.submitManualKycApplication()).rejects.toThrow('four steps');
  store.saveManualKycDraft({frontViewUri:'front.jpg',rearViewUri:'rear.jpg'});
  await expect(store.submitManualKycApplication()).rejects.toThrow('four steps');
  store.saveManualKycDraft({sideViewUri:'side.jpg'});
- useAppStore.setState({driver:{...useAppStore.getState().driver!,avatarUri:undefined}});
+ store.saveKycDraft({manualSelfieUri:undefined});
  await expect(store.submitManualKycApplication()).rejects.toThrow('four steps');
- useAppStore.setState({driver:{...useAppStore.getState().driver!,avatarUri:'live.jpg'}});
+ store.saveKycDraft({manualSelfieUri:'live.jpg'});
  await expect(store.submitManualKycApplication()).rejects.toThrow('four steps');
  store.saveManualKycDraft({vehicleFuel:'Electric'});
  await store.submitManualKycApplication();
@@ -751,4 +751,26 @@ it('groups the demo records into four updates and applies vehicle changes only o
  expect(accountDocuments(useAppStore.getState().kycDocuments)[0].type).toBe('PAN');
  expect(useAppStore.getState().kycVehicle).toMatchObject({year:2021,make:'Hero',model:'Splendor',colour:'Blue'});
  expect(useAppStore.getState().kycDocuments.find(d=>d.type==='RC')?.uploaded_files?.front_uri).toBe('front.jpg');
+});
+
+
+it('captures a manual selfie without claiming liveness or changing the profile avatar', async () => {
+  await registerFreshDriver('9876500019');
+  const store = useAppStore.getState();
+  const saved = `file:///documents/kyc-private-${store.driver!.id}/selfie.jpg`;
+  const stage = jest.spyOn(kycFiles, 'stageKycFile').mockResolvedValue(saved);
+  try {
+    await expect(store.captureManualSelfie('sample://selfie.jpg')).rejects.toThrow('Capture a live photo');
+    expect(stage).not.toHaveBeenCalled();
+    await expect(store.captureManualSelfie('file:///cache/selfie.jpg')).resolves.toBe(saved);
+    expect(stage).toHaveBeenCalledWith(store.driver!.id, 'file:///cache/selfie.jpg', 'selfie.jpg', 'image/jpeg');
+    expect(useAppStore.getState().kycDrafts.manualSelfieUri).toBe(saved);
+    expect(useAppStore.getState().kycDrafts.selfieLivenessVerified).toBeUndefined();
+    expect(useAppStore.getState().driver?.avatarUri).toBe(store.driver?.avatarUri);
+    stage.mockRejectedValueOnce(new Error('Storage unavailable'));
+    await expect(store.captureManualSelfie('file:///cache/retake.jpg')).rejects.toThrow('Storage unavailable');
+    expect(useAppStore.getState().kycDrafts.manualSelfieUri).toBe(saved);
+  } finally {
+    stage.mockRestore();
+  }
 });

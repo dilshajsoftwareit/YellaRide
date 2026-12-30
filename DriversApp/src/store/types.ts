@@ -393,6 +393,7 @@ export interface KycSlice {
   simulateExpiryForTesting: (field: ExpiryFieldKey, daysLeft: number) => void;
   simulateVahanBlacklist: (blacklisted: boolean) => void;
   setCoDriverOnlineMock: (active: boolean) => void;
+  captureManualSelfie: (uri: string) => Promise<string>;
   verifySelfieLiveness: (input: {
     selfieUri: string;
     simulateFailure?: boolean;

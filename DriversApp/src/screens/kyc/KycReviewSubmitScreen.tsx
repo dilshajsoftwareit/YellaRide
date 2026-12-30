@@ -15,6 +15,7 @@ export function KycReviewSubmitScreen() {
   const nav = useNavigation<Nav>();
   const { colors, typography } = useTheme();
   const draft = useAppStore((s) => s.kycDrafts.manualKyc);
+  const selfie = useAppStore((s) => s.kycDrafts.manualSelfieUri);
   const save = useAppStore((s) => s.saveManualKycDraft);
   const submit = useAppStore((s) => s.submitManualKycApplication);
   const [loading, setLoading] = useState(false);
@@ -79,7 +80,7 @@ export function KycReviewSubmitScreen() {
           'Personal Information',
           [
             draft.fullName,
-            'Selfie captured for submission',
+            selfie ? 'Selfie captured for admin review' : 'Selfie missing',
             `${draft.dateOfBirth} · ${draft.gender}`,
             draft.email,
             `+91 ${draft.mobileNumber}`,
