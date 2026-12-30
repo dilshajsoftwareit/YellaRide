@@ -1,4 +1,76 @@
+﻿node_modules/
+.expo/
+dist/
+dist-release-scan/
 node_modules/
 .expo/
 dist/
 dist-release-scan/
+.env
+# ==========================================
+# YellaRide Driver - Development Artifacts
+# ==========================================
+
+# Temporary documentation
+CHANGE_REPORT.md
+PHASE-1-README.md
+README.txt
+REDESIGN_README.txt
+
+# Temporary hotfix and migration scripts
+Apply-YellaRide-Hotfix.ps1
+apply-yellaride-icon.ps1
+vizag-fix2.js
+vizag-migrate.js
+
+# Backups
+*.backup
+*.bak
+app.json.icon-backup-*
+
+# Debugging and crash reports
+*.log
+driver-crash*.txt
+workmanager-detailed.txt
+
+# Compressed archives
+*.zip
+*.rar
+*.7z
+*.tar.gz
+
+# Generated deliverables and builds
+deliverables/
+dist/
+build/
+coverage/
+*.apk
+*.aab
+
+# Dependencies and Expo cache
+node_modules/
+.expo/
+.expo-shared/
+
+# Environment variables and credentials
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+*.tsbuildinfo
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+# Accidental empty root files
+/automatically
+/navigation

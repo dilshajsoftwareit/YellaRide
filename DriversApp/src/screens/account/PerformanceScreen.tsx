@@ -19,6 +19,7 @@ import { useAppStore } from '../../store/useAppStore';
 import { FadeUp } from '../../components/ScreenMotion';
 import { useTheme } from '../../hooks/useTheme';
 import { getIndiaDayKey } from '../../utils/istDate';
+
 export function PerformanceScreen({
   navigation,
 }: NativeStackScreenProps<AccountStackParamList, 'Performance'>) {
@@ -102,6 +103,13 @@ export function PerformanceScreen({
         </View>
       </Card>
       </FadeUp>
+      <AppButton
+        label="Leaderboard"
+        variant="primary"
+        icon="Trophy"
+        onPress={() => navigation.navigate('DriverRanking')}
+        style={{ marginBottom: 16 }}
+      />
       <Card>
         <ListRow
           title={ui("Ratings & feedback")}

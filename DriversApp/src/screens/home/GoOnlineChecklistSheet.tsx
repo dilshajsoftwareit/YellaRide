@@ -14,7 +14,7 @@ import { evaluateOngoingKycCompliance } from '../../services/kyc/ongoingKycMonit
 import { useAppStore } from '../../store/useAppStore';
 import { deriveWalletState, useWalletPrototypeStore } from '../../store/walletPrototypeStore';
 import { MAX_FONT_SCALE_DENSE } from '../../theme';
-import { isVehicleEligibleForShared } from '../../utils/fare';
+import { sharedEligible as selectSharedEligible } from '../../store/rideVehicle';
 import { evaluateDriverOnlineAvailability } from '../../utils/goOnlineAvailability';
 import { evaluateGoOnlineReadiness, ReadinessEvaluation } from '../../utils/readiness';
 import { findImminentOnlineBlockingScheduledRide } from '../../utils/scheduledRideStateMachine';
@@ -71,7 +71,7 @@ export function GoOnlineChecklistSheet({
   const setGpsEnabled = useAppStore((s) => s.setGpsEnabled);
   const acceptSharedRides = useAppStore((s) => s.acceptSharedRides);
   const setAcceptSharedRides = useAppStore((s) => s.setAcceptSharedRides);
-  const sharedEligible = isVehicleEligibleForShared(driver?.vehicle?.type);
+  const sharedEligible = useAppStore(selectSharedEligible);
   const walletBalances = useWalletPrototypeStore((s) => s.balances);
   const walletConfig = useWalletPrototypeStore((s) => s.config);
   const demoControls = useWalletPrototypeStore((s) => s.demoControls);

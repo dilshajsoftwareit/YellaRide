@@ -1719,6 +1719,7 @@
     "onChip": "షేర్డ్ ఆన్",
     "filterSolo": "సోలో",
     "filterShared": "షేర్డ్",
+    "vehicleRequired": "షేర్డ్ రైడ్లు ఆటో, క్యాబ్‌లకు మాత్రమే",
     "acceptToggleTitle": "షేర్డ్ రైడ్‌లను అంగీకరించండి",
     "acceptToggleSubtitle": "ఒకే మార్గంలో పలువురు ప్రయాణికులను కలపండి (ఆటో & క్యాబ్)",
     "seatsLabel": "{{capacity}} లో {{filled}} సీట్లు నిండాయి",

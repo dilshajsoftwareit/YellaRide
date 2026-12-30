@@ -1,6 +1,6 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
-import { PanResponder, Pressable, View, useWindowDimensions } from 'react-native';
+import { Keyboard, PanResponder, Pressable, View, useWindowDimensions } from 'react-native';
 import { AppButton, IconButton } from '../components';
 import { getRidePanelTop, recenterRideMap, setRidePanelTop, toggleRideMapDemo, useRidePanelTop } from '../components/rideMapSignal';
 import { isDemoMode } from '../config/policy';
@@ -59,7 +59,13 @@ export function RideOverlayStack() {
   const panelTop = useRidePanelTop();
   const { height } = useWindowDimensions();
   const [currentScreen, setCurrentScreen] = React.useState<string>(initialRoute);
-  const fullScreen = completed || ['Chat', 'Call', 'Cancelled', 'TripCompleted', 'Payment'].includes(currentScreen);
+  const [keyboardVisible, setKeyboardVisible] = useState(() => Keyboard.isVisible());
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
+  const fullScreen = (currentScreen === 'VerifyRide' && keyboardVisible) || completed || ['Chat', 'Call', 'Cancelled', 'TripCompleted', 'Payment'].includes(currentScreen);
   useEffect(() => {
     setRidePanelTop(initialRoute === 'Arrived' ? RIDE_PANEL_STOPS[0] : DEFAULT_RIDE_PANEL_TOP);
     return () => setRidePanelTop(DEFAULT_RIDE_PANEL_TOP);

@@ -77,7 +77,7 @@ export interface Driver {
   pendingAvatarUri?: string;
   avatarStatus?: 'NONE' | 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED';
   avatarRejectionReason?: string;
-  gender?: 'male' | 'female' | 'other' | 'prefer_not_to_say';
+  gender?: 'male' | 'female' | 'lgbtq';
   emergencyContactPhone?: string;
   rating: number;
   totalTrips: number;

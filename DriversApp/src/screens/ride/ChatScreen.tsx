@@ -81,6 +81,7 @@ export function ChatScreen({ navigation, route }: Props) {
 
   return (
     <ScreenContainer
+      nativeKeyboardResize
       scroll={false}
       header={
         <ScreenHeader
@@ -312,6 +313,7 @@ export function ChatScreen({ navigation, route }: Props) {
           <View style={[styles.composer, { gap: spacing.xs }]}>
             <IconButton icon="MessageSquare" accessibilityLabel={ui("Choose emoji")} onPress={() => setEmojiOpen(v => !v)} />
             <TextInput
+              disableFullscreenUI
               accessibilityLabel={t('ride.chatInputLabel')}
               placeholder={t('ride.chatInputPlaceholder')}
               placeholderTextColor={colors.textMuted}

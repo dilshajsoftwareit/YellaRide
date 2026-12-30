@@ -1,6 +1,8 @@
 import { VehicleType } from './index';
 
-export type KycDocumentType = 'AADHAAR' | 'PAN' | 'DL' | 'VEHICLE' | 'RC' | 'PHOTOS';
+export const GENDER_OPTIONS: readonly string[] = ['Male', 'Female', 'LGBTQ'];
+
+export type KycDocumentType = 'AADHAAR' | 'PAN' | 'DL' | 'VEHICLE' | 'RC' | 'PHOTOS' | 'FITNESS' | 'INSURANCE' | 'PUC' | 'PERMIT';
 
 export type KycDocumentStatus =
   | 'NOT_STARTED'
@@ -14,7 +16,28 @@ export type KycDocumentStatus =
 export type KycOverallStatus =
   'INCOMPLETE' | 'SUBMITTED' | 'AUTO_APPROVED' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED';
 
-export type KycFuelType = 'Petrol' | 'Diesel' | 'CNG' | 'Electric' | 'Hybrid';
+export type ManualKycStatus =
+  | 'NOT_STARTED' | 'IN_PROGRESS' | 'SUBMITTED' | 'UNDER_REVIEW'
+  | 'APPROVED' | 'CORRECTION_REQUIRED' | 'REJECTED';
+
+export interface ManualKycDraft {
+ identityType?: 'PAN' | 'AADHAAR'; panMaskedNumber?: string; panFrontUri?: string; rcFrontUri?: string; rcBackUri?: string;
+  fullName: string; dateOfBirth: string; gender: string; email: string; mobileNumber: string;
+  aadhaarMaskedNumber: string; aadhaarFrontUri?: string; aadhaarBackUri?: string;
+  licenseNumber: string; licenseIssuedDate: string; licenseExpiryDate: string;
+  licenseFrontUri?: string; licenseBackUri?: string;
+  vehicleCategory: 'auto' | 'bike' | 'car' | ''; vehicleBrand: string; vehicleModel: string; vehicleColor: string; vehicleFuel?: KycFuelType | ''; registrationNumber: string;
+  productionYear: number | null; numberPlateUri?: string; fullBikeUri?: string;
+  fitnessUri?: string; insuranceUri?: string; pucUri?: string; permitUri?: string;
+  sideViewUri?: string; frontViewUri?: string; rearViewUri?: string; leftViewUri?: string; rightViewUri?: string;
+  declarationAccepted: boolean; status: ManualKycStatus; submittedAt: string | null;
+}
+
+export const KYC_FUEL_TYPES = ['Petrol', 'Diesel', 'CNG', 'Electric', 'Hybrid'] as const;
+export type KycFuelType = (typeof KYC_FUEL_TYPES)[number];
+export function isKycFuelType(value: unknown): value is KycFuelType {
+  return KYC_FUEL_TYPES.some((fuel) => fuel === value);
+}
 
 export type VehicleOwnership = 'OWN' | 'BORROWED';
 
@@ -180,6 +203,7 @@ export interface KycDocumentRecord {
   uploaded_files?: {
     front_uri?: string;
     back_uri?: string;
+    extra_uri?: string;
     uploaded_at?: string;
   };
   reject_reason?: string;
@@ -221,6 +245,7 @@ export interface KycAuditLogEntry {
 }
 
 export interface KycDrafts {
+  manualKyc?: ManualKycDraft;
   identityWizard?: {
     document: number;
     phase: number;

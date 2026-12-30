@@ -98,8 +98,6 @@ describe('Phase 0 Group D — ride verification safety & demo gating', () => {
       '../screens/onboarding/SelfieScreen.tsx',
       '../screens/system/StateScreen.tsx',
       '../screens/kyc/VehicleDetailsScreen.tsx',
-      '../screens/kyc/KycHubScreen.tsx',
-      '../screens/kyc/KycStatusScreen.tsx',
       '../screens/account/MyDocumentsScreen.tsx',
       '../screens/kyc/DigiLockerKycScreen.tsx',
       '../screens/auth/LoginScreen.tsx',
@@ -112,6 +110,15 @@ describe('Phase 0 Group D — ride verification safety & demo gating', () => {
       const content = fs.readFileSync(path.join(__dirname, relPath), 'utf8');
       expect(content).toContain('isDemoMode');
     }
+
+    // Overview remains free of demo actions; status permits explicitly gated local testing.
+    const hub = fs.readFileSync(path.join(__dirname, '../screens/kyc/KycHubScreen.tsx'), 'utf8');
+    expect(hub).not.toMatch(/demo|simulat|mock/i);
+    const status = fs.readFileSync(path.join(__dirname, '../screens/kyc/KycStatusScreen.tsx'), 'utf8');
+    expect(status).toMatch(/isDemoMode\(\)\s*&&\s*isMockKycProvider\(\)/);
+    expect(status).toContain('{demoApproval && (');
+    const slice = fs.readFileSync(path.join(__dirname, '../store/kycSlice.ts'), 'utf8');
+    expect(slice).toMatch(/if\s*\(\s*!isDemoMode\(\)\s*\|\|\s*!isMockKycProvider\(\)\s*\)\s*throw/);
 
     // Legacy WalletScreen / WithdrawScreen / walletSlice are removed in Phase 1;
     // ensure internal W1-W15 labels are absent from Earnings & WalletHome too.

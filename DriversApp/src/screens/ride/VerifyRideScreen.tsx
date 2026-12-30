@@ -152,7 +152,7 @@ export function VerifyRideScreen({ navigation }: Props) {
     : undefined;
 
   return (
-    <ScreenContainer edges={['bottom']} nativeKeyboardResize
+    <ScreenContainer edges={keyboardVisible ? ['top', 'bottom'] : ['bottom']} nativeKeyboardResize
       contentStyle={{ paddingTop: 5, paddingBottom: 5 }}
       header={<ScreenHeader title={t('ride.verifyTitle')} onBack={() => { if (!busy) { Keyboard.dismiss(); navigation.goBack(); } }} />}
       footer={<View style={{ gap: spacing.xs }}>

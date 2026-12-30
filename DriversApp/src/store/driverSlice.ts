@@ -1,7 +1,7 @@
+import { stageKycFile } from '../services/storage/kycFiles';
 import { apiService } from '../services/api';
 import { identityApi } from '../services/identity';
 import { kycService } from '../services/kyc';
-import { livenessApi } from '../services/kyc/livenessProvider';
 import { profileApi } from '../services/profile';
 import { secureStorage } from '../services/storage/secureStorage';
 import { initialDocuments } from '../mocks/defaults';
@@ -42,9 +42,12 @@ export const createDriverSlice: AppSliceCreator<DriverSlice> = (set, get) => ({
   setCoords: (coords) => set({ coords }),
 
   async updatePersonalDetails(patch) {
+    if ('email' in patch || 'mobile' in patch) throw Error('Contact verification required');
     const updated = await apiService.driver.updatePersonalDetails(patch);
     set((state) => ({
-      driver: state.driver ? { ...state.driver, ...updated, ...patch, language: state.language } : { ...updated, language: state.language },
+      driver: state.driver
+        ? { ...state.driver, ...updated, ...patch, language: state.language }
+        : { ...updated, language: state.language },
     }));
   },
 
@@ -54,7 +57,7 @@ export const createDriverSlice: AppSliceCreator<DriverSlice> = (set, get) => ({
     const saved = await profileApi.updateProfile({
       driverId: driver.id,
       name: patch.name,
-      email: patch.email,
+      email: driver.email,
       emergencyContactPhone: patch.emergencyContactPhone,
       language: patch.language,
     });
@@ -66,7 +69,7 @@ export const createDriverSlice: AppSliceCreator<DriverSlice> = (set, get) => ({
         ? {
             ...state.driver,
             name: saved.name,
-            email: saved.email,
+
             emergencyContactPhone: saved.emergencyContactPhone,
             language: state.language,
           }
@@ -80,89 +83,23 @@ export const createDriverSlice: AppSliceCreator<DriverSlice> = (set, get) => ({
     }
   },
 
-  async requestPhoneChange(input) {
+  async changeContact(request) {
     const driver = get().driver;
-    if (!driver) {
-      return { ok: false, errorReason: 'Session expired. Sign in again.' };
-    }
+    if (!driver || !get().isAuthenticated) throw Error('Sign in again.');
     const wallet = useWalletPrototypeStore.getState();
-    const eligible = checkPhoneChangeEligibility({
-      withdrawals: wallet.withdrawals,
-      paymentOrders: wallet.paymentOrders,
-    });
-    if (!eligible.allowed) {
-      return { ok: false, errorReason: eligible.reason };
+    if (request.field === 'mobile') {
+      const eligibility = checkPhoneChangeEligibility(wallet);
+      if (!eligibility.allowed) throw Error(eligibility.reason);
     }
-    const res = await profileApi.requestPhoneChange({
-      driverId: driver.id,
-      currentMobile: driver.mobile,
-      newMobile: input.newMobile,
-      reauthMode: input.reauthMode,
-      pin: input.pin,
-      oldChallengeId: input.oldChallengeId,
-      oldOtp: input.oldOtp,
-      nowMs: input.nowMs,
-    });
-    if (!res.ok || !res.newPhoneChallenge) {
-      return {
-        ok: false,
-        errorReason: res.errorReason ?? 'Could not initiate phone number change.',
-      };
+    const result = await apiService.auth.changeContact(request, driver);
+    if (get().driver?.id !== driver.id) throw Error('Session changed.');
+    if (request.step === 'new' && 'verified' in result && result.verified) {
+      set({ driver: { ...get().driver!, [request.field]: request.value } });
+      const latest = useWalletPrototypeStore.getState();
+      if (latest.driver.id === driver.id && request.field === 'mobile')
+        useWalletPrototypeStore.setState({ driver: { ...latest.driver, mobile: request.value } });
     }
-    return {
-      ok: true,
-      challengeId: res.newPhoneChallenge.challengeId,
-      cooldownSeconds: res.newPhoneChallenge.cooldownSeconds,
-      devOtpPreview: res.newPhoneChallenge.devOtpPreview,
-    };
-  },
-
-  async confirmPhoneChange(input) {
-    const driver = get().driver;
-    if (!driver) {
-      return { ok: false, errorReason: 'Session expired. Sign in again.' };
-    }
-    const wallet = useWalletPrototypeStore.getState();
-    const eligible = checkPhoneChangeEligibility({
-      withdrawals: wallet.withdrawals,
-      paymentOrders: wallet.paymentOrders,
-    });
-    if (!eligible.allowed) {
-      return { ok: false, errorReason: eligible.reason };
-    }
-    const res = await profileApi.confirmPhoneChange({
-      driverId: driver.id,
-      currentMobile: driver.mobile,
-      newMobile: input.newMobile,
-      newChallengeId: input.newChallengeId,
-      newOtp: input.newOtp,
-      nowMs: input.nowMs,
-    });
-    if (!res.ok || !res.updatedMobile) {
-      return {
-        ok: false,
-        attemptsRemaining: res.attemptsRemaining,
-        lockedUntilMs: res.lockedUntilMs,
-        errorReason: res.errorReason ?? 'Could not verify new phone OTP.',
-      };
-    }
-    if (res.refreshedTokens) {
-      await secureStorage.setItem('yellaride_auth_tokens', JSON.stringify(res.refreshedTokens));
-      set({ tokens: res.refreshedTokens });
-    }
-    set((state) => ({
-      driver: state.driver ? { ...state.driver, mobile: res.updatedMobile! } : null,
-    }));
-    const latestWallet = useWalletPrototypeStore.getState();
-    if (latestWallet.driver.id === driver.id) {
-      useWalletPrototypeStore.setState({
-        driver: { ...latestWallet.driver, mobile: res.updatedMobile },
-      });
-    }
-    return {
-      ok: true,
-      updatedMobile: res.updatedMobile,
-    };
+    return result;
   },
 
   async updateVehicle(vehicle) {
@@ -227,7 +164,10 @@ export const createDriverSlice: AppSliceCreator<DriverSlice> = (set, get) => ({
   },
 
   async uploadSelfie(fileUri) {
-    const res = await apiService.driver.uploadSelfie(fileUri);
+    const id = get().driver?.id;
+    const source = /^(file|content):\/\//i.test(fileUri) && id ? await stageKycFile(id, fileUri) : fileUri;
+    const res = await apiService.driver.uploadSelfie(source);
+    if (get().driver?.id !== id) throw new Error('Session changed');
     set((state) => ({
       driver: state.driver ? { ...state.driver, avatarUri: res.selfieUri } : null,
     }));
@@ -240,24 +180,9 @@ export const createDriverSlice: AppSliceCreator<DriverSlice> = (set, get) => ({
     }
     const prepared = prepareLivePhotoForUpload(input);
     try {
-      const liveness = await livenessApi.verifySelfieLiveness({
-        driverId: driver.id,
-        selfieUri: prepared.uri,
-        challenge: 'blink_and_smile',
-      });
-      if (!liveness.verified) {
-        return {
-          ok: false,
-          unavailable: liveness.unavailable,
-          reason: liveness.unavailable
-            ? 'Photo update unavailable'
-            : (liveness.failureReason ?? 'Liveness check failed. Please retake clearly.'),
-        };
-      }
       const uploadRes = await profileApi.uploadProfilePhoto({
         driverId: driver.id,
         photoUri: prepared.uri,
-        livenessSessionId: liveness.providerRef,
         width: prepared.width,
         height: prepared.height,
         locationStripped: prepared.locationStripped,
@@ -382,18 +307,25 @@ export const createDriverSlice: AppSliceCreator<DriverSlice> = (set, get) => ({
     }));
     const completedDriver = get().driver;
     if (completedDriver?.kycStatus === 'APPROVED') {
-      const panPresent = get().kycDocuments.some(d => d.type === 'PAN' && d.status === 'VERIFIED');
+      const panPresent = get().kycDocuments.some(
+        (d) => d.type === 'PAN' && d.status === 'VERIFIED',
+      );
       useWalletPrototypeStore.getState().setDemoControls({ kycApproved: true, panPresent });
     }
     if (apiService.mode === 'mock' && completedDriver?.mobile) {
-      await secureStorage.setItem('yellaride_demo_driver_' + completedDriver.mobile, JSON.stringify(completedDriver)).catch(() => undefined);
+      await secureStorage
+        .setItem('yellaride_demo_driver_' + completedDriver.mobile, JSON.stringify(completedDriver))
+        .catch(() => undefined);
     }
   },
 
   async setOnline(online, options) {
     const state = get();
     const regNo = state.kycVehicle?.reg_no ?? state.driver?.vehicle?.registrationNumber;
-    if (!online && requiresGoOfflineCancelConfirm({ activeRide: state.activeRide, nextRide: state.nextRide })) {
+    if (
+      !online &&
+      requiresGoOfflineCancelConfirm({ activeRide: state.activeRide, nextRide: state.nextRide })
+    ) {
       if (!options?.confirmCancelQueued) {
         return { ok: false, reason: 'queued_ride_cancel_required' };
       }
@@ -406,7 +338,8 @@ export const createDriverSlice: AppSliceCreator<DriverSlice> = (set, get) => ({
     if (online) {
       if (state.queuedActions.some((action) => action.type === 'GO_OFFLINE')) {
         await state.flushQueuedActions();
-        if (get().queuedActions.some((action) => action.type === 'GO_OFFLINE')) return { ok: false, reason: 'no_internet' };
+        if (get().queuedActions.some((action) => action.type === 'GO_OFFLINE'))
+          return { ok: false, reason: 'no_internet' };
       }
       if (state.isOffline) {
         return { ok: false, reason: 'no_internet' };
@@ -419,8 +352,7 @@ export const createDriverSlice: AppSliceCreator<DriverSlice> = (set, get) => ({
       }
       const walletStore = useWalletPrototypeStore.getState();
       const walletSummary = walletStore.getSummary();
-      const duesExceeded =
-        walletStore.balances.duesPaise >= walletStore.config.duesHardLimitPaise;
+      const duesExceeded = walletStore.balances.duesPaise >= walletStore.config.duesHardLimitPaise;
       if (walletSummary.walletState.mode === 'OFFLINE_BLOCKED') {
         return { ok: false, reason: 'offline_blocked' };
       }
@@ -456,7 +388,11 @@ export const createDriverSlice: AppSliceCreator<DriverSlice> = (set, get) => ({
 
     if (state.isOffline && !online) {
       state.enqueueAction({ type: 'GO_OFFLINE', payload: { online: false } });
-      set((s) => ({ driver: s.driver ? { ...s.driver, isOnline: false } : null, incomingRide: null, incomingRequests: [] }));
+      set((s) => ({
+        driver: s.driver ? { ...s.driver, isOnline: false } : null,
+        incomingRide: null,
+        incomingRequests: [],
+      }));
       return { ok: true };
     }
 
@@ -473,14 +409,17 @@ export const createDriverSlice: AppSliceCreator<DriverSlice> = (set, get) => ({
     const driverId = get().driver?.id;
     const list = await apiService.notifications.getNotifications();
     if (get().driver?.id !== driverId) return;
-    set((state) => ({ notifications: list.filter((n) => !state.dismissedNotificationIds.includes(n.id)) }));
+    set((state) => ({
+      notifications: list.filter((n) => !state.dismissedNotificationIds.includes(n.id)),
+    }));
   },
 
   dismissNotification(id) {
     set((state) => ({
       notifications: state.notifications.filter((n) => n.id !== id),
       dismissedNotificationIds: state.dismissedNotificationIds.includes(id)
-        ? state.dismissedNotificationIds : [...state.dismissedNotificationIds, id],
+        ? state.dismissedNotificationIds
+        : [...state.dismissedNotificationIds, id],
     }));
   },
 

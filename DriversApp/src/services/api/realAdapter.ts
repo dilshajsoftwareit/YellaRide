@@ -29,12 +29,18 @@ export function createRealAdapter(apiUrl: string): BackendAdapter {
   return {
     mode: 'real',
     auth: {
+      changeContact: (body) =>
+        http.request('/api/v1/auth/contact/change', { method: 'POST', body }),
       sendOtp: (mobile) =>
-        http.request('/api/v1/auth/otp/send', { method: 'POST', body: { mobile }, skipAuth: true }),
+        http.request('/api/v1/auth/otp/send', {
+          method: 'POST',
+          body: mobile.includes('@') ? { email: mobile } : { mobile },
+          skipAuth: true,
+        }),
       async verifyOtp(mobile, otp) {
         const res = await http.request<AuthVerifyResult>('/api/v1/auth/otp/verify', {
           method: 'POST',
-          body: { mobile, otp },
+          body: mobile.includes('@') ? { email: mobile, otp } : { mobile, otp },
           skipAuth: true,
         });
         await http.saveTokens(res.tokens);
@@ -133,10 +139,20 @@ export function createRealAdapter(apiUrl: string): BackendAdapter {
           method: 'POST',
           body: { codeOrOtp },
         }),
-      completeRideStop: (rideId, stopId, routeRevision) =>
-        http.request<Ride>(`/api/v1/rides/${encodeURIComponent(rideId)}/stops/${encodeURIComponent(stopId)}/complete`, {
-          method: 'POST', body: { routeRevision },
+      syncSharedRideState: (rideId, sharedRide) =>
+        http.request<Ride>(`/api/v1/rides/${encodeURIComponent(rideId)}/shared/sync`, {
+          method: 'POST',
+          body: { sharedRide },
+          retries: 0,
         }),
+      completeRideStop: (rideId, stopId, routeRevision) =>
+        http.request<Ride>(
+          `/api/v1/rides/${encodeURIComponent(rideId)}/stops/${encodeURIComponent(stopId)}/complete`,
+          {
+            method: 'POST',
+            body: { routeRevision },
+          },
+        ),
       completeRide: (rideId) =>
         http.request<Ride>(`/api/v1/rides/${rideId}/complete`, { method: 'POST' }),
       confirmPayment: (rideId, _simulateFailure, paymentMethodOverride) =>

@@ -1,3 +1,4 @@
+import { isValidEmail, isValidIndianMobile , maskDocumentNumber } from '../../utils/validators';
 import { getNextRideStop, getRideStops } from '../../utils/rideStops';
 import {
   DEMO_MOBILE,
@@ -31,9 +32,14 @@ import {
   createMockOpsHandlers,
   recordMockRideRewards,
 } from './mockOpsHandlers';
-import { maskDocumentNumber } from '../../utils/validators';
 import { BackendAdapter } from './types';
 import { secureStorage } from '../storage/secureStorage';
+export function emailKey(email: string) {
+  return (
+    'yr_email_' +
+    Array.from(email.trim().toLowerCase(), (c) => c.codePointAt(0)!.toString(16)).join('.')
+  );
+}
 
 function latency(ms = 120): Promise<void> {
   if (process.env.NODE_ENV === 'test') {
@@ -43,6 +49,10 @@ function latency(ms = 120): Promise<void> {
 }
 
 export function createMockAdapter(): BackendAdapter {
+  const challenges = new Map<
+    string,
+    { binding: string; id: string; expires: number; tries: number }
+  >();
   let driverState: Driver = { ...demoDriverBase };
   let docsState: Document[] = initialDocuments.map((d) => ({ ...d }));
   let ridesState: Ride[] = demoPastRides.map((r) => ({ ...r }));
@@ -59,6 +69,64 @@ export function createMockAdapter(): BackendAdapter {
   return {
     mode: 'mock',
     auth: {
+      async changeContact(request, driver) {
+        const { field, value, step } = request;
+        const source = field === 'email' ? driver.mobile : driver.email;
+        if (!source) throw Error('Add an email before changing your phone number.');
+        if (
+          !value ||
+          (field === 'email'
+            ? !isValidEmail(value) || value !== value.trim().toLowerCase()
+            : !isValidIndianMobile(value)) ||
+          value === driver[field]?.toLowerCase()
+        )
+          throw Error('Enter a different, valid contact.');
+        const key = 'yellaride_demo_driver_';
+        if (
+          field === 'mobile'
+            ? value === DEMO_MOBILE || (await secureStorage.getItem(key + value))
+            : value === 'driver@example.com' || (await secureStorage.getItem(emailKey(value)))
+        )
+          throw Error('Already used by another account.');
+        const binding = JSON.stringify([driver.mobile, driver.email, field, value]);
+        const issue = (phase: string) => {
+          const id = createUniqueId('contact');
+          challenges.set(driver.id, {
+            id,
+            binding: binding + phase,
+            expires: Date.now() + 300000,
+            tries: 3,
+          });
+          return { challengeId: id };
+        };
+        if (step === 'start') return issue('current');
+        const challenge = challenges.get(driver.id);
+        if (
+          !challenge ||
+          challenge.id !== request.challengeId ||
+          challenge.binding !== binding + step ||
+          challenge.expires <= Date.now() ||
+          challenge.tries <= 0
+        )
+          throw Error('Code expired or locked. Start again.');
+        if (request.otp !== DEMO_OTP) {
+          challenge.tries--;
+          throw Error('Incorrect code. Attempts left: ' + challenge.tries);
+        }
+        challenges.delete(driver.id);
+        if (step === 'current') return issue('new');
+        const updated = { ...driver, [field]: value };
+        await secureStorage.setItem(key + updated.mobile, JSON.stringify(updated));
+        if (updated.email) await secureStorage.setItem(emailKey(updated.email), updated.mobile);
+        if (field === 'mobile') {
+          if (driver.mobile === DEMO_MOBILE) await secureStorage.setItem('yr_demo_moved', '1');
+          await secureStorage.deleteItem(key + driver.mobile);
+        }
+        if (field === 'email' && driver.email)
+          await secureStorage.deleteItem(emailKey(driver.email));
+        driverState = updated;
+        return { verified: true };
+      },
       async sendOtp(mobile) {
         await latency(140);
         const current = otpAttemptsByMobile.get(mobile);
@@ -85,7 +153,17 @@ export function createMockAdapter(): BackendAdapter {
           throw new Error('INVALID_OTP');
         }
         otpAttemptsByMobile.set(mobile, createOtpAttemptState());
-        let isDemo = mobile === DEMO_MOBILE && pendingRegistrationMobile !== mobile;
+        const loginEmail = mobile.includes('@') ? mobile.toLowerCase() : undefined;
+        if (loginEmail) {
+          mobile =
+            (await secureStorage.getItem(emailKey(loginEmail))) ??
+            (loginEmail === 'driver@example.com' ? DEMO_MOBILE : '');
+          if (!mobile) throw Error('INVALID_OTP');
+        }
+        let isDemo =
+          mobile === DEMO_MOBILE &&
+          pendingRegistrationMobile !== mobile &&
+          !(await secureStorage.getItem('yr_demo_moved'));
         let savedDriver: Driver | null = null;
         if (pendingRegistrationMobile !== mobile) {
           const saved = await secureStorage
@@ -93,6 +171,12 @@ export function createMockAdapter(): BackendAdapter {
             .catch(() => null);
           if (saved) savedDriver = JSON.parse(saved) as Driver;
         }
+        if (
+          loginEmail &&
+          (savedDriver ? savedDriver.email?.toLowerCase() : isDemo ? 'driver@example.com' : '') !==
+            loginEmail
+        )
+          throw Error('INVALID_OTP');
         if (savedDriver) isDemo = false;
         driverState = {
           ...(savedDriver ??
@@ -100,7 +184,7 @@ export function createMockAdapter(): BackendAdapter {
               ? driverState
               : {
                   ...demoDriverBase,
-                  id: 'drv_' + mobile,
+                  id: mobile === DEMO_MOBILE && !isDemo ? createUniqueId('drv') : 'drv_' + mobile,
                   kycStatus: 'NOT_STARTED' as const,
                   trainingCompleted: false,
                 })),
@@ -113,7 +197,9 @@ export function createMockAdapter(): BackendAdapter {
               : pendingRegistrationMobile === mobile
                 ? driverState.name
                 : 'New Driver Partner'),
-          ...(isDemo ? { kycStatus: 'APPROVED', trainingCompleted: true } : {}),
+          ...(isDemo
+            ? { email: 'driver@example.com', kycStatus: 'APPROVED', trainingCompleted: true }
+            : {}),
         };
         if (isDemo) {
           docsState = docsState.map((doc) => ({ ...doc, status: 'verified' }));
@@ -133,6 +219,12 @@ export function createMockAdapter(): BackendAdapter {
       },
       async register(payload) {
         await latency(160);
+        if (
+          payload.email &&
+          (payload.email.trim().toLowerCase() === 'driver@example.com' ||
+            (await secureStorage.getItem(emailKey(payload.email))))
+        )
+          throw Error('Email already registered.');
         driverState = {
           ...demoDriverBase,
           id: createUniqueId('drv'),
@@ -264,12 +356,15 @@ export function createMockAdapter(): BackendAdapter {
           pendingRequestsById.set(sharedRide.id, sharedRide);
           return { ...sharedRide };
         }
-        const template = sampleIncomingRides[options?.withStops ? 0 : sampleIdx % sampleIncomingRides.length];
+        const template =
+          sampleIncomingRides[options?.withStops ? 0 : sampleIdx % sampleIncomingRides.length];
         sampleIdx += 1;
-        const demoStops = options?.withStops ? [
-          { id: createUniqueId('stop'), ...sampleIncomingRides[1].pickup },
-          { id: createUniqueId('stop'), ...demoPastRides[0].drop },
-        ] : undefined;
+        const demoStops = options?.withStops
+          ? [
+              { id: createUniqueId('stop'), ...sampleIncomingRides[1].pickup },
+              { id: createUniqueId('stop'), ...demoPastRides[0].drop },
+            ]
+          : undefined;
         const distanceKm = template.distanceKm + (demoStops ? 3.5 : 0);
         const breakdown = calculateFareBreakdown({
           vehicleType,
@@ -364,20 +459,39 @@ export function createMockAdapter(): BackendAdapter {
       },
       async completeRideStop(rideId, stopId, routeRevision) {
         await latency(100);
-        if (!activeRide || activeRide.id !== rideId || activeRide.status !== RideStatus.STARTED) throw new Error('RIDE_NOT_FOUND');
-        if (getRideStops(activeRide).some(stop => stop.id === stopId && stop.completedAt)) return { ...activeRide };
-        if ((activeRide.routeRevision ?? 0) !== routeRevision || getNextRideStop(activeRide)?.id !== stopId) throw new Error('STOP_ORDER_CHANGED');
+        if (!activeRide || activeRide.id !== rideId || activeRide.status !== RideStatus.STARTED)
+          throw new Error('RIDE_NOT_FOUND');
+        if (getRideStops(activeRide).some((stop) => stop.id === stopId && stop.completedAt))
+          return { ...activeRide };
+        if (
+          (activeRide.routeRevision ?? 0) !== routeRevision ||
+          getNextRideStop(activeRide)?.id !== stopId
+        )
+          throw new Error('STOP_ORDER_CHANGED');
         activeRide = {
           ...activeRide,
-          stops: getRideStops(activeRide).map(stop => stop.id === stopId ? { ...stop, completedAt: new Date().toISOString() } : stop),
+          stops: getRideStops(activeRide).map((stop) =>
+            stop.id === stopId ? { ...stop, completedAt: new Date().toISOString() } : stop,
+          ),
           routeRevision: routeRevision + 1,
         };
         return { ...activeRide };
       },
       async simulatePassengerStop(rideId) {
-        if (!activeRide || activeRide.id !== rideId || activeRide.status !== RideStatus.STARTED || activeRide.rideMode === 'shared') throw new Error('RIDE_NOT_FOUND');
-        const point = { latitude: 17.728, longitude: 83.305, address: 'Dwaraka Nagar Main Road, Visakhapatnam' };
-        if (getRideStops(activeRide).some(stop => stop.address === point.address)) return { ...activeRide };
+        if (
+          !activeRide ||
+          activeRide.id !== rideId ||
+          activeRide.status !== RideStatus.STARTED ||
+          activeRide.rideMode === 'shared'
+        )
+          throw new Error('RIDE_NOT_FOUND');
+        const point = {
+          latitude: 17.728,
+          longitude: 83.305,
+          address: 'Dwaraka Nagar Main Road, Visakhapatnam',
+        };
+        if (getRideStops(activeRide).some((stop) => stop.address === point.address))
+          return { ...activeRide };
         activeRide = {
           ...activeRide,
           stops: [...getRideStops(activeRide), { id: createUniqueId('stop'), ...point }],
@@ -506,7 +620,10 @@ export function createMockAdapter(): BackendAdapter {
       },
       async rateRider(rideId, rating, tags, comment, keepForSettlement) {
         await latency(100);
-        const base = activeRide && activeRide.id === rideId ? activeRide : ridesState.find(r => r.id === rideId);
+        const base =
+          activeRide && activeRide.id === rideId
+            ? activeRide
+            : ridesState.find((r) => r.id === rideId);
         if (!base) throw new Error('RIDE_NOT_FOUND');
         const finished: Ride = {
           ...base,

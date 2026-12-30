@@ -7,9 +7,9 @@ import { KycProviderAdapter, KycProviderId } from './types';
 const activeProvider: KycProviderId = kycConfig.activeProvider;
 
 export const kycService: KycProviderAdapter =
-  activeProvider === 'mock' && process.env.EXPO_PUBLIC_DEMO_MODE !== 'false'
+  activeProvider === 'mock'
     ? (require('./mockKycAdapter') as typeof import('./mockKycAdapter')).createMockKycAdapter()
-    : createRealKycAdapter(activeProvider === 'mock' ? 'digilocker' : activeProvider);
+    : createRealKycAdapter(activeProvider);
 
 export const livenessProvider: LivenessProvider =
   process.env.EXPO_PUBLIC_DEMO_MODE !== 'false'

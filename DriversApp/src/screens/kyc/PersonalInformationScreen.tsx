@@ -1,0 +1,173 @@
+import { LivePhotoPreview } from '../../components/kyc/LivePhotoPreview';
+import { InAppCameraModal } from '../../components/kyc/InAppCameraModal';
+import { GENDER_OPTIONS } from '../../types/kyc';
+import React, { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { DateInput } from '../../components/guided/DateInput';
+import {
+  KycReferenceInput,
+  KycReferencePanel,
+  KycReferenceScreen,
+} from '../../components/kyc/KycReferenceUi';
+import { OnboardingStackParamList } from '../../navigation/types';
+import { useAppStore } from '../../store/useAppStore';
+import { isValidDob, isValidEmail, isValidIndianMobile } from '../../utils/validators';
+type Nav = NativeStackNavigationProp<OnboardingStackParamList, 'PersonalInformation'>;
+export function PersonalInformationScreen() {
+  const nav = useNavigation<Nav>();
+  const driver = useAppStore((s) => s.driver);
+  const draft = useAppStore((s) => s.kycDrafts.manualKyc);
+  const save = useAppStore((s) => s.saveManualKycDraft);
+  const [name, setName] = useState(draft?.fullName ?? driver?.name ?? '');
+  const [dob, setDob] = useState(draft?.dateOfBirth ?? '');
+  const [gender, setGender] = useState(draft?.gender ?? '');
+  const [email, setEmail] = useState(draft?.email ?? driver?.email ?? '');
+  const [mobile, setMobile] = useState(draft?.mobileNumber ?? driver?.mobile ?? '');
+  const [attempted, setAttempted] = useState(false);
+  const [preview, setPreview] = useState<string>();
+  const [camera, setCamera] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [error, setError] = useState('');
+  const verified = useAppStore((s) => s.kycDrafts.selfieLivenessVerified);
+  const verify = useAppStore((s) => s.verifySelfieLiveness);
+  const capture = async (selfieUri: string) => {
+    setPreview(selfieUri);
+    setCamera(false);
+    setChecking(true);
+    setError('');
+    try {
+      const result = await verify({ selfieUri });
+      if (!result.verified) setError(result.failureReason || 'Please retake your photo.');
+    } catch {
+      setError('Could not verify your photo. Please try again.');
+    } finally {
+      setChecking(false);
+    }
+  };
+  const valid =
+    verified &&
+    driver?.avatarUri &&
+    !checking &&
+    !error &&
+    name.trim().length > 1 &&
+    isValidDob(dob) &&
+    GENDER_OPTIONS.includes(gender) &&
+    isValidEmail(email) &&
+    isValidIndianMobile(mobile);
+  const next = () => {
+    setAttempted(true);
+    if (!valid) return;
+    save({
+      fullName: name.trim(),
+      dateOfBirth: dob,
+      gender,
+      email: email.trim(),
+      mobileNumber: mobile.replace(/\D/g, ''),
+    });
+    nav.navigate('AadhaarVerification');
+  };
+  return (
+    <KycReferenceScreen
+      title="Personal Information"
+      onContinue={next}
+      disabled={checking || (attempted && !valid)}
+    >
+      <View style={{ gap: 18 }}>
+        <Text style={{ color: '#5F6873', fontSize: 16, lineHeight: 23 }}>
+          Tell us a little about yourself to get started.
+        </Text>
+        <KycReferencePanel title="Live photo">
+          <LivePhotoPreview
+            uri={preview ?? (verified ? driver?.avatarUri : undefined)}
+            checking={checking}
+            verified={!!verified && !!driver?.avatarUri}
+            failed={!!error}
+            onPress={() => setCamera(true)}
+          />
+          {error || (attempted && !checking && (!verified || !driver?.avatarUri)) ? (
+            <Text accessibilityRole="alert" style={{ color: '#B42318' }}>
+              {error || 'Take a live photo to continue.'}
+            </Text>
+          ) : null}
+          <InAppCameraModal
+            visible={camera}
+            title="Live photo"
+            guideText="Centre your face inside the oval. Blink and smile, then take your photo."
+            facing="front"
+            onClose={() => setCamera(false)}
+            onCaptured={(uri) => void capture(uri)}
+          />
+        </KycReferencePanel>
+        <KycReferencePanel title="Your Details">
+          <KycReferenceInput
+            label="Full name"
+            value={name}
+            placeholder="Enter your full name"
+            onChangeText={setName}
+            error={attempted && name.trim().length < 2 ? 'Enter your full name' : undefined}
+          />
+          <DateInput
+            label="Date of birth"
+            value={dob}
+            onChange={setDob}
+            error={attempted && !isValidDob(dob) ? 'Enter a valid date of birth' : undefined}
+          />
+          <Text style={{ color: '#5F6873', fontSize: 17, fontWeight: '700' }}>Gender</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            {GENDER_OPTIONS.map((option) => {
+              const selected = gender === option;
+              return (
+                <Pressable
+                  key={option}
+                  accessibilityRole={'button'}
+                  accessibilityLabel={option}
+                  onPress={() => setGender(option)}
+                  style={{
+                    paddingHorizontal: 14,
+                    minHeight: 44,
+                    borderRadius: 12,
+                    borderWidth: 1,
+                    borderColor: selected ? '#083D91' : '#C9D8EA',
+                    backgroundColor: selected ? '#E8F0FD' : '#FFFFFF',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Text style={{ color: selected ? '#083D91' : '#374151', fontWeight: '700' }}>
+                    {option}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {attempted && !GENDER_OPTIONS.includes(gender) && (
+            <Text accessibilityRole="alert" style={{ color: '#B42318' }}>
+              Select a gender to continue.
+            </Text>
+          )}
+          <KycReferenceInput
+            label="Email address"
+            value={email}
+            placeholder="you@example.com"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            onChangeText={setEmail}
+            error={attempted && !isValidEmail(email) ? 'Enter a valid email address' : undefined}
+          />
+          <KycReferenceInput
+            label="Mobile number"
+            value={mobile}
+            placeholder="10-digit mobile number"
+            keyboardType="number-pad"
+            maxLength={10}
+            onChangeText={(value) => setMobile(value.replace(/\D/g, '').slice(-10))}
+            error={
+              attempted && !isValidIndianMobile(mobile) ? 'Enter a valid mobile number' : undefined
+            }
+          />
+        </KycReferencePanel>
+      </View>
+    </KycReferenceScreen>
+  );
+}

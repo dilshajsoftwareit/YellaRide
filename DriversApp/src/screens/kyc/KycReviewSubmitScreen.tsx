@@ -1,260 +1,159 @@
+import React, { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import * as Haptics from 'expo-haptics';
-import React, { useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import {
-  AppButton,
-  Card,
-  Icon,
-  IconBadge,
-  ScreenContainer,
-  StatusChip,
-} from '../../components';
-import { getKycDocStatusMeta, KycStepperHeader } from '../../components/kyc/KycStepperHeader';
-import { FadeUp, PopIn } from '../../components/ScreenMotion';
+import { Icon } from '../../components/Icon';
+import { KycReferencePanel, KycReferenceScreen } from '../../components/kyc/KycReferenceUi';
 import { useTheme } from '../../hooks/useTheme';
 import { OnboardingStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
-import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
-import { KycDocumentType } from '../../types';
-import { KYC_DOC_META, KYC_STAGE_ORDER } from '../../utils/kycStateMachine';
 
 type Nav = NativeStackNavigationProp<OnboardingStackParamList, 'KycReviewSubmit'>;
 
 export function KycReviewSubmitScreen() {
-  const navigation = useNavigation<Nav>();
-  const { colors, spacing, typography } = useTheme();
-  const { t } = useTranslation();
-
-  const kycDocuments = useAppStore((s) => s.kycDocuments);
-  const kycVehicle = useAppStore((s) => s.kycVehicle);
-  const submitKycApplication = useAppStore((s) => s.submitKycApplication);
-
-  const [declared, setDeclared] = useState(false);
+  const nav = useNavigation<Nav>();
+  const { colors, typography } = useTheme();
+  const draft = useAppStore((s) => s.kycDrafts.manualKyc);
+  const save = useAppStore((s) => s.saveManualKycDraft);
+  const submit = useAppStore((s) => s.submitManualKycApplication);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState('');
 
-  const editRouteForDoc = (type: KycDocumentType) => {
-    switch (type) {
-      case 'AADHAAR':
-      case 'PAN':
-      case 'DL':
-        navigation.navigate('IdentityVerification');
-        break;
-      case 'VEHICLE':
-        navigation.navigate('VehicleDetails');
-        break;
-      case 'RC':
-        navigation.navigate('RcUpload');
-        break;
-      case 'PHOTOS':
-        navigation.navigate('VehiclePhotos');
-        break;
-    }
-  };
+  if (!draft) {
+    return (
+      <KycReferenceScreen title="Review Details" onContinue={() => nav.goBack()}>
+        <Text style={{ color: colors.textSecondary, fontSize: 16 }}>
+          Complete the KYC steps first.
+        </Text>
+      </KycReferenceScreen>
+    );
+  }
 
-  const handleSubmit = async () => {
-    if (!declared) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => undefined);
-      setError(t('kyc.review.errDeclaration'));
+  const section = (title: string, lines: string[], route: keyof OnboardingStackParamList) => (
+    <KycReferencePanel>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={[typography.title, { color: colors.textPrimary }]}>{title}</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Edit ${title}`}
+          onPress={() => nav.navigate(route as never)}
+          hitSlop={8}
+        >
+          <Text style={[typography.bodyStrong, { color: colors.primary }]}>Edit</Text>
+        </Pressable>
+      </View>
+      {lines.map((line) => (
+        <Text key={line} style={[typography.body, { color: colors.textSecondary }]}>
+          {line}
+        </Text>
+      ))}
+    </KycReferencePanel>
+  );
+
+  const send = async () => {
+    if (!draft.declarationAccepted) {
+      setError('Accept the declaration before submitting.');
       return;
     }
-    setError(undefined);
     setLoading(true);
     try {
-      const res = await submitKycApplication(true);
-      if (res.overallStatus === 'AUTO_APPROVED') {
-        navigation.reset({ index: 0, routes: [{ name: 'KycApproved' }] });
-      } else {
-        navigation.reset({ index: 0, routes: [{ name: 'KycStatus' }] });
-      }
-    } catch {
-      setError(t('kyc.review.errSubmit'));
+      await submit();
+      nav.reset({ index: 0, routes: [{ name: 'KycStatus' }] });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not submit your application.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <ScreenContainer
-      contentStyle={{ paddingBottom: spacing.xl }}
-      header={
-        <KycStepperHeader
-          title={t('kyc.review.title')}
-          subtitle={t('kyc.review.subtitle')}
-          currentStep="REVIEW"
-          onBack={() => navigation.goBack()}
-        />
-      }
-      footer={
-        <AppButton
-          label={t('kyc.review.submitCta')}
-          variant="primary"
-          icon="CheckCircle2"
-          loading={loading}
-          disabled={!declared}
-          onPress={() => void handleSubmit()}
-        />
-      }
+    <KycReferenceScreen
+      title="Review Details"
+      continueLabel={loading ? 'Submitting...' : 'Submit KYC'}
+      disabled={loading || !draft.declarationAccepted}
+      onContinue={() => void send()}
     >
-      <View style={{ gap: spacing.xs, marginBottom: spacing.md }}>
-        {KYC_STAGE_ORDER.map((type, index) => {
-          const doc = kycDocuments.find((d) => d.type === type)!;
-          const meta = getKycDocStatusMeta(doc.status);
-          const subtitle =
-            type === 'VEHICLE' && kycVehicle
-              ? `${kycVehicle.type.toUpperCase()} • ${kycVehicle.reg_no} (${kycVehicle.ownership})`
-              : doc.masked_number ?? doc.reject_reason ?? t('kyc.review.completedSub');
+      <View style={{ gap: 14 }}>
+        {section(
+          'Personal Information',
+          [
+            draft.fullName,
+            'Selfie captured for submission',
+            `${draft.dateOfBirth} · ${draft.gender}`,
+            draft.email,
+            `+91 ${draft.mobileNumber}`,
+          ],
+          'PersonalInformation',
+        )}
+        {draft.identityType === 'PAN'
+          ? section('PAN Card', [draft.panMaskedNumber ?? '', `PAN front: ${draft.panFrontUri ? 'Attached' : 'Missing'}`], 'AadhaarVerification')
+          : section('Aadhaar', [draft.aadhaarMaskedNumber, `Aadhaar front: ${draft.aadhaarFrontUri ? 'Attached' : 'Missing'}`, `Aadhaar back: ${draft.aadhaarBackUri ? 'Attached' : 'Missing'}`], 'AadhaarVerification')}
+        {section(
+          'Driving License',
+          [
+            draft.licenseNumber,
+            `Issued ${draft.licenseIssuedDate}`,
+            `Expires ${draft.licenseExpiryDate}`,
+          ],
+          'DrivingLicenseVerification',
+        )}
+        {section(
+          'Vehicle Verification',
+          [
+            `${draft.vehicleCategory} · ${draft.vehicleBrand} ${draft.vehicleModel}`,
+            draft.vehicleColor,
+            `Fuel type: ${draft.vehicleFuel || 'Not selected'}`,
+            draft.registrationNumber,
+            'Vehicle photos: front, back and side',
+            `Fitness: ${draft.fitnessUri ? 'Attached' : 'Skipped'}`,
+            `Insurance: ${draft.insuranceUri ? 'Attached' : 'Skipped'}`,
+            `PUC: ${draft.pucUri ? 'Attached' : 'Skipped'}`,
+            `Permit: ${draft.permitUri ? 'Attached' : 'Skipped'}`,
+            'RC photos: front and back',
+          ],
+          'VehicleInformation',
+        )}
 
-          return (
-            <FadeUp key={type} delay={index * 80} distance={14}>
-            <Card padding={12} style={styles.rowCard}>
-              <View style={styles.rowContent}>
-                <IconBadge
-                  icon={doc.status === 'VERIFIED' ? 'CheckCircle2' : 'AlertTriangle'}
-                  tone={doc.status === 'VERIFIED' ? 'online' : 'warning'}
-                  size={36}
-                />
-                <View style={styles.rowMiddle}>
-                  <Text
-                    maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                    numberOfLines={2}
-                    style={[typography.bodyStrong, { color: colors.textPrimary }]}
-                  >
-                    {KYC_DOC_META[type].stepNumber}. {KYC_DOC_META[type].title}
-                  </Text>
-                  <Text
-                    maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                    numberOfLines={1}
-                    style={[typography.caption, { color: colors.textSecondary }]}
-                  >
-                    {subtitle}
-                  </Text>
-                </View>
-                <View style={styles.rowRight}>
-                  <StatusChip label={t(meta.labelKey)} tone={meta.tone} />
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`${t('kyc.common.edit')} ${KYC_DOC_META[type].title}`}
-                    hitSlop={10}
-                    onPress={() => editRouteForDoc(type)}
-                    style={({ pressed }) => [
-                      styles.editBtn,
-                      { opacity: pressed ? 0.7 : 1 },
-                    ]}
-                  >
-                    <Text
-                      maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-                      numberOfLines={1}
-                      style={[typography.caption, { color: colors.primary, fontWeight: '600' }]}
-                    >
-                      {t('kyc.common.edit')}
-                    </Text>
-                    <Icon name="ChevronRight" size={13} color={colors.primary} />
-                  </Pressable>
-                </View>
-              </View>
-            </Card>
-            </FadeUp>
-          );
-        })}
+        <KycReferencePanel>
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityLabel="Declaration: I confirm my information is accurate"
+            accessibilityState={{ checked: draft.declarationAccepted }}
+            onPress={() => {
+              save({ declarationAccepted: !draft.declarationAccepted });
+              setError('');
+            }}
+            style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+          >
+            <View
+              style={{
+                width: 26,
+                height: 26,
+                borderRadius: 6,
+                borderWidth: 2,
+                borderColor: draft.declarationAccepted ? colors.primary : colors.inputBorder,
+                backgroundColor: draft.declarationAccepted ? colors.primary : colors.surface,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {draft.declarationAccepted ? (
+                <Icon name="Check" size={17} color={colors.onPrimary} />
+              ) : null}
+            </View>
+            <Text style={[typography.body, { color: colors.textPrimary, flex: 1 }]}>
+              I confirm my information is accurate and consent to verification under the Privacy
+              Policy.
+            </Text>
+          </Pressable>
+          {error ? (
+            <Text accessibilityRole="alert" style={[typography.caption, { color: colors.danger }]}>
+              {error}
+            </Text>
+          ) : null}
+        </KycReferencePanel>
       </View>
-
-      <FadeUp delay={400}>
-      <Card tinted style={{ gap: spacing.sm }}>
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityLabel={t('kyc.review.declarationText')}
-          accessibilityState={{ checked: declared }}
-          onPress={() => {
-            void Haptics.selectionAsync().catch(() => undefined);
-            setDeclared((v) => !v);
-            setError(undefined);
-          }}
-          style={styles.declRow}
-        >
-          <View
-            style={[
-              styles.checkbox,
-              {
-                borderColor: declared ? colors.primary : colors.inputBorder,
-                backgroundColor: declared ? colors.primary : colors.inputFill,
-              },
-            ]}
-          >
-            {declared ? (
-              <PopIn delay={0}>
-                <Icon name="Check" size={16} color={colors.onPrimary} />
-              </PopIn>
-            ) : null}
-          </View>
-          <Text
-            maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
-            style={[typography.caption, { color: colors.textPrimary, flex: 1 }]}
-          >
-            {t('kyc.review.declarationText')}
-          </Text>
-        </Pressable>
-
-        {error ? (
-          <Text
-            accessibilityRole="alert"
-            maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
-            style={[typography.caption, { color: colors.danger }]}
-          >
-            {error}
-          </Text>
-        ) : null}
-      </Card>
-      </FadeUp>
-    </ScreenContainer>
+    </KycReferenceScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  rowCard: {
-    minHeight: 80,
-    justifyContent: 'center',
-  },
-  rowContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  rowMiddle: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  rowRight: {
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-    gap: 4,
-    flexShrink: 0,
-    maxWidth: '45%',
-  },
-  editBtn: {
-    minHeight: 28,
-    paddingHorizontal: 4,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  declRow: {
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  checkbox: {
-    width: 24,
-    height: 24,
-    borderWidth: 1.5,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});

@@ -1,3 +1,5 @@
+import { createRealAdapter } from '../services/api/realAdapter';
+import { HttpClient } from '../services/api/httpClient';
 import {
   DEMO_MOBILE,
   DEMO_OTP,
@@ -17,6 +19,8 @@ import {
   canAddSharedPassenger,
   cancelSharedPassenger,
   getNextPendingSharedStop,
+  unpaidSharedDrops,
+  currentDropGroup,
   getSharedPaymentProgress,
   getSharedSeatCapacity,
   isSharedRideAllCompleted,
@@ -163,6 +167,21 @@ describe('Shared Rides (Auto & Cab only)', () => {
     // Board P3 & drop P1 and P3 -> completed!
     const p3Otp = verifySharedPassengerOtp(afterNoShow, afterNoShow.passengers[2].id, afterNoShow.passengers[2].otp);
     expect(p3Otp.ok).toBe(true);
+    const firstDrop = getNextPendingSharedStop(p3Otp.shared)!;
+    const sameLocation = {
+      ...p3Otp.shared,
+      stops: p3Otp.shared.stops.map(stop => stop.type === 'drop'
+        ? { ...stop, latitude: firstDrop.latitude, longitude: firstDrop.longitude }
+        : stop),
+    };
+    const group = currentDropGroup(sameLocation);
+    expect(group).toHaveLength(2);
+    const dropped = group.reduce((ride, stop) => markSharedPassengerDropped(ride, stop.passengerId), sameLocation);
+    expect(unpaidSharedDrops(dropped)).toHaveLength(2);
+    const partial = setSharedPassengerPayment(dropped, group[0].passengerId, 'cash');
+    expect(unpaidSharedDrops(partial).map(p => p.id)).toEqual([group[1].passengerId]);
+    expect(unpaidSharedDrops(setSharedPassengerPayment(partial, group[1].passengerId, 'upi'))).toHaveLength(0);
+
     const d1 = markSharedPassengerDropped(p3Otp.shared, afterNoShow.passengers[0].id);
     expect(isSharedRideAllCompleted(d1)).toBe(false);
     const d3 = markSharedPassengerDropped(d1, afterNoShow.passengers[2].id);
@@ -200,8 +219,14 @@ describe('Shared Rides (Auto & Cab only)', () => {
     const disabledReq = await useAppStore.getState().triggerSimulatedSharedRequest();
     expect(disabledReq).toBeNull();
 
+    const liveOffer = buildDemoSharedIncomingRide('cab', 'live-shared');
+    useAppStore.getState().setIncomingRide(liveOffer);
+    expect(useAppStore.getState().incomingRide).toBeNull();
+
     // Cab driver with acceptSharedRides = true gets a shared request
     useAppStore.getState().setAcceptSharedRides(true);
+    useAppStore.getState().setIncomingRide(buildDemoSharedIncomingRide('auto', 'wrong-type'));
+    expect(useAppStore.getState().incomingRide).toBeNull();
     const cabReq = await useAppStore.getState().triggerSimulatedSharedRequest();
     expect(cabReq?.rideMode).toBe('shared');
     expect(cabReq?.sharedRide?.vehicleType).toBe('cab');
@@ -352,19 +377,38 @@ describe('Shared Rides (Auto & Cab only)', () => {
     const started = await useAppStore.getState().verifyAndStartRide(p1.otp);
     expect(started).toBe(true);
 
-    // Pick up remaining waiting passenger, drop all passengers, complete trip & collect payment
-    for (const pax of useAppStore.getState().activeRide!.sharedRide!.passengers) {
-      if (pax.status === 'WAITING') {
-        expect(await useAppStore.getState().verifySharedPickup(pax.id, pax.otp)).toBe(true);
+    const state = useAppStore.getState;
+    for (let i = 0; i < state().activeRide!.sharedRide!.stops.length; i++) {
+      const shared = state().activeRide!.sharedRide!;
+      const stop = getNextPendingSharedStop(shared);
+      if (!stop) break;
+      const pax = shared.passengers.find(p => p.id === stop.passengerId)!;
+      if (stop.type === 'pickup') {
+        expect(await state().verifySharedPickup(pax.id, pax.otp)).toBe(true);
+        continue;
       }
-      await useAppStore.getState().dropSharedPassenger(pax.id);
+      await state().dropSharedPassenger(pax.id);
+      const due = state().activeRide!.sharedRide!;
+      expect(getNextPendingSharedStop(due)).toBeNull();
+      await expect(state().completeTrip()).rejects.toThrow('SHARED_STOPS_INCOMPLETE');
+      await Promise.all(unpaidSharedDrops(due).map(p => state().confirmSharedPassengerPayment(p.id, 'upi', 'completed')));
     }
-
-    await useAppStore.getState().completeTrip();
-    for (const pax of useAppStore.getState().activeRide!.sharedRide!.passengers) {
-      await useAppStore.getState().confirmSharedPassengerPayment(pax.id, 'upi', 'completed');
-    }
+    await state().completeTrip();
     const finalized = await useAppStore.getState().confirmPayment(false, 'upi');
     expect(finalized).toBe(true);
   });
+});
+
+test('shared ride updates send one authenticated request for the selected trip', async () => {
+  const ride = buildDemoSharedIncomingRide('auto', 'sync-test');
+  const request = jest.spyOn(HttpClient.prototype, 'request').mockResolvedValue(ride);
+  try {
+    const api = createRealAdapter('https://example.invalid');
+    await expect(api.rides.syncSharedRideState!('ride/1', ride.sharedRide!)).resolves.toEqual(ride);
+    expect(request).toHaveBeenCalledWith('/api/v1/rides/ride%2F1/shared/sync', {
+      method: 'POST', body: { sharedRide: ride.sharedRide }, retries: 0,
+    });
+  } finally {
+    request.mockRestore();
+  }
 });

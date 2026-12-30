@@ -1,29 +1,23 @@
+import { checkedManualUploadBody } from './manualUpload';
 import {
   KycDocumentType,
   KycOverallStatus,
   KycVehicleDetails,
-  RcOcrData,
-  RcTallyResult,
-  VahanRecord,
 } from '../../types';
 import { HttpClient } from '../api/httpClient';
 import { kycConfig } from './kycConfig';
 import {
-  AadhaarInitResult,
-  AadhaarVerifyOtpResult,
-  DigiLockerBundleResult,
-  DigiLockerCallbackResult,
-  DigiLockerStartResult,
-  DlVerifyResult,
   KycProviderAdapter,
   KycProviderId,
   KycStatusResponse,
   KycSubmitResult,
   ManualIdentityUploadResult,
-  PanVerifyResult,
-  PlateOcrResult,
   VehicleOnlineLockResult,
 } from './types';
+
+const legacyDisabled = async (): Promise<never> => {
+  throw new Error('LEGACY_KYC_DISABLED: use manual admin review');
+};
 
 function providerHeaders(providerId: KycProviderId): Record<string, string> {
   return {
@@ -42,42 +36,13 @@ export function createRealKycAdapter(providerId: Exclude<KycProviderId, 'mock'>)
     providerId,
     mode: 'real',
 
-    aadhaarInit: (input) =>
-      http.request<AadhaarInitResult>('/kyc/aadhaar/init', {
-        method: 'POST',
-        headers: extraHeaders,
-        body: {
-          driverId: input.driverId,
-          aadhaarNumber: input.aadhaarNumber,
-          name: input.name,
-          consent: input.consent,
-        },
-      }),
+    aadhaarInit: legacyDisabled,
 
-    aadhaarVerifyOtp: (input) =>
-      http.request<AadhaarVerifyOtpResult>('/kyc/aadhaar/verify-otp', {
-        method: 'POST',
-        headers: extraHeaders,
-        body: {
-          requestId: input.requestId,
-          otp: input.otp,
-          enteredName: input.enteredName,
-        },
-      }),
+    aadhaarVerifyOtp: legacyDisabled,
 
-    panVerify: (input) =>
-      http.request<PanVerifyResult>('/kyc/pan/verify', {
-        method: 'POST',
-        headers: extraHeaders,
-        body: input,
-      }),
+    panVerify: legacyDisabled,
 
-    dlVerify: (input) =>
-      http.request<DlVerifyResult>('/kyc/dl/verify', {
-        method: 'POST',
-        headers: extraHeaders,
-        body: input,
-      }),
+    dlVerify: legacyDisabled,
 
     submitManualIdentityDocs: (input) =>
       http.request<ManualIdentityUploadResult>('/kyc/identity/manual-upload', {
@@ -86,52 +51,17 @@ export function createRealKycAdapter(providerId: Exclude<KycProviderId, 'mock'>)
         body: input,
       }),
 
-    digilockerStart: (input) =>
-      http.request<DigiLockerStartResult>(
-        `/kyc/digilocker/start?docType=${encodeURIComponent(input.docType)}&driverId=${encodeURIComponent(input.driverId)}`,
-        {
-          method: 'GET',
-          headers: extraHeaders,
-        },
-      ),
+    digilockerStart: legacyDisabled,
 
-    digilockerCallback: (input) =>
-      http.request<DigiLockerCallbackResult>(
-        `/kyc/digilocker/callback?sessionId=${encodeURIComponent(input.sessionId)}&docType=${encodeURIComponent(input.docType)}&approved=${String(input.approved)}`,
-        {
-          method: 'GET',
-          headers: extraHeaders,
-        },
-      ),
+    digilockerCallback: legacyDisabled,
 
-    // Server-side OAuth exchange + PAN/Aadhaar/DL bundle verification (no client secrets in bundle).
-    digilockerFetchBundle: (input) =>
-      http.request<DigiLockerBundleResult>('/kyc/digilocker/bundle', {
-        method: 'POST',
-        headers: extraHeaders,
-        body: { driverId: input.driverId, approved: input.approved },
-      }),
+    digilockerFetchBundle: legacyDisabled,
 
-    vahanLookup: (input) =>
-      http.request<VahanRecord>('/kyc/rc/verify', {
-        method: 'POST',
-        headers: extraHeaders,
-        body: { regNo: input.regNo, mode: 'vahan_lookup' },
-      }),
+    vahanLookup: legacyDisabled,
 
-    rcOcr: (input) =>
-      http.request<RcOcrData>('/kyc/rc/upload', {
-        method: 'POST',
-        headers: extraHeaders,
-        body: input,
-      }),
+    rcOcr: legacyDisabled,
 
-    plateOcr: (input) =>
-      http.request<PlateOcrResult>('/kyc/photos', {
-        method: 'POST',
-        headers: extraHeaders,
-        body: { mode: 'plate_ocr', ...input },
-      }),
+    plateOcr: legacyDisabled,
 
     submitVehicleDetails: (vehicle) =>
       http.request<KycVehicleDetails>('/kyc/vehicle', {
@@ -140,12 +70,7 @@ export function createRealKycAdapter(providerId: Exclude<KycProviderId, 'mock'>)
         body: vehicle,
       }),
 
-    verifyRcTally: (input) =>
-      http.request<RcTallyResult>('/kyc/rc/verify', {
-        method: 'POST',
-        headers: extraHeaders,
-        body: input,
-      }),
+    verifyRcTally: legacyDisabled,
 
     uploadVehiclePhotos: (driverId, photos) =>
       http.request<{ verified: boolean }>('/kyc/photos', {
@@ -154,12 +79,15 @@ export function createRealKycAdapter(providerId: Exclude<KycProviderId, 'mock'>)
         body: { driverId, photos },
       }),
 
-    submitKyc: (input) =>
-      http.request<KycSubmitResult>('/kyc/submit', {
+    submitKyc: async (input) => {
+      const result = await http.request<KycSubmitResult>('/kyc/submit', {
         method: 'POST',
         headers: extraHeaders,
-        body: input,
-      }),
+        body: await checkedManualUploadBody({ ...input, rcOcr: undefined, vahan: undefined, rcTally: undefined, personalInfo: input.personalInfo ? { ...input.personalInfo, livenessRef: undefined } : undefined }),
+      });
+      if (result.overallStatus !== 'UNDER_REVIEW') throw new Error('MANUAL_REVIEW_REQUIRED');
+      return result;
+    },
 
     getKycStatus: (driverId) =>
       http.request<KycStatusResponse>(`/kyc/status?driverId=${encodeURIComponent(driverId)}`, {
@@ -167,13 +95,13 @@ export function createRealKycAdapter(providerId: Exclude<KycProviderId, 'mock'>)
         headers: extraHeaders,
       }),
 
-    resubmitDocument: (driverId, documentType: KycDocumentType, payload) =>
+    resubmitDocument: async (driverId, documentType: KycDocumentType, payload) =>
       http.request<{ accepted: boolean; overallStatus: KycOverallStatus }>(
         `/kyc/resubmit/${encodeURIComponent(documentType)}`,
         {
           method: 'POST',
           headers: extraHeaders,
-          body: { driverId, ...payload },
+          body: await checkedManualUploadBody({ driverId, ...payload }),
         },
       ),
 

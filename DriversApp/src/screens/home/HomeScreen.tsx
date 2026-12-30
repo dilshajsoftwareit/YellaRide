@@ -1,3 +1,5 @@
+import { SharedRideControl } from './SharedRideControl';
+import { rideVehicleType } from '../../store/rideVehicle';
 import { getRideStops, getNextRideStop, rideNavigationDestination, rideRouteLegKey } from '../../utils/rideStops';
 import { checkNetworkOffline } from '../../utils/networkReadiness';
 import { useUiText } from '../../i18n/useUiText';
@@ -100,6 +102,7 @@ export function HomeScreen() {
     });
   }, [kycDocuments, kycVehicle, kycProfile.vehicle_change_pending, runOngoingComplianceCheck]);
 
+  const vehicleType = useAppStore(rideVehicleType);
   const isOnline = Boolean(driver?.isOnline);
   const unreadCount = notifications.filter((n) => !n.read).length;
   const activeRide = useAppStore((s) => s.activeRide);
@@ -243,7 +246,7 @@ export function HomeScreen() {
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: activeRide ? colors.surface : '#083D91' }}>
       <View style={{ flex: 1 }} onLayout={(e) => setMapHeight(e.nativeEvent.layout.height)}>
         {activeRide?.status !== RideStatus.COMPLETED ? <LiveNavMap driverCoords={locationStatus === 'ready' || ride ? coords : null}
-          destination={destination} markers={routeMarkers} zoom={15} zoomCommand={zoomCommand} vehicleKind={vehicleKindFromType(driver?.vehicle?.type)}
+          destination={destination} markers={routeMarkers} zoom={15} zoomCommand={zoomCommand} vehicleKind={vehicleKindFromType(vehicleType)}
           height={activeRide ? Math.max(180, windowHeight * 0.46 - 24) : mapHeight} style={{ borderRadius: 0 }} recenterSignal={locationRevision + mapRecenterSignal + rideMapSignal}
           showBanner={Boolean(activeRide)} bannerTop={12} onRouteInfo={info => { if (activeRide) publishRideRouteEstimate({ rideId: rideRouteLegKey(activeRide), ...info }); }} hideDemoButton demoSignal={isDemoMode() ? demoMapSignal : undefined} /> : <View style={{ flex: 1, backgroundColor: colors.background }} />}
         {!activeRide ? <>
@@ -286,7 +289,7 @@ export function HomeScreen() {
         </> : null}
         {!activeRide ? <View pointerEvents="box-none" style={styles.bottom}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-            <Pressable accessibilityRole="button" onPress={() => navigation.navigate('OnlineRides')} style={[styles.nearby, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Pressable accessibilityRole="button" onPress={() => navigation.navigate('OnlineRides', {mode:'all'})} style={[styles.nearby, { backgroundColor: colors.surface, borderColor: colors.border }]}>
               <Icon name="MapPin" size={19} color="#C38B08" /><Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>{ui("Nearby rides")}</Text>
               <Icon name="ChevronRight" size={15} color={colors.textSecondary} />
             </Pressable>
@@ -300,6 +303,7 @@ export function HomeScreen() {
               <View style={{ height: 32, width: 1, backgroundColor: colors.border }} />
               <View style={styles.stat}><Icon name="Route" size={22} color={colors.primary} /><View style={{ flex: 1 }}><Text numberOfLines={1} style={[typography.caption, { color: colors.textSecondary }]}>{t('home.distanceToday')}</Text><Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>{distanceToday.toFixed(1)} km</Text></View></View>
             </View>
+            <SharedRideControl onOpen={() => navigation.navigate('OnlineRides', {mode:'shared'})} />
             {!isOnline && !onlineAvailability.canGoOnline ? <Pressable onPress={handleFixAvailability}><Text style={{ color: colors.textPrimary }}>{onlineAvailability.reasonMessage}</Text></Pressable> : null}
             {locationRefreshing ? <Text style={{ color: colors.textSecondary }}>{ui("Updating location…")}</Text> : null}
           </View>

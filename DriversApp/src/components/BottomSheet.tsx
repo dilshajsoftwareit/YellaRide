@@ -17,6 +17,7 @@ import {
 import { GlassPressable as Pressable } from './glass/GlassPressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useAndroidKeyboard } from '../hooks/useAndroidKeyboard';
 import { useTheme } from '../hooks/useTheme';
 import { CONTENT_MAX_WIDTH } from '../theme';
 
@@ -138,6 +139,7 @@ export function BottomSheet({
   const { colors, radii, spacing } = useTheme();
   const reduced = useReducedEffects();
   const insets = useSafeAreaInsets();
+  const keyboardOpen = useAndroidKeyboard(visible);
   const [slideAnim] = useState(() => new Animated.Value(300));
   const [drag] = useState(() => new SheetDragController(slideAnim));
   // Only opt-in ride sheets resize. Other modal behavior is unchanged.
@@ -182,6 +184,7 @@ export function BottomSheet({
           accessibilityLabel={ui("Close bottom sheet")}
         />
         <KeyboardAvoidingView
+          enabled={Platform.OS === 'ios'}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           keyboardVerticalOffset={0}
           style={styles.sheetDock}
@@ -202,7 +205,7 @@ export function BottomSheet({
                 shadowOpacity: 0.08,
                 shadowRadius: 12,
                 shadowOffset: { width: 0, height: -4 },
-                paddingBottom: Math.max(insets.bottom, spacing.md),
+                paddingBottom: keyboardOpen ? spacing.md : Math.max(insets.bottom, spacing.md),
                 paddingTop: spacing.sm,
                 paddingHorizontal: spacing.md,
                 maxWidth: CONTENT_MAX_WIDTH,
@@ -237,6 +240,7 @@ export function BottomSheet({
             <ScrollView
               style={{ flexGrow: resizable && resizeHeight !== undefined ? 1 : 0, flexShrink: 1, minHeight: 0 }}
               contentContainerStyle={{ paddingBottom: spacing.sm }}
+              removeClippedSubviews={false}
               bounces={false}
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}

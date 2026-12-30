@@ -21,6 +21,7 @@ import {
   KycProfile,
   KycStatus,
   KycVehicleDetails,
+  ManualKycDraft,
   NavigationAppOption,
   PaidSubscriptionTierId,
   PaymentMethod,
@@ -101,32 +102,9 @@ export interface DriverSlice {
     emergencyContactPhone?: string;
     language: AppLanguage;
   }) => Promise<void>;
-  requestPhoneChange: (input: {
-    newMobile: string;
-    reauthMode: 'PIN' | 'OLD_OTP';
-    pin?: string;
-    oldChallengeId?: string;
-    oldOtp?: string;
-    nowMs?: number;
-  }) => Promise<{
-    ok: boolean;
-    challengeId?: string;
-    cooldownSeconds?: number;
-    devOtpPreview?: string;
-    errorReason?: string;
-  }>;
-  confirmPhoneChange: (input: {
-    newMobile: string;
-    newChallengeId: string;
-    newOtp: string;
-    nowMs?: number;
-  }) => Promise<{
-    ok: boolean;
-    updatedMobile?: string;
-    attemptsRemaining?: number;
-    lockedUntilMs?: number | null;
-    errorReason?: string;
-  }>;
+  changeContact: (
+    request: import('../services/api/types').ContactRequest,
+  ) => Promise<import('../services/api/types').ContactResult>;
   updateVehicle: (vehicle: Vehicle) => Promise<void>;
   updateBankAccount: (bank: BankAccount) => Promise<void>;
   uploadDocument: (
@@ -256,7 +234,12 @@ export interface TripSlice {
     paymentMethodOverride?: import('../types').PaymentMethod,
   ) => Promise<boolean>;
   finishCompletedRide: () => Promise<Ride | null>;
-  rateRider: (rating: number, tags: string[], comment?: string, keepForSettlement?: boolean) => Promise<void>;
+  rateRider: (
+    rating: number,
+    tags: string[],
+    comment?: string,
+    keepForSettlement?: boolean,
+  ) => Promise<void>;
   cancelActiveRide: (reason: string, isNoShow?: boolean) => Promise<Ride | null>;
   clearActiveRide: () => void;
   loadChat: (rideId: string) => Promise<void>;
@@ -313,6 +296,13 @@ export interface KycSlice {
   initKycForDriver: (driverId: string, preApproved?: boolean) => void;
   resetKycState: () => void;
   saveKycDraft: (patch: Partial<KycDrafts>) => void;
+  saveManualKycDraft: (patch: Partial<ManualKycDraft>) => void;
+  submitManualKycApplication: (
+
+  ) => Promise<{
+    overallStatus: 'UNDER_REVIEW' | 'AUTO_APPROVED' | 'APPROVED';
+    submittedAt: string;
+  }>;
   startAadhaarOtp: (input: {
     aadhaarNumber: string;
     name: string;
@@ -385,7 +375,11 @@ export interface KycSlice {
   }>;
   activateApprovedDriver: () => Promise<void>;
   demoApproveKyc: () => Promise<void>;
-  markDocumentResubmitted: (docType: KycDocumentType) => Promise<void>;
+  markDocumentResubmitted: (
+    docType: KycDocumentType,
+    uploadedFiles?: { front_uri?: string; back_uri?: string; extra_uri?: string },
+    details?: { masked_number: string; expiry_date?: string; issued_date?: string; extracted_data?: Record<string, unknown> },
+  ) => Promise<void>;
   resubmitAfterFixes: () => Promise<{
     overallStatus: 'AUTO_APPROVED' | 'UNDER_REVIEW';
     submittedAt: string;

@@ -15,8 +15,8 @@ import { isDemoMode } from '../../config/policy';
 import { FadeUp } from '../../components/ScreenMotion';
 import { useTheme } from '../../hooks/useTheme';
 import { useAppStore } from '../../store/useAppStore';
+import { KycDocumentType } from '../../types';
 import { secureStorage } from '../../services/storage/secureStorage';
-import { isMockKycProvider } from '../../services/kyc';
 import { isValidAadhaar, isValidDob, isValidPan, isValidDlNumber } from '../../utils/validators';
 import { OnboardingStackParamList, AccountStackParamList } from '../../navigation/types';
 
@@ -37,11 +37,13 @@ export function DigiLockerKycScreen() {
   const save = useAppStore((s) => s.saveKycDraft);
   const driver = useAppStore((s) => s.driver);
   const submit = useAppStore((s) => s.submitManualIdentityDocuments);
-  const digi = useAppStore((s) => s.verifyIdentityBundleViaDigiLocker);
-  const restored = route.params?.isReupload ? undefined : drafts.identityWizard;
-  const [doc, setDoc] = useState(restored?.document ?? 0);
+  const markDocumentResubmitted = useAppStore((s) => s.markDocumentResubmitted);
+  const targetIndex = ['AADHAAR', 'PAN', 'DL'].indexOf(route.params?.reuploadDocType ?? '');
+  const singleReupload = Boolean(route.params?.isReupload && targetIndex >= 0);
+  const restored = singleReupload ? undefined : drafts.identityWizard;
+  const [doc, setDoc] = useState(singleReupload ? targetIndex : restored?.document ?? 0);
   const [phase, setPhase] = useState(restored?.phase ?? 0);
-  const [confirmed, setConfirmed] = useState(restored?.confirmed ?? 0);
+  const [confirmed, setConfirmed] = useState(singleReupload ? 0 : restored?.confirmed ?? 0);
   const [values, setValues] = useState<Record<string, string>>(
     restored?.values ?? { name: driver?.name ?? '', panName: driver?.name ?? '' },
   );
@@ -53,7 +55,6 @@ export function DigiLockerKycScreen() {
   const [error, setError] = useState('');
   const [consent, setConsent] = useState(false);
   const [replacedSlots, setReplacedSlots] = useState<Slot[]>([]);
-  const targetIndex = ['AADHAAR', 'PAN', 'DL'].indexOf(route.params?.reuploadDocType ?? '');
   const requiredReplacementSlots = targetIndex >= 0 ? slots[targetIndex] : [];
   const replacementComplete = requiredReplacementSlots.every((slot) => replacedSlots.includes(slot));
   const replaceImage = (slot: Slot, uri: string) => {
@@ -148,6 +149,9 @@ export function DigiLockerKycScreen() {
       }
       setPhase(2);
       persist(doc, 2);
+    } else if (singleReupload) {
+      setPhase(2);
+      setAttempted(false);
     } else {
       const count = Math.max(confirmed, doc + 1);
       setConfirmed(count);
@@ -179,6 +183,19 @@ export function DigiLockerKycScreen() {
     setBusy(true);
     setError('');
     try {
+      if (singleReupload) {
+        if (!replacementComplete) throw Error(`Replace all required images for ${names[doc]}.`);
+        const docType = ['AADHAAR', 'PAN', 'DL'][doc] as KycDocumentType;
+        const selectedSlots = slots[doc];
+        await markDocumentResubmitted(docType, {
+          front_uri: drafts[selectedSlots[0]],
+          ...(selectedSlots[1] ? { back_uri: drafts[selectedSlots[1]] } : {}),
+        });
+        save({ identityWizard: undefined });
+        if (route.params?.inAccountFlow) nav.navigate('MyDocuments');
+        else nav.navigate('KycStatus');
+        return;
+      }
       if (!replacementComplete) throw Error('Replace all required images of the selected document.');
       if (!consent || confirmed < 3)
         throw Error('Confirm all documents and accept review consent.');
@@ -243,17 +260,15 @@ export function DigiLockerKycScreen() {
       }
       footer={
         <AppButton
-          label={
-            doc === 3 ? 'Submit for Admin Review' : phase === 2 ? 'Confirm document' : 'Continue'
-          }
+          label={singleReupload && phase >= 2 ? 'Save document' : doc === 3 ? 'Submit for Admin Review' : phase === 2 ? 'Confirm document' : 'Continue'}
           loading={busy}
-          disabled={!ready || (doc === 3 && (!consent || confirmed < 3))}
-          onPress={() => void (doc === 3 ? finish() : next())}
+          disabled={!ready || (singleReupload ? phase < 2 : doc === 3 && (!consent || confirmed < 3))}
+          onPress={() => void ((singleReupload && phase >= 2) || doc === 3 ? finish() : next())}
         />
       }
     >
       <View style={{ gap: 16 }}>
-        {route.params?.isReupload ? <Card tinted><Text style={[typography.body, { color: colors.textPrimary }]}>{ui("Identity re-upload: confirm Aadhaar, PAN and driving licence together. Replace the required document images, then submit the bundle for review.")}</Text></Card> : null}
+        {singleReupload ? <Card tinted><Text style={[typography.body, { color: colors.textPrimary }]}>{ui(`Re-upload only ${names[doc]}. Your other identity documents will not be requested again.`)}</Text></Card> : null}
         {doc < 3 ? (
           <FadeUp key={`${doc}-${phase}`} distance={14}>
           <Card style={{ gap: 8 }}>
@@ -441,29 +456,6 @@ export function DigiLockerKycScreen() {
             </View>
           </>
         )}
-        {doc === 0 && phase === 0 ? (
-          <AppButton
-            label={ui("Use DigiLocker instead")}
-            variant="secondary"
-            loading={busy}
-            onPress={async () => {
-              setBusy(true);
-              try {
-                if (!isDemoMode() || !isMockKycProvider())
-                  throw Error(
-                    'Connect DigiLocker through your backend provider to continue. Use manual upload for now.',
-                  );
-                const r = await digi({ approved: true, scenario: 'valid' });
-                if (!r.bundle.verified) throw Error(r.bundle.failureReason);
-                nav.navigate(route.params?.inAccountFlow ? 'MyDocuments' : 'VehicleDetails');
-              } catch (e) {
-                setError(e instanceof Error ? e.message : 'DigiLocker unavailable');
-              } finally {
-                setBusy(false);
-              }
-            }}
-          />
-        ) : null}
         {error ? (
           <Text accessibilityRole="alert" style={{ color: colors.danger }}>
             {error}

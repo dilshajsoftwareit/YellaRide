@@ -33,7 +33,11 @@ export const KYC_DOC_META: Record<
   PAN: { title: 'PAN Card', stage: 'A', stepNumber: 2, shortLabel: 'PAN' },
   DL: { title: 'Driving Licence', stage: 'A', stepNumber: 3, shortLabel: 'Licence' },
   VEHICLE: { title: 'Vehicle Details', stage: 'B', stepNumber: 4, shortLabel: 'Vehicle' },
-  RC: { title: 'RC Verification & Tally', stage: 'B', stepNumber: 5, shortLabel: 'RC' },
+  RC: { title: 'Registration Certificate (RC)', stage: 'B', stepNumber: 5, shortLabel: 'RC' },
+  FITNESS: { title: 'Fitness Certificate', stage: 'B', stepNumber: 4, shortLabel: 'Fitness' },
+  INSURANCE: { title: 'Insurance Certificate', stage: 'B', stepNumber: 4, shortLabel: 'Insurance' },
+  PUC: { title: 'Pollution Under Control', stage: 'B', stepNumber: 4, shortLabel: 'PUC' },
+  PERMIT: { title: 'Vehicle Permit', stage: 'B', stepNumber: 4, shortLabel: 'Permit' },
   PHOTOS: { title: 'Live Vehicle Photos', stage: 'B', stepNumber: 6, shortLabel: 'Photos' },
 };
 

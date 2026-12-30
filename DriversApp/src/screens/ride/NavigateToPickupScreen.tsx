@@ -1,3 +1,4 @@
+import { openGoogleMaps } from '../../utils/openGoogleMaps';
 import { getRideStops } from '../../utils/rideStops';
 import { RouteTimeline } from '../../components/RouteTimeline';
 import { useUiText } from '../../i18n/useUiText';
@@ -23,7 +24,7 @@ import {
   SharedStopsPreview,
   TextField,
 } from '../../components';
-import { recenterRideMap, useRideRouteEstimate } from '../../components/rideMapSignal';
+import { useRideRouteEstimate } from '../../components/rideMapSignal';
 import { PulseHalo } from '../../components/motion/PulseHalo';
 import { SwipeToConfirm } from '../../components/motion/SwipeToConfirm';
 import { GlassBackdrop, GlassBackground } from '../../components/glass/GlassBackground';
@@ -139,8 +140,11 @@ export function NavigateToPickupScreen() {
 
   if (!activeRide) return null;
 
-  // Navigation stays inside the app: this re-centres and follows the driver.
-  const followRoute = recenterRideMap;
+  const followRoute = () => {
+    void openGoogleMaps(activeRide.pickup).catch(() =>
+      showToast(ui("Could not open Google Maps."), 'warning'),
+    );
+  };
 
 
 
@@ -265,7 +269,7 @@ export function NavigateToPickupScreen() {
             <PulseHalo color={colors.primary} size={56} spread={1.7}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={ui("Follow route to pickup")}
+                accessibilityLabel={ui("Open Google Maps to pickup")}
                 onPress={followRoute}
                 style={[styles.navFab, { backgroundColor: colors.primary }]}
               >

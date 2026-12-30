@@ -193,7 +193,7 @@ export function AccountScreen({ navigation }: { navigation: AccountNav } & Pick<
             },
             {
               title: 'Vehicle',
-              subtitle: 'Update your active vehicle',
+              subtitle: 'View your KYC vehicle details',
               icon: 'Car' as const,
               action: () => pushScreen(navigation, 'ChangeVehicle'),
             },
@@ -217,6 +217,12 @@ export function AccountScreen({ navigation }: { navigation: AccountNav } & Pick<
               action: () => pushScreen(navigation, 'Streaks'),
             },
             {
+              title: 'Refer a driver',
+              subtitle: 'Share your code and earn referral rewards',
+              icon: 'Gift' as const,
+              action: () => pushScreen(navigation, 'Referral'),
+            },
+            {
               title: 'Earnings',
               subtitle: 'View earnings and payouts',
               icon: 'Wallet' as const,
@@ -227,6 +233,12 @@ export function AccountScreen({ navigation }: { navigation: AccountNav } & Pick<
               subtitle: 'Your driving statistics and ratings',
               icon: 'BarChart2' as const,
               action: () => pushScreen(navigation, 'Performance'),
+            },
+            {
+              title: 'Driver rankings',
+              subtitle: 'See the top drivers and your current rank',
+              icon: 'Trophy' as const,
+              action: () => pushScreen(navigation, 'DriverRanking'),
             },
             {
               title: 'Wallet',

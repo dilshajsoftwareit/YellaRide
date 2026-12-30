@@ -1,17 +1,11 @@
 import { useUiText } from '../../i18n/useUiText';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
+import { DocumentPreviewModal } from '../../components/guided/DocumentPreviewModal';
 import { useTranslation } from 'react-i18next';
-import { Alert, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import {
-  AppButton,
-  Card,
-  ListRow,
-  ScreenContainer,
-  ScreenHeader,
-  StatusChip,
-} from '../../components';
+import { AppButton, Card, ScreenContainer, ScreenHeader, Icon } from '../../components';
 import { getKycDocStatusMeta } from '../../components/kyc/KycStepperHeader';
 import { isDemoMode } from '../../config/policy';
 import { FadeUp } from '../../components/ScreenMotion';
@@ -23,7 +17,7 @@ import { evaluateOngoingKycCompliance } from '../../services/kyc/ongoingKycMonit
 import { useAppStore } from '../../store/useAppStore';
 import { MAX_FONT_SCALE_BODY, MAX_FONT_SCALE_DENSE } from '../../theme';
 import { KycDocumentType } from '../../types';
-import { KYC_DOC_META } from '../../utils/kycStateMachine';
+import { accountDocuments } from '../../utils/accountDocuments';
 
 type Props = NativeStackScreenProps<AccountStackParamList, 'MyDocuments'>;
 
@@ -34,12 +28,15 @@ export function MyDocumentsScreen({ navigation }: Props) {
   const { t } = useTranslation();
 
   const kycDocuments = useAppStore((s) => s.kycDocuments);
+  const driver = useAppStore((s) => s.driver);
+  const draft = useAppStore((s) => s.kycDrafts.manualKyc);
+  const [preview, setPreview] = useState<{uri: string; title: string}>();
+  const visibleDocuments = accountDocuments(kycDocuments.filter(d => d.driver_id === driver?.id));
   const kycVehicle = useAppStore((s) => s.kycVehicle);
   const kycProfile = useAppStore((s) => s.kycProfile);
-  const runVahanResync = useAppStore((s) => s.runVahanResync);
   const demoApproveKyc = useAppStore((s) => s.demoApproveKyc);
   const showToast = useAppStore((s) => s.showToast);
-  const isMock = isMockKycProvider();
+  const isMock = isDemoMode() && isMockKycProvider();
   const needsRestoration =
     kycProfile.vehicle_change_pending || kycDocuments.some((d) => d.status !== 'VERIFIED');
 
@@ -47,8 +44,6 @@ export function MyDocumentsScreen({ navigation }: Props) {
     await demoApproveKyc();
     showToast('Demo KYC approved & restored!', 'success');
   };
-
-  const [syncing, setSyncing] = useState(false);
 
   const compliance = evaluateOngoingKycCompliance({
     documents: kycDocuments,
@@ -58,45 +53,41 @@ export function MyDocumentsScreen({ navigation }: Props) {
 
   const openRenewScreen = (docType: KycDocumentType) => {
     switch (docType) {
-      case 'AADHAAR':
       case 'PAN':
+      case 'AADHAAR':
+        navigation.navigate('AadhaarVerification', {
+          isReupload: true,
+          identityType: docType,
+          chooseIdentity: true,
+        });
+        break;
       case 'DL':
-        navigation.navigate('IdentityVerification', { isReupload: true, inAccountFlow: true, reuploadDocType: docType });
+        navigation.navigate('DrivingLicenseVerification', { isReupload: true });
         break;
       case 'VEHICLE':
-        navigation.navigate('VehicleDetails', { isReupload: true, inAccountFlow: true });
+      case 'PHOTOS':
+        navigation.navigate('VehicleInformation', { isReupload: true, vehicleDocument: docType });
+        break;
+      case 'FITNESS':
+      case 'INSURANCE':
+      case 'PUC':
+      case 'PERMIT':
+        navigation.navigate('VehicleInformation', { isReupload: true, vehicleDocument: docType });
         break;
       case 'RC':
-        navigation.navigate('RcUpload', { isReupload: true, inAccountFlow: true });
+        navigation.navigate('VehicleInformation', { isReupload: true });
         break;
-      case 'PHOTOS':
-        navigation.navigate('VehiclePhotos', { isReupload: true, inAccountFlow: true });
-        break;
-    }
-  };
-
-  const handleVahanResync = async () => {
-    setSyncing(true);
-    try {
-      const res = await runVahanResync();
-      if (res) {
-        showToast(
-          res.rc_status === 'ACTIVE'
-            ? `VAHAN re-sync OK: ${res.reg_no} is ACTIVE`
-            : `VAHAN alert: RC status is ${res.rc_status}`,
-          res.rc_status === 'ACTIVE' ? 'success' : 'danger',
-        );
-      }
-    } catch {
-      showToast(t('system.genericErrorBody'), 'warning');
-    } finally {
-      setSyncing(false);
     }
   };
 
   return (
     <ScreenContainer
-      header={<ScreenHeader title={t('account.myDocuments')} onBack={() => safeGoBack(navigation, 'Account')} />}
+      header={
+        <ScreenHeader
+          title={t('account.myDocuments')}
+          onBack={() => safeGoBack(navigation, 'Account')}
+        />
+      }
     >
       {compliance.blocked ? (
         <Card
@@ -111,7 +102,9 @@ export function MyDocumentsScreen({ navigation }: Props) {
           <Text
             maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
             style={[typography.bodyStrong, { color: colors.danger }]}
-          >{ui("Ride Acceptance Blocked")}</Text>
+          >
+            {ui('Ride Acceptance Blocked')}
+          </Text>
           <Text
             maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
             style={[typography.caption, { color: colors.textSecondary }]}
@@ -120,7 +113,7 @@ export function MyDocumentsScreen({ navigation }: Props) {
           </Text>
           {compliance.blockDocType ? (
             <AppButton
-              label={ui("Renew Document Now")}
+              label={ui('Renew Document Now')}
               variant="danger"
               icon="RefreshCw"
               onPress={() => openRenewScreen(compliance.blockDocType!)}
@@ -140,105 +133,144 @@ export function MyDocumentsScreen({ navigation }: Props) {
           <Text
             maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
             style={[typography.bodyStrong, { color: colors.warning }]}
-          >{ui("Upcoming Expiry Reminder")}</Text>
+          >
+            {ui('Upcoming Expiry Reminder')}
+          </Text>
           {compliance.reminders.map((rem) => (
             <Text
               key={rem.key}
               maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
               style={[typography.caption, { color: colors.textSecondary }]}
             >
-              • {rem.label} expires in {rem.daysLeft} days ({rem.expiryDate})
+              â€¢ {rem.label} expires in {rem.daysLeft} days ({rem.expiryDate})
             </Text>
           ))}
         </Card>
       ) : null}
 
-      <View style={{ gap: spacing.sm, marginBottom: spacing.md }}>
-        {kycDocuments.map((doc, index) => {
-          const meta = getKycDocStatusMeta(doc.status);
-          const isStageADoc = doc.type === 'AADHAAR' || doc.type === 'PAN' || doc.type === 'DL';
-          const source = (doc.extracted_data as { source?: string } | undefined)?.source;
-          const isDigiLocker = source === 'DIGILOCKER' || doc.provider_ref?.startsWith('DLOCKER');
-          const isManualUpload = source === 'MANUAL_UPLOAD';
-          const needsAttention =
-            doc.status === 'EXPIRED' || doc.status === 'FAILED' || doc.status === 'NEEDS_REVIEW';
-          const badgeLabel =
-            isStageADoc && (doc.status === 'VERIFIED' || (doc.status === 'RE_SUBMITTED' && Boolean(doc.verified_at)))
-              ? isDigiLocker
-                ? 'Verified via DigiLocker'
-                : 'Verified Manually'
-              : isStageADoc && isManualUpload
-                ? 'Uploaded for Admin Review'
-                : meta.label;
-          const uploadNote =
-            doc.uploaded_files?.front_uri && doc.uploaded_files?.back_uri
-              ? ' • Front & back uploaded'
-              : doc.uploaded_files?.front_uri
-                ? ' • Document uploaded'
-                : '';
-          return (
-            <FadeUp key={doc.id} delay={index * 80} distance={14}>
-            <Card tinted={needsAttention} style={{ gap: spacing.xs }}>
-              <ListRow
-                title={KYC_DOC_META[doc.type].title}
-                subtitle={`${doc.masked_number ?? 'On file'}${doc.expiry_date ? ` • Exp: ${doc.expiry_date}` : ''}${uploadNote}`}
-                icon="FileText"
-                iconTone={needsAttention ? 'warning' : 'online'}
-                hideDivider
-                right={<StatusChip label={badgeLabel} tone={meta.tone} />}
-              />
+      <FadeUp>
+        <Card style={{ marginBottom: spacing.md, paddingVertical: 4 }}>
+          {visibleDocuments.map(({ doc, title, type, hint }, index) => {
+            const meta = getKycDocStatusMeta(doc?.status ?? 'NOT_STARTED');
+            const status = doc?.status === 'RE_SUBMITTED' ? 'Under review' : meta.label;
+            const tone =
+              doc?.status === 'VERIFIED'
+                ? colors.online
+                : doc?.status === 'FAILED' || doc?.status === 'EXPIRED'
+                  ? colors.danger
+                  : colors.textSecondary;
+            const detail =
+              doc?.reject_reason ||
+              (doc?.expiry_date
+                ? 'Expires ' + doc.expiry_date
+                : type === 'PHOTOS'
+                  ? null
+                  : doc?.masked_number);
+            const icon = (['ShieldCheck', 'CreditCard', 'FileText', 'CarFront'] as const)[index] ?? 'FileText';
+            const record = doc?.uploaded_files;
+            const fallback = draft?.submittedAt && doc ? (type === 'AADHAAR' ? [draft.aadhaarFrontUri, draft.aadhaarBackUri] : type === 'PAN' ? [draft.panFrontUri] : type === 'DL' ? [draft.licenseFrontUri, draft.licenseBackUri] : type === 'RC' ? [draft.rcFrontUri, draft.rcBackUri] : type === 'PHOTOS' || type === 'VEHICLE' ? [draft.frontViewUri, draft.rearViewUri, draft.sideViewUri] : [type === 'FITNESS' ? draft.fitnessUri : type === 'INSURANCE' ? draft.insuranceUri : type === 'PUC' ? draft.pucUri : draft.permitUri]) : [];
+            const attachments = [record?.front_uri ?? fallback[0], record?.back_uri ?? fallback[1], record?.extra_uri ?? fallback[2]];
+
+            return (
+              <View key={title}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={[title, status, detail].filter(Boolean).join(', ')}
+                accessibilityHint={
+                  index === 3 ? 'Update vehicle details and photos' : 'Re-upload ' + hint
+                }
+                onPress={() => openRenewScreen(type)}
+                style={({ pressed }) => ({
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 12,
+                  minHeight: 72,
+                  paddingVertical: 12,
+                  borderTopWidth: index ? StyleSheet.hairlineWidth : 0,
+                  borderTopColor: colors.border,
+                  opacity: pressed ? 0.6 : 1,
+                })}
+              >
+                <View
+                  style={{
+                    height: 38,
+                    width: 38,
+                    borderRadius: 12,
+                    backgroundColor: colors.surfaceTinted,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Icon name={icon} size={20} color={colors.primary} />
+                </View>
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>
+                    {type === 'RC' ? 'Vehicle RC' : title}
+                  </Text>
+                  <View
+                    style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 5 }}
+                  >
+                    <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: tone }} />
+                    <Text style={[typography.caption, { color: tone }]}>{status}</Text>
+                    {!!detail && (
+                      <Text style={[typography.caption, { color: colors.textSecondary }]}>
+                        {detail}
+                      </Text>
+                    )}
+                  </View>
+                </View>
+                <Icon name="ChevronRight" color={colors.textSecondary} size={18} />
+              </Pressable>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginVertical: 12 }}>
+                {attachments.map((uri, angle) => {
+                  if (!uri) return null;
+                  const label = type === 'PHOTOS' || type === 'VEHICLE'
+                    ? ['Front', 'Rear', 'Side'][angle]
+                    : ['AADHAAR', 'DL', 'RC'].includes(type) ? ['Front', 'Back', 'Additional'][angle] : 'Document';
+                  const isPdf = uri.toLowerCase().split(/[?#]/)[0].endsWith('.pdf');
+                  const isMockCapture = uri.startsWith('camera://');
+                  return (
+                    <Pressable
+                      key={`${angle}-${uri}`}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${title} ${label} preview`}
+                      onPress={() => setPreview({ uri, title: `${title} - ${label}` })}
+                      style={{ width: '47%', gap: 6, padding: 8, borderWidth: 1, borderColor: colors.border, borderRadius: 10, backgroundColor: colors.surfaceTinted }}
+                    >
+                      {isPdf || isMockCapture ? (
+                        <View style={{ height: 110, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                          <Icon name={isPdf ? 'FileText' : 'FileCheck'} size={36} color={colors.primary} />
+                          <Text style={[typography.caption, { color: colors.textSecondary }]}>{isPdf ? 'PDF document' : 'Demo capture'}</Text>
+                        </View>
+                      ) : (
+                        <Image source={{ uri }} resizeMode="contain" style={{ width: '100%', height: 110, borderRadius: 6 }} />
+                      )}
+                      <Text style={[typography.caption, { color: colors.textPrimary, textAlign: 'center' }]}>{label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
               <AppButton
-                label={needsAttention ? 'Renew / Fix document' : isStageADoc ? 'Re-upload identity documents' : 'Re-upload document'}
-                variant={needsAttention ? 'primary' : 'secondary'}
+                variant="secondary"
+                label={!doc ? 'Upload document' : 'Reupload document'}
                 icon="RefreshCw"
-                onPress={() => Alert.alert(
-                  'Re-upload document?',
-                  isStageADoc ? 'Identity documents are submitted together. Have your Aadhaar, PAN and driving licence ready, including the replacement images.' : 'Replacing a document may require verification again. Continue only if you have the updated document ready.',
-                  [{ text: 'Cancel', style: 'cancel' }, { text: 'Continue', onPress: () => openRenewScreen(doc.type) }],
-                )}
+                onPress={() => openRenewScreen(type)}
               />
-            </Card>
-            </FadeUp>
-          );
-        })}
-      </View>
-
-      {kycVehicle ? (
-        <Card style={{ gap: spacing.xs, marginBottom: spacing.md }}>
-          <Text
-            maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
-            style={[typography.subtitle, { color: colors.textPrimary }]}
-          >
-            Active Vehicle & RC Dates ({kycVehicle.reg_no})
-          </Text>
-          <ListRow title={ui("RC Status")} subtitle={kycVehicle.rc_status ?? 'ACTIVE'} icon="ShieldCheck" />
-          <ListRow title={ui("Fitness Expiry")} subtitle={kycVehicle.fitness_exp ?? '—'} icon="Calendar" />
-          <ListRow title={ui("Insurance Expiry")} subtitle={kycVehicle.insurance_exp ?? '—'} icon="Calendar" />
-          <ListRow title={ui("Permit Expiry")} subtitle={kycVehicle.permit_exp ?? '—'} icon="Calendar" />
-          <ListRow title={ui("PUC Expiry")} subtitle={kycVehicle.puc_exp ?? '—'} icon="Calendar" hideDivider />
+              </View>
+            );
+          })}
         </Card>
-      ) : null}
-
-      <Card style={{ gap: spacing.xs }}>
+      </FadeUp>
+      {isMock && (compliance.blocked || needsRestoration) ? (
         <AppButton
-          label="Run Periodic VAHAN Re-sync"
+          label={ui('Demo: Approve & Restore KYC')}
           variant="secondary"
-          icon="RefreshCw"
-          loading={syncing}
-          onPress={() => void handleVahanResync()}
+          icon="BadgeCheck"
+          onPress={() => void handleDemoRestore()}
         />
-        {isMock &&
-        process.env.EXPO_PUBLIC_DEMO_MODE !== 'false' &&
-        isDemoMode() &&
-        (compliance.blocked || needsRestoration) ? (
-          <AppButton
-            label={ui("Demo: Approve & Restore KYC")}
-            variant="secondary"
-            icon="BadgeCheck"
-            onPress={() => void handleDemoRestore()}
-          />
-        ) : null}
-      </Card>
+      ) : null}
+      {driver?.avatarUri ? <AppButton label="View saved selfie" variant="secondary" onPress={() => setPreview({uri: driver.avatarUri!, title: 'Saved selfie'})} /> : null}
+      <DocumentPreviewModal uri={preview?.uri} title={preview?.title ?? 'Document'} onClose={() => setPreview(undefined)} />
     </ScreenContainer>
   );
 }

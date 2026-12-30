@@ -24,6 +24,10 @@ import {
   Vehicle,
   WalletTx,
 } from '../../types';
+export type ContactRequest = { field: 'email' | 'mobile'; value: string } & (
+  { step: 'start' } | { step: 'current' | 'new'; challengeId: string; otp: string }
+);
+export type ContactResult = { challengeId: string } | { verified: true };
 
 export interface RegisterPayload {
   name: string;
@@ -41,6 +45,7 @@ export interface AuthVerifyResult {
 }
 
 export interface AuthService {
+  changeContact(request: ContactRequest, driver: Driver): Promise<ContactResult>;
   sendOtp(mobile: string): Promise<{ requestId: string }>;
   verifyOtp(mobile: string, otp: string): Promise<AuthVerifyResult>;
   register(payload: RegisterPayload): Promise<{ requestId: string }>;
@@ -90,7 +95,13 @@ export interface RideService {
   validateQueuedRide?(rideId: string): Promise<{ valid: boolean; reason?: string }>;
   registerScheduledActiveRide?(ride: Ride): Promise<Ride>;
   syncSharedRideState?(rideId: string, sharedRide: SharedRide): Promise<Ride>;
-  rateRider(rideId: string, rating: number, tags: string[], comment?: string, keepForSettlement?: boolean): Promise<Ride>;
+  rateRider(
+    rideId: string,
+    rating: number,
+    tags: string[],
+    comment?: string,
+    keepForSettlement?: boolean,
+  ): Promise<Ride>;
   cancelRide(rideId: string, reason: string, isNoShow?: boolean): Promise<Ride>;
 }
 

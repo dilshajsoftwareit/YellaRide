@@ -12,7 +12,7 @@ function createUnconfiguredProfileApi(): ProfileApi {
 }
 
 const mockProfileMod =
-  process.env.EXPO_PUBLIC_DEMO_MODE !== 'false'
+  process.env.EXPO_PUBLIC_DEMO_MODE === 'true'
     ? (require('./mockProfileApi') as typeof import('./mockProfileApi'))
     : null;
 

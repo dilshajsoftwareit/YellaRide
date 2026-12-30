@@ -1719,6 +1719,7 @@
     "onChip": "शेयर्ड चालू",
     "filterSolo": "सोलो",
     "filterShared": "शेयर्ड",
+    "vehicleRequired": "शेयर्ड राइड सिर्फ़ ऑटो और कैब के लिए",
     "acceptToggleTitle": "शेयर्ड राइड्स स्वीकार करें",
     "acceptToggleSubtitle": "एक ही रूट पर कई यात्रियों को जोड़ें (ऑटो व कैब)",
     "seatsLabel": "{{capacity}} में से {{filled}} सीटें भरी",

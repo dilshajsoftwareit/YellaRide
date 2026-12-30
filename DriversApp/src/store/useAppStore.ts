@@ -1,3 +1,4 @@
+import { stagedUri } from '../services/storage/kycFiles';
 /* eslint-disable @typescript-eslint/no-require-imports */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
@@ -130,6 +131,14 @@ export const useAppStore = create<AppStore>()(
         kycProfile: state.kycProfile,
         kycDocuments: state.kycDocuments.map((doc) => ({
           ...doc,
+          uploaded_files: doc.uploaded_files
+            ? {
+                uploaded_at: doc.uploaded_files.uploaded_at,
+                front_uri: doc.driver_id === state.driver?.id ? stagedUri(doc.uploaded_files.front_uri, state.driver?.id) : undefined,
+                back_uri: doc.driver_id === state.driver?.id ? stagedUri(doc.uploaded_files.back_uri, state.driver?.id) : undefined,
+                extra_uri: doc.driver_id === state.driver?.id ? stagedUri(doc.uploaded_files.extra_uri, state.driver?.id) : undefined,
+              }
+            : undefined,
           masked_number:
             doc.type === 'AADHAAR' && doc.masked_number
               ? maskAadhaarNumber(doc.masked_number)
@@ -140,6 +149,29 @@ export const useAppStore = create<AppStore>()(
         kycAuditLog: state.kycAuditLog,
         kycDrafts: {
           ...state.kycDrafts,
+          manualKyc: state.kycDrafts.manualKyc
+            ? {
+                ...state.kycDrafts.manualKyc,
+                aadhaarFrontUri: stagedUri(state.kycDrafts.manualKyc?.aadhaarFrontUri, state.driver?.id),
+                panFrontUri: stagedUri(state.kycDrafts.manualKyc?.panFrontUri, state.driver?.id), rcFrontUri: stagedUri(state.kycDrafts.manualKyc?.rcFrontUri, state.driver?.id), rcBackUri: stagedUri(state.kycDrafts.manualKyc?.rcBackUri, state.driver?.id),
+                aadhaarBackUri: stagedUri(state.kycDrafts.manualKyc?.aadhaarBackUri, state.driver?.id),
+                licenseFrontUri: stagedUri(state.kycDrafts.manualKyc?.licenseFrontUri, state.driver?.id),
+                licenseBackUri: stagedUri(state.kycDrafts.manualKyc?.licenseBackUri, state.driver?.id),
+                numberPlateUri: undefined,
+                fullBikeUri: undefined,
+                frontViewUri: stagedUri(state.kycDrafts.manualKyc?.frontViewUri, state.driver?.id),
+                rearViewUri: stagedUri(state.kycDrafts.manualKyc?.rearViewUri, state.driver?.id),
+                sideViewUri: stagedUri(state.kycDrafts.manualKyc?.sideViewUri, state.driver?.id), fitnessUri: stagedUri(state.kycDrafts.manualKyc?.fitnessUri, state.driver?.id), insuranceUri: stagedUri(state.kycDrafts.manualKyc?.insuranceUri, state.driver?.id), pucUri: stagedUri(state.kycDrafts.manualKyc?.pucUri, state.driver?.id), permitUri: stagedUri(state.kycDrafts.manualKyc?.permitUri, state.driver?.id),
+                leftViewUri: undefined,
+                rightViewUri: undefined,
+              }
+            : undefined,
+          // Legacy picker URIs are temporary; only driver-scoped staged references above persist.
+          manualAadhaarFrontUri: undefined,
+          manualAadhaarBackUri: undefined,
+          manualPanFrontUri: undefined,
+          manualDlFrontUri: undefined,
+          manualDlBackUri: undefined,
           aadhaarMaskedPreview: state.kycDrafts.aadhaarMaskedPreview
             ? maskAadhaarNumber(state.kycDrafts.aadhaarMaskedPreview)
             : undefined,

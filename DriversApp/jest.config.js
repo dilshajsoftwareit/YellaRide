@@ -1,3 +1,6 @@
+process.env.EXPO_PUBLIC_DEMO_MODE = 'true';
+process.env.EXPO_PUBLIC_KYC_PROVIDER = 'mock';
+
 module.exports = {
   preset: 'jest-expo',
   testMatch: ['**/__tests__/**/*.test.(ts|tsx)', '**/*.test.(ts|tsx)'],

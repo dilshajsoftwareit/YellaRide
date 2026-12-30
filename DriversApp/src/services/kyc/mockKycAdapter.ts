@@ -646,7 +646,7 @@ export function createMockKycAdapter(): KycProviderAdapter {
         DL: ['morth.dl.read'],
         RC: ['morth.rc.read'],
         VEHICLE: ['morth.rc.read'],
-        PHOTOS: [],
+        PHOTOS: [], FITNESS: [], INSURANCE: [], PUC: [], PERMIT: [],
       };
       return {
         sessionId,

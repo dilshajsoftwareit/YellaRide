@@ -1,3 +1,4 @@
+import {accountDocuments} from '../utils/accountDocuments';
 import { DEMO_OTP } from '../mocks/data';
 import { createMockKycAdapter, MOCK_AADHAAR_OTP } from '../services/kyc/mockKycAdapter';
 import { useAppStore } from '../store/useAppStore';
@@ -68,7 +69,7 @@ async function registerFreshDriver(mobile = '9876500001', name = 'Ramesh Kumar')
   await store.register({
     name,
     mobile,
-    email: 'ramesh@yellaride.demo',
+    email: mobile + '@yellaride.demo',
     city: 'Visakhapatnam',
     language: 'en',
   });
@@ -658,4 +659,96 @@ describe('Registration before KYC', () => {
     );
     expect(useAppStore.getState().isAuthenticated).toBe(false);
   });
+});
+
+it('replaces only Aadhaar when a driver resubmits both sides', async () => {
+  await registerFreshDriver('9876500012');
+  const store = useAppStore.getState();
+  const others = store.kycDocuments.filter(doc => doc.type !== 'AADHAAR');
+  const photos = { front_uri: 'file://new-front.jpg', back_uri: 'file://new-back.jpg' };
+  await store.markDocumentResubmitted('AADHAAR', photos, { masked_number: 'XXXX XXXX 4321' });
+  const updated = useAppStore.getState().kycDocuments;
+  expect(updated.filter(doc => doc.type !== 'AADHAAR')).toEqual(others);
+  expect(updated.find(doc => doc.type === 'AADHAAR')).toMatchObject({
+    status: 'RE_SUBMITTED',
+    masked_number: 'XXXX XXXX 4321',
+    uploaded_files: photos,
+  });
+});
+
+it('submits vehicle details and photos together without replacing the active vehicle', async () => {
+  await registerFreshDriver('9876500013');
+  const store = useAppStore.getState();
+  store.initKycForDriver(store.driver!.id, true);
+  const before = useAppStore.getState();
+  const photos = { front_uri: 'front.jpg', back_uri: 'back.jpg', extra_uri: 'side.jpg' };
+  const details = {
+    masked_number: 'AP31XY1234',
+    extracted_data: { reg_no: 'AP31XY1234', type: 'bike', make: 'Hero', model: 'Splendor', colour: 'Black' },
+  };
+  await before.markDocumentResubmitted('VEHICLE', photos, details);
+  const after = useAppStore.getState();
+  expect(after.kycVehicle).toEqual(before.kycVehicle);
+  expect(after.kycDocuments.find(doc => doc.type === 'VEHICLE')).toMatchObject({
+    ...details, status: 'RE_SUBMITTED', uploaded_files: photos,
+  });
+  expect(after.kycDocuments.filter(doc => doc.type !== 'VEHICLE')).toEqual(
+    before.kycDocuments.filter(doc => doc.type !== 'VEHICLE'),
+  );
+});
+
+it.each(['PAN','AADHAAR'] as const)('queues manual %s KYC with two RC photos for admin review',async identityType=>{
+ await registerFreshDriver(identityType==='PAN'?'9876500016':'9876500017');
+ const store=useAppStore.getState();
+ store.saveManualKycDraft({fullName:'Test Driver',dateOfBirth:'1990-01-01',gender:'Male',mobileNumber:'9876500016',email:'test@example.com',identityType,
+ panFrontUri:'pan.jpg',aadhaarFrontUri:'aadhaar1.jpg',aadhaarBackUri:'aadhaar2.jpg',panMaskedNumber:identityType==='PAN'?'XXXXX1234A':undefined,aadhaarMaskedNumber:identityType==='AADHAAR'?'XXXX XXXX 1234':'',
+ licenseNumber:'AP3112345678901',licenseIssuedDate:'2020-01-01',licenseExpiryDate:'2040-01-01',licenseFrontUri:'dl1.jpg',licenseBackUri:'dl2.jpg',
+ vehicleCategory:'bike',registrationNumber:'AP31AB1234',vehicleBrand:'Honda',vehicleModel:'Shine',vehicleColor:'Blue',rcFrontUri:'rc1.jpg',declarationAccepted:true});
+ useAppStore.setState({driver:{...store.driver!,avatarUri:'live.jpg'}});
+ useAppStore.setState({driver:{...useAppStore.getState().driver!,avatarUri:'live.jpg'}});
+ await expect(store.submitManualKycApplication()).rejects.toThrow('four steps');
+ store.saveManualKycDraft({rcBackUri:'rc2.jpg'});
+ await expect(store.submitManualKycApplication()).rejects.toThrow('four steps');
+ store.saveManualKycDraft({frontViewUri:'front.jpg',rearViewUri:'rear.jpg'});
+ await expect(store.submitManualKycApplication()).rejects.toThrow('four steps');
+ store.saveManualKycDraft({sideViewUri:'side.jpg'});
+ useAppStore.setState({driver:{...useAppStore.getState().driver!,avatarUri:undefined}});
+ await expect(store.submitManualKycApplication()).rejects.toThrow('four steps');
+ useAppStore.setState({driver:{...useAppStore.getState().driver!,avatarUri:'live.jpg'}});
+ await expect(store.submitManualKycApplication()).rejects.toThrow('four steps');
+ store.saveManualKycDraft({vehicleFuel:'Electric'});
+ await store.submitManualKycApplication();
+ const state=useAppStore.getState();
+ expect(state.kycVehicle?.fuel).toBe('Electric');
+ expect(state.driver?.kycStatus).toBe('PENDING_REVIEW');
+ expect(state.kycProfile.overall_status).toBe('UNDER_REVIEW');
+ expect(state.kycDocuments.map(d=>d.type)).toEqual([identityType,'DL','RC','PHOTOS']);
+ expect(state.kycDocuments[0].uploaded_files).toMatchObject({front_uri:identityType==='PAN'?'pan.jpg':'aadhaar1.jpg'});
+ expect(state.kycDocuments[3].uploaded_files).toMatchObject({front_uri:'front.jpg',back_uri:'rear.jpg',extra_uri:'side.jpg'});
+ expect(state.kycDocuments[2].uploaded_files).toMatchObject({front_uri:'rc1.jpg',back_uri:'rc2.jpg'});
+ await store.markDocumentResubmitted('RC',{front_uri:'new1.jpg',back_uri:'new2.jpg'});
+ expect(useAppStore.getState().kycDocuments[2]).toMatchObject({status:'RE_SUBMITTED',uploaded_files:{front_uri:'new1.jpg',back_uri:'new2.jpg'}});
+ await store.demoApproveKyc();
+ const approved=useAppStore.getState();
+ expect(approved.kycProfile.overall_status).toBe('APPROVED');
+ expect(approved.kycDocuments.map(d=>d.type)).toEqual([identityType,'DL','RC','PHOTOS']);
+ expect(approved.kycDocuments[3].uploaded_files).toEqual(state.kycDocuments[3].uploaded_files);
+});
+
+it('groups the demo records into four updates and applies vehicle changes only on approval',async()=>{
+ await registerFreshDriver('9876500018');
+ const store=useAppStore.getState();
+ store.initKycForDriver(store.driver!.id,true);
+ const before=useAppStore.getState();
+ expect(accountDocuments(before.kycDocuments).map(d=>d.type)).toEqual(['AADHAAR','DL','RC','VEHICLE']);
+ await store.markDocumentResubmitted('PAN',{front_uri:'pan.jpg'},{masked_number:'XXXXX2345A'});
+ expect(accountDocuments(useAppStore.getState().kycDocuments)[0].type).toBe('PAN');
+ await store.markDocumentResubmitted('RC',{front_uri:'front.jpg',back_uri:'back.jpg'});
+ expect(useAppStore.getState().kycVehicle).toEqual(before.kycVehicle);
+ await store.markDocumentResubmitted('VEHICLE',{front_uri:'bike.jpg',back_uri:'rear.jpg'},{masked_number:before.kycVehicle!.reg_no,extracted_data:{year:2021,make:'Hero',model:'Splendor',colour:'Blue',type:'bike',reg_no:before.kycVehicle?.reg_no}});
+ expect(useAppStore.getState().kycVehicle).toEqual(before.kycVehicle);
+ await store.demoApproveKyc();
+ expect(accountDocuments(useAppStore.getState().kycDocuments)[0].type).toBe('PAN');
+ expect(useAppStore.getState().kycVehicle).toMatchObject({year:2021,make:'Hero',model:'Splendor',colour:'Blue'});
+ expect(useAppStore.getState().kycDocuments.find(d=>d.type==='RC')?.uploaded_files?.front_uri).toBe('front.jpg');
 });

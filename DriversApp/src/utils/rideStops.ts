@@ -1,3 +1,4 @@
+import { getNextPendingSharedStop, unpaidSharedDrops } from './rideStateMachine';
 import { Ride, RideStatus, RideStop } from '../types';
 
 /** Backend sends the ordered intermediate stops in visit order. */
@@ -24,15 +25,24 @@ export const getRideStops = (ride?: Ride | null): RideStop[] =>
 export const getNextRideStop = (ride?: Ride | null) =>
   getRideStops(ride).find(stop => !stop.completedAt);
 
+function navigationStop(ride: Ride) {
+  if (ride.rideMode !== 'shared' || !ride.sharedRide) return getNextRideStop(ride);
+  const shared = ride.sharedRide;
+  const due = unpaidSharedDrops(shared)[0];
+  return due
+    ? shared.stops.find(stop => stop.type === 'drop' && stop.passengerId === due.id)
+    : getNextPendingSharedStop(shared) ?? [...shared.stops].reverse().find(stop => stop.completed && !stop.cancelled);
+}
+
 export function rideNavigationDestination(ride?: Ride | null) {
   if (!ride) return undefined;
-  if (ride.status === RideStatus.STARTED) return getNextRideStop(ride) ?? ride.drop;
+  if (ride.status === RideStatus.STARTED) return navigationStop(ride) ?? ride.drop;
   return ride.status === RideStatus.COMPLETED ? ride.drop : ride.pickup;
 }
 
 export function rideRouteLegKey(ride?: Ride | null) {
   if (!ride) return '';
-  const stop = ride.status === RideStatus.STARTED ? getNextRideStop(ride) : undefined;
+  const stop = ride.status === RideStatus.STARTED ? navigationStop(ride) : undefined;
   return ride.id + ride.status + (stop ? ':' + stop.id + ':' + stop.latitude + ':' + stop.longitude : '');
 }
 

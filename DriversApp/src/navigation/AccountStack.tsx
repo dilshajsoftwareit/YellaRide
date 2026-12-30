@@ -1,6 +1,11 @@
+import { VehicleInformationScreen } from '../screens/kyc/VehicleInformationScreen';
+import { DrivingLicenseVerificationScreen } from '../screens/kyc/DrivingLicenseVerificationScreen';
+import { AadhaarVerificationScreen } from '../screens/kyc/AadhaarVerificationScreen';
 import { PerformanceScreen } from '../screens/account/PerformanceScreen';
+import { DriverRankingScreen } from '../screens/account/DriverRankingScreen';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React from 'react';
+import { ManualRcUploadRoute, ManualRcTallyRoute, ManualVehiclePhotosRoute, ManualVehicleDetailsRoute } from '../screens/kyc/ManualLegacyVehicleRoutes';
 
 import { AboutScreen } from '../screens/account/AboutScreen';
 import { PaymentQrScreen, LegalScreen } from '../screens/account/AccountExtrasScreen';
@@ -16,10 +21,6 @@ import { SupportScreen } from '../screens/account/SupportScreen';
 import { SystemStatesPreviewScreen } from '../screens/account/SystemStatesPreviewScreen';
 import { TicketDetailScreen } from '../screens/account/TicketDetailScreen';
 import { DigiLockerKycScreen, LegacyIdentityRedirect } from '../screens/kyc/DigiLockerKycScreen';
-import { RcTallyScreen } from '../screens/kyc/RcTallyScreen';
-import { RcUploadScreen } from '../screens/kyc/RcUploadScreen';
-import { VehicleDetailsScreen } from '../screens/kyc/VehicleDetailsScreen';
-import { VehiclePhotosScreen } from '../screens/kyc/VehiclePhotosScreen';
 import { EarningsScreen } from '../screens/earnings/EarningsScreen';
 import { AddExpenseScreen } from '../screens/earnings/AddExpenseScreen';
 import { ExpenseDetailScreen } from '../screens/earnings/ExpenseDetailScreen';
@@ -65,6 +66,7 @@ export function AccountStack() {
       <Stack.Screen name="ChangeVehicle" component={ChangeVehicleScreen} />
       <Stack.Screen name="Ratings" component={RatingsScreen} />
       <Stack.Screen name="Performance" component={PerformanceScreen} />
+      <Stack.Screen name="DriverRanking" component={DriverRankingScreen} />
       <Stack.Screen name="Support" component={SupportScreen} />
       <Stack.Screen name="TicketDetail" component={TicketDetailScreen} />
       <Stack.Screen name="Settings" component={SettingsScreen} />
@@ -72,6 +74,8 @@ export function AccountStack() {
       {process.env.EXPO_PUBLIC_DEMO_MODE !== 'false' ? (
         <Stack.Screen name="SystemStatesPreview" component={SystemStatesPreviewScreen} />
       ) : null}
+      <Stack.Screen name="AadhaarVerification" component={AadhaarVerificationScreen} />
+      <Stack.Screen name="DrivingLicenseVerification" component={DrivingLicenseVerificationScreen} />
       <Stack.Screen name="IdentityVerification" component={DigiLockerKycScreen} />
       <Stack.Screen name="AadhaarEntry" component={LegacyIdentityRedirect} />
       <Stack.Screen name="AadhaarResult" component={LegacyIdentityRedirect} />
@@ -79,10 +83,11 @@ export function AccountStack() {
       <Stack.Screen name="PanResult" component={LegacyIdentityRedirect} />
       <Stack.Screen name="DrivingLicenceEntry" component={LegacyIdentityRedirect} />
       <Stack.Screen name="DrivingLicenceResult" component={LegacyIdentityRedirect} />
-      <Stack.Screen name="VehicleDetails" component={VehicleDetailsScreen} />
-      <Stack.Screen name="RcUpload" component={RcUploadScreen} />
-      <Stack.Screen name="RcTally" component={RcTallyScreen} />
-      <Stack.Screen name="VehiclePhotos" component={VehiclePhotosScreen} />
+      <Stack.Screen name="VehicleInformation" component={VehicleInformationScreen} />
+      <Stack.Screen name="VehicleDetails" component={ManualVehicleDetailsRoute} />
+      <Stack.Screen name="RcUpload" component={ManualRcUploadRoute} />
+      <Stack.Screen name="RcTally" component={ManualRcTallyRoute} />
+      <Stack.Screen name="VehiclePhotos" component={ManualVehiclePhotosRoute} />
       <Stack.Screen name="Earnings" component={EarningsScreen} />
       <Stack.Screen name="PayoutHistory" component={PayoutHistoryScreen} />
       <Stack.Screen name="WalletHome" component={W1WalletHomeScreen} />

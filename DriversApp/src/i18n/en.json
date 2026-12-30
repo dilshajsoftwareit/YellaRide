@@ -1719,6 +1719,7 @@
     "onChip": "Shared ON",
     "filterSolo": "Solo",
     "filterShared": "Shared",
+    "vehicleRequired": "Shared rides require an auto or cab",
     "acceptToggleTitle": "Accept shared rides",
     "acceptToggleSubtitle": "Match multiple riders along one route (Auto & Cab)",
     "seatsLabel": "{{filled}} of {{capacity}} seats filled",

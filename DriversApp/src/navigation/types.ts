@@ -14,10 +14,14 @@ export type AuthStackParamList = {
 export type OnboardingStackParamList = {
   Permissions: undefined;
   DocumentCapture: { docType: DocumentType; isReupload?: boolean };
-  Selfie: undefined;
+  Selfie: { afterCapture?: 'AadhaarVerification' | 'KycReviewSubmit' } | undefined;
   Training: undefined;
   KycHub: undefined;
-  IdentityVerification: { isReupload?: boolean; reuploadDocType?: 'AADHAAR' | 'PAN' | 'DL' } | undefined;
+  PersonalInformation: undefined;
+  AadhaarVerification: { isReupload: true; identityType?: 'PAN' | 'AADHAAR';chooseIdentity?:boolean } | undefined;
+  DrivingLicenseVerification: { isReupload: true } | undefined;
+  VehicleInformation: { isReupload: true; photosOnly?: boolean;vehicleDocument?:'VEHICLE'|'PHOTOS'|'FITNESS'|'INSURANCE'|'PUC'|'PERMIT' } | undefined;
+  IdentityVerification: { isReupload?: boolean; reuploadDocType?: 'AADHAAR' | 'PAN' | 'DL'; inAccountFlow?: boolean } | undefined;
   AadhaarEntry: { isReupload?: boolean } | undefined;
   AadhaarResult: { isReupload?: boolean; failureReason?: string } | undefined;
   PanEntry: { isReupload?: boolean } | undefined;
@@ -28,6 +32,7 @@ export type OnboardingStackParamList = {
   RcUpload: { isReupload?: boolean } | undefined;
   RcTally: { isReupload?: boolean } | undefined;
   VehiclePhotos: { isReupload?: boolean } | undefined;
+  OptionalVehicleDocuments: undefined;
   KycReviewSubmit: undefined;
   KycStatus: undefined;
   KycReupload: undefined;
@@ -36,7 +41,7 @@ export type OnboardingStackParamList = {
 
 export type HomeStackParamList = {
   Home: { onlineAction?: 'online' | 'offline' } | undefined;
-  OnlineRides: undefined;
+  OnlineRides: { mode: 'shared' | 'solo' | 'all' } | undefined;
   Notifications: undefined;
   Rewards: undefined;
   Streaks: undefined;
@@ -100,11 +105,14 @@ export type AccountStackParamList = EarningsStackParamList & Omit<HomeStackParam
   ChangeVehicle: undefined;
   Ratings: undefined;
   Performance: undefined;
+  DriverRanking: undefined;
   Support: undefined;
   TicketDetail: { ticketId: string };
   Settings: undefined;
   About: undefined;
   SystemStatesPreview: undefined;
+  AadhaarVerification: { isReupload: true; identityType?: 'PAN' | 'AADHAAR';chooseIdentity?:boolean };
+  DrivingLicenseVerification: { isReupload: true };
   IdentityVerification: { isReupload?: boolean; inAccountFlow?: boolean; reuploadDocType?: 'AADHAAR' | 'PAN' | 'DL' } | undefined;
   AadhaarEntry: { isReupload?: boolean; inAccountFlow?: boolean } | undefined;
   AadhaarResult:
@@ -114,6 +122,7 @@ export type AccountStackParamList = EarningsStackParamList & Omit<HomeStackParam
   DrivingLicenceEntry: { isReupload?: boolean; inAccountFlow?: boolean } | undefined;
   DrivingLicenceResult:
     { isReupload?: boolean; failureReason?: string; inAccountFlow?: boolean } | undefined;
+  VehicleInformation: { isReupload: true; photosOnly?: boolean;vehicleDocument?:'VEHICLE'|'PHOTOS'|'FITNESS'|'INSURANCE'|'PUC'|'PERMIT' };
   VehicleDetails:
     { isReupload?: boolean; fromRcTally?: boolean; inAccountFlow?: boolean } | undefined;
   RcUpload: { isReupload?: boolean; inAccountFlow?: boolean } | undefined;

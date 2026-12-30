@@ -15,7 +15,7 @@ import {
   VehicleType,
 } from '../../types';
 
-export type KycProviderId = 'mock' | 'digilocker' | 'surepass' | 'signzy' | 'idfy' | 'vahan';
+export type KycProviderId = 'manual' | 'mock' | 'digilocker' | 'surepass' | 'signzy' | 'idfy' | 'vahan';
 
 export interface AadhaarInitInput {
   driverId: string;
@@ -197,6 +197,7 @@ export interface PlateOcrResult {
 }
 
 export interface KycSubmitInput {
+  personalInfo?: { dateOfBirth: string; gender: string; email: string; selfieUri?: string; livenessRef?: string };
   driverId: string;
   driverName: string;
   driverMobile: string;

@@ -158,16 +158,6 @@ export function createMockProfileApi(): ProfileApi {
           errorReason: 'Captured photo file is missing.',
         };
       }
-      if (!input.livenessSessionId) {
-        return {
-          ok: false,
-          photoId: '',
-          pendingUri: '',
-          status: 'PENDING_REVIEW',
-          submittedAt: new Date().toISOString(),
-          errorReason: 'Liveness check must succeed before uploading profile photo.',
-        };
-      }
       if (input.photoUri.includes('upload-fail')) {
         return {
           ok: false,

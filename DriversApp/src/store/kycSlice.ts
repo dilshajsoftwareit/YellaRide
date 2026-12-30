@@ -1,4 +1,8 @@
-import { kycService, livenessProvider } from '../services/kyc';
+import {isDemoMode} from '../config/policy';
+import { saveVehicleImages } from '../services/storage/vehiclePhotos';
+import { isKycFuelType } from '../types/kyc';
+import { manualSteps } from '../utils/manualKyc';
+import { isMockKycProvider, kycService, livenessProvider } from '../services/kyc';
 import {
   evaluateOngoingKycCompliance,
   ExpiryFieldKey,
@@ -15,6 +19,7 @@ import {
   KycDocumentStatus,
   KycDocumentType,
   KycVehicleDetails,
+  ManualKycDraft,
   VehiclePhotoAngle,
   VehiclePhotoEntry,
 } from '../types';
@@ -32,6 +37,15 @@ import { AppSliceCreator, KycSlice } from './types';
 
 function futureIso(days: number): string {
   return getIndiaDayKey(Date.now() + days * 24 * 60 * 60 * 1000);
+}
+
+function recordsForReplacement(records: KycDocumentRecord[], driverId: string, type: KycDocumentType) {
+  if (records.some(record => record.type === type)) return records;
+  // A manual application has only one identity record. Switch it after an accepted replacement.
+  const remaining = type === 'PAN' || type === 'AADHAAR'
+    ? records.filter(record => record.type !== 'PAN' && record.type !== 'AADHAAR')
+    : records;
+  return [...remaining, ...createInitialKycDocuments(driverId).filter(record => record.type === type)];
 }
 
 export function createInitialKycDocuments(driverId: string, preApproved = false): KycDocumentRecord[] {
@@ -329,6 +343,88 @@ export const createKycSlice: AppSliceCreator<KycSlice> = (set, get) => {
             : s.kycDrafts.aadhaarMaskedPreview,
         },
       }));
+    },
+
+    saveManualKycDraft(patch) {
+      set((s) => ({
+        kycDrafts: {
+          ...s.kycDrafts,
+          manualKyc: {
+            fullName: s.driver?.name ?? '',
+            dateOfBirth: '',
+            gender: '',
+            email: s.driver?.email ?? '',
+            mobileNumber: s.driver?.mobile ?? '',
+            aadhaarMaskedNumber: '',
+            licenseNumber: '',
+            licenseIssuedDate: '',
+            licenseExpiryDate: '',
+            vehicleCategory: '',
+            vehicleBrand: '',
+            vehicleModel: '',
+            vehicleColor: '',
+            vehicleFuel: '',
+            registrationNumber: '',
+            productionYear: null,
+            declarationAccepted: false,
+            status: 'IN_PROGRESS',
+            submittedAt: null,
+            ...s.kycDrafts.manualKyc,
+            ...patch,
+          } as ManualKycDraft,
+        },
+      }));
+    },
+
+    async submitManualKycApplication() {
+      const state = get();
+      const draft = state.kycDrafts.manualKyc;
+      if (!draft || !draft.declarationAccepted) throw new Error('DECLARATION_REQUIRED');
+      if(!manualSteps(draft,Boolean(state.driver?.avatarUri)).every(Boolean)) throw new Error('Complete all four steps and attach all required photos before submitting.');
+      if (!isKycFuelType(draft.vehicleFuel)) throw new Error('FUEL_TYPE_REQUIRED');
+      const driverId = state.driver?.id ?? state.kycProfile.driver_id;
+      const now = new Date().toISOString();
+      const docs: KycDocumentRecord[] = [
+        draft.identityType==='PAN'?{id:'kyc_'+driverId+'_pan_manual',driver_id:driverId,type:'PAN',status:'NEEDS_REVIEW',attempt_count:1,masked_number:draft.panMaskedNumber,uploaded_files:{front_uri:draft.panFrontUri,uploaded_at:now}}:
+        { id: `kyc_${driverId}_aadhaar_manual`, driver_id: driverId, type: 'AADHAAR', status: 'NEEDS_REVIEW', attempt_count: 1, masked_number: draft.aadhaarMaskedNumber, uploaded_files:{front_uri:draft.aadhaarFrontUri,back_uri:draft.aadhaarBackUri,uploaded_at:now} },
+        { id: `kyc_${driverId}_dl_manual`, driver_id: driverId, type: 'DL', status: 'NEEDS_REVIEW', attempt_count: 1, masked_number: draft.licenseNumber.slice(0, 4) + '••••' + draft.licenseNumber.slice(-4), expiry_date: draft.licenseExpiryDate, uploaded_files: { front_uri: draft.licenseFrontUri, back_uri: draft.licenseBackUri, uploaded_at: now } },
+        {id:'kyc_'+driverId+'_rc_manual',driver_id:driverId,type:'RC',status:'NEEDS_REVIEW',attempt_count:1,masked_number:draft.registrationNumber,uploaded_files:{front_uri:draft.rcFrontUri,back_uri:draft.rcBackUri,uploaded_at:now}},
+        {id:'kyc_'+driverId+'_vehicle_views',driver_id:driverId,type:'PHOTOS',status:'NEEDS_REVIEW',attempt_count:1,uploaded_files:{front_uri:draft.frontViewUri,back_uri:draft.rearViewUri,extra_uri:draft.sideViewUri,uploaded_at:now}},
+      ];
+      for (const [type, uri] of [['FITNESS', draft.fitnessUri], ['INSURANCE', draft.insuranceUri], ['PUC', draft.pucUri], ['PERMIT', draft.permitUri]] as const) {
+        if (uri) docs.push({ id: `kyc_${driverId}_${type.toLowerCase()}_manual`, driver_id: driverId, type, status: 'NEEDS_REVIEW', attempt_count: 1, uploaded_files: { front_uri: uri, uploaded_at: now } });
+      }
+      const vehicle: KycVehicleDetails = {
+        driver_id: driverId, type: draft.vehicleCategory === 'car' ? 'cab' : draft.vehicleCategory || 'bike', reg_no: draft.registrationNumber,
+        make: draft.vehicleBrand, model: draft.vehicleModel, year: draft.productionYear ?? new Date().getUTCFullYear(),
+        fuel: draft.vehicleFuel, colour: draft.vehicleColor, ownership: 'OWN', declaration_accepted_at: now,
+      };
+      const res = await kycService.submitKyc({
+        driverId, driverName: draft.fullName, driverMobile: draft.mobileNumber,
+        personalInfo: { dateOfBirth: draft.dateOfBirth, gender: draft.gender, email: draft.email,
+          selfieUri: state.driver?.avatarUri },
+        city: state.driver?.city ?? 'Visakhapatnam', profile: { ...state.kycProfile, driver_id:driverId, overall_status: 'SUBMITTED' },
+        documents: docs, vehicle, photos: [], declarationAcceptedAt: now,
+      });
+      await saveVehicleImages(driverId,now,{front:draft.frontViewUri,back:draft.rearViewUri,extra:draft.sideViewUri}).catch(()=>undefined);
+      const finalStatus = 'UNDER_REVIEW' as const;
+      set((s)=>({
+        kycDocuments: docs,
+        kycVehicle: vehicle,
+        kycProfile: {
+          ...s.kycProfile,
+          driver_id:driverId, overall_status: finalStatus,
+          submitted_at: res.submittedAt,
+          decided_at: undefined, decided_by: undefined,
+          declaration_accepted_at: now,
+        },
+        kycDrafts: {
+          ...s.kycDrafts,
+          manualKyc: { ...draft, status: 'UNDER_REVIEW', submittedAt: res.submittedAt },
+        },
+        driver: s.driver ? { ...s.driver, kycStatus: 'PENDING_REVIEW' } : null,
+      }));
+      return { overallStatus: finalStatus, submittedAt: res.submittedAt };
     },
 
     async startAadhaarOtp({ aadhaarNumber, name, consent }) {
@@ -970,17 +1066,27 @@ export const createKycSlice: AppSliceCreator<KycSlice> = (set, get) => {
       const driver = state.driver;
       const now = new Date().toISOString();
 
+      const manual = state.kycDrafts.manualKyc;
+      const correction = state.kycDocuments.find(d => d.type === 'RC' && d.status === 'RE_SUBMITTED')?.extracted_data;
+      const vehicle = state.kycVehicle;
+      const updatedVehicle = vehicle && correction &&
+        (correction.type === 'cab' || correction.type === 'bike' || correction.type === 'auto') &&
+        typeof correction.reg_no === 'string' && typeof correction.make === 'string' &&
+        typeof correction.model === 'string' && typeof correction.colour === 'string'
+        ? { ...vehicle, type: correction.type as KycVehicleDetails['type'], reg_no: correction.reg_no,
+            make: correction.make, model: correction.model, colour: correction.colour }
+        : vehicle;
       const res = await kycService.submitKyc({
         driverId: driver?.id ?? state.kycProfile.driver_id,
-        driverName: driver?.name ?? state.kycDrafts.aadhaarName ?? 'Driver Partner',
-        driverMobile: driver?.mobile ?? '',
+        driverName: manual?.fullName || driver?.name || state.kycDrafts.aadhaarName || 'Driver Partner',
+        driverMobile: manual?.mobileNumber || driver?.mobile || '',
         city: driver?.city ?? 'Visakhapatnam',
         profile: {
           ...state.kycProfile,
           declaration_accepted_at: now,
         },
         documents: state.kycDocuments,
-        vehicle: state.kycVehicle ?? undefined,
+        vehicle: updatedVehicle ?? undefined,
         rcOcr: state.rcOcrResult ?? undefined,
         vahan: state.vahanResult ?? undefined,
         rcTally: state.rcTallyResult ?? undefined,
@@ -1053,6 +1159,7 @@ export const createKycSlice: AppSliceCreator<KycSlice> = (set, get) => {
     },
 
     async demoApproveKyc() {
+      if(!isDemoMode() || !isMockKycProvider()) throw new Error('Demo approval unavailable');
       const state = get();
       const driverId = state.driver?.id ?? state.kycProfile.driver_id;
       const now = new Date().toISOString();
@@ -1060,12 +1167,13 @@ export const createKycSlice: AppSliceCreator<KycSlice> = (set, get) => {
       const templateDocs = createInitialKycDocuments(driverId, true);
       const templateVehicle = createPreApprovedVehicle(driverId);
 
-      const nextDocs: KycDocumentRecord[] = KYC_STAGE_ORDER.map((type) => {
+      const manual=state.kycDrafts.manualKyc;
+      const nextDocs: KycDocumentRecord[] = manual?.submittedAt ? state.kycDocuments.map(d=>({...d,status:'VERIFIED' as const,reject_reason:undefined,verified_at:now,updated_at:now})) : KYC_STAGE_ORDER.map((type) => {
         const existing = state.kycDocuments.find((d) => d.type === type);
         const fallback = templateDocs.find((d) => d.type === type)!;
         const preserveExisting =
           existing &&
-          existing.status === 'VERIFIED' &&
+          (existing.status === 'VERIFIED'||existing.status==='RE_SUBMITTED') &&
           (!existing.expiry_date || existing.expiry_date > todayIso);
 
         return {
@@ -1085,10 +1193,13 @@ export const createKycSlice: AppSliceCreator<KycSlice> = (set, get) => {
       const pickValidExpiry = (current: string | undefined, fallback: string | undefined) =>
         current && current > todayIso ? current : fallback;
 
+      const update=state.kycDocuments.find(d=>(d.type==='VEHICLE'||d.type==='PHOTOS')&&d.status==='RE_SUBMITTED'&&d.extracted_data?.year)?.extracted_data;
       const nextVehicle: KycVehicleDetails = state.kycVehicle
         ? {
             ...state.kycVehicle,
             driver_id: driverId,
+            ...(update && (update.type==='bike'||update.type==='cab'||update.type==='auto') && typeof update.make==='string' && typeof update.model==='string' && typeof update.colour==='string' && typeof update.year==='number'?{type:update.type,make:update.make,model:update.model,colour:update.colour,year:update.year}:{}),
+            ...(isKycFuelType(update?.fuel) ? { fuel: update.fuel } : {}),
             rc_status: 'ACTIVE',
             declaration_accepted_at: state.kycVehicle.declaration_accepted_at ?? now,
             fitness_exp: pickValidExpiry(state.kycVehicle.fitness_exp, templateVehicle.fitness_exp),
@@ -1101,6 +1212,7 @@ export const createKycSlice: AppSliceCreator<KycSlice> = (set, get) => {
       set((s) => ({
         kycDocuments: nextDocs,
         kycVehicle: nextVehicle,
+        kycDrafts:manual?.submittedAt?{...s.kycDrafts,manualKyc:{...manual,status:'APPROVED'}}:s.kycDrafts,
         documents: s.documents.map((d) => ({ ...d, status: 'verified' as const, otpVerified: true })),
         kycProfile: {
           ...s.kycProfile,
@@ -1132,13 +1244,29 @@ export const createKycSlice: AppSliceCreator<KycSlice> = (set, get) => {
       pushAudit(driverId, 'AUTO_APPROVED', 'KYC_PROFILE', 'Approved via quick approval.');
     },
 
-    async markDocumentResubmitted(docType) {
+    async markDocumentResubmitted(docType, uploadedFiles, details) {
       const driverId = get().driver?.id ?? get().kycProfile.driver_id;
-      await kycService.resubmitDocument(driverId, docType, {});
+      const result = await kycService.resubmitDocument(driverId, docType, { ...uploadedFiles, ...details });
+      if (!result.accepted) throw new Error('Document submission declined');
+      const uploadedAt = new Date().toISOString();
+      if ((docType === 'VEHICLE'||docType==='PHOTOS') && uploadedFiles) {
+        await saveVehicleImages(driverId, uploadedAt, {
+          front: uploadedFiles.front_uri, back: uploadedFiles.back_uri, extra: uploadedFiles.extra_uri,
+        }).catch(() => undefined);
+      }
       set((s) => ({
-        kycDocuments: s.kycDocuments.map((d) =>
+        kycDocuments: recordsForReplacement(s.kycDocuments,driverId,docType).map((d) =>
           d.type === docType
-            ? { ...d, status: 'RE_SUBMITTED', reject_reason: undefined, updated_at: new Date().toISOString() }
+            ? {
+                ...d,
+                ...details,
+                status: 'RE_SUBMITTED',
+                reject_reason: undefined,
+                uploaded_files: uploadedFiles
+                  ? { ...d.uploaded_files, ...uploadedFiles, uploaded_at: uploadedAt }
+                  : d.uploaded_files,
+                updated_at: new Date().toISOString(),
+              }
             : d,
         ),
       }));
@@ -1211,6 +1339,7 @@ export const createKycSlice: AppSliceCreator<KycSlice> = (set, get) => {
     },
 
     async runVahanResync() {
+      if (!isMockKycProvider()) return null;
       const state = get();
       const regNo = state.kycVehicle?.reg_no ?? state.driver?.vehicle?.registrationNumber;
       if (!regNo) return null;
@@ -1388,6 +1517,7 @@ export const createKycSlice: AppSliceCreator<KycSlice> = (set, get) => {
     },
 
     async verifySelfieLiveness({ selfieUri, simulateFailure }) {
+      if (!isMockKycProvider()) throw new Error('LEGACY_KYC_DISABLED');
       const driverId = get().driver?.id ?? get().kycProfile.driver_id;
       const result = await livenessProvider.verifySelfieLiveness({
         driverId,

@@ -1,3 +1,4 @@
+import { createMockAdapter } from '../services/api/mockAdapter';
 import { COMMISSION_POLICY, WALLET_POLICY } from '../config/policy';
 import { FAQ_CATEGORIES, FAQ_ITEMS, filterFaqItems } from '../data/faqs';
 import { identityApi } from '../services/identity';
@@ -7,7 +8,12 @@ import { authorizationApi } from '../services/wallet';
 import { migratePersistedAppState, useAppStore } from '../store/useAppStore';
 import { useWalletPrototypeStore } from '../store/walletPrototypeStore';
 import { RideStatus } from '../types';
-import { formatIstTime, getChatStage, getQuickReplyKeysForStage, isChatReadOnly } from '../utils/chatHelpers';
+import {
+  formatIstTime,
+  getChatStage,
+  getQuickReplyKeysForStage,
+  isChatReadOnly,
+} from '../utils/chatHelpers';
 import {
   buildDigitalIdQrMatrix,
   isVerificationTokenExpired,
@@ -68,7 +74,10 @@ jest.mock('expo-secure-store', () => ({
 
 interface NodeFs {
   existsSync: (p: string) => boolean;
-  readdirSync: (p: string, opts: { withFileTypes: boolean }) => { name: string; isDirectory: () => boolean }[];
+  readdirSync: (
+    p: string,
+    opts: { withFileTypes: boolean },
+  ) => { name: string; isDirectory: () => boolean }[];
   readFileSync: (p: string, enc: string) => string;
 }
 interface NodePath {
@@ -160,7 +169,7 @@ describe('Feature Pack 1 — Task 2: Edit profile & phone number change', () => 
     expect(normalizeIndianMobile('098765 43210')).toBe('9876543210');
   });
 
-  test('rejects duplicate mobile and preserves old number on wrong OTP lockout', async () => {
+  test('requires cross-verification and preserves old number on wrong OTP lockout', async () => {
     await authorizationApi.createWalletPin('drv_fp1_t2', '4829');
     useAppStore.setState({
       isAuthenticated: true,
@@ -181,36 +190,68 @@ describe('Feature Pack 1 — Task 2: Edit profile & phone number change', () => 
         isSuspended: false,
       },
     });
-    profileApi.registerSimulatedMobile?.('9876500001');
-
-    // Duplicate mobile rejected
-    const dup = await useAppStore.getState().requestPhoneChange({
-      newMobile: '+91 98765-00001',
-      reauthMode: 'PIN',
-      pin: '4829',
-    });
-    expect(dup.ok).toBe(false);
-    expect(dup.errorReason).toMatch(/already used/i);
-
-    // Valid new mobile initiates OTP
-    const req = await useAppStore.getState().requestPhoneChange({
-      newMobile: '+91 98765-00099',
-      reauthMode: 'PIN',
-      pin: '4829',
-    });
-    expect(req.ok).toBe(true);
-    expect(req.challengeId).toBeTruthy();
-
-    // 3 wrong OTPs lock challenge & preserve old number
-    for (let i = 0; i < 3; i += 1) {
-      const fail = await useAppStore.getState().confirmPhoneChange({
-        newMobile: '9876500099',
-        newChallengeId: req.challengeId!,
-        newOtp: '000000',
-      });
-      expect(fail.ok).toBe(false);
-    }
+    const { changeContact } = useAppStore.getState();
+    const phone = { field: 'mobile' as const, value: '9876500099' };
+    await expect(changeContact({ ...phone, step: 'start' })).rejects.toThrow(/email/i);
+    const email = { field: 'email' as const, value: 'verified@example.com' };
+    const start = await changeContact({ ...email, step: 'start' });
+    if (!('challengeId' in start)) throw Error();
+    const verify = {
+      ...email,
+      step: 'current' as const,
+      challengeId: start.challengeId,
+      otp: '123456',
+    };
+    await expect(changeContact({ ...verify, value: 'other@example.com' })).rejects.toThrow();
+    const next = await changeContact(verify);
+    if (!('challengeId' in next)) throw Error();
+    await expect(changeContact(verify)).rejects.toThrow();
+    await changeContact({ ...verify, step: 'new', challengeId: next.challengeId });
+    expect(useAppStore.getState().driver?.email).toBe(email.value);
+    const first = await changeContact({ ...phone, step: 'start' });
+    if (!('challengeId' in first)) throw Error();
+    const second = await changeContact({ ...verify, ...phone, challengeId: first.challengeId });
+    if (!('challengeId' in second)) throw Error();
+    const finish = {
+      ...phone,
+      step: 'new' as const,
+      challengeId: second.challengeId,
+      otp: '123456',
+    };
+    for (let i = 0; i < 3; i++)
+      await expect(changeContact({ ...finish, otp: '000000' })).rejects.toThrow();
+    await expect(changeContact(finish)).rejects.toThrow();
     expect(useAppStore.getState().driver?.mobile).toBe('9876543210');
+  });
+
+  test('email login follows both verified contact changes', async () => {
+    const { auth } = createMockAdapter();
+    const login = async (address: string) => {
+      await auth.sendOtp(address);
+      return (await auth.verifyOtp(address, '123456')).driver;
+    };
+    let driver = await login('driver@example.com');
+    const id = driver.id;
+    const change = async (field: 'email' | 'mobile', value: string) => {
+      const input = { field, value };
+      const a = await auth.changeContact({ ...input, step: 'start' }, driver);
+      if (!('challengeId' in a)) throw Error();
+      const b = await auth.changeContact(
+        { ...input, step: 'current', challengeId: a.challengeId, otp: '123456' },
+        driver,
+      );
+      if (!('challengeId' in b)) throw Error();
+      await auth.changeContact(
+        { ...input, step: 'new', challengeId: b.challengeId, otp: '123456' },
+        driver,
+      );
+    };
+    await change('email', 'changed@example.com');
+    await expect(login('driver@example.com')).rejects.toThrow();
+    driver = await login('changed@example.com');
+    await change('mobile', '9988776655');
+    await expect(login('changed@example.com')).resolves.toMatchObject({ id, mobile: '9988776655' });
+    await expect(login('driver@example.com')).rejects.toThrow();
   });
 
   test('locks verified identity fields after KYC approval & blocks phone change while withdrawal/payment pending', () => {
@@ -307,7 +348,7 @@ describe('Feature Pack 1 — Task 3: Profile photo with live capture', () => {
     expect(src).toContain('facing="front"');
     expect(src).toContain('exif: false');
     // When permission is denied, modal shows openSettings/allowCamera CTA and never invokes handleCapture
-    expect(src).toContain("if (!permission?.granted)");
+    expect(src).toContain('if (!permission?.granted)');
   });
 
   test('pending upload preserves approved avatarUri, allows retry after failure, and cleans temp URIs', async () => {
@@ -449,7 +490,9 @@ describe('Feature Pack 1 — Task 4: Active ride chat replies & offline queue', 
   test('switches quick replies per stage, queues when offline, and becomes read-only after ride end', async () => {
     expect(getQuickReplyKeysForStage(getChatStage(RideStatus.ACCEPTED))).toContain('onMyWay');
     expect(getQuickReplyKeysForStage(getChatStage(RideStatus.ARRIVED))).toContain('haveArrived');
-    expect(getQuickReplyKeysForStage(getChatStage(RideStatus.STARTED))).not.toContain('haveArrived');
+    expect(getQuickReplyKeysForStage(getChatStage(RideStatus.STARTED))).not.toContain(
+      'haveArrived',
+    );
 
     // Offline queuing
     useAppStore.setState({ isOffline: true });
@@ -603,9 +646,9 @@ describe('Feature Pack 1 — Task 6: Driver Digital ID & token QR', () => {
     const issued = await useAppStore.getState().refreshDigitalId(nowMs);
     expect(issued.ok).toBe(true);
     const cache = useAppStore.getState().digitalIdCache!;
-    expect(resolveDigitalIdDisplayState({ driver: approvedDriver, token: cache.token, nowMs })).toBe(
-      'ACTIVE',
-    );
+    expect(
+      resolveDigitalIdDisplayState({ driver: approvedDriver, token: cache.token, nowMs }),
+    ).toBe('ACTIVE');
     expect(resolveApprovedProfilePhotoUri(useAppStore.getState().driver)).toBe(
       'https://cdn.yellaride.invalid/approved-id.jpg',
     );
@@ -623,9 +666,9 @@ describe('Feature Pack 1 — Task 6: Driver Digital ID & token QR', () => {
 
     // Suspended driver state
     const suspendedDriver = { ...approvedDriver, isSuspended: true };
-    expect(resolveDigitalIdDisplayState({ driver: suspendedDriver, token: cache.token, nowMs })).toBe(
-      'SUSPENDED',
-    );
+    expect(
+      resolveDigitalIdDisplayState({ driver: suspendedDriver, token: cache.token, nowMs }),
+    ).toBe('SUSPENDED');
   });
 
   test('masks sensitive document IDs, excludes raw PII from QR payload, and clears cache on logout', async () => {

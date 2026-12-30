@@ -10,6 +10,7 @@ interface TextFieldProps extends TextInputProps {
   error?: string;
   prefixText?: string;
   leftIcon?: IconName;
+  trailing?: React.ReactNode;
   helperText?: string;
 }
 
@@ -18,6 +19,7 @@ export function TextField({
   error,
   prefixText,
   leftIcon,
+  trailing,
   helperText,
   style,
   onFocus,
@@ -63,6 +65,7 @@ export function TextField({
           </Text>
         ) : null}
         <TextInput
+          disableFullscreenUI
           accessibilityLabel={label}
           placeholderTextColor={colors.textMuted}
           maxFontSizeMultiplier={MAX_FONT_SCALE_BODY}
@@ -77,6 +80,7 @@ export function TextField({
             onBlur?.(event);
           }}
         />
+        {trailing}
       </View>
       {error ? (
         <Text

@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import * as ImagePicker from 'expo-image-picker';
+import * as DocumentPicker from 'expo-document-picker';
 import { AppButton, Card, ScreenContainer, StatusChip } from '../../components';
 import { StepHeader } from '../../components/guided/StepWizard';
 import { ValidatedInput } from '../../components/guided/ValidatedInput';
@@ -53,6 +53,7 @@ export function RcUploadScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [camera, setCamera] = useState<'rcFrontUri' | 'rcBackUri' | null>(null);
+  const MAX_DOCUMENT_SIZE_BYTES = 10 * 1024 * 1024;
   const change = (key: string, value: string) => {
     const next = { ...details, [key]: value };
     setDetails(next);
@@ -106,13 +107,21 @@ export function RcUploadScreen() {
   };
   const pick = async (key: 'rcFrontUri' | 'rcBackUri') => {
     try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) throw Error('Allow photo access in Settings.');
-      const r = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        quality: 0.85,
+      const r = await DocumentPicker.getDocumentAsync({
+        type: ['image/png', 'image/jpeg', 'application/pdf'],
+        copyToCacheDirectory: true,
+        multiple: false,
       });
-      if (!r.canceled) save({ [key]: r.assets[0].uri });
+      if (!r.canceled && r.assets[0]) {
+        const asset = r.assets[0];
+        if (asset.mimeType && !['image/png', 'image/jpeg', 'application/pdf'].includes(asset.mimeType)) {
+          throw Error('Choose a PNG, JPEG, or PDF file.');
+        }
+        if (typeof asset.size === 'number' && asset.size > MAX_DOCUMENT_SIZE_BYTES) {
+          throw Error('File must be 10 MB or smaller.');
+        }
+        save({ [key]: asset.uri });
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not open photos.');
     }

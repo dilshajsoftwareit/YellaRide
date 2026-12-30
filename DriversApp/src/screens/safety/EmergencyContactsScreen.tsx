@@ -111,7 +111,13 @@ export function EmergencyContactsScreen({ navigation }: Props) {
         </Card>
       )}
 
-      <BottomSheet visible={sheetOpen} onClose={() => setSheetOpen(false)}>
+      <BottomSheet
+        visible={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        footer={
+          <AppButton label={t('common.save')} variant="primary" onPress={() => void handleSave()} />
+        }
+      >
         <Text
           maxFontSizeMultiplier={MAX_FONT_SCALE_DENSE}
           style={[
@@ -132,7 +138,6 @@ export function EmergencyContactsScreen({ navigation }: Props) {
           error={error}
         />
         <TextField label={ui("Relation")} value={relation} onChangeText={setRelation} />
-        <AppButton label={t('common.save')} variant="primary" onPress={() => void handleSave()} />
       </BottomSheet>
     </ScreenContainer>
   );

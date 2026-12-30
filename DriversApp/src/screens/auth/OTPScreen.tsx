@@ -130,7 +130,7 @@ export function OTPScreen({ navigation, route }: Props) {
         <Text accessibilityRole="header" style={{ color: urban.ink, fontSize: 29, fontWeight: '800' }}>{ui("Verify OTP")}</Text>
         <Text style={{ color: urban.muted, textAlign: 'center', lineHeight: 20 }}>{ui("Enter the 6-digit OTP sent to")}</Text>
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
-          <Text style={{ color: urban.ink, fontWeight: '700', fontSize: 16 }}>+91 {mobile}</Text>
+          <Text style={{ color: urban.ink, fontWeight: '700', fontSize: 16 }}>{mobile.includes('@') ? mobile : '+91 ' + mobile}</Text>
           <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={{ paddingVertical: 7 }}><Text style={{ color: urban.blue, fontWeight: '600' }}>{t('auth.editNumber')}</Text></Pressable>
         </View>
         {locked ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger }}>{t('auth.otpLocked', { seconds: lockedRemainingSec })}</Text> : null}

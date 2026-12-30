@@ -52,7 +52,7 @@ export function evaluateOngoingKycCompliance(input: {
   if (input.vehicle?.rc_status && input.vehicle.rc_status !== 'ACTIVE') {
     return {
       blocked: true,
-      blockReason: `VAHAN re-sync flagged RC status as ${input.vehicle.rc_status}. Ride acceptance is blocked.`,
+      blockReason: `Recorded RC status is ${input.vehicle.rc_status}. Ride acceptance is blocked.`,
       blockDocType: 'RC',
       expiredItems,
       reminders,
