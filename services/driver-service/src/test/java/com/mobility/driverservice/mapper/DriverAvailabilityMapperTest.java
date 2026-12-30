@@ -43,6 +43,26 @@ class DriverAvailabilityMapperTest {
     }
 
     @Test
+    void shouldNotMarkDriverDispatchEligibleWhenTrainingIsIncomplete() {
+        Driver driver = new Driver();
+        driver.setId(UUID.randomUUID());
+        driver.setDriverStatus(com.mobility.driverservice.enums.DriverStatus.ACTIVE);
+        driver.setVerificationStatus(com.mobility.driverservice.enums.VerificationStatus.APPROVED);
+        driver.setTrainingCompleted(false);
+
+        DriverAvailability availability = new DriverAvailability();
+        availability.setDriver(driver);
+        availability.setAvailabilityStatus(AvailabilityStatus.AVAILABLE);
+        availability.setConnectivityStatus(
+                com.mobility.driverservice.enums.ConnectivityStatus.CONNECTED);
+        availability.setOnlinePreference(true);
+
+        AvailabilityResponse response = mapper.toResponse(availability);
+
+        assertFalse(response.isDispatchEligible());
+    }
+
+    @Test
     void shouldMapNullOptionalTimestamps() {
         Driver driver = new Driver();
         driver.setId(UUID.randomUUID());

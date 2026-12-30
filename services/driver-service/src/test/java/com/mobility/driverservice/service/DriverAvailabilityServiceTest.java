@@ -58,6 +58,7 @@ class DriverAvailabilityServiceTest {
         driver.setUserId(UUID.randomUUID());
         driver.setDriverStatus(DriverStatus.ACTIVE);
         driver.setVerificationStatus(VerificationStatus.APPROVED);
+        driver.setTrainingCompleted(true);
 
         availability = new DriverAvailability();
         availability.setDriver(driver);
@@ -258,18 +259,42 @@ class DriverAvailabilityServiceTest {
     }
 
     @Test
-    void shouldRejectDriverGoingOfflineDuringActiveRide() {
+    void shouldRejectDriverWithIncompleteTrainingBecomingAvailable() {
         initializeDriver();
-        initializeAvailability(AvailabilityStatus.BUSY);
+        driver.setTrainingCompleted(false);
+        initializeAvailability(AvailabilityStatus.OFFLINE);
 
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
                 () -> availabilityService.updateAvailability(
-                        driverId, request(AvailabilityStatus.OFFLINE))
+                        driverId, request(AvailabilityStatus.AVAILABLE))
         );
 
-        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        assertEquals(HttpStatus.FORBIDDEN, exception.getStatusCode());
         verify(availabilityRepository, never()).save(availability);
+    }
+
+    @Test
+    void shouldPreserveBusyStatusWhenDriverGoesOfflineDuringActiveRide() {
+        initializeDriver();
+        initializeAvailability(AvailabilityStatus.BUSY);
+        availability.setOnlinePreference(true);
+
+        when(availabilityRepository.save(availability))
+                .thenReturn(availability);
+        when(availabilityMapper.toResponse(availability))
+                .thenReturn(response);
+
+        AvailabilityResponse result =
+                availabilityService.updateAvailability(
+                        driverId, request(AvailabilityStatus.OFFLINE));
+
+        assertEquals(AvailabilityStatus.BUSY,
+                availability.getAvailabilityStatus());
+        assertFalse(availability.isOnlinePreference());
+        assertNotNull(availability.getLastActiveAt());
+        assertSame(response, result);
+        verify(availabilityRepository).save(availability);
     }
 
     @Test
@@ -289,9 +314,6 @@ class DriverAvailabilityServiceTest {
 
     @Test
     void shouldNotAllowDriverToSetBusyStatusDirectly() {
-        initializeDriver();
-        initializeAvailability(AvailabilityStatus.OFFLINE);
-
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
                 () -> availabilityService.updateAvailability(
@@ -299,7 +321,10 @@ class DriverAvailabilityServiceTest {
         );
 
         assertEquals(HttpStatus.FORBIDDEN, exception.getStatusCode());
-        verify(availabilityRepository, never()).save(availability);
+        verifyNoInteractions(
+                driverRepository,
+                availabilityRepository,
+                availabilityMapper);
     }
 
     // GET AVAILABILITY
@@ -434,6 +459,7 @@ class DriverAvailabilityServiceTest {
     void shouldMarkBusyDriverAsAvailableAfterRide() {
         initializeDriver();
         initializeAvailability(AvailabilityStatus.BUSY);
+        availability.setOnlinePreference(true);
 
         when(availabilityRepository.save(availability))
                 .thenReturn(availability);
@@ -490,21 +516,26 @@ class DriverAvailabilityServiceTest {
     }
 
     @Test
-    void shouldRejectMarkAvailableWhenDriverIsNotEligible() {
+    void shouldMarkBusyDriverOfflineWhenDriverBecomesIneligibleBeforeRideCompletion() {
         initializeDriver();
+        initializeAvailability(AvailabilityStatus.BUSY);
+        availability.setOnlinePreference(true);
         driver.setVerificationStatus(VerificationStatus.REJECTED);
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
-                () -> availabilityService.markAvailable(driverId)
-        );
+        when(availabilityRepository.save(availability))
+                .thenReturn(availability);
+        when(availabilityMapper.toResponse(availability))
+                .thenReturn(response);
 
-        assertEquals(HttpStatus.FORBIDDEN, exception.getStatusCode());
+        AvailabilityResponse result =
+                availabilityService.markAvailable(driverId);
 
-        verify(availabilityRepository, never())
-                .findByDriver_Id(driverId);
+        assertEquals(
+                AvailabilityStatus.OFFLINE,
+                availability.getAvailabilityStatus());
+        assertNotNull(availability.getLastActiveAt());
+        assertSame(response, result);
 
-        verify(availabilityRepository, never())
-                .save(any(DriverAvailability.class));
+        verify(availabilityRepository).save(availability);
     }
 }

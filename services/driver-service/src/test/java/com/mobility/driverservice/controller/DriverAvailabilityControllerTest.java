@@ -1,3 +1,4 @@
+
 package com.mobility.driverservice.controller;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -14,6 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.mobility.driverservice.dto.AvailabilityRequest;
 import com.mobility.driverservice.dto.AvailabilityResponse;
@@ -102,6 +104,26 @@ class DriverAvailabilityControllerTest {
     }
 
     @Test
+    void shouldRecordHeartbeatForAuthenticatedDriver() {
+        AvailabilityResponse expected = new AvailabilityResponse();
+        expected.setDriverId(DRIVER_ID);
+
+        when(driverRepository.findByUserId(USER_ID))
+                .thenReturn(Optional.of(driver));
+        when(availabilityService.recordHeartbeat(DRIVER_ID))
+                .thenReturn(expected);
+
+        ResponseEntity<AvailabilityResponse> response =
+                controller.heartbeat(jwt);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertSame(expected, response.getBody());
+        verify(driverRepository).findByUserId(USER_ID);
+        verify(availabilityService).recordHeartbeat(DRIVER_ID);
+        verifyNoMoreInteractions(availabilityService, driverRepository);
+    }
+
+    @Test
     void shouldThrowWhenDriverDoesNotExistDuringUpdate() {
         AvailabilityRequest request = new AvailabilityRequest();
         request.setAvailabilityStatus(AvailabilityStatus.values()[0]);
@@ -131,10 +153,34 @@ class DriverAvailabilityControllerTest {
     }
 
     @Test
+    void shouldThrowWhenDriverDoesNotExistDuringHeartbeat() {
+        when(driverRepository.findByUserId(USER_ID))
+                .thenReturn(Optional.empty());
+
+        assertThrows(
+                DriverNotFoundException.class,
+                () -> controller.heartbeat(jwt)
+        );
+
+        verify(driverRepository).findByUserId(USER_ID);
+        verifyNoInteractions(availabilityService);
+    }
+
+    @Test
     void shouldRejectNullJwtDuringRetrieval() {
         assertThrows(
-                org.springframework.web.server.ResponseStatusException.class,
+                ResponseStatusException.class,
                 () -> controller.getAvailability(null)
+        );
+
+        verifyNoInteractions(driverRepository, availabilityService);
+    }
+
+    @Test
+    void shouldRejectNullJwtDuringHeartbeat() {
+        assertThrows(
+                ResponseStatusException.class,
+                () -> controller.heartbeat(null)
         );
 
         verifyNoInteractions(driverRepository, availabilityService);
@@ -148,7 +194,7 @@ class DriverAvailabilityControllerTest {
                 .build();
 
         assertThrows(
-                org.springframework.web.server.ResponseStatusException.class,
+                ResponseStatusException.class,
                 () -> controller.updateAvailability(
                         invalidJwt,
                         new AvailabilityRequest()

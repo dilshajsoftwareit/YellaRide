@@ -25,11 +25,25 @@ public interface DriverAvailabilityRepository
             UUID driverId,
             AvailabilityStatus availabilityStatus);
 
-    @Modifying
+    /**
+     * Disconnects drivers whose heartbeat has expired.
+     *
+     * Updates updatedAt explicitly because bulk JPQL updates
+     * bypass JPA entity lifecycle callbacks such as @PreUpdate.
+     *
+     * Availability status and online preference remain unchanged.
+     *
+     * @param cutoff heartbeat expiry cutoff
+     * @return number of disconnected driver records
+     */
+    @Modifying(
+            flushAutomatically = true,
+            clearAutomatically = true)
     @Query("""
             UPDATE DriverAvailability availability
             SET availability.connectivityStatus =
-                    com.mobility.driverservice.enums.ConnectivityStatus.DISCONNECTED
+                    com.mobility.driverservice.enums.ConnectivityStatus.DISCONNECTED,
+                availability.updatedAt = CURRENT_TIMESTAMP
             WHERE availability.connectivityStatus =
                     com.mobility.driverservice.enums.ConnectivityStatus.CONNECTED
               AND availability.lastHeartbeatAt IS NOT NULL

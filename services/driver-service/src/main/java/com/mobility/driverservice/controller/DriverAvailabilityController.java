@@ -7,6 +7,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -31,6 +32,7 @@ public class DriverAvailabilityController {
     public DriverAvailabilityController(
             DriverAvailabilityService availabilityService,
             DriverRepository driverRepository) {
+
         this.availabilityService = availabilityService;
         this.driverRepository = driverRepository;
     }
@@ -46,8 +48,7 @@ public class DriverAvailabilityController {
         AvailabilityResponse response =
                 availabilityService.updateAvailability(
                         driver.getId(),
-                        request
-                );
+                        request);
 
         return ResponseEntity.ok(response);
     }
@@ -65,12 +66,24 @@ public class DriverAvailabilityController {
         return ResponseEntity.ok(response);
     }
 
+    @PostMapping("/heartbeat")
+    public ResponseEntity<AvailabilityResponse> heartbeat(
+            @AuthenticationPrincipal Jwt jwt) {
+
+        UUID userId = AuthenticatedUser.getUserId(jwt);
+        Driver driver = getDriverByUserId(userId);
+
+        AvailabilityResponse response =
+                availabilityService.recordHeartbeat(driver.getId());
+
+        return ResponseEntity.ok(response);
+    }
+
     private Driver getDriverByUserId(UUID userId) {
+
         return driverRepository.findByUserId(userId)
                 .orElseThrow(() ->
                         new DriverNotFoundException(
-                                "Driver not found for user ID: " + userId
-                        )
-                );
+                                "Driver not found for user ID: " + userId));
     }
 }

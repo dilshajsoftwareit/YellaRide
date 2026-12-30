@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
@@ -48,6 +49,7 @@ public class DriverService {
         this.userProfileClient = userProfileClient;
     }
 
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public DriverResponse registerDriver(
             UUID authenticatedUserId,
             DriverRegistrationRequest request) {
