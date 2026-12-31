@@ -1,0 +1,977 @@
+[
+  {
+    "cell": null,
+    "code": "B008",
+    "end_location": {
+      "column": 61,
+      "row": 40
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\driver_matching.py",
+    "fix": null,
+    "location": {
+      "column": 46,
+      "row": 40
+    },
+    "message": "Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable",
+    "name": "function-call-in-parameter-default",
+    "noqa_row": 40,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/function-call-in-parameter-default"
+  },
+  {
+    "cell": null,
+    "code": "B008",
+    "end_location": {
+      "column": 66,
+      "row": 54
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\driver_matching.py",
+    "fix": null,
+    "location": {
+      "column": 51,
+      "row": 54
+    },
+    "message": "Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable",
+    "name": "function-call-in-parameter-default",
+    "noqa_row": 54,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/function-call-in-parameter-default"
+  },
+  {
+    "cell": null,
+    "code": "B008",
+    "end_location": {
+      "column": 62,
+      "row": 60
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\driver_matching.py",
+    "fix": null,
+    "location": {
+      "column": 47,
+      "row": 60
+    },
+    "message": "Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable",
+    "name": "function-call-in-parameter-default",
+    "noqa_row": 60,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/function-call-in-parameter-default"
+  },
+  {
+    "cell": null,
+    "code": "B008",
+    "end_location": {
+      "column": 34,
+      "row": 68
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\driver_matching.py",
+    "fix": null,
+    "location": {
+      "column": 19,
+      "row": 68
+    },
+    "message": "Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable",
+    "name": "function-call-in-parameter-default",
+    "noqa_row": 68,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/function-call-in-parameter-default"
+  },
+  {
+    "cell": null,
+    "code": "B008",
+    "end_location": {
+      "column": 30,
+      "row": 69
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\driver_matching.py",
+    "fix": null,
+    "location": {
+      "column": 12,
+      "row": 69
+    },
+    "message": "Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable",
+    "name": "function-call-in-parameter-default",
+    "noqa_row": 69,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/function-call-in-parameter-default"
+  },
+  {
+    "cell": null,
+    "code": "B008",
+    "end_location": {
+      "column": 55,
+      "row": 76
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\driver_matching.py",
+    "fix": null,
+    "location": {
+      "column": 40,
+      "row": 76
+    },
+    "message": "Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable",
+    "name": "function-call-in-parameter-default",
+    "noqa_row": 76,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/function-call-in-parameter-default"
+  },
+  {
+    "cell": null,
+    "code": "B008",
+    "end_location": {
+      "column": 71,
+      "row": 83
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\driver_matching.py",
+    "fix": null,
+    "location": {
+      "column": 56,
+      "row": 83
+    },
+    "message": "Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable",
+    "name": "function-call-in-parameter-default",
+    "noqa_row": 83,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/function-call-in-parameter-default"
+  },
+  {
+    "cell": null,
+    "code": "B008",
+    "end_location": {
+      "column": 57,
+      "row": 93
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\driver_matching.py",
+    "fix": null,
+    "location": {
+      "column": 42,
+      "row": 93
+    },
+    "message": "Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable",
+    "name": "function-call-in-parameter-default",
+    "noqa_row": 93,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/function-call-in-parameter-default"
+  },
+  {
+    "cell": null,
+    "code": "B008",
+    "end_location": {
+      "column": 42,
+      "row": 107
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\driver_matching.py",
+    "fix": null,
+    "location": {
+      "column": 27,
+      "row": 107
+    },
+    "message": "Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable",
+    "name": "function-call-in-parameter-default",
+    "noqa_row": 107,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/function-call-in-parameter-default"
+  },
+  {
+    "cell": null,
+    "code": "B008",
+    "end_location": {
+      "column": 53,
+      "row": 112
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\driver_matching.py",
+    "fix": null,
+    "location": {
+      "column": 38,
+      "row": 112
+    },
+    "message": "Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable",
+    "name": "function-call-in-parameter-default",
+    "noqa_row": 112,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/function-call-in-parameter-default"
+  },
+  {
+    "cell": null,
+    "code": "B008",
+    "end_location": {
+      "column": 81,
+      "row": 34
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\drivers.py",
+    "fix": null,
+    "location": {
+      "column": 66,
+      "row": 34
+    },
+    "message": "Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable",
+    "name": "function-call-in-parameter-default",
+    "noqa_row": 34,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/function-call-in-parameter-default"
+  },
+  {
+    "cell": null,
+    "code": "B008",
+    "end_location": {
+      "column": 80,
+      "row": 43
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\drivers.py",
+    "fix": null,
+    "location": {
+      "column": 65,
+      "row": 43
+    },
+    "message": "Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable",
+    "name": "function-call-in-parameter-default",
+    "noqa_row": 43,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/function-call-in-parameter-default"
+  },
+  {
+    "cell": null,
+    "code": "B008",
+    "end_location": {
+      "column": 75,
+      "row": 75
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\drivers.py",
+    "fix": null,
+    "location": {
+      "column": 60,
+      "row": 75
+    },
+    "message": "Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable",
+    "name": "function-call-in-parameter-default",
+    "noqa_row": 75,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/function-call-in-parameter-default"
+  },
+  {
+    "cell": null,
+    "code": "B008",
+    "end_location": {
+      "column": 65,
+      "row": 82
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\drivers.py",
+    "fix": null,
+    "location": {
+      "column": 50,
+      "row": 82
+    },
+    "message": "Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable",
+    "name": "function-call-in-parameter-default",
+    "noqa_row": 82,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/function-call-in-parameter-default"
+  },
+  {
+    "cell": null,
+    "code": "B008",
+    "end_location": {
+      "column": 78,
+      "row": 88
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\drivers.py",
+    "fix": null,
+    "location": {
+      "column": 63,
+      "row": 88
+    },
+    "message": "Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable",
+    "name": "function-call-in-parameter-default",
+    "noqa_row": 88,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/function-call-in-parameter-default"
+  },
+  {
+    "cell": null,
+    "code": "B008",
+    "end_location": {
+      "column": 70,
+      "row": 94
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\drivers.py",
+    "fix": null,
+    "location": {
+      "column": 55,
+      "row": 94
+    },
+    "message": "Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable",
+    "name": "function-call-in-parameter-default",
+    "noqa_row": 94,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/function-call-in-parameter-default"
+  },
+  {
+    "cell": null,
+    "code": "B008",
+    "end_location": {
+      "column": 68,
+      "row": 99
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\drivers.py",
+    "fix": null,
+    "location": {
+      "column": 53,
+      "row": 99
+    },
+    "message": "Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable",
+    "name": "function-call-in-parameter-default",
+    "noqa_row": 99,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/function-call-in-parameter-default"
+  },
+  {
+    "cell": null,
+    "code": "B008",
+    "end_location": {
+      "column": 6,
+      "row": 207
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\eta.py",
+    "fix": null,
+    "location": {
+      "column": 30,
+      "row": 205
+    },
+    "message": "Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable",
+    "name": "function-call-in-parameter-default",
+    "noqa_row": 205,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/function-call-in-parameter-default"
+  },
+  {
+    "cell": null,
+    "code": "B008",
+    "end_location": {
+      "column": 6,
+      "row": 227
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\eta.py",
+    "fix": null,
+    "location": {
+      "column": 25,
+      "row": 225
+    },
+    "message": "Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable",
+    "name": "function-call-in-parameter-default",
+    "noqa_row": 225,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/function-call-in-parameter-default"
+  },
+  {
+    "cell": null,
+    "code": "B008",
+    "end_location": {
+      "column": 6,
+      "row": 251
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\eta.py",
+    "fix": null,
+    "location": {
+      "column": 25,
+      "row": 249
+    },
+    "message": "Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable",
+    "name": "function-call-in-parameter-default",
+    "noqa_row": 249,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/function-call-in-parameter-default"
+  },
+  {
+    "cell": null,
+    "code": "B008",
+    "end_location": {
+      "column": 6,
+      "row": 279
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\eta.py",
+    "fix": null,
+    "location": {
+      "column": 25,
+      "row": 277
+    },
+    "message": "Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable",
+    "name": "function-call-in-parameter-default",
+    "noqa_row": 277,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/function-call-in-parameter-default"
+  },
+  {
+    "cell": null,
+    "code": "B008",
+    "end_location": {
+      "column": 6,
+      "row": 307
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\eta.py",
+    "fix": null,
+    "location": {
+      "column": 25,
+      "row": 305
+    },
+    "message": "Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable",
+    "name": "function-call-in-parameter-default",
+    "noqa_row": 305,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/function-call-in-parameter-default"
+  },
+  {
+    "cell": null,
+    "code": "B008",
+    "end_location": {
+      "column": 6,
+      "row": 345
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\eta.py",
+    "fix": null,
+    "location": {
+      "column": 25,
+      "row": 343
+    },
+    "message": "Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable",
+    "name": "function-call-in-parameter-default",
+    "noqa_row": 343,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/function-call-in-parameter-default"
+  },
+  {
+    "cell": null,
+    "code": "B008",
+    "end_location": {
+      "column": 34,
+      "row": 30
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\service_areas.py",
+    "fix": null,
+    "location": {
+      "column": 19,
+      "row": 30
+    },
+    "message": "Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable",
+    "name": "function-call-in-parameter-default",
+    "noqa_row": 30,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/function-call-in-parameter-default"
+  },
+  {
+    "cell": null,
+    "code": "RET503",
+    "end_location": {
+      "column": 24,
+      "row": 45
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\matching_access.py",
+    "fix": {
+      "applicability": "unsafe",
+      "edits": [
+        {
+          "content": "\n    return None",
+          "end_location": {
+            "column": 24,
+            "row": 45
+          },
+          "location": {
+            "column": 24,
+            "row": 45
+          }
+        }
+      ],
+      "message": "Add explicit `return` statement"
+    },
+    "location": {
+      "column": 1,
+      "row": 31
+    },
+    "message": "Missing explicit `return` at the end of function able to return non-`None` value",
+    "name": "implicit-return",
+    "noqa_row": 31,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/implicit-return"
+  },
+  {
+    "cell": null,
+    "code": "ASYNC109",
+    "end_location": {
+      "column": 40,
+      "row": 183
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\matching\\eta_adapter.py",
+    "fix": null,
+    "location": {
+      "column": 33,
+      "row": 183
+    },
+    "message": "Async function definition with a `timeout` parameter",
+    "name": "async-function-with-timeout",
+    "noqa_row": 183,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/async-function-with-timeout"
+  },
+  {
+    "cell": null,
+    "code": "RUF007",
+    "end_location": {
+      "column": 25,
+      "row": 83
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\ml\\training.py",
+    "fix": {
+      "applicability": "unsafe",
+      "edits": [
+        {
+          "content": "import itertools\n",
+          "end_location": {
+            "column": 1,
+            "row": 23
+          },
+          "location": {
+            "column": 1,
+            "row": 23
+          }
+        },
+        {
+          "content": "itertools.pairwise(edges)",
+          "end_location": {
+            "column": 48,
+            "row": 83
+          },
+          "location": {
+            "column": 22,
+            "row": 83
+          }
+        }
+      ],
+      "message": "Replace `zip()` with `itertools.pairwise()`"
+    },
+    "location": {
+      "column": 22,
+      "row": 83
+    },
+    "message": "Prefer `itertools.pairwise()` over `zip()` when iterating over successive pairs",
+    "name": "zip-instead-of-pairwise",
+    "noqa_row": 83,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/zip-instead-of-pairwise"
+  },
+  {
+    "cell": null,
+    "code": "RUF005",
+    "end_location": {
+      "column": 44,
+      "row": 105
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\ml\\training.py",
+    "fix": {
+      "applicability": "unsafe",
+      "edits": [
+        {
+          "content": "[None, *edges]",
+          "end_location": {
+            "column": 44,
+            "row": 105
+          },
+          "location": {
+            "column": 30,
+            "row": 105
+          }
+        }
+      ],
+      "message": "Replace with `[None, *edges]`"
+    },
+    "location": {
+      "column": 30,
+      "row": 105
+    },
+    "message": "Consider `[None, *edges]` instead of concatenation",
+    "name": "collection-literal-concatenation",
+    "noqa_row": 105,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/collection-literal-concatenation"
+  },
+  {
+    "cell": null,
+    "code": "RUF005",
+    "end_location": {
+      "column": 60,
+      "row": 105
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\ml\\training.py",
+    "fix": {
+      "applicability": "unsafe",
+      "edits": [
+        {
+          "content": "[*edges, None]",
+          "end_location": {
+            "column": 60,
+            "row": 105
+          },
+          "location": {
+            "column": 46,
+            "row": 105
+          }
+        }
+      ],
+      "message": "Replace with `[*edges, None]`"
+    },
+    "location": {
+      "column": 46,
+      "row": 105
+    },
+    "message": "Consider `[*edges, None]` instead of concatenation",
+    "name": "collection-literal-concatenation",
+    "noqa_row": 105,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/collection-literal-concatenation"
+  },
+  {
+    "cell": null,
+    "code": "RUF007",
+    "end_location": {
+      "column": 38,
+      "row": 102
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\schemas\\route_request.py",
+    "fix": {
+      "applicability": "unsafe",
+      "edits": [
+        {
+          "content": "import itertools\r\n",
+          "end_location": {
+            "column": 1,
+            "row": 5
+          },
+          "location": {
+            "column": 1,
+            "row": 5
+          }
+        },
+        {
+          "content": "itertools.pairwise(points)",
+          "end_location": {
+            "column": 58,
+            "row": 102
+          },
+          "location": {
+            "column": 35,
+            "row": 102
+          }
+        }
+      ],
+      "message": "Replace `zip()` with `itertools.pairwise()`"
+    },
+    "location": {
+      "column": 35,
+      "row": 102
+    },
+    "message": "Prefer `itertools.pairwise()` over `zip()` when iterating over successive pairs",
+    "name": "zip-instead-of-pairwise",
+    "noqa_row": 102,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/zip-instead-of-pairwise"
+  },
+  {
+    "cell": null,
+    "code": "RUF007",
+    "end_location": {
+      "column": 37,
+      "row": 174
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\services\\route_validator.py",
+    "fix": {
+      "applicability": "unsafe",
+      "edits": [
+        {
+          "content": "import itertools\r\n",
+          "end_location": {
+            "column": 1,
+            "row": 30
+          },
+          "location": {
+            "column": 1,
+            "row": 30
+          }
+        },
+        {
+          "content": "itertools.pairwise(coordinates)",
+          "end_location": {
+            "column": 14,
+            "row": 177
+          },
+          "location": {
+            "column": 34,
+            "row": 174
+          }
+        }
+      ],
+      "message": "Replace `zip()` with `itertools.pairwise()`"
+    },
+    "location": {
+      "column": 34,
+      "row": 174
+    },
+    "message": "Prefer `itertools.pairwise()` over `zip()` when iterating over successive pairs",
+    "name": "zip-instead-of-pairwise",
+    "noqa_row": 174,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/zip-instead-of-pairwise"
+  },
+  {
+    "cell": null,
+    "code": "SIM108",
+    "end_location": {
+      "column": 52,
+      "row": 195
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\services\\traffic_eta.py",
+    "fix": {
+      "applicability": "unsafe",
+      "edits": [
+        {
+          "content": "multiplier = 1.0 if traffic_already_included else self.get_multiplier(level)",
+          "end_location": {
+            "column": 52,
+            "row": 195
+          },
+          "location": {
+            "column": 9,
+            "row": 189
+          }
+        }
+      ],
+      "message": "Replace `if`-`else`-block with `multiplier = 1.0 if traffic_already_included else self.get_multiplier(level)`"
+    },
+    "location": {
+      "column": 9,
+      "row": 189
+    },
+    "message": "Use ternary operator `multiplier = 1.0 if traffic_already_included else self.get_multiplier(level)` instead of `if`-`else`-block",
+    "name": "if-else-assignment-to-same-variable",
+    "noqa_row": 189,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/if-else-assignment-to-same-variable"
+  },
+  {
+    "cell": null,
+    "code": "SIM103",
+    "end_location": {
+      "column": 16,
+      "row": 39
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\migrations\\env.py",
+    "fix": {
+      "applicability": "unsafe",
+      "edits": [
+        {
+          "content": "return not (type_ == \"table\" and reflected and compare_to is None)",
+          "end_location": {
+            "column": 16,
+            "row": 39
+          },
+          "location": {
+            "column": 5,
+            "row": 32
+          }
+        }
+      ],
+      "message": "Inline condition"
+    },
+    "location": {
+      "column": 5,
+      "row": 32
+    },
+    "message": "Return the negated condition directly",
+    "name": "needless-bool",
+    "noqa_row": 32,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/needless-bool"
+  },
+  {
+    "cell": null,
+    "code": "B023",
+    "end_location": {
+      "column": 36,
+      "row": 397
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\benchmark_routing.py",
+    "fix": null,
+    "location": {
+      "column": 21,
+      "row": 397
+    },
+    "message": "Function definition does not bind loop variable `geometry_format`",
+    "name": "function-uses-loop-variable",
+    "noqa_row": 397,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/function-uses-loop-variable"
+  },
+  {
+    "cell": null,
+    "code": "S314",
+    "end_location": {
+      "column": 26,
+      "row": 64
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\generate_regression_report.py",
+    "fix": null,
+    "location": {
+      "column": 12,
+      "row": 64
+    },
+    "message": "Using `xml` to parse untrusted data is known to be vulnerable to XML attacks; use `defusedxml` equivalents",
+    "name": "suspicious-xml-element-tree-usage",
+    "noqa_row": 64,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/suspicious-xml-element-tree-usage"
+  },
+  {
+    "cell": null,
+    "code": "RET503",
+    "end_location": {
+      "column": 89,
+      "row": 27
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\swagger_demo.py",
+    "fix": {
+      "applicability": "unsafe",
+      "edits": [
+        {
+          "content": "\n        return None",
+          "end_location": {
+            "column": 89,
+            "row": 27
+          },
+          "location": {
+            "column": 89,
+            "row": 27
+          }
+        }
+      ],
+      "message": "Add explicit `return` statement"
+    },
+    "location": {
+      "column": 5,
+      "row": 25
+    },
+    "message": "Missing explicit `return` at the end of function able to return non-`None` value",
+    "name": "implicit-return",
+    "noqa_row": 25,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/implicit-return"
+  },
+  {
+    "cell": null,
+    "code": "B008",
+    "end_location": {
+      "column": 42,
+      "row": 30
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\swagger_demo.py",
+    "fix": null,
+    "location": {
+      "column": 27,
+      "row": 30
+    },
+    "message": "Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable",
+    "name": "function-call-in-parameter-default",
+    "noqa_row": 30,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/function-call-in-parameter-default"
+  },
+  {
+    "cell": null,
+    "code": "ASYNC240",
+    "end_location": {
+      "column": 27,
+      "row": 219
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\verify_live_routing.py",
+    "fix": null,
+    "location": {
+      "column": 5,
+      "row": 219
+    },
+    "message": "Async functions should not perform blocking pathlib.Path operations",
+    "name": "blocking-path-call-in-async-function",
+    "noqa_row": 219,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/blocking-path-call-in-async-function"
+  },
+  {
+    "cell": null,
+    "code": "S603",
+    "end_location": {
+      "column": 31,
+      "row": 80
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\verify_m04_completion.py",
+    "fix": null,
+    "location": {
+      "column": 17,
+      "row": 80
+    },
+    "message": "`subprocess` call: check for execution of untrusted input",
+    "name": "subprocess-without-shell-equals-true",
+    "noqa_row": 80,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/subprocess-without-shell-equals-true"
+  },
+  {
+    "cell": null,
+    "code": "S314",
+    "end_location": {
+      "column": 6,
+      "row": 247
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\verify_m04_completion.py",
+    "fix": null,
+    "location": {
+      "column": 12,
+      "row": 245
+    },
+    "message": "Using `xml` to parse untrusted data is known to be vulnerable to XML attacks; use `defusedxml` equivalents",
+    "name": "suspicious-xml-element-tree-usage",
+    "noqa_row": 245,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/suspicious-xml-element-tree-usage"
+  },
+  {
+    "cell": null,
+    "code": "ASYNC240",
+    "end_location": {
+      "column": 55,
+      "row": 60
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\verify_matching_providers.py",
+    "fix": null,
+    "location": {
+      "column": 9,
+      "row": 60
+    },
+    "message": "Async functions should not perform blocking pathlib.Path operations",
+    "name": "blocking-path-call-in-async-function",
+    "noqa_row": 60,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/blocking-path-call-in-async-function"
+  },
+  {
+    "cell": null,
+    "code": "S603",
+    "end_location": {
+      "column": 33,
+      "row": 290
+    },
+    "filename": "C:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\verify_provider_fallback.py",
+    "fix": null,
+    "location": {
+      "column": 19,
+      "row": 290
+    },
+    "message": "`subprocess` call: check for execution of untrusted input",
+    "name": "subprocess-without-shell-equals-true",
+    "noqa_row": 290,
+    "severity": "error",
+    "url": "https://docs.astral.sh/ruff/rules/subprocess-without-shell-equals-true"
+  }
+]

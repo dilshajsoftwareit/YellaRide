@@ -1,0 +1,58 @@
+﻿{
+    "total_distance_meters":  5850.0,
+    "total_distance_km":  5.85,
+    "total_duration_seconds":  696.0,
+    "total_duration_minutes":  11.6,
+    "total_stop_duration_seconds":  180.0,
+    "legs":  [
+                 {
+                     "leg_index":  0,
+                     "origin":  {
+                                    "latitude":  17.7333,
+                                    "longitude":  83.3194
+                                },
+                     "destination":  {
+                                         "latitude":  17.7255,
+                                         "longitude":  83.3068
+                                     },
+                     "distance_meters":  2480.0,
+                     "duration_seconds":  188.4,
+                     "provider":  "osrm",
+                     "is_estimated":  false,
+                     "stop_duration_seconds":  180.0,
+                     "cumulative_distance_meters":  2480.0,
+                     "cumulative_duration_seconds":  188.4,
+                     "departure_time":  "2026-12-26T05:04:56.448107Z",
+                     "estimated_arrival_time":  "2026-12-26T05:08:04.848107Z",
+                     "cached":  false
+                 },
+                 {
+                     "leg_index":  1,
+                     "origin":  {
+                                    "latitude":  17.7255,
+                                    "longitude":  83.3068
+                                },
+                     "destination":  {
+                                         "latitude":  17.7145,
+                                         "longitude":  83.3237
+                                     },
+                     "distance_meters":  3370.0,
+                     "duration_seconds":  327.6,
+                     "provider":  "osrm",
+                     "is_estimated":  false,
+                     "stop_duration_seconds":  0.0,
+                     "cumulative_distance_meters":  5850.0,
+                     "cumulative_duration_seconds":  696.0,
+                     "departure_time":  "2026-12-26T05:11:04.848107Z",
+                     "estimated_arrival_time":  "2026-12-26T05:16:32.448107Z",
+                     "cached":  false
+                 }
+             ],
+    "is_estimated":  false,
+    "cached":  false,
+    "total_travel_duration_seconds":  516.0,
+    "total_stops":  1,
+    "total_legs":  2,
+    "departure_time":  "2026-12-26T05:04:56.448107Z",
+    "estimated_arrival_time":  "2026-12-26T05:16:32.448107Z"
+}

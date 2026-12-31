@@ -1,0 +1,2846 @@
+{
+    "version": "1.1.414",
+    "time": "1798643697623",
+    "generalDiagnostics": [
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\driver_matching.py",
+            "severity": "error",
+            "message": "Argument of type \"Column[str] | Literal['VALID']\" cannot be assigned to parameter \"status\" of type \"str\" in function \"__init__\"\n  Type \"Column[str] | Literal['VALID']\" is not assignable to type \"str\"\n    \"Column[str]\" is not assignable to \"str\"",
+            "range": {
+                "start": {
+                    "line": 46,
+                    "character": 15
+                },
+                "end": {
+                    "line": 46,
+                    "character": 47
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\driver_matching.py",
+            "severity": "error",
+            "message": "Argument of type \"bool | Any | str | None\" cannot be assigned to parameter \"service_area_id\" of type \"int\" in function \"__init__\"\n  Type \"bool | Any | str | None\" is not assignable to type \"int\"\n    \"str\" is not assignable to \"int\"",
+            "range": {
+                "start": {
+                    "line": 47,
+                    "character": 24
+                },
+                "end": {
+                    "line": 47,
+                    "character": 30
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\driver_matching.py",
+            "severity": "error",
+            "message": "Invalid conditional operand of type \"ColumnElement[bool] | bool\"\n  Method __bool__ for type \"ColumnElement[bool]\" returns type \"NoReturn\" rather than \"bool\"",
+            "range": {
+                "start": {
+                    "line": 86,
+                    "character": 7
+                },
+                "end": {
+                    "line": 86,
+                    "character": 54
+                }
+            },
+            "rule": "reportGeneralTypeIssues"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\driver_matching.py",
+            "severity": "error",
+            "message": "Invalid conditional operand of type \"ColumnElement[bool] | bool\"\n  Method __bool__ for type \"ColumnElement[bool]\" returns type \"NoReturn\" rather than \"bool\"",
+            "range": {
+                "start": {
+                    "line": 86,
+                    "character": 46
+                },
+                "end": {
+                    "line": 86,
+                    "character": 54
+                }
+            },
+            "rule": "reportGeneralTypeIssues"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\drivers.py",
+            "severity": "error",
+            "message": "Type \"dict[str, Identifier | Unknown]\" is not assignable to return type \"LocationAck\"\n  \"dict[str, Identifier | Unknown]\" is not assignable to \"LocationAck\"",
+            "range": {
+                "start": {
+                    "line": 37,
+                    "character": 11
+                },
+                "end": {
+                    "line": 37,
+                    "character": 57
+                }
+            },
+            "rule": "reportReturnType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\drivers.py",
+            "severity": "error",
+            "message": "Argument of type \"Column[Unknown]\" cannot be assigned to parameter \"acceptance_rate\" of type \"float\" in function \"__init__\"\n  \"Column[Unknown]\" is not assignable to \"float\"",
+            "range": {
+                "start": {
+                    "line": 112,
+                    "character": 24
+                },
+                "end": {
+                    "line": 112,
+                    "character": 41
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\drivers.py",
+            "severity": "error",
+            "message": "Argument of type \"ColumnElement[_NUMERIC]\" cannot be assigned to parameter \"completion_rate\" of type \"float\" in function \"__init__\"\n  \"ColumnElement[_NUMERIC]\" is not assignable to \"float\"",
+            "range": {
+                "start": {
+                    "line": 113,
+                    "character": 24
+                },
+                "end": {
+                    "line": 113,
+                    "character": 68
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\drivers.py",
+            "severity": "error",
+            "message": "Argument of type \"ColumnElement[_NUMERIC]\" cannot be assigned to parameter \"utilization\" of type \"float\" in function \"__init__\"\n  \"ColumnElement[_NUMERIC]\" is not assignable to \"float\"",
+            "range": {
+                "start": {
+                    "line": 114,
+                    "character": 20
+                },
+                "end": {
+                    "line": 114,
+                    "character": 63
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\api\\drivers.py",
+            "severity": "error",
+            "message": "Argument of type \"Column[int]\" cannot be assigned to parameter \"idle_seconds\" of type \"int\" in function \"__init__\"\n  \"Column[int]\" is not assignable to \"int\"",
+            "range": {
+                "start": {
+                    "line": 115,
+                    "character": 21
+                },
+                "end": {
+                    "line": 115,
+                    "character": 35
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\config.py",
+            "severity": "error",
+            "message": "Arguments missing for parameters \"DEFAULT_SEARCH_RADIUS_KM\", \"MAX_SEARCH_RADIUS_KM\", \"MAX_DRIVER_CANDIDATES\", \"MATCH_SEARCH_DEPTH\", \"TOP_K_DRIVERS\", \"DRIVER_LOCATION_MAX_AGE_SECONDS\", \"DRIVER_OFFER_TIMEOUT_SECONDS\", \"MAX_MATCHING_RETRIES\", \"APPROVED_MODEL_SHA256\", \"MODEL_VERSION\", \"MATCH_TIMEOUT\", \"PAIR_TIMEOUT\", \"MATCHING_RPM\", \"LOCATION_RPM\", \"RETENTION_DAYS\", \"MIN_MATCH_SCORE\", \"OSRM_BASE_URL\", \"DB_PASSWORD\"",
+            "range": {
+                "start": {
+                    "line": 87,
+                    "character": 11
+                },
+                "end": {
+                    "line": 87,
+                    "character": 21
+                }
+            },
+            "rule": "reportCallIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Operator \"+=\" not supported for types \"int | Counter[Unknown] | float | deque[Unknown]\" and \"Literal[1]\"\n  Operator \"+\" not supported for types \"Counter[Unknown]\" and \"Literal[1]\"\n  Operator \"+\" not supported for types \"deque[Unknown]\" and \"Literal[1]\"",
+            "range": {
+                "start": {
+                    "line": 183,
+                    "character": 12
+                },
+                "end": {
+                    "line": 183,
+                    "character": 32
+                }
+            },
+            "rule": "reportOperatorIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Operator \"+=\" not supported for types \"int | Counter[Unknown] | float | deque[Unknown]\" and \"Literal[1]\"\n  Operator \"+\" not supported for types \"Counter[Unknown]\" and \"Literal[1]\"\n  Operator \"+\" not supported for types \"deque[Unknown]\" and \"Literal[1]\"",
+            "range": {
+                "start": {
+                    "line": 185,
+                    "character": 12
+                },
+                "end": {
+                    "line": 185,
+                    "character": 34
+                }
+            },
+            "rule": "reportOperatorIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Operator \"+=\" not supported for types \"int | Counter[Unknown] | float | deque[Unknown]\" and \"Literal[1]\"\n  Operator \"+\" not supported for types \"Counter[Unknown]\" and \"Literal[1]\"\n  Operator \"+\" not supported for types \"deque[Unknown]\" and \"Literal[1]\"",
+            "range": {
+                "start": {
+                    "line": 205,
+                    "character": 12
+                },
+                "end": {
+                    "line": 205,
+                    "character": 33
+                }
+            },
+            "rule": "reportOperatorIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Operator \"-=\" not supported for types \"int | Counter[Unknown] | float | deque[Unknown]\" and \"Literal[1]\"\n  Operator \"-\" not supported for types \"Counter[Unknown]\" and \"Literal[1]\"\n  Operator \"-\" not supported for types \"deque[Unknown]\" and \"Literal[1]\"",
+            "range": {
+                "start": {
+                    "line": 207,
+                    "character": 12
+                },
+                "end": {
+                    "line": 207,
+                    "character": 34
+                }
+            },
+            "rule": "reportOperatorIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Cannot access attribute \"append\" for class \"int\"\n  Attribute \"append\" is unknown",
+            "range": {
+                "start": {
+                    "line": 216,
+                    "character": 30
+                },
+                "end": {
+                    "line": 216,
+                    "character": 36
+                }
+            },
+            "rule": "reportAttributeAccessIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Cannot access attribute \"append\" for class \"Counter[Unknown]\"\n  Attribute \"append\" is unknown",
+            "range": {
+                "start": {
+                    "line": 216,
+                    "character": 30
+                },
+                "end": {
+                    "line": 216,
+                    "character": 36
+                }
+            },
+            "rule": "reportAttributeAccessIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Cannot access attribute \"append\" for class \"float\"\n  Attribute \"append\" is unknown",
+            "range": {
+                "start": {
+                    "line": 216,
+                    "character": 30
+                },
+                "end": {
+                    "line": 216,
+                    "character": 36
+                }
+            },
+            "rule": "reportAttributeAccessIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "\"__getitem__\" method not defined on type \"int\"",
+            "range": {
+                "start": {
+                    "line": 228,
+                    "character": 16
+                },
+                "end": {
+                    "line": 228,
+                    "character": 36
+                }
+            },
+            "rule": "reportIndexIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "\"__getitem__\" method not defined on type \"float\"",
+            "range": {
+                "start": {
+                    "line": 228,
+                    "character": 16
+                },
+                "end": {
+                    "line": 228,
+                    "character": 36
+                }
+            },
+            "rule": "reportIndexIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Argument of type \"str\" cannot be assigned to parameter \"key\" of type \"SupportsIndex\" in function \"__getitem__\"\n  \"str\" is incompatible with protocol \"SupportsIndex\"\n    \"__index__\" is not present",
+            "range": {
+                "start": {
+                    "line": 228,
+                    "character": 16
+                },
+                "end": {
+                    "line": 228,
+                    "character": 43
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "\"__setitem__\" method not defined on type \"int\"",
+            "range": {
+                "start": {
+                    "line": 228,
+                    "character": 16
+                },
+                "end": {
+                    "line": 228,
+                    "character": 36
+                }
+            },
+            "rule": "reportIndexIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "\"__setitem__\" method not defined on type \"float\"",
+            "range": {
+                "start": {
+                    "line": 228,
+                    "character": 16
+                },
+                "end": {
+                    "line": 228,
+                    "character": 36
+                }
+            },
+            "rule": "reportIndexIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Argument of type \"str\" cannot be assigned to parameter \"key\" of type \"SupportsIndex\" in function \"__setitem__\"\n  \"str\" is incompatible with protocol \"SupportsIndex\"\n    \"__index__\" is not present",
+            "range": {
+                "start": {
+                    "line": 228,
+                    "character": 16
+                },
+                "end": {
+                    "line": 228,
+                    "character": 43
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Operator \"+=\" not supported for types \"int | Counter[Unknown] | float | deque[Unknown]\" and \"Literal[1]\"\n  Operator \"+\" not supported for types \"Counter[Unknown]\" and \"Literal[1]\"\n  Operator \"+\" not supported for types \"deque[Unknown]\" and \"Literal[1]\"",
+            "range": {
+                "start": {
+                    "line": 232,
+                    "character": 20
+                },
+                "end": {
+                    "line": 232,
+                    "character": 44
+                }
+            },
+            "rule": "reportOperatorIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Operator \"+=\" not supported for types \"int | Counter[Unknown] | float | deque[Unknown]\" and \"Literal[1]\"\n  Operator \"+\" not supported for types \"Counter[Unknown]\" and \"Literal[1]\"\n  Operator \"+\" not supported for types \"deque[Unknown]\" and \"Literal[1]\"",
+            "range": {
+                "start": {
+                    "line": 236,
+                    "character": 16
+                },
+                "end": {
+                    "line": 236,
+                    "character": 39
+                }
+            },
+            "rule": "reportOperatorIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Operator \"+=\" not supported for types \"int | Counter[Unknown] | float | deque[Unknown]\" and \"Literal[1]\"\n  Operator \"+\" not supported for types \"Counter[Unknown]\" and \"Literal[1]\"\n  Operator \"+\" not supported for types \"deque[Unknown]\" and \"Literal[1]\"",
+            "range": {
+                "start": {
+                    "line": 240,
+                    "character": 16
+                },
+                "end": {
+                    "line": 240,
+                    "character": 38
+                }
+            },
+            "rule": "reportOperatorIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Operator \"+=\" not supported for types \"int | Counter[Unknown] | float | deque[Unknown]\" and \"Literal[1]\"\n  Operator \"+\" not supported for types \"Counter[Unknown]\" and \"Literal[1]\"\n  Operator \"+\" not supported for types \"deque[Unknown]\" and \"Literal[1]\"",
+            "range": {
+                "start": {
+                    "line": 244,
+                    "character": 16
+                },
+                "end": {
+                    "line": 244,
+                    "character": 42
+                }
+            },
+            "rule": "reportOperatorIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Operator \"+=\" not supported for types \"int | Counter[Unknown] | float | deque[Unknown]\" and \"Literal[1]\"\n  Operator \"+\" not supported for types \"Counter[Unknown]\" and \"Literal[1]\"\n  Operator \"+\" not supported for types \"deque[Unknown]\" and \"Literal[1]\"",
+            "range": {
+                "start": {
+                    "line": 255,
+                    "character": 16
+                },
+                "end": {
+                    "line": 255,
+                    "character": 44
+                }
+            },
+            "rule": "reportOperatorIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Cannot access attribute \"update\" for class \"int\"\n  Attribute \"update\" is unknown",
+            "range": {
+                "start": {
+                    "line": 257,
+                    "character": 41
+                },
+                "end": {
+                    "line": 257,
+                    "character": 47
+                }
+            },
+            "rule": "reportAttributeAccessIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Cannot access attribute \"update\" for class \"float\"\n  Attribute \"update\" is unknown",
+            "range": {
+                "start": {
+                    "line": 257,
+                    "character": 41
+                },
+                "end": {
+                    "line": 257,
+                    "character": 47
+                }
+            },
+            "rule": "reportAttributeAccessIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Cannot access attribute \"update\" for class \"deque[Unknown]\"\n  Attribute \"update\" is unknown",
+            "range": {
+                "start": {
+                    "line": 257,
+                    "character": 41
+                },
+                "end": {
+                    "line": 257,
+                    "character": 47
+                }
+            },
+            "rule": "reportAttributeAccessIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Operator \"+=\" not supported for types \"int | Counter[Unknown] | float | deque[Unknown]\" and \"Literal[1]\"\n  Operator \"+\" not supported for types \"Counter[Unknown]\" and \"Literal[1]\"\n  Operator \"+\" not supported for types \"deque[Unknown]\" and \"Literal[1]\"",
+            "range": {
+                "start": {
+                    "line": 269,
+                    "character": 20
+                },
+                "end": {
+                    "line": 269,
+                    "character": 50
+                }
+            },
+            "rule": "reportOperatorIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Operator \"+=\" not supported for types \"int | Counter[Unknown] | float | deque[Unknown]\" and \"Literal[1]\"\n  Operator \"+\" not supported for types \"Counter[Unknown]\" and \"Literal[1]\"\n  Operator \"+\" not supported for types \"deque[Unknown]\" and \"Literal[1]\"",
+            "range": {
+                "start": {
+                    "line": 273,
+                    "character": 20
+                },
+                "end": {
+                    "line": 275,
+                    "character": 26
+                }
+            },
+            "rule": "reportOperatorIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Argument of type \"int | Counter[Unknown] | float | deque[Unknown]\" cannot be assigned to parameter \"iterable\" of type \"Iterable[SupportsRichComparisonT@sorted]\" in function \"sorted\"\n  Type \"int | Counter[Unknown] | float | deque[Unknown]\" is not assignable to type \"Iterable[SupportsRichComparisonT@sorted]\"\n    \"float\" is incompatible with protocol \"Iterable[SupportsRichComparisonT@sorted]\"\n      \"__iter__\" is not present",
+            "range": {
+                "start": {
+                    "line": 327,
+                    "character": 20
+                },
+                "end": {
+                    "line": 327,
+                    "character": 37
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[bytes, bytes]\" cannot be assigned to parameter \"value\" of type \"int | Counter[Unknown] | float | deque[Unknown]\" in function \"__setitem__\"\n  Type \"dict[bytes, bytes]\" is not assignable to type \"int | Counter[Unknown] | float | deque[Unknown]\"\n    \"dict[bytes, bytes]\" is not assignable to \"int\"\n    \"dict[bytes, bytes]\" is not assignable to \"Counter[Unknown]\"\n    \"dict[bytes, bytes]\" is not assignable to \"float\"\n    \"dict[bytes, bytes]\" is not assignable to \"deque[Unknown]\"",
+            "range": {
+                "start": {
+                    "line": 356,
+                    "character": 16
+                },
+                "end": {
+                    "line": 356,
+                    "character": 38
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "No overloads for \"__init__\" match the provided arguments",
+            "range": {
+                "start": {
+                    "line": 356,
+                    "character": 41
+                },
+                "end": {
+                    "line": 358,
+                    "character": 17
+                }
+            },
+            "rule": "reportCallIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Argument of type \"int | Counter[Unknown] | float | deque[Unknown]\" cannot be assigned to parameter \"iterable\" of type \"Iterable[list[bytes]]\" in function \"__init__\"\n  Type \"int | Counter[Unknown] | float | deque[Unknown]\" is not assignable to type \"Iterable[list[bytes]]\"\n    \"float\" is incompatible with protocol \"Iterable[list[bytes]]\"\n      \"__iter__\" is not present",
+            "range": {
+                "start": {
+                    "line": 357,
+                    "character": 20
+                },
+                "end": {
+                    "line": 357,
+                    "character": 40
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[bytes, bytes]\" cannot be assigned to parameter \"value\" of type \"int | Counter[Unknown] | float | deque[Unknown]\" in function \"__setitem__\"\n  Type \"dict[bytes, bytes]\" is not assignable to type \"int | Counter[Unknown] | float | deque[Unknown]\"\n    \"dict[bytes, bytes]\" is not assignable to \"int\"\n    \"dict[bytes, bytes]\" is not assignable to \"Counter[Unknown]\"\n    \"dict[bytes, bytes]\" is not assignable to \"float\"\n    \"dict[bytes, bytes]\" is not assignable to \"deque[Unknown]\"",
+            "range": {
+                "start": {
+                    "line": 360,
+                    "character": 16
+                },
+                "end": {
+                    "line": 360,
+                    "character": 42
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "No overloads for \"__init__\" match the provided arguments",
+            "range": {
+                "start": {
+                    "line": 360,
+                    "character": 45
+                },
+                "end": {
+                    "line": 362,
+                    "character": 17
+                }
+            },
+            "rule": "reportCallIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Argument of type \"int | Counter[Unknown] | float | deque[Unknown]\" cannot be assigned to parameter \"iterable\" of type \"Iterable[list[bytes]]\" in function \"__init__\"\n  Type \"int | Counter[Unknown] | float | deque[Unknown]\" is not assignable to type \"Iterable[list[bytes]]\"\n    \"float\" is incompatible with protocol \"Iterable[list[bytes]]\"\n      \"__iter__\" is not present",
+            "range": {
+                "start": {
+                    "line": 361,
+                    "character": 20
+                },
+                "end": {
+                    "line": 361,
+                    "character": 44
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Operator \"/\" not supported for types \"int | Counter[Unknown] | float | deque[Unknown]\" and \"int | Counter[Unknown] | float | deque[Unknown]\"\n  Operator \"/\" not supported for types \"int\" and \"Counter[Unknown]\" when expected type is \"_SupportsRound2[float]\"\n  Operator \"/\" not supported for types \"int\" and \"deque[Unknown]\" when expected type is \"_SupportsRound2[float]\"\n  Operator \"/\" not supported for types \"Counter[Unknown]\" and \"int\" when expected type is \"_SupportsRound2[float]\"\n  Operator \"/\" not supported for types \"Counter[Unknown]\" and \"Counter[Unknown]\" when expected type is \"_SupportsRound2[float]\"\n  Operator \"/\" not supported for types \"Counter[Unknown]\" and \"float\" when expected type is \"_SupportsRound2[float]\"\n  Operator \"/\" not supported for types \"Counter[Unknown]\" and \"deque[Unknown]\" when expected type is \"_SupportsRound2[float]\"\n  Operator \"/\" not supported for types \"float\" and \"Counter[Unknown]\" when expected type is \"_SupportsRound2[float]\"\n  Operator \"/\" not supported for types \"float\" and \"deque[Unknown]\" when expected type is \"_SupportsRound2[float]\"\n  ...",
+            "range": {
+                "start": {
+                    "line": 365,
+                    "character": 20
+                },
+                "end": {
+                    "line": 366,
+                    "character": 46
+                }
+            },
+            "rule": "reportOperatorIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "No overloads for \"round\" match the provided arguments",
+            "range": {
+                "start": {
+                    "line": 370,
+                    "character": 43
+                },
+                "end": {
+                    "line": 373,
+                    "character": 17
+                }
+            },
+            "rule": "reportCallIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Argument of type \"int | Counter[Unknown] | float | deque[Unknown]\" cannot be assigned to parameter \"number\" of type \"_SupportsRound2[_T@round]\" in function \"round\"\n  Type \"int | Counter[Unknown] | float | deque[Unknown]\" is not assignable to type \"_SupportsRound2[float]\"\n    \"Counter[Unknown]\" is incompatible with protocol \"_SupportsRound2[float]\"\n      \"__round__\" is not present",
+            "range": {
+                "start": {
+                    "line": 371,
+                    "character": 20
+                },
+                "end": {
+                    "line": 371,
+                    "character": 42
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Argument of type \"float | None\" cannot be assigned to parameter \"value\" of type \"int | Counter[Unknown] | float | deque[Unknown]\" in function \"__setitem__\"\n  Type \"float | None\" is not assignable to type \"int | Counter[Unknown] | float | deque[Unknown]\"\n    Type \"None\" is not assignable to type \"int | Counter[Unknown] | float | deque[Unknown]\"\n      \"None\" is not assignable to \"int\"\n      \"None\" is not assignable to \"Counter[Unknown]\"\n      \"None\" is not assignable to \"float\"\n      \"None\" is not assignable to \"deque[Unknown]\"",
+            "range": {
+                "start": {
+                    "line": 375,
+                    "character": 16
+                },
+                "end": {
+                    "line": 375,
+                    "character": 39
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\core\\eta_monitoring.py",
+            "severity": "error",
+            "message": "Argument of type \"Observation\" cannot be assigned to parameter \"value\" of type \"None\" in function \"set\"\n  \"Observation\" is not assignable to \"None\"",
+            "range": {
+                "start": {
+                    "line": 593,
+                    "character": 12
+                },
+                "end": {
+                    "line": 593,
+                    "character": 23
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\database\\init_db.py",
+            "severity": "warning",
+            "message": "Import \"DriverLocation\" is not accessed",
+            "range": {
+                "start": {
+                    "line": 3,
+                    "character": 4
+                },
+                "end": {
+                    "line": 3,
+                    "character": 18
+                }
+            },
+            "rule": "reportUnusedImport"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\database\\init_db.py",
+            "severity": "warning",
+            "message": "Import \"LocationHistory\" is not accessed",
+            "range": {
+                "start": {
+                    "line": 4,
+                    "character": 4
+                },
+                "end": {
+                    "line": 4,
+                    "character": 19
+                }
+            },
+            "rule": "reportUnusedImport"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\database\\init_db.py",
+            "severity": "warning",
+            "message": "Import \"ServiceArea\" is not accessed",
+            "range": {
+                "start": {
+                    "line": 7,
+                    "character": 36
+                },
+                "end": {
+                    "line": 7,
+                    "character": 47
+                }
+            },
+            "rule": "reportUnusedImport"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\database\\init_db.py",
+            "severity": "warning",
+            "message": "Import \"Driver\" is not accessed",
+            "range": {
+                "start": {
+                    "line": 8,
+                    "character": 30
+                },
+                "end": {
+                    "line": 8,
+                    "character": 36
+                }
+            },
+            "rule": "reportUnusedImport"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\database\\init_db.py",
+            "severity": "warning",
+            "message": "Import \"MatchingEvent\" is not accessed",
+            "range": {
+                "start": {
+                    "line": 9,
+                    "character": 38
+                },
+                "end": {
+                    "line": 9,
+                    "character": 51
+                }
+            },
+            "rule": "reportUnusedImport"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\database\\init_db.py",
+            "severity": "warning",
+            "message": "Import \"RideRequest\" is not accessed",
+            "range": {
+                "start": {
+                    "line": 10,
+                    "character": 36
+                },
+                "end": {
+                    "line": 10,
+                    "character": 47
+                }
+            },
+            "rule": "reportUnusedImport"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\database\\init_db.py",
+            "severity": "warning",
+            "message": "Import \"DriverMatchResult\" is not accessed",
+            "range": {
+                "start": {
+                    "line": 11,
+                    "character": 36
+                },
+                "end": {
+                    "line": 11,
+                    "character": 53
+                }
+            },
+            "rule": "reportUnusedImport"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\matching\\dispatch.py",
+            "severity": "error",
+            "message": "Expression of type \"None\" cannot be assigned to parameter of type \"Request[State]\"\n  \"None\" is not assignable to \"Request[State]\"",
+            "range": {
+                "start": {
+                    "line": 61,
+                    "character": 33
+                },
+                "end": {
+                    "line": 61,
+                    "character": 37
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\repositories\\driver_repository.py",
+            "severity": "error",
+            "message": "Invalid conditional operand of type \"Column[datetime] | None\"\n  Method __bool__ for type \"Column[datetime]\" returns type \"NoReturn\" rather than \"bool\"",
+            "range": {
+                "start": {
+                    "line": 20,
+                    "character": 11
+                },
+                "end": {
+                    "line": 20,
+                    "character": 41
+                }
+            },
+            "rule": "reportGeneralTypeIssues"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\repositories\\driver_repository.py",
+            "severity": "error",
+            "message": "Argument of type \"Column[Unknown]\" cannot be assigned to parameter \"latitude\" of type \"float\" in function \"__init__\"\n  \"Column[Unknown]\" is not assignable to \"float\"",
+            "range": {
+                "start": {
+                    "line": 22,
+                    "character": 25
+                },
+                "end": {
+                    "line": 22,
+                    "character": 42
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\repositories\\driver_repository.py",
+            "severity": "error",
+            "message": "Argument of type \"Column[Unknown]\" cannot be assigned to parameter \"longitude\" of type \"float\" in function \"__init__\"\n  \"Column[Unknown]\" is not assignable to \"float\"",
+            "range": {
+                "start": {
+                    "line": 23,
+                    "character": 26
+                },
+                "end": {
+                    "line": 23,
+                    "character": 44
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\repositories\\driver_repository.py",
+            "severity": "error",
+            "message": "Argument of type \"Column[Unknown]\" cannot be assigned to parameter \"accuracy\" of type \"float\" in function \"__init__\"\n  \"Column[Unknown]\" is not assignable to \"float\"",
+            "range": {
+                "start": {
+                    "line": 24,
+                    "character": 25
+                },
+                "end": {
+                    "line": 24,
+                    "character": 42
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\repositories\\driver_repository.py",
+            "severity": "error",
+            "message": "Argument of type \"Column[datetime]\" cannot be assigned to parameter \"timestamp\" of type \"AwareDatetime\" in function \"__init__\"\n  \"Column[datetime]\" is not assignable to \"datetime\"",
+            "range": {
+                "start": {
+                    "line": 25,
+                    "character": 26
+                },
+                "end": {
+                    "line": 25,
+                    "character": 43
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\schemas\\driver_matching.py",
+            "severity": "error",
+            "message": "\"ride_id\" overrides a field of the same name but is missing a default value",
+            "range": {
+                "start": {
+                    "line": 83,
+                    "character": 4
+                },
+                "end": {
+                    "line": 83,
+                    "character": 11
+                }
+            },
+            "rule": "reportGeneralTypeIssues"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\schemas\\driver_matching.py",
+            "severity": "warning",
+            "message": "\"ride_id\" overrides symbol of same name in class \"DriverMatchingRequest\"\n  Variable is mutable so its type is invariant\n    Override type \"Identifier\" is not the same as base type \"Identifier | None\"",
+            "range": {
+                "start": {
+                    "line": 83,
+                    "character": 4
+                },
+                "end": {
+                    "line": 83,
+                    "character": 11
+                }
+            },
+            "rule": "reportIncompatibleVariableOverride"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\schemas\\driver_matching.py",
+            "severity": "error",
+            "message": "\"passenger_id\" overrides a field of the same name but is missing a default value",
+            "range": {
+                "start": {
+                    "line": 84,
+                    "character": 4
+                },
+                "end": {
+                    "line": 84,
+                    "character": 16
+                }
+            },
+            "rule": "reportGeneralTypeIssues"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\schemas\\driver_matching.py",
+            "severity": "warning",
+            "message": "\"passenger_id\" overrides symbol of same name in class \"DriverMatchingRequest\"\n  Variable is mutable so its type is invariant\n    Override type \"Identifier\" is not the same as base type \"Identifier | None\"",
+            "range": {
+                "start": {
+                    "line": 84,
+                    "character": 4
+                },
+                "end": {
+                    "line": 84,
+                    "character": 16
+                }
+            },
+            "rule": "reportIncompatibleVariableOverride"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\schemas\\driver_matching.py",
+            "severity": "error",
+            "message": "\"vehicle_type\" overrides a field of the same name but is missing a default value",
+            "range": {
+                "start": {
+                    "line": 85,
+                    "character": 4
+                },
+                "end": {
+                    "line": 85,
+                    "character": 16
+                }
+            },
+            "rule": "reportGeneralTypeIssues"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\schemas\\driver_matching.py",
+            "severity": "warning",
+            "message": "\"vehicle_type\" overrides symbol of same name in class \"DriverMatchingRequest\"\n  Variable is mutable so its type is invariant\n    Override type \"Vehicle\" is not the same as base type \"Vehicle | None\"",
+            "range": {
+                "start": {
+                    "line": 85,
+                    "character": 4
+                },
+                "end": {
+                    "line": 85,
+                    "character": 16
+                }
+            },
+            "rule": "reportIncompatibleVariableOverride"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\schemas\\driver_matching.py",
+            "severity": "error",
+            "message": "\"requested_at\" overrides a field of the same name but is missing a default value",
+            "range": {
+                "start": {
+                    "line": 86,
+                    "character": 4
+                },
+                "end": {
+                    "line": 86,
+                    "character": 16
+                }
+            },
+            "rule": "reportGeneralTypeIssues"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\schemas\\multi_stop.py",
+            "severity": "warning",
+            "message": "\"legs\" overrides symbol of same name in class \"MultiStopETAResponse\"\n  Variable is mutable so its type is invariant\n    Override type \"list[MultiStopETALeg]\" is not the same as base type \"List[MultiStopETALeg]\"",
+            "range": {
+                "start": {
+                    "line": 68,
+                    "character": 4
+                },
+                "end": {
+                    "line": 68,
+                    "character": 8
+                }
+            },
+            "rule": "reportIncompatibleVariableOverride"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\services\\alternative_routes.py",
+            "severity": "warning",
+            "message": "Variable \"score\" is not accessed",
+            "range": {
+                "start": {
+                    "line": 233,
+                    "character": 19
+                },
+                "end": {
+                    "line": 233,
+                    "character": 24
+                }
+            },
+            "rule": "reportUnusedVariable"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\services\\eta_engine.py",
+            "severity": "warning",
+            "message": "Import \"request\" is not accessed",
+            "range": {
+                "start": {
+                    "line": 8,
+                    "character": 18
+                },
+                "end": {
+                    "line": 8,
+                    "character": 25
+                }
+            },
+            "rule": "reportUnusedImport"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\services\\eta_engine.py",
+            "severity": "warning",
+            "message": "Import \"TrafficLevel\" is not accessed",
+            "range": {
+                "start": {
+                    "line": 20,
+                    "character": 4
+                },
+                "end": {
+                    "line": 20,
+                    "character": 16
+                }
+            },
+            "rule": "reportUnusedImport"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\app\\services\\provider_fallback.py",
+            "severity": "warning",
+            "message": "Import \"validate_route_legs\" is not accessed",
+            "range": {
+                "start": {
+                    "line": 33,
+                    "character": 4
+                },
+                "end": {
+                    "line": 33,
+                    "character": 23
+                }
+            },
+            "rule": "reportUnusedImport"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\migrations\\env.py",
+            "severity": "warning",
+            "message": "Import \"DriverLocation\" is not accessed",
+            "range": {
+                "start": {
+                    "line": 9,
+                    "character": 4
+                },
+                "end": {
+                    "line": 9,
+                    "character": 18
+                }
+            },
+            "rule": "reportUnusedImport"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\migrations\\env.py",
+            "severity": "warning",
+            "message": "Import \"LocationHistory\" is not accessed",
+            "range": {
+                "start": {
+                    "line": 10,
+                    "character": 4
+                },
+                "end": {
+                    "line": 10,
+                    "character": 19
+                }
+            },
+            "rule": "reportUnusedImport"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\migrations\\env.py",
+            "severity": "warning",
+            "message": "Import \"ServiceArea\" is not accessed",
+            "range": {
+                "start": {
+                    "line": 13,
+                    "character": 36
+                },
+                "end": {
+                    "line": 13,
+                    "character": 47
+                }
+            },
+            "rule": "reportUnusedImport"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\migrations\\env.py",
+            "severity": "warning",
+            "message": "Import \"Driver\" is not accessed",
+            "range": {
+                "start": {
+                    "line": 14,
+                    "character": 30
+                },
+                "end": {
+                    "line": 14,
+                    "character": 36
+                }
+            },
+            "rule": "reportUnusedImport"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\migrations\\env.py",
+            "severity": "warning",
+            "message": "Import \"DriverMatchResult\" is not accessed",
+            "range": {
+                "start": {
+                    "line": 15,
+                    "character": 36
+                },
+                "end": {
+                    "line": 15,
+                    "character": 53
+                }
+            },
+            "rule": "reportUnusedImport"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\migrations\\env.py",
+            "severity": "warning",
+            "message": "Import \"RideRequest\" is not accessed",
+            "range": {
+                "start": {
+                    "line": 16,
+                    "character": 36
+                },
+                "end": {
+                    "line": 16,
+                    "character": 47
+                }
+            },
+            "rule": "reportUnusedImport"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\migrations\\env.py",
+            "severity": "warning",
+            "message": "Import \"MatchingEvent\" is not accessed",
+            "range": {
+                "start": {
+                    "line": 17,
+                    "character": 38
+                },
+                "end": {
+                    "line": 17,
+                    "character": 51
+                }
+            },
+            "rule": "reportUnusedImport"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\migrations\\versions\\b09a0cdd6b85_description_of_schema_change.py",
+            "severity": "warning",
+            "message": "Import \"op\" is not accessed",
+            "range": {
+                "start": {
+                    "line": 9,
+                    "character": 20
+                },
+                "end": {
+                    "line": 9,
+                    "character": 22
+                }
+            },
+            "rule": "reportUnusedImport"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\migrations\\versions\\b09a0cdd6b85_description_of_schema_change.py",
+            "severity": "warning",
+            "message": "Import \"sa\" is not accessed",
+            "range": {
+                "start": {
+                    "line": 10,
+                    "character": 21
+                },
+                "end": {
+                    "line": 10,
+                    "character": 23
+                }
+            },
+            "rule": "reportUnusedImport"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\migrations\\versions\\ba4da9c21b54_existing_spatial_database_baseline.py",
+            "severity": "warning",
+            "message": "Import \"op\" is not accessed",
+            "range": {
+                "start": {
+                    "line": 9,
+                    "character": 20
+                },
+                "end": {
+                    "line": 9,
+                    "character": 22
+                }
+            },
+            "rule": "reportUnusedImport"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\migrations\\versions\\ba4da9c21b54_existing_spatial_database_baseline.py",
+            "severity": "warning",
+            "message": "Import \"sa\" is not accessed",
+            "range": {
+                "start": {
+                    "line": 10,
+                    "character": 21
+                },
+                "end": {
+                    "line": 10,
+                    "character": 23
+                }
+            },
+            "rule": "reportUnusedImport"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\benchmark.py",
+            "severity": "error",
+            "message": "Operator \">\" not supported for types \"str | Unknown | dict[str, float | int] | int | float\" and \"Literal[0]\"\n  Operator \">\" not supported for types \"str\" and \"Literal[0]\"\n  Operator \">\" not supported for types \"dict[str, float | int]\" and \"Literal[0]\"",
+            "range": {
+                "start": {
+                    "line": 282,
+                    "character": 26
+                },
+                "end": {
+                    "line": 282,
+                    "character": 56
+                }
+            },
+            "rule": "reportOperatorIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\benchmark_eta_api.py",
+            "severity": "error",
+            "message": "Argument of type \"SimulatedRoutingService\" cannot be assigned to parameter \"routing_service_instance\" of type \"RoutingService | None\" in function \"create_production_eta_engine\"\n  Type \"SimulatedRoutingService\" is not assignable to type \"RoutingService | None\"\n    \"SimulatedRoutingService\" is not assignable to \"RoutingService\"\n    \"SimulatedRoutingService\" is not assignable to \"None\"",
+            "range": {
+                "start": {
+                    "line": 273,
+                    "character": 37
+                },
+                "end": {
+                    "line": 273,
+                    "character": 44
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\benchmark_eta_api.py",
+            "severity": "error",
+            "message": "Argument of type \"SimulatedRoutingService\" cannot be assigned to parameter \"routing_service_instance\" of type \"RoutingService | None\" in function \"create_production_distance_engine\"\n  Type \"SimulatedRoutingService\" is not assignable to type \"RoutingService | None\"\n    \"SimulatedRoutingService\" is not assignable to \"RoutingService\"\n    \"SimulatedRoutingService\" is not assignable to \"None\"",
+            "range": {
+                "start": {
+                    "line": 280,
+                    "character": 37
+                },
+                "end": {
+                    "line": 280,
+                    "character": 44
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\benchmark_matching.py",
+            "severity": "error",
+            "message": "Arguments missing for parameters \"passengers\", \"limit\"",
+            "range": {
+                "start": {
+                    "line": 34,
+                    "character": 8
+                },
+                "end": {
+                    "line": 41,
+                    "character": 9
+                }
+            },
+            "rule": "reportCallIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\benchmark_routing.py",
+            "severity": "error",
+            "message": "Object of type \"None\" cannot be used as iterable value",
+            "range": {
+                "start": {
+                    "line": 881,
+                    "character": 22
+                },
+                "end": {
+                    "line": 881,
+                    "character": 42
+                }
+            },
+            "rule": "reportOptionalIterable"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\benchmark_routing.py",
+            "severity": "error",
+            "message": "\"int\" is not iterable\n  \"__iter__\" method not defined",
+            "range": {
+                "start": {
+                    "line": 881,
+                    "character": 22
+                },
+                "end": {
+                    "line": 881,
+                    "character": 42
+                }
+            },
+            "rule": "reportGeneralTypeIssues"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\benchmark_routing.py",
+            "severity": "error",
+            "message": "\"float\" is not iterable\n  \"__iter__\" method not defined",
+            "range": {
+                "start": {
+                    "line": 881,
+                    "character": 22
+                },
+                "end": {
+                    "line": 881,
+                    "character": 42
+                }
+            },
+            "rule": "reportGeneralTypeIssues"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\benchmark_routing.py",
+            "severity": "error",
+            "message": "Object of type \"None\" cannot be used as iterable value",
+            "range": {
+                "start": {
+                    "line": 914,
+                    "character": 30
+                },
+                "end": {
+                    "line": 914,
+                    "character": 50
+                }
+            },
+            "rule": "reportOptionalIterable"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\benchmark_routing.py",
+            "severity": "error",
+            "message": "\"int\" is not iterable\n  \"__iter__\" method not defined",
+            "range": {
+                "start": {
+                    "line": 914,
+                    "character": 30
+                },
+                "end": {
+                    "line": 914,
+                    "character": 50
+                }
+            },
+            "rule": "reportGeneralTypeIssues"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\benchmark_routing.py",
+            "severity": "error",
+            "message": "\"float\" is not iterable\n  \"__iter__\" method not defined",
+            "range": {
+                "start": {
+                    "line": 914,
+                    "character": 30
+                },
+                "end": {
+                    "line": 914,
+                    "character": 50
+                }
+            },
+            "rule": "reportGeneralTypeIssues"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\benchmark_routing.py",
+            "severity": "error",
+            "message": "Cannot access attribute \"aclose\" for class \"FakeRedis\"\n  Attribute \"aclose\" is unknown",
+            "range": {
+                "start": {
+                    "line": 925,
+                    "character": 25
+                },
+                "end": {
+                    "line": 925,
+                    "character": 31
+                }
+            },
+            "rule": "reportAttributeAccessIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\compare_corrected_eta.py",
+            "severity": "error",
+            "message": "Operator \"/\" not supported for \"None\"",
+            "range": {
+                "start": {
+                    "line": 118,
+                    "character": 15
+                },
+                "end": {
+                    "line": 118,
+                    "character": 55
+                }
+            },
+            "rule": "reportOptionalOperand"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\compare_distance_matrix.py",
+            "severity": "error",
+            "message": "\"duration_seconds\" is not a known attribute of \"None\"",
+            "range": {
+                "start": {
+                    "line": 199,
+                    "character": 25
+                },
+                "end": {
+                    "line": 199,
+                    "character": 41
+                }
+            },
+            "rule": "reportOptionalMemberAccess"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\compare_distance_matrix.py",
+            "severity": "error",
+            "message": "\"distance_meters\" is not a known attribute of \"None\"",
+            "range": {
+                "start": {
+                    "line": 200,
+                    "character": 25
+                },
+                "end": {
+                    "line": 200,
+                    "character": 40
+                }
+            },
+            "rule": "reportOptionalMemberAccess"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\compare_distance_matrix.py",
+            "severity": "error",
+            "message": "\"duration_minutes\" is not a known attribute of \"None\"",
+            "range": {
+                "start": {
+                    "line": 208,
+                    "character": 29
+                },
+                "end": {
+                    "line": 208,
+                    "character": 45
+                }
+            },
+            "rule": "reportOptionalMemberAccess"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\compare_pickup_eta.py",
+            "severity": "error",
+            "message": "Argument of type \"str | float | VehicleType | TrafficLevel\" cannot be assigned to parameter \"driver_id\" of type \"str\" in function \"__init__\"\n  Type \"str | float | VehicleType | TrafficLevel\" is not assignable to type \"str\"\n    \"float\" is not assignable to \"str\"",
+            "range": {
+                "start": {
+                    "line": 64,
+                    "character": 22
+                },
+                "end": {
+                    "line": 64,
+                    "character": 41
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\compare_pickup_eta.py",
+            "severity": "error",
+            "message": "Argument of type \"str | float | VehicleType | TrafficLevel\" cannot be assigned to parameter \"latitude\" of type \"float\" in function \"__init__\"\n  Type \"str | float | VehicleType | TrafficLevel\" is not assignable to type \"float\"\n    \"str\" is not assignable to \"float\"",
+            "range": {
+                "start": {
+                    "line": 66,
+                    "character": 25
+                },
+                "end": {
+                    "line": 66,
+                    "character": 43
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\compare_pickup_eta.py",
+            "severity": "error",
+            "message": "Argument of type \"str | float | VehicleType | TrafficLevel\" cannot be assigned to parameter \"longitude\" of type \"float\" in function \"__init__\"\n  Type \"str | float | VehicleType | TrafficLevel\" is not assignable to type \"float\"\n    \"str\" is not assignable to \"float\"",
+            "range": {
+                "start": {
+                    "line": 67,
+                    "character": 26
+                },
+                "end": {
+                    "line": 67,
+                    "character": 45
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\compare_pickup_eta.py",
+            "severity": "error",
+            "message": "Argument of type \"str | float | VehicleType | TrafficLevel\" cannot be assigned to parameter \"vehicle_type\" of type \"VehicleType\" in function \"__init__\"\n  Type \"str | float | VehicleType | TrafficLevel\" is not assignable to type \"VehicleType\"\n    \"float\" is not assignable to \"VehicleType\"",
+            "range": {
+                "start": {
+                    "line": 70,
+                    "character": 25
+                },
+                "end": {
+                    "line": 70,
+                    "character": 42
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\compare_pickup_eta.py",
+            "severity": "error",
+            "message": "Argument of type \"str | float | VehicleType | TrafficLevel\" cannot be assigned to parameter \"traffic_level\" of type \"TrafficLevel\" in function \"__init__\"\n  Type \"str | float | VehicleType | TrafficLevel\" is not assignable to type \"TrafficLevel\"\n    \"float\" is not assignable to \"TrafficLevel\"",
+            "range": {
+                "start": {
+                    "line": 71,
+                    "character": 26
+                },
+                "end": {
+                    "line": 71,
+                    "character": 43
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_alternative_routes.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[str, float]\" cannot be assigned to parameter \"summary\" of type \"RouteSummary\" in function \"__init__\"",
+            "range": {
+                "start": {
+                    "line": 36,
+                    "character": 16
+                },
+                "end": {
+                    "line": 39,
+                    "character": 9
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_alternative_routes.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[str, str | dict[str, str | list[list[float]]]]\" cannot be assigned to parameter \"geometry\" of type \"RouteGeometry\" in function \"__init__\"",
+            "range": {
+                "start": {
+                    "line": 40,
+                    "character": 17
+                },
+                "end": {
+                    "line": 50,
+                    "character": 9
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_alternative_routes.py",
+            "severity": "error",
+            "message": "Argument of type \"list[dict[str, int | dict[str, float] | float]]\" cannot be assigned to parameter \"legs\" of type \"list[RouteLeg]\" in function \"__init__\"",
+            "range": {
+                "start": {
+                    "line": 51,
+                    "character": 13
+                },
+                "end": {
+                    "line": 59,
+                    "character": 9
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_alternative_routes.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[str, float]\" cannot be assigned to parameter \"origin\" of type \"Coordinate\" in function \"__init__\"\n  \"dict[str, float]\" is not assignable to \"Coordinate\"",
+            "range": {
+                "start": {
+                    "line": 136,
+                    "character": 15
+                },
+                "end": {
+                    "line": 136,
+                    "character": 21
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_alternative_routes.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[str, float]\" cannot be assigned to parameter \"destination\" of type \"Coordinate\" in function \"__init__\"\n  \"dict[str, float]\" is not assignable to \"Coordinate\"",
+            "range": {
+                "start": {
+                    "line": 137,
+                    "character": 20
+                },
+                "end": {
+                    "line": 137,
+                    "character": 31
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_alternative_routes.py",
+            "severity": "error",
+            "message": "Argument of type \"Literal['fastest']\" cannot be assigned to parameter \"preference\" of type \"RoutePreference\" in function \"__init__\"\n  \"Literal['fastest']\" is not assignable to \"RoutePreference\"",
+            "range": {
+                "start": {
+                    "line": 139,
+                    "character": 19
+                },
+                "end": {
+                    "line": 139,
+                    "character": 28
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_alternative_routes.py",
+            "severity": "error",
+            "message": "Argument of type \"Literal['driving']\" cannot be assigned to parameter \"profile\" of type \"RoutingProfile\" in function \"__init__\"\n  \"Literal['driving']\" is not assignable to \"RoutingProfile\"",
+            "range": {
+                "start": {
+                    "line": 145,
+                    "character": 16
+                },
+                "end": {
+                    "line": 145,
+                    "character": 25
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_live_multi_stop_eta.py",
+            "severity": "error",
+            "message": "Argument of type \"list[dict[str, str | float]]\" cannot be assigned to parameter \"waypoints\" of type \"List[ETACoordinate]\" in function \"__init__\"",
+            "range": {
+                "start": {
+                    "line": 79,
+                    "character": 18
+                },
+                "end": {
+                    "line": 85,
+                    "character": 9
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_live_multi_stop_eta.py",
+            "severity": "error",
+            "message": "Argument of type \"Literal['car']\" cannot be assigned to parameter \"vehicle_type\" of type \"VehicleType\" in function \"__init__\"\n  \"Literal['car']\" is not assignable to \"VehicleType\"",
+            "range": {
+                "start": {
+                    "line": 86,
+                    "character": 21
+                },
+                "end": {
+                    "line": 86,
+                    "character": 26
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_live_multi_stop_eta.py",
+            "severity": "error",
+            "message": "Argument of type \"Literal['normal']\" cannot be assigned to parameter \"traffic_level\" of type \"TrafficLevel\" in function \"__init__\"\n  \"Literal['normal']\" is not assignable to \"TrafficLevel\"",
+            "range": {
+                "start": {
+                    "line": 87,
+                    "character": 22
+                },
+                "end": {
+                    "line": 87,
+                    "character": 30
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_multi_stop_eta.py",
+            "severity": "error",
+            "message": "Argument of type \"list[dict[str, str | float]]\" cannot be assigned to parameter \"waypoints\" of type \"List[ETACoordinate]\" in function \"__init__\"\n  \"list[dict[str, str | float]]\" is not assignable to \"List[ETACoordinate]\"\n    Type parameter \"_T@list\" is invariant, but \"dict[str, str | float]\" is not the same as \"ETACoordinate\"\n    Consider switching from \"list\" to \"Sequence\" which is covariant",
+            "range": {
+                "start": {
+                    "line": 126,
+                    "character": 18
+                },
+                "end": {
+                    "line": 126,
+                    "character": 27
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_provider_fallback.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[str, int]\" cannot be assigned to parameter \"summary\" of type \"RouteSummary\" in function \"__init__\"",
+            "range": {
+                "start": {
+                    "line": 68,
+                    "character": 16
+                },
+                "end": {
+                    "line": 77,
+                    "character": 9
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_provider_fallback.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[str, str | dict[str, str | list[list[float]]]]\" cannot be assigned to parameter \"geometry\" of type \"RouteGeometry\" in function \"__init__\"",
+            "range": {
+                "start": {
+                    "line": 78,
+                    "character": 17
+                },
+                "end": {
+                    "line": 86,
+                    "character": 9
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_provider_fallback.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[str, float]\" cannot be assigned to parameter \"origin\" of type \"Coordinate\" in function \"__init__\"",
+            "range": {
+                "start": {
+                    "line": 145,
+                    "character": 15
+                },
+                "end": {
+                    "line": 148,
+                    "character": 9
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_provider_fallback.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[str, float]\" cannot be assigned to parameter \"destination\" of type \"Coordinate\" in function \"__init__\"",
+            "range": {
+                "start": {
+                    "line": 149,
+                    "character": 20
+                },
+                "end": {
+                    "line": 152,
+                    "character": 9
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_provider_fallback.py",
+            "severity": "error",
+            "message": "Argument of type \"Literal['driving']\" cannot be assigned to parameter \"profile\" of type \"RoutingProfile\" in function \"__init__\"\n  \"Literal['driving']\" is not assignable to \"RoutingProfile\"",
+            "range": {
+                "start": {
+                    "line": 153,
+                    "character": 16
+                },
+                "end": {
+                    "line": 153,
+                    "character": 25
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_route_cache.py",
+            "severity": "warning",
+            "message": "Import \"redis_client\" is not accessed",
+            "range": {
+                "start": {
+                    "line": 5,
+                    "character": 35
+                },
+                "end": {
+                    "line": 5,
+                    "character": 47
+                }
+            },
+            "rule": "reportUnusedImport"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_route_cache.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[str, float]\" cannot be assigned to parameter \"origin\" of type \"Coordinate\" in function \"__init__\"",
+            "range": {
+                "start": {
+                    "line": 90,
+                    "character": 19
+                },
+                "end": {
+                    "line": 93,
+                    "character": 13
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_route_cache.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[str, float]\" cannot be assigned to parameter \"destination\" of type \"Coordinate\" in function \"__init__\"",
+            "range": {
+                "start": {
+                    "line": 94,
+                    "character": 24
+                },
+                "end": {
+                    "line": 97,
+                    "character": 13
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_route_validation.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[str, float]\" cannot be assigned to parameter \"origin\" of type \"Coordinate\" in function \"__init__\"",
+            "range": {
+                "start": {
+                    "line": 27,
+                    "character": 15
+                },
+                "end": {
+                    "line": 30,
+                    "character": 9
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_route_validation.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[str, float]\" cannot be assigned to parameter \"destination\" of type \"Coordinate\" in function \"__init__\"",
+            "range": {
+                "start": {
+                    "line": 31,
+                    "character": 20
+                },
+                "end": {
+                    "line": 34,
+                    "character": 9
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_route_validation.py",
+            "severity": "error",
+            "message": "Argument of type \"Literal['driving']\" cannot be assigned to parameter \"profile\" of type \"RoutingProfile\" in function \"__init__\"\n  \"Literal['driving']\" is not assignable to \"RoutingProfile\"",
+            "range": {
+                "start": {
+                    "line": 35,
+                    "character": 16
+                },
+                "end": {
+                    "line": 35,
+                    "character": 25
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_route_validation.py",
+            "severity": "error",
+            "message": "Cannot access attribute \"coordinates\" for class \"str\"\n  Attribute \"coordinates\" is unknown",
+            "range": {
+                "start": {
+                    "line": 140,
+                    "character": 39
+                },
+                "end": {
+                    "line": 140,
+                    "character": 50
+                }
+            },
+            "rule": "reportAttributeAccessIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_routing_profiles.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[str, float]\" cannot be assigned to parameter \"origin\" of type \"Coordinate\" in function \"__init__\"\n  \"dict[str, float]\" is not assignable to \"Coordinate\"",
+            "range": {
+                "start": {
+                    "line": 60,
+                    "character": 15
+                },
+                "end": {
+                    "line": 60,
+                    "character": 21
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_routing_profiles.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[str, float]\" cannot be assigned to parameter \"destination\" of type \"Coordinate\" in function \"__init__\"\n  \"dict[str, float]\" is not assignable to \"Coordinate\"",
+            "range": {
+                "start": {
+                    "line": 61,
+                    "character": 20
+                },
+                "end": {
+                    "line": 61,
+                    "character": 31
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_routing_profiles.py",
+            "severity": "error",
+            "message": "Argument of type \"Literal['driving']\" cannot be assigned to parameter \"profile\" of type \"RoutingProfile\" in function \"__init__\"\n  \"Literal['driving']\" is not assignable to \"RoutingProfile\"",
+            "range": {
+                "start": {
+                    "line": 62,
+                    "character": 16
+                },
+                "end": {
+                    "line": 62,
+                    "character": 25
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_routing_profiles.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[str, float]\" cannot be assigned to parameter \"origin\" of type \"Coordinate\" in function \"__init__\"\n  \"dict[str, float]\" is not assignable to \"Coordinate\"",
+            "range": {
+                "start": {
+                    "line": 87,
+                    "character": 15
+                },
+                "end": {
+                    "line": 87,
+                    "character": 21
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_routing_profiles.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[str, float]\" cannot be assigned to parameter \"destination\" of type \"Coordinate\" in function \"__init__\"\n  \"dict[str, float]\" is not assignable to \"Coordinate\"",
+            "range": {
+                "start": {
+                    "line": 88,
+                    "character": 20
+                },
+                "end": {
+                    "line": 88,
+                    "character": 31
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_routing_profiles.py",
+            "severity": "error",
+            "message": "Argument of type \"Literal['cycling']\" cannot be assigned to parameter \"profile\" of type \"RoutingProfile\" in function \"__init__\"\n  \"Literal['cycling']\" is not assignable to \"RoutingProfile\"",
+            "range": {
+                "start": {
+                    "line": 89,
+                    "character": 16
+                },
+                "end": {
+                    "line": 89,
+                    "character": 25
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_routing_profiles.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[str, float]\" cannot be assigned to parameter \"origin\" of type \"Coordinate\" in function \"__init__\"\n  \"dict[str, float]\" is not assignable to \"Coordinate\"",
+            "range": {
+                "start": {
+                    "line": 108,
+                    "character": 15
+                },
+                "end": {
+                    "line": 108,
+                    "character": 21
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_routing_profiles.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[str, float]\" cannot be assigned to parameter \"destination\" of type \"Coordinate\" in function \"__init__\"\n  \"dict[str, float]\" is not assignable to \"Coordinate\"",
+            "range": {
+                "start": {
+                    "line": 109,
+                    "character": 20
+                },
+                "end": {
+                    "line": 109,
+                    "character": 31
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_routing_profiles.py",
+            "severity": "error",
+            "message": "Argument of type \"Literal['driving']\" cannot be assigned to parameter \"profile\" of type \"RoutingProfile\" in function \"__init__\"\n  \"Literal['driving']\" is not assignable to \"RoutingProfile\"",
+            "range": {
+                "start": {
+                    "line": 110,
+                    "character": 16
+                },
+                "end": {
+                    "line": 110,
+                    "character": 25
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_routing_profiles.py",
+            "severity": "error",
+            "message": "Argument of type \"list[dict[str, float]]\" cannot be assigned to parameter \"waypoints\" of type \"list[Coordinate]\" in function \"__init__\"",
+            "range": {
+                "start": {
+                    "line": 112,
+                    "character": 18
+                },
+                "end": {
+                    "line": 117,
+                    "character": 9
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_waypoint_management.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[str, float]\" cannot be assigned to parameter \"origin\" of type \"Coordinate\" in function \"__init__\"",
+            "range": {
+                "start": {
+                    "line": 22,
+                    "character": 15
+                },
+                "end": {
+                    "line": 25,
+                    "character": 9
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_waypoint_management.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[str, float]\" cannot be assigned to parameter \"destination\" of type \"Coordinate\" in function \"__init__\"",
+            "range": {
+                "start": {
+                    "line": 26,
+                    "character": 20
+                },
+                "end": {
+                    "line": 29,
+                    "character": 9
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_waypoint_management.py",
+            "severity": "error",
+            "message": "Argument of type \"list[dict[str, float]]\" cannot be assigned to parameter \"waypoints\" of type \"list[Coordinate]\" in function \"__init__\"",
+            "range": {
+                "start": {
+                    "line": 30,
+                    "character": 18
+                },
+                "end": {
+                    "line": 39,
+                    "character": 9
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_waypoint_management.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[str, int]\" cannot be assigned to parameter \"summary\" of type \"RouteSummary\" in function \"__init__\"",
+            "range": {
+                "start": {
+                    "line": 148,
+                    "character": 16
+                },
+                "end": {
+                    "line": 151,
+                    "character": 9
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_waypoint_management.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[str, str | dict[str, str | list[list[float]]]]\" cannot be assigned to parameter \"geometry\" of type \"RouteGeometry\" in function \"__init__\"",
+            "range": {
+                "start": {
+                    "line": 152,
+                    "character": 17
+                },
+                "end": {
+                    "line": 160,
+                    "character": 9
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\demo_waypoint_management.py",
+            "severity": "error",
+            "message": "Argument of type \"list[dict[str, int | Coordinate]]\" cannot be assigned to parameter \"legs\" of type \"list[RouteLeg]\" in function \"__init__\"",
+            "range": {
+                "start": {
+                    "line": 161,
+                    "character": 13
+                },
+                "end": {
+                    "line": 170,
+                    "character": 9
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\fleet_demo.py",
+            "severity": "error",
+            "message": "Arguments missing for parameters \"speed\", \"heading\", \"is_available\"",
+            "range": {
+                "start": {
+                    "line": 40,
+                    "character": 50
+                },
+                "end": {
+                    "line": 41,
+                    "character": 88
+                }
+            },
+            "rule": "reportCallIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\fleet_demo.py",
+            "severity": "error",
+            "message": "Arguments missing for parameters \"driver_name\", \"rating\"",
+            "range": {
+                "start": {
+                    "line": 97,
+                    "character": 33
+                },
+                "end": {
+                    "line": 98,
+                    "character": 104
+                }
+            },
+            "rule": "reportCallIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\fleet_demo.py",
+            "severity": "error",
+            "message": "Invalid conditional operand of type \"Column[int]\"\n  Method __bool__ for type \"Column[int]\" returns type \"NoReturn\" rather than \"bool\"",
+            "range": {
+                "start": {
+                    "line": 99,
+                    "character": 33
+                },
+                "end": {
+                    "line": 99,
+                    "character": 53
+                }
+            },
+            "rule": "reportGeneralTypeIssues"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\generate_regression_report.py",
+            "severity": "error",
+            "message": "Argument of type \"Literal['status']\" cannot be assigned to parameter \"key\" of type \"SupportsIndex | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]\" in function \"__getitem__\"\n  Type \"Literal['status']\" is not assignable to type \"SupportsIndex | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]\"\n    \"Literal['status']\" is incompatible with protocol \"SupportsIndex\"\n      \"__index__\" is not present\n    \"Literal['status']\" is not assignable to \"slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]\"",
+            "range": {
+                "start": {
+                    "line": 462,
+                    "character": 12
+                },
+                "end": {
+                    "line": 462,
+                    "character": 35
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\generate_regression_report.py",
+            "severity": "error",
+            "message": "Argument of type \"Literal['passed']\" cannot be assigned to parameter \"key\" of type \"SupportsIndex | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]\" in function \"__getitem__\"\n  Type \"Literal['passed']\" is not assignable to type \"SupportsIndex | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]\"\n    \"Literal['passed']\" is incompatible with protocol \"SupportsIndex\"\n      \"__index__\" is not present\n    \"Literal['passed']\" is not assignable to \"slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]\"",
+            "range": {
+                "start": {
+                    "line": 484,
+                    "character": 8
+                },
+                "end": {
+                    "line": 484,
+                    "character": 42
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\generate_regression_report.py",
+            "severity": "error",
+            "message": "Argument of type \"Literal['total']\" cannot be assigned to parameter \"key\" of type \"SupportsIndex | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]\" in function \"__getitem__\"\n  Type \"Literal['total']\" is not assignable to type \"SupportsIndex | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]\"\n    \"Literal['total']\" is incompatible with protocol \"SupportsIndex\"\n      \"__index__\" is not present\n    \"Literal['total']\" is not assignable to \"slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]\"",
+            "range": {
+                "start": {
+                    "line": 486,
+                    "character": 8
+                },
+                "end": {
+                    "line": 486,
+                    "character": 41
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\generate_regression_report.py",
+            "severity": "error",
+            "message": "Argument of type \"Literal['passed']\" cannot be assigned to parameter \"key\" of type \"SupportsIndex | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]\" in function \"__getitem__\"\n  Type \"Literal['passed']\" is not assignable to type \"SupportsIndex | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]\"\n    \"Literal['passed']\" is incompatible with protocol \"SupportsIndex\"\n      \"__index__\" is not present\n    \"Literal['passed']\" is not assignable to \"slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]\"",
+            "range": {
+                "start": {
+                    "line": 491,
+                    "character": 8
+                },
+                "end": {
+                    "line": 491,
+                    "character": 43
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\generate_regression_report.py",
+            "severity": "error",
+            "message": "Argument of type \"Literal['total']\" cannot be assigned to parameter \"key\" of type \"SupportsIndex | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]\" in function \"__getitem__\"\n  Type \"Literal['total']\" is not assignable to type \"SupportsIndex | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]\"\n    \"Literal['total']\" is incompatible with protocol \"SupportsIndex\"\n      \"__index__\" is not present\n    \"Literal['total']\" is not assignable to \"slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]\"",
+            "range": {
+                "start": {
+                    "line": 493,
+                    "character": 8
+                },
+                "end": {
+                    "line": 493,
+                    "character": 42
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\generate_regression_report.py",
+            "severity": "error",
+            "message": "Argument of type \"Literal['coverage_percent']\" cannot be assigned to parameter \"key\" of type \"SupportsIndex | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]\" in function \"__getitem__\"\n  Type \"Literal['coverage_percent']\" is not assignable to type \"SupportsIndex | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]\"\n    \"Literal['coverage_percent']\" is incompatible with protocol \"SupportsIndex\"\n      \"__index__\" is not present\n    \"Literal['coverage_percent']\" is not assignable to \"slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]\"",
+            "range": {
+                "start": {
+                    "line": 500,
+                    "character": 8
+                },
+                "end": {
+                    "line": 502,
+                    "character": 9
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\generate_regression_report.py",
+            "severity": "error",
+            "message": "Argument of type \"Literal['coverage_percent']\" cannot be assigned to parameter \"key\" of type \"SupportsIndex | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]\" in function \"__getitem__\"\n  Type \"Literal['coverage_percent']\" is not assignable to type \"SupportsIndex | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]\"\n    \"Literal['coverage_percent']\" is incompatible with protocol \"SupportsIndex\"\n      \"__index__\" is not present\n    \"Literal['coverage_percent']\" is not assignable to \"slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]\"",
+            "range": {
+                "start": {
+                    "line": 508,
+                    "character": 8
+                },
+                "end": {
+                    "line": 510,
+                    "character": 9
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\generate_regression_report.py",
+            "severity": "error",
+            "message": "Argument of type \"Literal['status']\" cannot be assigned to parameter \"key\" of type \"SupportsIndex | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]\" in function \"__getitem__\"\n  Type \"Literal['status']\" is not assignable to type \"SupportsIndex | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]\"\n    \"Literal['status']\" is incompatible with protocol \"SupportsIndex\"\n      \"__index__\" is not present\n    \"Literal['status']\" is not assignable to \"slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]\"",
+            "range": {
+                "start": {
+                    "line": 518,
+                    "character": 8
+                },
+                "end": {
+                    "line": 518,
+                    "character": 45
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\generate_regression_report.py",
+            "severity": "error",
+            "message": "Cannot access attribute \"upper\" for class \"int\"\n  Attribute \"upper\" is unknown",
+            "range": {
+                "start": {
+                    "line": 518,
+                    "character": 46
+                },
+                "end": {
+                    "line": 518,
+                    "character": 51
+                }
+            },
+            "rule": "reportAttributeAccessIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\generate_regression_report.py",
+            "severity": "error",
+            "message": "Cannot access attribute \"upper\" for class \"float\"\n  Attribute \"upper\" is unknown",
+            "range": {
+                "start": {
+                    "line": 518,
+                    "character": 46
+                },
+                "end": {
+                    "line": 518,
+                    "character": 51
+                }
+            },
+            "rule": "reportAttributeAccessIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\generate_regression_report.py",
+            "severity": "error",
+            "message": "Cannot access attribute \"upper\" for class \"list[Any]\"\n  Attribute \"upper\" is unknown",
+            "range": {
+                "start": {
+                    "line": 518,
+                    "character": 46
+                },
+                "end": {
+                    "line": 518,
+                    "character": 51
+                }
+            },
+            "rule": "reportAttributeAccessIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\generate_regression_report.py",
+            "severity": "error",
+            "message": "Argument of type \"Literal['status']\" cannot be assigned to parameter \"key\" of type \"SupportsIndex | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]\" in function \"__getitem__\"\n  Type \"Literal['status']\" is not assignable to type \"SupportsIndex | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]\"\n    \"Literal['status']\" is incompatible with protocol \"SupportsIndex\"\n      \"__index__\" is not present\n    \"Literal['status']\" is not assignable to \"slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None]\"",
+            "range": {
+                "start": {
+                    "line": 523,
+                    "character": 8
+                },
+                "end": {
+                    "line": 523,
+                    "character": 42
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\generate_regression_report.py",
+            "severity": "error",
+            "message": "Cannot access attribute \"upper\" for class \"int\"\n  Attribute \"upper\" is unknown",
+            "range": {
+                "start": {
+                    "line": 523,
+                    "character": 43
+                },
+                "end": {
+                    "line": 523,
+                    "character": 48
+                }
+            },
+            "rule": "reportAttributeAccessIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\generate_regression_report.py",
+            "severity": "error",
+            "message": "Cannot access attribute \"upper\" for class \"float\"\n  Attribute \"upper\" is unknown",
+            "range": {
+                "start": {
+                    "line": 523,
+                    "character": 43
+                },
+                "end": {
+                    "line": 523,
+                    "character": 48
+                }
+            },
+            "rule": "reportAttributeAccessIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\generate_regression_report.py",
+            "severity": "error",
+            "message": "Cannot access attribute \"upper\" for class \"list[Any]\"\n  Attribute \"upper\" is unknown",
+            "range": {
+                "start": {
+                    "line": 523,
+                    "character": 43
+                },
+                "end": {
+                    "line": 523,
+                    "character": 48
+                }
+            },
+            "rule": "reportAttributeAccessIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\simulate_matching.py",
+            "severity": "error",
+            "message": "Arguments missing for parameters \"actual_pickup_minutes\", \"waiting_seconds\"",
+            "range": {
+                "start": {
+                    "line": 24,
+                    "character": 20
+                },
+                "end": {
+                    "line": 30,
+                    "character": 13
+                }
+            },
+            "rule": "reportCallIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\smoke_matching.py",
+            "severity": "error",
+            "message": "Argument of type \"Literal[4]\" cannot be assigned to parameter \"actual_pickup_minutes\" of type \"str\" in function \"update\"\n  \"Literal[4]\" is not assignable to \"str\"",
+            "range": {
+                "start": {
+                    "line": 53,
+                    "character": 55
+                },
+                "end": {
+                    "line": 53,
+                    "character": 56
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\smoke_matching.py",
+            "severity": "error",
+            "message": "Argument of type \"Literal[260]\" cannot be assigned to parameter \"waiting_seconds\" of type \"str\" in function \"update\"\n  \"Literal[260]\" is not assignable to \"str\"",
+            "range": {
+                "start": {
+                    "line": 53,
+                    "character": 74
+                },
+                "end": {
+                    "line": 53,
+                    "character": 77
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\smoke_matching.py",
+            "severity": "error",
+            "message": "Object of type \"None\" is not subscriptable",
+            "range": {
+                "start": {
+                    "line": 58,
+                    "character": 15
+                },
+                "end": {
+                    "line": 60,
+                    "character": 44
+                }
+            },
+            "rule": "reportOptionalSubscript"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\swagger_demo.py",
+            "severity": "error",
+            "message": "Arguments missing for parameters \"speed\", \"heading\", \"is_available\"",
+            "range": {
+                "start": {
+                    "line": 33,
+                    "character": 46
+                },
+                "end": {
+                    "line": 34,
+                    "character": 84
+                }
+            },
+            "rule": "reportCallIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\swagger_demo.py",
+            "severity": "error",
+            "message": "Arguments missing for parameters \"driver_name\", \"rating\"",
+            "range": {
+                "start": {
+                    "line": 51,
+                    "character": 29
+                },
+                "end": {
+                    "line": 52,
+                    "character": 89
+                }
+            },
+            "rule": "reportCallIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\validate_multi_stop_eta.py",
+            "severity": "error",
+            "message": "Argument of type \"list[dict[str, float]]\" cannot be assigned to parameter \"waypoints\" of type \"List[ETACoordinate]\" in function \"__init__\"\n  \"list[dict[str, float]]\" is not assignable to \"List[ETACoordinate]\"\n    Type parameter \"_T@list\" is invariant, but \"dict[str, float]\" is not the same as \"ETACoordinate\"\n    Consider switching from \"list\" to \"Sequence\" which is covariant",
+            "range": {
+                "start": {
+                    "line": 79,
+                    "character": 18
+                },
+                "end": {
+                    "line": 79,
+                    "character": 44
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\validate_multi_stop_eta.py",
+            "severity": "error",
+            "message": "Argument of type \"Literal['car']\" cannot be assigned to parameter \"vehicle_type\" of type \"VehicleType\" in function \"__init__\"\n  \"Literal['car']\" is not assignable to \"VehicleType\"",
+            "range": {
+                "start": {
+                    "line": 80,
+                    "character": 21
+                },
+                "end": {
+                    "line": 80,
+                    "character": 26
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\validate_multi_stop_eta.py",
+            "severity": "error",
+            "message": "Argument of type \"Literal['normal']\" cannot be assigned to parameter \"traffic_level\" of type \"TrafficLevel\" in function \"__init__\"\n  \"Literal['normal']\" is not assignable to \"TrafficLevel\"",
+            "range": {
+                "start": {
+                    "line": 81,
+                    "character": 22
+                },
+                "end": {
+                    "line": 81,
+                    "character": 30
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\verify_live_routing.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[str, float]\" cannot be assigned to parameter \"origin\" of type \"ETACoordinate\" in function \"__init__\"\n  \"dict[str, float]\" is not assignable to \"ETACoordinate\"",
+            "range": {
+                "start": {
+                    "line": 139,
+                    "character": 23
+                },
+                "end": {
+                    "line": 139,
+                    "character": 29
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\verify_live_routing.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[str, float]\" cannot be assigned to parameter \"destination\" of type \"ETACoordinate\" in function \"__init__\"\n  \"dict[str, float]\" is not assignable to \"ETACoordinate\"",
+            "range": {
+                "start": {
+                    "line": 140,
+                    "character": 28
+                },
+                "end": {
+                    "line": 140,
+                    "character": 39
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\verify_live_routing.py",
+            "severity": "error",
+            "message": "Argument of type \"Literal['car']\" cannot be assigned to parameter \"vehicle_type\" of type \"VehicleType\" in function \"__init__\"\n  \"Literal['car']\" is not assignable to \"VehicleType\"",
+            "range": {
+                "start": {
+                    "line": 141,
+                    "character": 29
+                },
+                "end": {
+                    "line": 141,
+                    "character": 34
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\verify_live_routing.py",
+            "severity": "error",
+            "message": "Argument of type \"Literal['normal']\" cannot be assigned to parameter \"traffic_level\" of type \"TrafficLevel\" in function \"__init__\"\n  \"Literal['normal']\" is not assignable to \"TrafficLevel\"",
+            "range": {
+                "start": {
+                    "line": 142,
+                    "character": 30
+                },
+                "end": {
+                    "line": 142,
+                    "character": 38
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\verify_m04_completion.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[str, str | dict[str, int | str] | dict[str, int] | dict[str, str] | Any]\" cannot be assigned to parameter \"value\" of type \"dict[str, str]\" in function \"__setitem__\"\n  \"dict[str, str | dict[str, int | str] | dict[str, int] | dict[str, str] | Any]\" is not assignable to \"dict[str, str]\"\n    Type parameter \"_VT@dict\" is invariant, but \"str | dict[str, int | str] | dict[str, int] | dict[str, str] | Any\" is not the same as \"str\"\n    Consider switching from \"dict\" to \"Mapping\" which is covariant in the value type",
+            "range": {
+                "start": {
+                    "line": 652,
+                    "character": 12
+                },
+                "end": {
+                    "line": 652,
+                    "character": 25
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\verify_matching_providers.py",
+            "severity": "error",
+            "message": "Arguments missing for parameters \"passengers\", \"limit\"",
+            "range": {
+                "start": {
+                    "line": 23,
+                    "character": 14
+                },
+                "end": {
+                    "line": 26,
+                    "character": 5
+                }
+            },
+            "rule": "reportCallIssue"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\verify_provider_fallback.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[str, float]\" cannot be assigned to parameter \"origin\" of type \"ETACoordinate\" in function \"__init__\"\n  \"dict[str, float]\" is not assignable to \"ETACoordinate\"",
+            "range": {
+                "start": {
+                    "line": 109,
+                    "character": 15
+                },
+                "end": {
+                    "line": 109,
+                    "character": 21
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\verify_provider_fallback.py",
+            "severity": "error",
+            "message": "Argument of type \"dict[str, float]\" cannot be assigned to parameter \"destination\" of type \"ETACoordinate\" in function \"__init__\"\n  \"dict[str, float]\" is not assignable to \"ETACoordinate\"",
+            "range": {
+                "start": {
+                    "line": 110,
+                    "character": 20
+                },
+                "end": {
+                    "line": 110,
+                    "character": 31
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\verify_provider_fallback.py",
+            "severity": "error",
+            "message": "Argument of type \"Literal['car']\" cannot be assigned to parameter \"vehicle_type\" of type \"VehicleType\" in function \"__init__\"\n  \"Literal['car']\" is not assignable to \"VehicleType\"",
+            "range": {
+                "start": {
+                    "line": 111,
+                    "character": 21
+                },
+                "end": {
+                    "line": 111,
+                    "character": 26
+                }
+            },
+            "rule": "reportArgumentType"
+        },
+        {
+            "file": "c:\\Users\\jaswa\\Downloads\\YellaRide-Intelligence-matching-improved\\YellaRide-Intelligence\\scripts\\verify_provider_fallback.py",
+            "severity": "error",
+            "message": "Argument of type \"Literal['normal']\" cannot be assigned to parameter \"traffic_level\" of type \"TrafficLevel\" in function \"__init__\"\n  \"Literal['normal']\" is not assignable to \"TrafficLevel\"",
+            "range": {
+                "start": {
+                    "line": 112,
+                    "character": 22
+                },
+                "end": {
+                    "line": 112,
+                    "character": 30
+                }
+            },
+            "rule": "reportArgumentType"
+        }
+    ],
+    "summary": {
+        "filesAnalyzed": 149,
+        "errorCount": 150,
+        "warningCount": 27,
+        "informationCount": 0,
+        "timeInSec": 10.174
+    }
+}
+

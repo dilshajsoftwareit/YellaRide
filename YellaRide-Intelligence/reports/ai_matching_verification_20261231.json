@@ -1,0 +1,36 @@
+{
+  "generated_at": "2026-12-31",
+  "status": "blocked_before_collection",
+  "scope": "AI01-AI12 pre-integration verification",
+  "fresh_runtime_tests": {
+    "status": "not_run",
+    "reason": "The checked-in .venv points to a missing Python 3.11 executable; VS Code discovery found no matching executable test items.",
+    "new_regression_tests_added": 3,
+    "new_regression_tests_executed": 0
+  },
+  "editor_diagnostics": {
+    "status": "passed",
+    "changed_python_files_with_errors": 0
+  },
+  "historical_repository_evidence": {
+    "tests": 2096,
+    "passed": 2096,
+    "failed": 0,
+    "skipped": 0,
+    "source": "test-results/pytest-results.xml",
+    "fresh": false
+  },
+  "performance_scenarios": {
+    "requested_driver_counts": [100, 500, 1000, 5000],
+    "status": "pending_runtime",
+    "benchmark_script": "scripts/benchmark_matching.py"
+  },
+  "eta_benchmark": {
+    "script": "scripts/benchmark_eta_api.py",
+    "fresh_run": false,
+    "historical_baseline": "reports/eta_api_baseline.json",
+    "historical_optimized": "reports/eta_api_optimized.json"
+  },
+  "production_ml_inference_enabled": false,
+  "integration_performed": false
+}

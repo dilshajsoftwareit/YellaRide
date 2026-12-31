@@ -1,0 +1,586 @@
+===== PYTHON VERSION =====
+Python 3.10.0
+===== PYDANTIC VERSION =====
+2.14.4
+===== SCHEMA DIRECTORY =====
+distance.py
+distance_matrix.py
+driver.py
+eta.py
+gps.py
+location.py
+multi_stop.py
+provider_fallback.py
+route.py
+route_cache.py
+route_request.py
+route_response.py
+route_validation.py
+routing_profile.py
+service_area.py
+waypoint.py
+__init__.py
+__pycache__
+===== LOCATION SCHEMA =====
+from pydantic import BaseModel, Field
+
+class Coordinates(BaseModel):
+
+    latitude: float = Field(
+        ge=-90,
+        le=90,
+        allow_inf_nan=False
+    )
+
+    longitude: float = Field(
+        ge=-180,
+        le=180,
+        allow_inf_nan=False
+    )
+
+class LocationRequest(Coordinates):
+
+    accuracy: float | None = Field(
+        default=None,
+        ge=0,
+        allow_inf_nan=False
+    )
+
+class LocationValidationResponse(BaseModel):
+
+    valid: bool
+    accuracy_status: str
+    recommended_action: str
+
+class GeocodingRequest(BaseModel):
+
+    address: str = Field(
+        min_length=3,
+        max_length=300
+    )
+
+class DistanceRequest(BaseModel):
+
+    pickup: Coordinates
+    destination: Coordinates
+
+class H3Request(Coordinates):
+
+    resolution: int = Field(
+        default=9,
+        ge=0,
+        le=15
+    )===== ROUTE REQUEST SCHEMA =====
+from enum import Enum
+from typing_extensions import Self
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class RoutingProfile(str, Enum):
+    DRIVING = "driving"
+    CYCLING = "cycling"
+    WALKING = "walking"
+
+
+class GeometryFormat(str, Enum):
+    GEOJSON = "geojson"
+    POLYLINE = "polyline"
+    POLYLINE6 = "polyline6"
+
+
+class Coordinate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    latitude: float = Field(
+        ...,
+        ge=-90,
+        le=90,
+        allow_inf_nan=False,
+        description="Latitude of the location"
+    )
+
+    longitude: float = Field(
+        ...,
+        ge=-180,
+        le=180,
+        allow_inf_nan=False,
+        description="Longitude of the location"
+    )
+
+class RoutePreference(str, Enum):
+
+    FASTEST = "fastest"
+    SHORTEST = "shortest"
+    BALANCED = "balanced"
+
+class RouteRequest(BaseModel):
+    preference: RoutePreference = RoutePreference.FASTEST
+
+    max_alternatives: int = Field(
+        default=2,
+        ge=0,
+        le=3,
+        description="Maximum number of additional routes"
+    )
+    
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "example": {
+                "origin": {
+                    "latitude": 17.6868,
+                    "longitude": 83.2185
+                },
+                "destination": {
+                    "latitude": 17.7215,
+                    "longitude": 83.3123
+                },
+                "waypoints": [],
+                "profile": "driving",
+                "alternatives": False,
+                "geometry_format": "geojson",
+                "include_steps": True
+            }
+        }
+    )
+
+    origin: Coordinate
+
+    destination: Coordinate
+
+    waypoints: list[Coordinate] = Field(
+        default_factory=list,
+        max_length=10,
+        description="Intermediate stops in travel order"
+    )
+
+    profile: RoutingProfile = RoutingProfile.DRIVING
+
+    alternatives: bool = False
+
+    geometry_format: GeometryFormat = GeometryFormat.GEOJSON
+
+    include_steps: bool = True
+
+    @model_validator(mode="after")
+    def validate_route(self) -> Self:
+
+        points = [
+            self.origin,
+            *self.waypoints,
+            self.destination
+        ]
+
+        for current, following in zip(points, points[1:]):
+            if current == following:
+                raise ValueError(
+                    "Consecutive route locations must be different"
+                )
+
+        return self
+===== ROUTE RESPONSE SCHEMA =====
+from datetime import datetime, timezone
+from typing import Literal
+from uuid import UUID, uuid4
+
+from typing_extensions import Self
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    model_validator
+)
+
+from app.schemas.route_request import (
+    Coordinate,
+    RoutingProfile,
+    GeometryFormat
+)
+
+
+class ResponseModel(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        allow_inf_nan=False
+    )
+
+
+class GeoJSONLineString(ResponseModel):
+    type: Literal["LineString"] = "LineString"
+
+    coordinates: list[tuple[float, float]] = Field(
+        min_length=2
+    )
+
+    @model_validator(mode="after")
+    def validate_coordinates(self) -> Self:
+
+        for longitude, latitude in self.coordinates:
+            Coordinate(
+                latitude=latitude,
+                longitude=longitude
+            )
+
+        return self
+
+
+class RouteGeometry(ResponseModel):
+
+    format: GeometryFormat
+
+    data: GeoJSONLineString | str
+
+    @model_validator(mode="after")
+    def validate_geometry(self) -> Self:
+
+        if self.format == GeometryFormat.GEOJSON:
+
+            if not isinstance(self.data, GeoJSONLineString):
+                raise ValueError(
+                    "GeoJSON geometry requires a LineString"
+                )
+
+        else:
+
+            if not isinstance(self.data, str):
+                raise ValueError(
+                    "Polyline geometry requires a string"
+                )
+
+            if not self.data.strip():
+                raise ValueError(
+                    "Encoded geometry cannot be empty"
+                )
+
+        return self
+
+
+class RouteStep(ResponseModel):
+
+    instruction: str = Field(min_length=1)
+
+    distance_meters: float = Field(ge=0)
+
+    duration_seconds: float = Field(ge=0)
+
+    maneuver_type: str | None = None
+
+    road_name: str | None = None
+
+    location: Coordinate | None = None
+
+
+class RouteLeg(ResponseModel):
+
+    leg_index: int = Field(ge=0)
+
+    origin: Coordinate
+
+    destination: Coordinate
+
+    distance_meters: float = Field(ge=0)
+
+    duration_seconds: float = Field(ge=0)
+
+    steps: list[RouteStep] = Field(
+        default_factory=list
+    )
+
+
+class RouteSummary(ResponseModel):
+
+    distance_meters: float = Field(ge=0)
+
+    duration_seconds: float = Field(ge=0)
+
+    @property
+    def distance_km(self) -> float:
+        return round(self.distance_meters / 1000, 3)
+
+    @property
+    def duration_minutes(self) -> float:
+        return round(self.duration_seconds / 60, 2)
+
+
+class Route(ResponseModel):
+
+    route_id: UUID = Field(
+        default_factory=uuid4
+    )
+
+    summary: RouteSummary
+
+    geometry: RouteGeometry
+
+    legs: list[RouteLeg] = Field(
+        min_length=1
+    )
+
+    @model_validator(mode="after")
+    def validate_leg_order(self) -> Self:
+
+        for index, leg in enumerate(self.legs):
+
+            if leg.leg_index != index:
+                raise ValueError(
+                    "Route legs must have sequential indexes"
+                )
+
+        return self
+
+
+class RouteMetadata(ResponseModel):
+
+    provider: str = Field(min_length=1)
+
+    profile: RoutingProfile
+
+    processing_time_ms: float = Field(ge=0)
+
+    cached: bool = False
+
+    generated_at: datetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc)
+    )
+
+
+class RouteResponse(ResponseModel):
+
+    request_id: UUID = Field(
+        default_factory=uuid4
+    )
+
+    status: Literal["success"] = "success"
+
+    route: Route
+
+    alternatives: list[Route] = Field(
+        default_factory=list
+    )
+
+    metadata: RouteMetadata
+
+    @model_validator(mode="after")
+    def validate_route_ids(self) -> Self:
+
+        route_ids = [
+            self.route.route_id,
+            *[
+                route.route_id
+                for route in self.alternatives
+            ]
+        ]
+
+        if len(route_ids) != len(set(route_ids)):
+            raise ValueError(
+                "Route IDs must be unique"
+            )
+
+        return self
+===== ROUTING PROFILE SCHEMA =====
+from enum import Enum
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class VehicleCategory(str, Enum):
+
+    BIKE = "bike"
+    AUTO = "auto"
+    MINI = "mini"
+    SEDAN = "sedan"
+    CAR = "car"
+    SUV = "suv"
+    BICYCLE = "bicycle"
+    PEDESTRIAN = "pedestrian"
+
+
+class RoutingProvider(str, Enum):
+
+    OSRM = "osrm"
+    ORS = "ors"
+
+
+class ProfileModel(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid",
+        frozen=True
+    )
+
+
+class VehicleProfile(ProfileModel):
+
+    vehicle: VehicleCategory
+
+    profile: str
+
+    is_approximate: bool = False
+
+    description: str
+
+
+class ProviderCapability(ProfileModel):
+
+    provider: RoutingProvider
+
+    profile: str
+
+    provider_profile: str
+
+    max_waypoints: int = Field(ge=0)
+
+    supports_alternatives: bool = False
+
+    supports_steps: bool = True
+
+    supports_multi_stop_alternatives: bool = False
+
+
+class ProfileResolution(ProfileModel):
+
+    vehicle: VehicleCategory | None = None
+
+    provider: RoutingProvider
+
+    profile: str
+
+    provider_profile: str
+
+    is_approximate: bool = False
+
+    waypoint_count: int = Field(ge=0)
+
+    alternatives_requested: bool = False
+
+    warnings: tuple[str, ...] = ()
+
+
+class CapabilityResult(ProfileModel):
+
+    provider: RoutingProvider
+
+    supported: bool
+
+    reasons: tuple[str, ...] = ()===== WAYPOINT SCHEMA =====
+from enum import Enum
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.schemas.route_request import Coordinate
+
+
+class WaypointType(str, Enum):
+
+    ORIGIN = "origin"
+    INTERMEDIATE = "intermediate"
+    DESTINATION = "destination"
+
+
+class WaypointModel(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid",
+        allow_inf_nan=False
+    )
+
+
+class JourneyPoint(WaypointModel):
+
+    sequence: int = Field(ge=0)
+
+    point_type: WaypointType
+
+    coordinate: Coordinate
+
+
+class PlannedLeg(WaypointModel):
+
+    leg_index: int = Field(ge=0)
+
+    origin: Coordinate
+
+    destination: Coordinate
+
+    straight_line_distance_meters: float = Field(
+        ge=0
+    )
+
+
+class WaypointPlan(WaypointModel):
+
+    points: list[JourneyPoint] = Field(
+        min_length=2
+    )
+
+    legs: list[PlannedLeg] = Field(
+        min_length=1
+    )
+
+    waypoint_count: int = Field(
+        ge=0,
+        le=10
+    )
+
+    total_straight_line_distance_meters: float = Field(
+        ge=0
+    )
+
+    is_round_trip: bool = False
+
+
+class JourneyMetrics(WaypointModel):
+
+    total_distance_meters: float = Field(ge=0)
+
+    total_duration_seconds: float = Field(ge=0)
+
+    leg_count: int = Field(ge=1)
+
+    cumulative_distances_meters: list[float]
+
+    cumulative_durations_seconds: list[float]
+
+    @property
+    def total_distance_km(self) -> float:
+
+        return round(
+            self.total_distance_meters / 1000,
+            3
+        )
+
+    @property
+    def total_duration_minutes(self) -> float:
+
+        return round(
+            self.total_duration_seconds / 60,
+            2
+        )===== SCHEMA INIT =====
+===== SERVICES DIRECTORY =====
+alternative_routes.py
+cached_routing.py
+cache_service.py
+geocoding_service.py
+gps_filter_service.py
+location_service.py
+provider_errors.py
+provider_fallback.py
+route_cache.py
+route_validator.py
+routing_profiles.py
+routing_service.py
+snapping_service.py
+spatial_service.py
+usage_tracker.py
+waypoint_manager.py
+__init__.py
+__pycache__
+===== UTILS DIRECTORY =====
+geo_utils.py
+route_geometry.py
+__init__.py
+__pycache__
+===== GIT STATUS =====
+fatal: not a git repository (or any of the parent directories): .git
