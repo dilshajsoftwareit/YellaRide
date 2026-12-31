@@ -55,6 +55,8 @@ management:
 
 # Security configuration
 security:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:8081}
   jwt:
     issuer: yellaride-driver
     audience: driver-api
