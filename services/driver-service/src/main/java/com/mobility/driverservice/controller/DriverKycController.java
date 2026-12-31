@@ -1,3 +1,4 @@
+
 package com.mobility.driverservice.controller;
 
 import java.util.UUID;
@@ -5,6 +6,7 @@ import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -21,6 +23,21 @@ public class DriverKycController {
 
     public DriverKycController(DriverKycService driverKycService) {
         this.driverKycService = driverKycService;
+    }
+
+    /**
+     * Retrieves the authenticated driver's current KYC status.
+     */
+    @GetMapping("/status")
+    public ResponseEntity<DriverKycResponse> getKycStatus(
+            @AuthenticationPrincipal Jwt jwt) {
+
+        UUID userId = AuthenticatedUser.getUserId(jwt);
+
+        DriverKycResponse response =
+                driverKycService.getKycStatus(userId);
+
+        return ResponseEntity.ok(response);
     }
 
     /**

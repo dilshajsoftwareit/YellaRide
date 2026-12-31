@@ -1,3 +1,4 @@
+
 package com.mobility.driverservice.service;
 
 import java.time.LocalDate;
@@ -50,6 +51,58 @@ public class DriverKycService {
         this.selfieRepository = selfieRepository;
     }
 
+    /**
+     * Retrieves the current KYC status for an authenticated driver.
+     */
+    @Transactional(readOnly = true)
+    public DriverKycResponse getKycStatus(UUID userId) {
+
+        if (userId == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "User ID is required."
+            );
+        }
+
+        Driver driver = driverRepository.findByUserId(userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Driver profile not found."
+                ));
+
+        String status;
+
+        switch (driver.getVerificationStatus()) {
+
+            case PENDING:
+                status = "IN_PROGRESS";
+                break;
+
+            case UNDER_REVIEW:
+                status = "PENDING_REVIEW";
+                break;
+
+            case APPROVED:
+                status = "APPROVED";
+                break;
+
+            case REJECTED:
+                status = "REJECTED";
+                break;
+
+            default:
+                throw new ResponseStatusException(
+                        HttpStatus.INTERNAL_SERVER_ERROR,
+                        "Unsupported KYC verification status."
+                );
+        }
+
+        return new DriverKycResponse(status);
+    }
+
+    /**
+     * Submits the authenticated driver's KYC application for review.
+     */
     @Transactional
     public DriverKycResponse submitKyc(UUID userId) {
 
@@ -132,8 +185,6 @@ public class DriverKycService {
 
         driver.setVerificationStatus(VerificationStatus.UNDER_REVIEW);
 
-        // Preserve the most recent application rejection details.
-        // They remain available to the admin during resubmission review.
         driverRepository.save(driver);
 
         return new DriverKycResponse("PENDING_REVIEW");

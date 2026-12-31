@@ -500,6 +500,494 @@ class DriverKycReviewServiceTest {
                 personalDetailsRepository);
     }
 
+
+    // INDIVIDUAL DOCUMENT REVIEW VALIDATION
+
+    @Test
+    void shouldApproveReviewableDocumentAndClearPreviousRejectionReason() {
+        Driver driver = createDriver(false);
+        DriverDocument document = approvedDocument(
+                driver, DriverDocumentType.LICENCE);
+        document.setStatus(DriverDocumentStatus.UPLOADED);
+        document.setRejectionReason("Previous rejection");
+
+        when(driverRepository.findByIdForUpdate(driver.getId()))
+                .thenReturn(Optional.of(driver));
+        when(documentRepository.findById(document.getId()))
+                .thenReturn(Optional.of(document));
+        when(documentRepository.findAllByDriverId(driver.getId()))
+                .thenReturn(List.of());
+
+        DriverKycReviewDecisionRequest request = approvedDecision();
+
+        kycReviewService.reviewDocument(
+                driver.getId(), document.getId(), request);
+
+        assertEquals(DriverDocumentStatus.APPROVED, document.getStatus());
+        assertEquals(null, document.getRejectionReason());
+        verify(documentRepository).save(document);
+    }
+
+    @Test
+    void shouldRejectDocumentAndTrimRejectionReason() {
+        Driver driver = createDriver(false);
+        DriverDocument document = approvedDocument(
+                driver, DriverDocumentType.RC);
+        document.setStatus(DriverDocumentStatus.UPLOADED);
+
+        when(driverRepository.findByIdForUpdate(driver.getId()))
+                .thenReturn(Optional.of(driver));
+        when(documentRepository.findById(document.getId()))
+                .thenReturn(Optional.of(document));
+        when(documentRepository.findAllByDriverId(driver.getId()))
+                .thenReturn(List.of());
+
+        DriverKycReviewDecisionRequest request =
+                new DriverKycReviewDecisionRequest();
+        request.setApproved(false);
+        request.setReason("  RC details are unclear.  ");
+
+        kycReviewService.reviewDocument(
+                driver.getId(), document.getId(), request);
+
+        assertEquals(DriverDocumentStatus.REJECTED, document.getStatus());
+        assertEquals("RC details are unclear.", document.getRejectionReason());
+        verify(documentRepository).save(document);
+    }
+
+    @Test
+    void shouldNotAllowReviewOfDocumentOwnedByAnotherDriver() {
+        Driver driver = createDriver(false);
+        DriverDocument document = approvedDocument(
+                driver, DriverDocumentType.LICENCE);
+        document.setDriverId(UUID.randomUUID());
+
+        when(driverRepository.findByIdForUpdate(driver.getId()))
+                .thenReturn(Optional.of(driver));
+        when(documentRepository.findById(document.getId()))
+                .thenReturn(Optional.of(document));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> kycReviewService.reviewDocument(
+                        driver.getId(), document.getId(), approvedDecision()));
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+        verify(documentRepository, org.mockito.Mockito.never())
+                .save(document);
+    }
+
+    @Test
+    void shouldRejectReviewOfDocumentAlreadyMarkedExpired() {
+        Driver driver = createDriver(false);
+        DriverDocument document = approvedDocument(
+                driver, DriverDocumentType.AADHAAR);
+        document.setStatus(DriverDocumentStatus.EXPIRED);
+
+        when(driverRepository.findByIdForUpdate(driver.getId()))
+                .thenReturn(Optional.of(driver));
+        when(documentRepository.findById(document.getId()))
+                .thenReturn(Optional.of(document));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> kycReviewService.reviewDocument(
+                        driver.getId(), document.getId(), approvedDecision()));
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        verify(documentRepository, org.mockito.Mockito.never())
+                .save(document);
+    }
+
+    @Test
+    void shouldRejectReviewOfDocumentWithVerificationFailure() {
+        Driver driver = createDriver(false);
+        DriverDocument document = approvedDocument(
+                driver, DriverDocumentType.PAN);
+        document.setStatus(DriverDocumentStatus.VERIFICATION_FAILED);
+
+        when(driverRepository.findByIdForUpdate(driver.getId()))
+                .thenReturn(Optional.of(driver));
+        when(documentRepository.findById(document.getId()))
+                .thenReturn(Optional.of(document));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> kycReviewService.reviewDocument(
+                        driver.getId(), document.getId(), approvedDecision()));
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        verify(documentRepository, org.mockito.Mockito.never())
+                .save(document);
+    }
+
+    @Test
+    void shouldRejectNullDocumentReviewRequestBeforeRepositoryAccess() {
+        Driver driver = createDriver(false);
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> kycReviewService.reviewDocument(
+                        driver.getId(), UUID.randomUUID(), null));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        org.mockito.Mockito.verifyNoInteractions(
+                driverRepository, documentRepository,
+                selfieRepository, personalDetailsRepository);
+    }
+
+    @Test
+    void shouldRejectDocumentReviewWithoutApprovalDecision() {
+        Driver driver = createDriver(false);
+        DriverKycReviewDecisionRequest request =
+                new DriverKycReviewDecisionRequest();
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> kycReviewService.reviewDocument(
+                        driver.getId(), UUID.randomUUID(), request));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        org.mockito.Mockito.verifyNoInteractions(
+                driverRepository, documentRepository);
+    }
+
+    @Test
+    void shouldRejectDocumentRejectionWithBlankReason() {
+        Driver driver = createDriver(false);
+        DriverKycReviewDecisionRequest request =
+                new DriverKycReviewDecisionRequest();
+        request.setApproved(false);
+        request.setReason("   ");
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> kycReviewService.reviewDocument(
+                        driver.getId(), UUID.randomUUID(), request));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        org.mockito.Mockito.verifyNoInteractions(
+                driverRepository, documentRepository);
+    }
+
+    @Test
+    void shouldRejectDocumentRejectionReasonLongerThan500Characters() {
+        Driver driver = createDriver(false);
+        DriverKycReviewDecisionRequest request =
+                new DriverKycReviewDecisionRequest();
+        request.setApproved(false);
+        request.setReason("x".repeat(501));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> kycReviewService.reviewDocument(
+                        driver.getId(), UUID.randomUUID(), request));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        org.mockito.Mockito.verifyNoInteractions(
+                driverRepository, documentRepository);
+    }
+
+
+    // APPLICATION RETRIEVAL AND FINAL-DECISION VALIDATION
+
+    @Test
+    void shouldReturnPendingApplicationsInRepositoryOrder() {
+        Driver first = createDriver(false);
+        Driver second = createDriver(true);
+
+        when(driverRepository.findAllByVerificationStatusOrderByCreatedAtAsc(
+                VerificationStatus.UNDER_REVIEW))
+                .thenReturn(List.of(first, second));
+        when(documentRepository.findAllByDriverId(first.getId()))
+                .thenReturn(List.of());
+        when(documentRepository.findAllByDriverId(second.getId()))
+                .thenReturn(List.of());
+
+        List<DriverKycReviewResponse> result =
+                kycReviewService.getPendingApplications();
+
+        assertEquals(2, result.size());
+        assertEquals(first.getId(), result.get(0).driverId());
+        assertEquals(second.getId(), result.get(1).driverId());
+        verify(driverRepository)
+                .findAllByVerificationStatusOrderByCreatedAtAsc(
+                        VerificationStatus.UNDER_REVIEW);
+    }
+
+    @Test
+    void shouldReturnIndividualApplication() {
+        Driver driver = createDriver(false);
+
+        when(driverRepository.findById(driver.getId()))
+                .thenReturn(Optional.of(driver));
+        when(documentRepository.findAllByDriverId(driver.getId()))
+                .thenReturn(List.of());
+
+        DriverKycReviewResponse result =
+                kycReviewService.getApplication(driver.getId());
+
+        assertEquals(driver.getId(), result.driverId());
+        assertEquals(VerificationStatus.UNDER_REVIEW,
+                result.verificationStatus());
+        verify(driverRepository).findById(driver.getId());
+    }
+
+    @Test
+    void shouldReturnNotFoundForMissingApplication() {
+        UUID missingDriverId = UUID.randomUUID();
+        when(driverRepository.findById(missingDriverId))
+                .thenReturn(Optional.empty());
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> kycReviewService.getApplication(missingDriverId));
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+        verify(documentRepository,
+                org.mockito.Mockito.never()).findAllByDriverId(missingDriverId);
+    }
+
+    @Test
+    void shouldRejectDocumentReviewWhenApplicationIsNotUnderReview() {
+        Driver driver = createDriver(false);
+        driver.setVerificationStatus(VerificationStatus.APPROVED);
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> {
+                    when(driverRepository.findByIdForUpdate(driver.getId()))
+                            .thenReturn(Optional.of(driver));
+                    kycReviewService.reviewDocument(
+                            driver.getId(),
+                            UUID.randomUUID(),
+                            approvedDecision());
+                });
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        verify(documentRepository,
+                org.mockito.Mockito.never()).findById(
+                        org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenReviewedDocumentDoesNotExist() {
+        Driver driver = createDriver(false);
+        UUID documentId = UUID.randomUUID();
+
+        when(driverRepository.findByIdForUpdate(driver.getId()))
+                .thenReturn(Optional.of(driver));
+        when(documentRepository.findById(documentId))
+                .thenReturn(Optional.empty());
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> kycReviewService.reviewDocument(
+                        driver.getId(), documentId, approvedDecision()));
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+        verify(documentRepository,
+                org.mockito.Mockito.never()).save(
+                        org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void shouldRejectNullFinalDecisionRequest() {
+        Driver driver = createDriver(false);
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> kycReviewService.decideApplication(
+                        driver.getId(), null));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        org.mockito.Mockito.verifyNoInteractions(
+                driverRepository, documentRepository,
+                selfieRepository, personalDetailsRepository);
+    }
+
+    @Test
+    void shouldRejectFinalDecisionWithoutApprovalValue() {
+        Driver driver = createDriver(false);
+        DriverKycReviewDecisionRequest request =
+                new DriverKycReviewDecisionRequest();
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> kycReviewService.decideApplication(
+                        driver.getId(), request));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        org.mockito.Mockito.verifyNoInteractions(
+                driverRepository, documentRepository,
+                selfieRepository, personalDetailsRepository);
+    }
+
+    @Test
+    void shouldRejectFinalApplicationRejectionWithBlankReason() {
+        Driver driver = createDriver(false);
+        DriverKycReviewDecisionRequest request =
+                new DriverKycReviewDecisionRequest();
+        request.setApproved(false);
+        request.setReason("   ");
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> kycReviewService.decideApplication(
+                        driver.getId(), request));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        org.mockito.Mockito.verifyNoInteractions(
+                driverRepository, documentRepository,
+                selfieRepository, personalDetailsRepository);
+    }
+
+    @Test
+    void shouldRejectFinalApplicationRejectionReasonLongerThan500Characters() {
+        Driver driver = createDriver(false);
+        DriverKycReviewDecisionRequest request =
+                new DriverKycReviewDecisionRequest();
+        request.setApproved(false);
+        request.setReason("x".repeat(501));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> kycReviewService.decideApplication(
+                        driver.getId(), request));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        org.mockito.Mockito.verifyNoInteractions(
+                driverRepository, documentRepository,
+                selfieRepository, personalDetailsRepository);
+    }
+
+    @Test
+    void shouldRejectFinalApprovalWhenMandatoryDocumentIsMissing() {
+        Driver driver = createDriver(false);
+
+        mockDriverAndDocuments(
+                driver,
+                approvedDocument(driver, DriverDocumentType.AADHAAR),
+                approvedDocument(driver, DriverDocumentType.RC));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> kycReviewService.decideApplication(
+                        driver.getId(), approvedDecision()));
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        assertEquals(VerificationStatus.UNDER_REVIEW,
+                driver.getVerificationStatus());
+        org.mockito.Mockito.verifyNoInteractions(
+                selfieRepository, personalDetailsRepository);
+    }
+
+
+    // ADDITIONAL KYC REVIEW EDGE CASES
+
+    @Test
+    void shouldReturnEmptyListWhenNoApplicationsArePending() {
+        when(driverRepository.findAllByVerificationStatusOrderByCreatedAtAsc(
+                VerificationStatus.UNDER_REVIEW))
+                .thenReturn(List.of());
+
+        List<DriverKycReviewResponse> result =
+                kycReviewService.getPendingApplications();
+
+        assertNotNull(result);
+        assertEquals(0, result.size());
+        verify(driverRepository)
+                .findAllByVerificationStatusOrderByCreatedAtAsc(
+                        VerificationStatus.UNDER_REVIEW);
+    }
+
+    @Test
+    void shouldRejectNullDriverIdWhenRetrievingApplication() {
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> kycReviewService.getApplication(null));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        org.mockito.Mockito.verifyNoInteractions(
+                driverRepository, documentRepository);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenDriverDoesNotExistForDocumentReview() {
+        UUID missingDriverId = UUID.randomUUID();
+
+        when(driverRepository.findByIdForUpdate(missingDriverId))
+                .thenReturn(Optional.empty());
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> kycReviewService.reviewDocument(
+                        missingDriverId,
+                        UUID.randomUUID(),
+                        approvedDecision()));
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+        org.mockito.Mockito.verifyNoInteractions(documentRepository);
+    }
+
+    @Test
+    void shouldRejectFinalDecisionWhenApplicationIsNotUnderReview() {
+        Driver driver = createDriver(false);
+        driver.setVerificationStatus(VerificationStatus.REJECTED);
+
+        when(driverRepository.findByIdForUpdate(driver.getId()))
+                .thenReturn(Optional.of(driver));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> kycReviewService.decideApplication(
+                        driver.getId(), approvedDecision()));
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        verify(documentRepository,
+                org.mockito.Mockito.never()).findAllByDriverId(driver.getId());
+        verify(driverRepository,
+                org.mockito.Mockito.never()).save(driver);
+    }
+
+    @Test
+    void shouldTrimFinalApplicationRejectionReason() {
+        Driver driver = createDriver(false);
+
+        when(driverRepository.findByIdForUpdate(driver.getId()))
+                .thenReturn(Optional.of(driver));
+        when(documentRepository.findAllByDriverId(driver.getId()))
+                .thenReturn(List.of());
+
+        DriverKycReviewDecisionRequest request =
+                new DriverKycReviewDecisionRequest();
+        request.setApproved(false);
+        request.setReason("  KYC details could not be verified.  ");
+
+        DriverKycReviewResponse result =
+                kycReviewService.decideApplication(driver.getId(), request);
+
+        assertEquals(VerificationStatus.REJECTED,
+                result.verificationStatus());
+        assertEquals("KYC details could not be verified.",
+                result.lastKycRejectionReason());
+        assertNotNull(result.lastKycRejectedAt());
+        verify(driverRepository).save(driver);
+    }
+
+    @Test
+    void shouldRejectNullDriverIdForFinalDecision() {
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> kycReviewService.decideApplication(
+                        null, approvedDecision()));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        org.mockito.Mockito.verifyNoInteractions(
+                driverRepository, documentRepository,
+                selfieRepository, personalDetailsRepository);
+    }
+
     private Driver createDriver(boolean trainingCompleted) {
         Driver driver = new Driver();
 

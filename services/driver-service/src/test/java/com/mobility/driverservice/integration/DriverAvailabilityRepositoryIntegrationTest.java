@@ -16,13 +16,14 @@ import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.autoconfigure.domain.EntityScan;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.annotation.Transactional;
-
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
 
 import com.mobility.driverservice.entity.Driver;
 import com.mobility.driverservice.entity.DriverAvailability;
@@ -31,19 +32,25 @@ import com.mobility.driverservice.enums.ConnectivityStatus;
 import com.mobility.driverservice.repository.DriverAvailabilityRepository;
 import com.mobility.driverservice.repository.DriverRepository;
 
+@Testcontainers
 @SpringBootTest(
     classes = DriverAvailabilityRepositoryIntegrationTest.TestApplication.class,
     webEnvironment = SpringBootTest.WebEnvironment.NONE
 )
 class DriverAvailabilityRepositoryIntegrationTest {
 
+    @Container
+    private static final PostgreSQLContainer<?> POSTGRES =
+            new PostgreSQLContainer<>("postgres:16")
+                    .withDatabaseName("driver_availability_test")
+                    .withUsername("test_user")
+                    .withPassword("test_password");
+
     @DynamicPropertySource
     static void configureDatabase(DynamicPropertyRegistry registry) {
-        registry.add(
-                "spring.datasource.url",
-                () -> "jdbc:postgresql://driver-test-postgres:5432/driver_availability_test");
-        registry.add("spring.datasource.username", () -> "test_user");
-        registry.add("spring.datasource.password", () -> "test_password");
+        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+        registry.add("spring.datasource.username", POSTGRES::getUsername);
+        registry.add("spring.datasource.password", POSTGRES::getPassword);
         registry.add("spring.flyway.enabled", () -> true);
         registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
         registry.add("spring.jpa.open-in-view", () -> false);

@@ -24,6 +24,9 @@ class DriverKycControllerTest {
     private static final UUID USER_ID =
             UUID.fromString("11111111-1111-1111-1111-111111111111");
 
+    private static final UUID DIFFERENT_USER_ID =
+            UUID.fromString("22222222-2222-2222-2222-222222222222");
+
     @Mock
     private DriverKycService driverKycService;
 
@@ -33,10 +36,13 @@ class DriverKycControllerTest {
     @BeforeEach
     void setUp() {
         controller = new DriverKycController(driverKycService);
+        jwt = createJwt(USER_ID.toString());
+    }
 
-        jwt = Jwt.withTokenValue("test-token")
+    private Jwt createJwt(String subject) {
+        return Jwt.withTokenValue("test-token")
                 .header("alg", "none")
-                .subject(USER_ID.toString())
+                .subject(subject)
                 .build();
     }
 
@@ -75,7 +81,63 @@ class DriverKycControllerTest {
     }
 
     @Test
-    void shouldRejectNullJwt() {
+    void shouldUseJwtSubjectWhenSubmittingKyc() {
+        Jwt authenticatedJwt = createJwt(DIFFERENT_USER_ID.toString());
+
+        DriverKycResponse expected =
+                new DriverKycResponse("PENDING_REVIEW");
+
+        when(driverKycService.submitKyc(DIFFERENT_USER_ID))
+                .thenReturn(expected);
+
+        ResponseEntity<DriverKycResponse> response =
+                controller.submitKyc(authenticatedJwt);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        verify(driverKycService).submitKyc(DIFFERENT_USER_ID);
+        verify(driverKycService, never()).submitKyc(USER_ID);
+    }
+
+    @Test
+    void shouldReturnKycStatusForAuthenticatedUser() {
+        DriverKycResponse expected =
+                new DriverKycResponse("APPROVED");
+
+        when(driverKycService.getKycStatus(USER_ID))
+                .thenReturn(expected);
+
+        ResponseEntity<DriverKycResponse> response =
+                controller.getKycStatus(jwt);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertSame(expected, response.getBody());
+        assertEquals("APPROVED", response.getBody().getKycStatus());
+
+        verify(driverKycService).getKycStatus(USER_ID);
+    }
+
+    @Test
+    void shouldUseJwtSubjectWhenRetrievingKycStatus() {
+        Jwt authenticatedJwt = createJwt(DIFFERENT_USER_ID.toString());
+
+        DriverKycResponse expected =
+                new DriverKycResponse("PENDING_REVIEW");
+
+        when(driverKycService.getKycStatus(DIFFERENT_USER_ID))
+                .thenReturn(expected);
+
+        ResponseEntity<DriverKycResponse> response =
+                controller.getKycStatus(authenticatedJwt);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertSame(expected, response.getBody());
+
+        verify(driverKycService).getKycStatus(DIFFERENT_USER_ID);
+        verify(driverKycService, never()).getKycStatus(USER_ID);
+    }
+
+    @Test
+    void shouldRejectNullJwtWhenSubmittingKyc() {
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
                 () -> controller.submitKyc(null)
@@ -86,11 +148,8 @@ class DriverKycControllerTest {
     }
 
     @Test
-    void shouldRejectBlankJwtSubject() {
-        Jwt invalidJwt = Jwt.withTokenValue("test-token")
-                .header("alg", "none")
-                .subject(" ")
-                .build();
+    void shouldRejectBlankJwtSubjectWhenSubmittingKyc() {
+        Jwt invalidJwt = createJwt(" ");
 
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
@@ -102,11 +161,8 @@ class DriverKycControllerTest {
     }
 
     @Test
-    void shouldRejectInvalidJwtSubject() {
-        Jwt invalidJwt = Jwt.withTokenValue("test-token")
-                .header("alg", "none")
-                .subject("not-a-uuid")
-                .build();
+    void shouldRejectInvalidJwtSubjectWhenSubmittingKyc() {
+        Jwt invalidJwt = createJwt("not-a-uuid");
 
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
@@ -118,7 +174,31 @@ class DriverKycControllerTest {
     }
 
     @Test
-    void shouldPropagateKycServiceException() {
+    void shouldRejectNullJwtWhenRetrievingKycStatus() {
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> controller.getKycStatus(null)
+        );
+
+        assertEquals(HttpStatus.UNAUTHORIZED, exception.getStatusCode());
+        verifyNoInteractions(driverKycService);
+    }
+
+    @Test
+    void shouldRejectInvalidJwtSubjectWhenRetrievingKycStatus() {
+        Jwt invalidJwt = createJwt("invalid-user-id");
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> controller.getKycStatus(invalidJwt)
+        );
+
+        assertEquals(HttpStatus.UNAUTHORIZED, exception.getStatusCode());
+        verifyNoInteractions(driverKycService);
+    }
+
+    @Test
+    void shouldPropagateKycSubmissionServiceException() {
         RuntimeException expected =
                 new RuntimeException("KYC submission failed");
 
@@ -128,6 +208,22 @@ class DriverKycControllerTest {
         RuntimeException actual = assertThrows(
                 RuntimeException.class,
                 () -> controller.submitKyc(jwt)
+        );
+
+        assertSame(expected, actual);
+    }
+
+    @Test
+    void shouldPropagateKycStatusServiceException() {
+        RuntimeException expected =
+                new RuntimeException("KYC status retrieval failed");
+
+        when(driverKycService.getKycStatus(USER_ID))
+                .thenThrow(expected);
+
+        RuntimeException actual = assertThrows(
+                RuntimeException.class,
+                () -> controller.getKycStatus(jwt)
         );
 
         assertSame(expected, actual);

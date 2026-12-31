@@ -1,3 +1,4 @@
+
 package com.mobility.driverservice.mapper;
 
 import org.springframework.stereotype.Component;
@@ -21,17 +22,24 @@ public class DriverAvailabilityMapper {
         Driver driver = availability.getDriver();
 
         response.setDriverId(driver.getId());
+
         response.setAvailabilityStatus(
                 availability.getAvailabilityStatus());
+
         response.setOnline(availability.isOnlinePreference());
+
         response.setConnectivityStatus(
                 availability.getConnectivityStatus());
+
         response.setLastActiveAt(availability.getLastActiveAt());
+
         response.setLastHeartbeatAt(
                 availability.getLastHeartbeatAt());
+
         response.setUpdatedAt(availability.getUpdatedAt());
 
-        boolean eligible = driver.getDriverStatus() == DriverStatus.ACTIVE
+        boolean eligible =
+                driver.getDriverStatus() == DriverStatus.ACTIVE
                 && driver.getVerificationStatus()
                         == VerificationStatus.APPROVED
                 && driver.isTrainingCompleted();
@@ -42,7 +50,8 @@ public class DriverAvailabilityMapper {
                 && availability.getConnectivityStatus()
                         == ConnectivityStatus.CONNECTED
                 && availability.isOnlinePreference()
-                && eligible);
+                && eligible
+        );
 
         return response;
     }
