@@ -29,7 +29,7 @@ import Svg, { Circle, Rect } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
-import { nationalPhone } from '../../services/verifiedPhone';
+import { editMobile } from './mobileInput';
 import { demoOtp, sendOtp, isValidPhone } from '../../services/auth';
 import AppBackButton from '../../components/ui/AppBackButton';
 import { colors } from '../../theme/colors';
@@ -59,6 +59,14 @@ export default function LoginScreen({ navigation }: Props) {
   const [ready, setReady] = useState(false);
   const [entrance] = useState(() => new Animated.Value(0));
   const [phone, setPhone] = useState('');
+  const phoneSelection = useRef({ start: 0, end: 0 });
+  const [restoreSelection, setRestoreSelection] = useState<typeof phoneSelection.current>();
+  // Supply the old cursor only while React Native rolls back a rejected edit.
+  useEffect(() => {
+    if (!restoreSelection) return;
+    const frame = requestAnimationFrame(() => setRestoreSelection(undefined));
+    return () => cancelAnimationFrame(frame);
+  }, [restoreSelection]);
   const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [sendError, setSendError] = useState('');
@@ -208,16 +216,13 @@ export default function LoginScreen({ navigation }: Props) {
                 keyboardAppearance={colors.scheme}
                 style={styles().input}
                 value={phone}
+                selection={restoreSelection}
+                onSelectionChange={({ nativeEvent }) => { phoneSelection.current = nativeEvent.selection; }}
                 onChangeText={(value) => {
-                  const digits = value.replace(/\D/g, '');
-                  if (digits.length <= 10) setPhone(digits);
-                  else if (nationalPhone(value)) setPhone(nationalPhone(value));
-                  else {
-                    setPhone('');
-                    setSendError('Enter only 10 digits after +91.');
-                    return;
-                  }
-                  setSendError('');
+                  const edit = editMobile(phone, value, phoneSelection.current);
+                  setPhone(edit.phone);
+                  setRestoreSelection(edit.selection);
+                  setSendError(edit.overflow ? 'Enter only 10 digits after +91.' : '');
                 }}
                 onFocus={() => setPhoneFocused(true)}
                 onBlur={() => {
