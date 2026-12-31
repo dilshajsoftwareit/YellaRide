@@ -1,0 +1,1010 @@
+{
+  "request": {
+    "driver_id": "local-driver",
+    "driver_location": {
+      "latitude": 17.715,
+      "longitude": 83.29
+    },
+    "passenger_location": {
+      "latitude": 17.72,
+      "longitude": 83.3
+    },
+    "gps_accuracy_meters": 8,
+    "max_walking_distance_meters": 200,
+    "allow_alternative_pickup": true,
+    "mode": "demo"
+  },
+  "validate": {
+    "is_valid": true,
+    "optimization_allowed": true,
+    "gps_accuracy_level": "excellent",
+    "direct_distance_meters": 1196.26,
+    "effective_walking_limit_meters": 200.0,
+    "warnings": [],
+    "metadata": {
+      "request_id": "7757d121ea6a4a1fbd624b0dfa07251d",
+      "operation_ms": {
+        "validation": 0.049
+      },
+      "cache": {},
+      "mode": "demo"
+    },
+    "processing_time_ms": 0.247
+  },
+  "candidates": {
+    "original_candidate": {
+      "candidate_id": "pickup-0e34816402277ee9",
+      "location": {
+        "latitude": 17.72,
+        "longitude": 83.3
+      },
+      "candidate_type": "original",
+      "accessibility": "accessible",
+      "driver_distance_meters": null,
+      "driver_eta_seconds": null,
+      "walking_distance_meters": 0.0,
+      "walking_duration_seconds": 0.0,
+      "accessibility_score": 0.9,
+      "optimization_score": null,
+      "provider": null,
+      "geometry": [],
+      "metadata": {
+        "source": "passenger_gps",
+        "is_original": true,
+        "accessibility_evaluated": true,
+        "accessibility_reasons": [
+          "Required road access checks passed"
+        ],
+        "road_information_source": "synthetic",
+        "accessibility_provider_failed": false,
+        "physical_safety_verified": false,
+        "road_type": "residential",
+        "pedestrian_access": true,
+        "verified_at": null,
+        "expires_at": null,
+        "vehicle_access": true,
+        "stopping_allowed": true,
+        "is_private": false,
+        "is_designated_pickup": false
+      },
+      "eligible": false,
+      "meets_recommendation_rules": false,
+      "decision_reasons": [],
+      "effective_pickup_seconds": null,
+      "driver_wait_seconds": null,
+      "passenger_wait_seconds": null
+    },
+    "alternative_candidates": [
+      {
+        "candidate_id": "pickup-128e91740e5a408a",
+        "location": {
+          "latitude": 17.720399999999998,
+          "longitude": 83.3
+        },
+        "candidate_type": "road_snapped",
+        "accessibility": "accessible",
+        "driver_distance_meters": null,
+        "driver_eta_seconds": null,
+        "walking_distance_meters": null,
+        "walking_duration_seconds": null,
+        "accessibility_score": 1.0,
+        "optimization_score": null,
+        "provider": "synthetic",
+        "geometry": [],
+        "metadata": {
+          "source": "road_snapping",
+          "road_name": "Demo only",
+          "snap_distance_meters": 44.48,
+          "direct_distance_meters": 44.48,
+          "is_original": false,
+          "walking_distance_verified": false,
+          "accessibility_evaluated": true,
+          "accessibility_reasons": [
+            "Required road access checks passed"
+          ],
+          "road_information_source": "synthetic",
+          "accessibility_provider_failed": false,
+          "physical_safety_verified": false,
+          "road_type": "residential",
+          "pedestrian_access": true,
+          "verified_at": null,
+          "expires_at": null,
+          "vehicle_access": true,
+          "stopping_allowed": true,
+          "is_private": false,
+          "is_designated_pickup": true
+        },
+        "eligible": false,
+        "meets_recommendation_rules": false,
+        "decision_reasons": [],
+        "effective_pickup_seconds": null,
+        "driver_wait_seconds": null,
+        "passenger_wait_seconds": null
+      },
+      {
+        "candidate_id": "pickup-42c32525bb86975a",
+        "location": {
+          "latitude": 17.720699999999997,
+          "longitude": 83.3
+        },
+        "candidate_type": "nearby_road",
+        "accessibility": "restricted",
+        "driver_distance_meters": null,
+        "driver_eta_seconds": null,
+        "walking_distance_meters": null,
+        "walking_duration_seconds": null,
+        "accessibility_score": 0.0,
+        "optimization_score": null,
+        "provider": "synthetic",
+        "geometry": [],
+        "metadata": {
+          "source": "road_snapping",
+          "road_name": "Demo only",
+          "snap_distance_meters": 77.84,
+          "direct_distance_meters": 77.84,
+          "is_original": false,
+          "walking_distance_verified": false,
+          "accessibility_evaluated": true,
+          "accessibility_reasons": [
+            "Stopping prohibited"
+          ],
+          "road_information_source": "synthetic",
+          "accessibility_provider_failed": false,
+          "physical_safety_verified": false,
+          "road_type": "residential",
+          "pedestrian_access": true,
+          "verified_at": null,
+          "expires_at": null,
+          "vehicle_access": true,
+          "stopping_allowed": false,
+          "is_private": false,
+          "is_designated_pickup": false
+        },
+        "eligible": false,
+        "meets_recommendation_rules": false,
+        "decision_reasons": [],
+        "effective_pickup_seconds": null,
+        "driver_wait_seconds": null,
+        "passenger_wait_seconds": null
+      },
+      {
+        "candidate_id": "pickup-cc11e0ec7d4a7c56",
+        "location": {
+          "latitude": 17.72095,
+          "longitude": 83.3
+        },
+        "candidate_type": "nearby_road",
+        "accessibility": "unknown",
+        "driver_distance_meters": null,
+        "driver_eta_seconds": null,
+        "walking_distance_meters": null,
+        "walking_duration_seconds": null,
+        "accessibility_score": null,
+        "optimization_score": null,
+        "provider": "synthetic",
+        "geometry": [],
+        "metadata": {
+          "source": "road_snapping",
+          "road_name": "Demo only",
+          "snap_distance_meters": 105.64,
+          "direct_distance_meters": 105.64,
+          "is_original": false,
+          "walking_distance_verified": false,
+          "accessibility_evaluated": true,
+          "accessibility_reasons": [
+            "Road information unavailable"
+          ],
+          "road_information_source": "unknown",
+          "accessibility_provider_failed": false,
+          "physical_safety_verified": false
+        },
+        "eligible": false,
+        "meets_recommendation_rules": false,
+        "decision_reasons": [],
+        "effective_pickup_seconds": null,
+        "driver_wait_seconds": null,
+        "passenger_wait_seconds": null
+      },
+      {
+        "candidate_id": "pickup-c09d3a1ac4ea4a58",
+        "location": {
+          "latitude": 17.7212,
+          "longitude": 83.3
+        },
+        "candidate_type": "nearby_road",
+        "accessibility": "accessible",
+        "driver_distance_meters": null,
+        "driver_eta_seconds": null,
+        "walking_distance_meters": null,
+        "walking_duration_seconds": null,
+        "accessibility_score": 0.9,
+        "optimization_score": null,
+        "provider": "synthetic",
+        "geometry": [],
+        "metadata": {
+          "source": "road_snapping",
+          "road_name": "Demo only",
+          "snap_distance_meters": 133.43,
+          "direct_distance_meters": 133.43,
+          "is_original": false,
+          "walking_distance_verified": false,
+          "accessibility_evaluated": true,
+          "accessibility_reasons": [
+            "Required road access checks passed"
+          ],
+          "road_information_source": "synthetic",
+          "accessibility_provider_failed": false,
+          "physical_safety_verified": false,
+          "road_type": "residential",
+          "pedestrian_access": true,
+          "verified_at": null,
+          "expires_at": null,
+          "vehicle_access": true,
+          "stopping_allowed": true,
+          "is_private": false,
+          "is_designated_pickup": false
+        },
+        "eligible": false,
+        "meets_recommendation_rules": false,
+        "decision_reasons": [],
+        "effective_pickup_seconds": null,
+        "driver_wait_seconds": null,
+        "passenger_wait_seconds": null
+      }
+    ],
+    "validation": {
+      "is_valid": true,
+      "optimization_allowed": true,
+      "gps_accuracy_level": "excellent",
+      "direct_distance_meters": 1196.26,
+      "effective_walking_limit_meters": 200.0,
+      "warnings": []
+    },
+    "evaluation": "access_only",
+    "warnings": [],
+    "metadata": {
+      "request_id": "23d0af002d5e495b99fc6bda59af86db",
+      "operation_ms": {
+        "validation": 0.035,
+        "discovery": 0.459,
+        "accessibility": 0.427
+      },
+      "cache": {
+        "roads": [
+          "miss"
+        ]
+      },
+      "mode": "demo"
+    },
+    "processing_time_ms": 1.115
+  },
+  "optimize": {
+    "original_candidate": {
+      "candidate_id": "pickup-0e34816402277ee9",
+      "location": {
+        "latitude": 17.72,
+        "longitude": 83.3
+      },
+      "candidate_type": "original",
+      "accessibility": "accessible",
+      "driver_distance_meters": 1800.0,
+      "driver_eta_seconds": 360.0,
+      "walking_distance_meters": 0.0,
+      "walking_duration_seconds": 0.0,
+      "accessibility_score": 0.9,
+      "optimization_score": 0.34,
+      "provider": "synthetic",
+      "geometry": [
+        {
+          "latitude": 17.715,
+          "longitude": 83.29
+        },
+        {
+          "latitude": 17.7175,
+          "longitude": 83.295
+        },
+        {
+          "latitude": 17.72,
+          "longitude": 83.3
+        }
+      ],
+      "metadata": {
+        "source": "passenger_gps",
+        "is_original": true,
+        "accessibility_evaluated": true,
+        "accessibility_reasons": [
+          "Required road access checks passed"
+        ],
+        "road_information_source": "synthetic",
+        "accessibility_provider_failed": false,
+        "physical_safety_verified": false,
+        "road_type": "residential",
+        "pedestrian_access": true,
+        "verified_at": null,
+        "expires_at": null,
+        "vehicle_access": true,
+        "stopping_allowed": true,
+        "is_private": false,
+        "is_designated_pickup": false,
+        "routing_status": "success",
+        "driving_cache": "hit",
+        "provider_status": {},
+        "route_id": "example-0",
+        "routing_provider": "synthetic",
+        "provider_duration_seconds": 360,
+        "predicted_eta_seconds": null,
+        "duration_source": "provider_duration",
+        "traffic_aware": false,
+        "walking_status": "success",
+        "walking_distance_verified": true,
+        "walking_geometry": [],
+        "walking_provider": "not_required",
+        "scoring_status": "success",
+        "score_breakdown": {
+          "eta_score": 0.0,
+          "distance_score": 0.0,
+          "walking_score": 1.0,
+          "accessibility_score": 0.9,
+          "final_score": 0.34
+        },
+        "optimization_rank": 3
+      },
+      "eligible": true,
+      "meets_recommendation_rules": false,
+      "decision_reasons": [],
+      "effective_pickup_seconds": 360.0,
+      "driver_wait_seconds": 0.0,
+      "passenger_wait_seconds": 360.0
+    },
+    "recommended_candidate": {
+      "candidate_id": "pickup-128e91740e5a408a",
+      "location": {
+        "latitude": 17.720399999999998,
+        "longitude": 83.3
+      },
+      "candidate_type": "road_snapped",
+      "accessibility": "accessible",
+      "driver_distance_meters": 1100.0,
+      "driver_eta_seconds": 190.0,
+      "walking_distance_meters": 51.151999999999994,
+      "walking_duration_seconds": 42.626666666666665,
+      "accessibility_score": 1.0,
+      "optimization_score": 0.93606,
+      "provider": "synthetic",
+      "geometry": [
+        {
+          "latitude": 17.715,
+          "longitude": 83.29
+        },
+        {
+          "latitude": 17.7177,
+          "longitude": 83.2953
+        },
+        {
+          "latitude": 17.720399999999998,
+          "longitude": 83.3
+        }
+      ],
+      "metadata": {
+        "source": "road_snapping",
+        "road_name": "Demo only",
+        "snap_distance_meters": 44.48,
+        "direct_distance_meters": 44.48,
+        "is_original": false,
+        "walking_distance_verified": true,
+        "accessibility_evaluated": true,
+        "accessibility_reasons": [
+          "Required road access checks passed"
+        ],
+        "road_information_source": "synthetic",
+        "accessibility_provider_failed": false,
+        "physical_safety_verified": false,
+        "road_type": "residential",
+        "pedestrian_access": true,
+        "verified_at": null,
+        "expires_at": null,
+        "vehicle_access": true,
+        "stopping_allowed": true,
+        "is_private": false,
+        "is_designated_pickup": true,
+        "routing_status": "success",
+        "driving_cache": "hit",
+        "provider_status": {},
+        "route_id": "example-1",
+        "routing_provider": "synthetic",
+        "provider_duration_seconds": 190,
+        "predicted_eta_seconds": null,
+        "duration_source": "provider_duration",
+        "traffic_aware": false,
+        "walking_status": "success",
+        "walking_provider": "synthetic",
+        "walking_limit_meters": 200.0,
+        "walking_geometry": [
+          [
+            83.3,
+            17.72
+          ],
+          [
+            83.30004,
+            17.7202
+          ],
+          [
+            83.3,
+            17.720399999999998
+          ]
+        ],
+        "pedestrian_safety_verified": false,
+        "scoring_status": "success",
+        "score_breakdown": {
+          "eta_score": 1.0,
+          "distance_score": 1.0,
+          "walking_score": 0.74424,
+          "accessibility_score": 1.0,
+          "final_score": 0.93606
+        },
+        "optimization_rank": 1,
+        "eta_savings_seconds": 170,
+        "effective_savings_seconds": 170,
+        "distance_savings_meters": 700
+      },
+      "eligible": true,
+      "meets_recommendation_rules": true,
+      "decision_reasons": [],
+      "effective_pickup_seconds": 190.0,
+      "driver_wait_seconds": 0.0,
+      "passenger_wait_seconds": 147.37333333333333
+    },
+    "alternative_candidates": [
+      {
+        "candidate_id": "pickup-128e91740e5a408a",
+        "location": {
+          "latitude": 17.720399999999998,
+          "longitude": 83.3
+        },
+        "candidate_type": "road_snapped",
+        "accessibility": "accessible",
+        "driver_distance_meters": 1100.0,
+        "driver_eta_seconds": 190.0,
+        "walking_distance_meters": 51.151999999999994,
+        "walking_duration_seconds": 42.626666666666665,
+        "accessibility_score": 1.0,
+        "optimization_score": 0.93606,
+        "provider": "synthetic",
+        "geometry": [
+          {
+            "latitude": 17.715,
+            "longitude": 83.29
+          },
+          {
+            "latitude": 17.7177,
+            "longitude": 83.2953
+          },
+          {
+            "latitude": 17.720399999999998,
+            "longitude": 83.3
+          }
+        ],
+        "metadata": {
+          "source": "road_snapping",
+          "road_name": "Demo only",
+          "snap_distance_meters": 44.48,
+          "direct_distance_meters": 44.48,
+          "is_original": false,
+          "walking_distance_verified": true,
+          "accessibility_evaluated": true,
+          "accessibility_reasons": [
+            "Required road access checks passed"
+          ],
+          "road_information_source": "synthetic",
+          "accessibility_provider_failed": false,
+          "physical_safety_verified": false,
+          "road_type": "residential",
+          "pedestrian_access": true,
+          "verified_at": null,
+          "expires_at": null,
+          "vehicle_access": true,
+          "stopping_allowed": true,
+          "is_private": false,
+          "is_designated_pickup": true,
+          "routing_status": "success",
+          "driving_cache": "hit",
+          "provider_status": {},
+          "route_id": "example-1",
+          "routing_provider": "synthetic",
+          "provider_duration_seconds": 190,
+          "predicted_eta_seconds": null,
+          "duration_source": "provider_duration",
+          "traffic_aware": false,
+          "walking_status": "success",
+          "walking_provider": "synthetic",
+          "walking_limit_meters": 200.0,
+          "walking_geometry": [
+            [
+              83.3,
+              17.72
+            ],
+            [
+              83.30004,
+              17.7202
+            ],
+            [
+              83.3,
+              17.720399999999998
+            ]
+          ],
+          "pedestrian_safety_verified": false,
+          "scoring_status": "success",
+          "score_breakdown": {
+            "eta_score": 1.0,
+            "distance_score": 1.0,
+            "walking_score": 0.74424,
+            "accessibility_score": 1.0,
+            "final_score": 0.93606
+          },
+          "optimization_rank": 1,
+          "eta_savings_seconds": 170,
+          "effective_savings_seconds": 170,
+          "distance_savings_meters": 700
+        },
+        "eligible": true,
+        "meets_recommendation_rules": true,
+        "decision_reasons": [],
+        "effective_pickup_seconds": 190.0,
+        "driver_wait_seconds": 0.0,
+        "passenger_wait_seconds": 147.37333333333333
+      },
+      {
+        "candidate_id": "pickup-42c32525bb86975a",
+        "location": {
+          "latitude": 17.720699999999997,
+          "longitude": 83.3
+        },
+        "candidate_type": "nearby_road",
+        "accessibility": "restricted",
+        "driver_distance_meters": null,
+        "driver_eta_seconds": null,
+        "walking_distance_meters": null,
+        "walking_duration_seconds": null,
+        "accessibility_score": 0.0,
+        "optimization_score": null,
+        "provider": "synthetic",
+        "geometry": [],
+        "metadata": {
+          "source": "road_snapping",
+          "road_name": "Demo only",
+          "snap_distance_meters": 77.84,
+          "direct_distance_meters": 77.84,
+          "is_original": false,
+          "walking_distance_verified": false,
+          "accessibility_evaluated": true,
+          "accessibility_reasons": [
+            "Stopping prohibited"
+          ],
+          "road_information_source": "synthetic",
+          "accessibility_provider_failed": false,
+          "physical_safety_verified": false,
+          "road_type": "residential",
+          "pedestrian_access": true,
+          "verified_at": null,
+          "expires_at": null,
+          "vehicle_access": true,
+          "stopping_allowed": false,
+          "is_private": false,
+          "is_designated_pickup": false
+        },
+        "eligible": false,
+        "meets_recommendation_rules": false,
+        "decision_reasons": [
+          "Stopping prohibited"
+        ],
+        "effective_pickup_seconds": null,
+        "driver_wait_seconds": null,
+        "passenger_wait_seconds": null
+      },
+      {
+        "candidate_id": "pickup-cc11e0ec7d4a7c56",
+        "location": {
+          "latitude": 17.72095,
+          "longitude": 83.3
+        },
+        "candidate_type": "nearby_road",
+        "accessibility": "unknown",
+        "driver_distance_meters": null,
+        "driver_eta_seconds": null,
+        "walking_distance_meters": null,
+        "walking_duration_seconds": null,
+        "accessibility_score": null,
+        "optimization_score": null,
+        "provider": "synthetic",
+        "geometry": [],
+        "metadata": {
+          "source": "road_snapping",
+          "road_name": "Demo only",
+          "snap_distance_meters": 105.64,
+          "direct_distance_meters": 105.64,
+          "is_original": false,
+          "walking_distance_verified": false,
+          "accessibility_evaluated": true,
+          "accessibility_reasons": [
+            "Road information unavailable"
+          ],
+          "road_information_source": "unknown",
+          "accessibility_provider_failed": false,
+          "physical_safety_verified": false
+        },
+        "eligible": false,
+        "meets_recommendation_rules": false,
+        "decision_reasons": [
+          "Road information unavailable"
+        ],
+        "effective_pickup_seconds": null,
+        "driver_wait_seconds": null,
+        "passenger_wait_seconds": null
+      },
+      {
+        "candidate_id": "pickup-c09d3a1ac4ea4a58",
+        "location": {
+          "latitude": 17.7212,
+          "longitude": 83.3
+        },
+        "candidate_type": "nearby_road",
+        "accessibility": "accessible",
+        "driver_distance_meters": 1450.0,
+        "driver_eta_seconds": 270.0,
+        "walking_distance_meters": 153.4445,
+        "walking_duration_seconds": 127.87041666666667,
+        "accessibility_score": 0.9,
+        "optimization_score": 0.48643,
+        "provider": "synthetic",
+        "geometry": [
+          {
+            "latitude": 17.715,
+            "longitude": 83.29
+          },
+          {
+            "latitude": 17.7181,
+            "longitude": 83.2962
+          },
+          {
+            "latitude": 17.7212,
+            "longitude": 83.3
+          }
+        ],
+        "metadata": {
+          "source": "road_snapping",
+          "road_name": "Demo only",
+          "snap_distance_meters": 133.43,
+          "direct_distance_meters": 133.43,
+          "is_original": false,
+          "walking_distance_verified": true,
+          "accessibility_evaluated": true,
+          "accessibility_reasons": [
+            "Required road access checks passed"
+          ],
+          "road_information_source": "synthetic",
+          "accessibility_provider_failed": false,
+          "physical_safety_verified": false,
+          "road_type": "residential",
+          "pedestrian_access": true,
+          "verified_at": null,
+          "expires_at": null,
+          "vehicle_access": true,
+          "stopping_allowed": true,
+          "is_private": false,
+          "is_designated_pickup": false,
+          "routing_status": "success",
+          "driving_cache": "hit",
+          "provider_status": {},
+          "route_id": "example-4",
+          "routing_provider": "synthetic",
+          "provider_duration_seconds": 270,
+          "predicted_eta_seconds": null,
+          "duration_source": "provider_duration",
+          "traffic_aware": false,
+          "walking_status": "success",
+          "walking_provider": "synthetic",
+          "walking_limit_meters": 200.0,
+          "walking_geometry": [
+            [
+              83.3,
+              17.72
+            ],
+            [
+              83.30004,
+              17.720599999999997
+            ],
+            [
+              83.3,
+              17.7212
+            ]
+          ],
+          "pedestrian_safety_verified": false,
+          "scoring_status": "success",
+          "score_breakdown": {
+            "eta_score": 0.529412,
+            "distance_score": 0.5,
+            "walking_score": 0.232777,
+            "accessibility_score": 0.9,
+            "final_score": 0.48643
+          },
+          "optimization_rank": 2,
+          "eta_savings_seconds": 90,
+          "effective_savings_seconds": 90,
+          "distance_savings_meters": 350
+        },
+        "eligible": true,
+        "meets_recommendation_rules": true,
+        "decision_reasons": [],
+        "effective_pickup_seconds": 270.0,
+        "driver_wait_seconds": 0.0,
+        "passenger_wait_seconds": 142.12958333333333
+      }
+    ],
+    "status": "optimized",
+    "requires_passenger_confirmation": true,
+    "processing_time_ms": 2.498,
+    "metadata": {
+      "validation": {
+        "is_valid": true,
+        "optimization_allowed": true,
+        "gps_accuracy_level": "excellent",
+        "direct_distance_meters": 1196.26,
+        "effective_walking_limit_meters": 200.0,
+        "warnings": []
+      },
+      "duration_source": "provider_duration",
+      "request_id": "d65991d0a41b4fcba9a8cd43d00b01cd",
+      "operation_ms": {
+        "validation": 0.036,
+        "discovery": 0.316,
+        "accessibility": 0.436,
+        "driving": 0.809,
+        "walking": 0.446,
+        "scoring": 0.168,
+        "recommendation": 0.075
+      },
+      "cache": {
+        "roads": [
+          "local_hit"
+        ],
+        "walk": [
+          "local_hit",
+          "local_hit"
+        ]
+      },
+      "mode": "demo"
+    },
+    "decision_reasons": [
+      "Highest ranked qualifying alternative. Passenger confirmation required."
+    ],
+    "warnings": [
+      "Synthetic demonstration only. No real permissions or routes."
+    ],
+    "eta_savings_seconds": 170.0,
+    "distance_savings_meters": 700.0,
+    "effective_savings_seconds": 170.0
+  },
+  "geojson_features_only": {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            83.29,
+            17.715
+          ]
+        },
+        "properties": {
+          "role": "driver",
+          "candidate_id": null
+        }
+      },
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            83.3,
+            17.72
+          ]
+        },
+        "properties": {
+          "role": "passenger",
+          "candidate_id": null
+        }
+      },
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            83.3,
+            17.72
+          ]
+        },
+        "properties": {
+          "role": "original",
+          "candidate_id": "pickup-0e34816402277ee9"
+        }
+      },
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              83.29,
+              17.715
+            ],
+            [
+              83.295,
+              17.7175
+            ],
+            [
+              83.3,
+              17.72
+            ]
+          ]
+        },
+        "properties": {
+          "role": "driving",
+          "candidate_id": "pickup-0e34816402277ee9"
+        }
+      },
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            83.3,
+            17.720399999999998
+          ]
+        },
+        "properties": {
+          "role": "proposal",
+          "candidate_id": "pickup-128e91740e5a408a"
+        }
+      },
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              83.29,
+              17.715
+            ],
+            [
+              83.2953,
+              17.7177
+            ],
+            [
+              83.3,
+              17.720399999999998
+            ]
+          ]
+        },
+        "properties": {
+          "role": "driving",
+          "candidate_id": "pickup-128e91740e5a408a"
+        }
+      },
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              83.3,
+              17.72
+            ],
+            [
+              83.30004,
+              17.7202
+            ],
+            [
+              83.3,
+              17.720399999999998
+            ]
+          ]
+        },
+        "properties": {
+          "role": "walking",
+          "candidate_id": "pickup-128e91740e5a408a"
+        }
+      },
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            83.3,
+            17.720699999999997
+          ]
+        },
+        "properties": {
+          "role": "restricted",
+          "candidate_id": "pickup-42c32525bb86975a"
+        }
+      },
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            83.3,
+            17.72095
+          ]
+        },
+        "properties": {
+          "role": "unknown",
+          "candidate_id": "pickup-cc11e0ec7d4a7c56"
+        }
+      },
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            83.3,
+            17.7212
+          ]
+        },
+        "properties": {
+          "role": "accessible",
+          "candidate_id": "pickup-c09d3a1ac4ea4a58"
+        }
+      },
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              83.29,
+              17.715
+            ],
+            [
+              83.2962,
+              17.7181
+            ],
+            [
+              83.3,
+              17.7212
+            ]
+          ]
+        },
+        "properties": {
+          "role": "driving",
+          "candidate_id": "pickup-c09d3a1ac4ea4a58"
+        }
+      },
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              83.3,
+              17.72
+            ],
+            [
+              83.30004,
+              17.720599999999997
+            ],
+            [
+              83.3,
+              17.7212
+            ]
+          ]
+        },
+        "properties": {
+          "role": "walking",
+          "candidate_id": "pickup-c09d3a1ac4ea4a58"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "osrm_nearest": {
+    "status": "PASS",
+    "points": 4,
+    "elapsed_ms": 1548.494
+  },
+  "pedestrian_endpoint_guard": {
+    "status": "REJECTED",
+    "endpoint_offsets_meters": [
+      55.43,
+      127.05
+    ],
+    "reason": "Provider endpoints outside tolerance"
+  },
+  "ors_foot": {
+    "status": "PASS",
+    "journey": "network vertices",
+    "geometry_points": 5,
+    "elapsed_ms": 1243.557
+  },
+  "ors_driving": {
+    "status": "PASS",
+    "geometry_points": 359,
+    "elapsed_ms": 776.261
+  },
+  "live_pipeline": {
+    "status": "PASS",
+    "outcome": "no_valid_candidate",
+    "baseline": true,
+    "provider": "osrm",
+    "source": "m04_eta",
+    "candidate_count": 4,
+    "stages": {
+      "validation": 0.037,
+      "discovery": 1370.029,
+      "accessibility": 0.202,
+      "driving": 1139.969,
+      "walking": 0.177,
+      "scoring": 0.045,
+      "recommendation": 0.082
+    },
+    "cache": {
+      "roads": [
+        "redis_misses",
+        "miss"
+      ]
+    },
+    "elapsed_ms": 2523.786
+  }
+}

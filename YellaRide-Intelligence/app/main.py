@@ -1,4 +1,6 @@
 from fastapi import FastAPI
+from app.pickup_optimization.api_router import router as pickup_router
+from app.pickup_optimization.dependencies import install_pickup, pickup_lifespan
 
 from app.route_optimization import api_router, visualization_router
 from app.route_optimization.monitoring import router as monitoring_router
@@ -49,6 +51,7 @@ logging.getLogger("httpcore").setLevel(
 )
 
 app = FastAPI(
+    lifespan=pickup_lifespan,
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
     description=(
@@ -57,6 +60,8 @@ app = FastAPI(
 )
 
 app.state.route_optimization_service = create_live_service()
+install_pickup(app)
+app.include_router(pickup_router)
 app.include_router(api_router.router)
 app.include_router(visualization_router.router)
 app.include_router(monitoring_router.router)

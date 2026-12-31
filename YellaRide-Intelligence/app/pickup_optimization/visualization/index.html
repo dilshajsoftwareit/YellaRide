@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YellaRide · Pickup explorer</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#172331;background:#f3f5f7;font:14px/1.45 system-ui,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:15px 22px;background:#142231;color:white}
+b.brand{font-size:20px;letter-spacing:-1px;color:#ffda35}
+header span{margin-left:auto;font-size:12px}
+main{display:grid;grid-template-columns:355px 1fr;height:calc(100dvh - 60px)}
+aside{background:white;border-right:1px solid #d7dde5;padding:20px;overflow:auto}
+h1,h2,p{margin:0 0 10px}h1{font-size:23px;letter-spacing:-.7px}h2{font-size:16px;margin-top:16px}
+label{display:block;font-size:12px;font-weight:600;color:#445266}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
+input:not([type=checkbox]),select,button{font:inherit;padding:9px;width:100%;border-radius:7px;border:1px solid #cbd3dc;background:white;color:inherit}
+input:focus,button:focus-visible,select:focus{outline:3px solid #2775d4}
+button{cursor:pointer;font-weight:650}button:disabled{opacity:.6;cursor:wait}
+#run{background:#ffda35;border-color:#edc629}#notice{padding:10px;background:#f0f5fa;border-radius:7px}
+#notice.demo{background:#fff2c1;color:#6a4700}
+section{display:grid;grid-template-rows:minmax(300px,1fr) auto auto;min-width:0;overflow:auto}
+#map{min-height:300px;background:#dfe8ea}
+#legend{display:flex;flex-wrap:wrap;gap:7px 16px;background:white;padding:10px 16px;font-size:12px}
+i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+#detail{padding:16px 20px;max-height:38vh;overflow:auto}
+#metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}
+.metric{font-size:12px;color:#48566a}.metric strong{display:block;font-size:16px;color:#172331}
+#notes{font-size:12px;overflow-wrap:anywhere;margin-top:10px}
+#choices button{text-align:left;margin:4px 0;border-left:6px solid var(--color)}
+#choices [aria-pressed=true]{background:#edf4ff;outline:2px solid #244e89}
+#warnings{padding-left:18px;color:#825021;font-size:13px}
+@media(max-width:800px){main{display:block;height:auto}section{grid-template-rows:55vh auto auto}#detail{max-height:none}header{gap:8px;padding:10px}aside{padding:14px}}
+</style>
+</head>
+<body>
+<header><b class="brand">YellaRide</b> Pickup explorer <span>Local preview · No dispatch</span></header>
+<main>
+<aside>
+<h1>Compare pickups</h1>
+<p id="notice">Live routing · Permissions require verified evidence.</p>
+<form id="controls">
+<label>Data source<select id="mode"><option value="live">Live providers</option><option value="demo" disabled>Synthetic demo (disabled)</option></select></label>
+<div class="grid">
+<label>Driver latitude<input id="dlat" required type="number" min="-90" max="90" step="any" value="17.715"></label>
+<label>Driver longitude<input id="dlon" required type="number" min="-180" max="180" step="any" value="83.29"></label>
+<label>Passenger latitude<input id="plat" required type="number" min="-90" max="90" step="any" value="17.72"></label>
+<label>Passenger longitude<input id="plon" required type="number" min="-180" max="180" step="any" value="83.30"></label>
+<label>GPS accuracy (m)<input id="gps" type="number" min="0" step="any" value="8"></label>
+<label>Walking limit (m)<input id="limit" required type="number" min="0" step="any" value="200"></label>
+</div>
+<label><input type="checkbox" id="allow" checked> Allow alternative pickup proposals</label>
+<div class="grid"><button id="run">Optimize</button><button type="button" id="reset">Reset map</button></div>
+</form>
+<p role="status" id="status">Enter locations to begin.</p>
+<ul id="warnings"></ul><div id="choices"></div>
+</aside>
+<section>
+<div id="map" aria-label="Pickup and route map"></div>
+<div id="legend"></div>
+<div id="detail"><h2 id="heading">Select a candidate to inspect its evidence</h2><div id="metrics"></div><div id="notes"></div></div>
+</section>
+</main>
+<script>
+window.addEventListener("DOMContentLoaded", async () => {
+ const $ = id => document.getElementById(id);
+ const root = "/api/v1/pickup/";
+ const colors = {driver:"#1559c9",passenger:"#122235",original:"#e47714",proposal:"#00865b",
+                 accessible:"#803cc0",restricted:"#ca2842",unknown:"#707989"};
+ const labels = {driver:"Driver / driving",passenger:"Passenger",original:"Original",proposal:"Proposal",
+                 accessible:"Accessible",restricted:"Restricted",unknown:"Unverified"};
+ for(const role of Object.keys(colors)){
+   const label=document.createElement("span"), dot=document.createElement("i");
+   dot.style.background=colors[role]; label.append(dot,labels[role]); $("legend").append(label);
+ }
+ $("legend").append("– – Walking (green)");
+ let map, layers, controller;
+ if(window.L){
+   map=L.map("map").setView([17.72,83.30],15);
+   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+     {attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+   layers=L.featureGroup().addTo(map);
+ }else $("map").textContent="Leaflet unavailable. Check connectivity. Candidate details remain available.";
+ function clear(){
+   controller?.abort(); controller=null; $("run").disabled=false;
+   layers?.clearLayers();
+   if(!map) $("map").replaceChildren();
+   for(const id of ["choices","metrics","notes","warnings","heading","status"]) $(id).replaceChildren();
+ }
+ function switchMode(){
+   clear();
+   const demo=$("mode").value==="demo";
+   $("notice").className=demo?"demo":"";
+   $("notice").textContent=demo?"Synthetic demo · Fictional routes and permissions. No booking changes.":"Live routing · Permissions require verified evidence.";
+   for(const id of ["plat","plon"]){$(id).readOnly=demo;if(demo) $(id).value=$(id).defaultValue;}
+   $("status").textContent="Ready to compare.";
+ }
+ $("mode").onchange=switchMode;
+ $("reset").onclick=()=>{const mode=$("mode").value;HTMLFormElement.prototype.reset.call($("controls"));$("mode").value=mode;switchMode();map?.setView([17.72,83.3],15);};
+ const fmt=(v,u="")=>v==null?"—":Number(v.toFixed(2))+" "+u;
+ function render(data){
+   const r=data.result, original=r.original_candidate, best=r.recommended_candidate;
+   const candidates=[original,...r.alternative_candidates];
+   const buttons=new Map(), paths=[];
+   $("status").textContent=r.decision_reasons.join(" ")+" · "+candidates.length+" evaluated";
+   for(const warning of r.warnings){const li=document.createElement("li");li.textContent=warning;$("warnings").append(li);}
+   function select(c){
+     for(const [id,btn] of buttons) btn.setAttribute("aria-pressed",String(id===c.candidate_id));
+     for(const [line,id,walk] of paths){
+       const active=id===c.candidate_id;
+       line.setStyle({weight:active?6:4,opacity:active?1:.55});
+       if(active) line.bringToFront();
+     }
+     $("heading").textContent=buttons.get(c.candidate_id).textContent;
+     $("metrics").replaceChildren();
+     const values={
+       "Original ETA":fmt(original.driver_eta_seconds,"s"),"Proposed / kept ETA":fmt(best?.driver_eta_seconds,"s"),
+       "Selected ETA":fmt(c.driver_eta_seconds,"s"),"Original drive":fmt(original.driver_distance_meters,"m"),
+       "Proposed / kept drive":fmt(best?.driver_distance_meters,"m"),"Selected drive":fmt(c.driver_distance_meters,"m"),
+       "Walk distance":fmt(c.walking_distance_meters,"m"),"Walk time":fmt(c.walking_duration_seconds,"s"),
+       "Pickup time":fmt(c.effective_pickup_seconds,"s"),"Proposal saves":fmt(r.effective_savings_seconds,"s"),
+       "Driver waits":fmt(c.driver_wait_seconds,"s"),"Passenger waits":fmt(c.passenger_wait_seconds,"s"),
+       "Access":c.accessibility,"Score":fmt(c.optimization_score),"Processed":fmt(r.processing_time_ms,"ms")
+     };
+     for(const [name,value] of Object.entries(values)){
+       const el=document.createElement("div"), v=document.createElement("strong");
+       el.className="metric";v.textContent=value;el.append(name,v);$("metrics").append(el);
+     }
+     const m=c.metadata;
+     $("notes").textContent=[
+       ...c.decision_reasons,...(m.accessibility_reasons||[]),
+       c.meets_recommendation_rules?"Qualifies for consideration":"No relocation approval",
+       "Evidence "+m.road_information_source,"Drive "+(m.routing_provider||"unavailable"),
+       "Walk "+(m.walking_provider||"unavailable"),"ETA "+r.metadata.duration_source,
+       "Driving cache "+(m.driving_cache||"—"),"Pickup cache "+JSON.stringify(r.metadata.cache),
+       "Score components "+JSON.stringify(m.score_breakdown||{})
+     ].join(" · ");
+   }
+   candidates.forEach((c,i)=>{
+     const btn=document.createElement("button");
+     const proposal=r.requires_passenger_confirmation && best?.candidate_id===c.candidate_id;
+     const name=i===0?"Original":proposal?"Proposal":"Alternative "+i;
+     btn.style.setProperty("--color",colors[proposal?"proposal":i===0?"original":c.accessibility]);
+     btn.textContent=name+" · "+c.accessibility+" · "+(c.meets_recommendation_rules?"qualifies":c.eligible?"scored":"excluded");
+     btn.onclick=()=>select(c);buttons.set(c.candidate_id,btn);$("choices").append(btn);
+   });
+   if(map){
+     for(const f of data.features){
+       const {role,candidate_id:id}=f.properties;
+       const c=candidates.find(x=>x.candidate_id===id);
+       if(f.geometry.type==="LineString"){
+         const walk=role==="walking";
+         const line=L.geoJSON(f,{style:{color:walk?colors.proposal:colors.driver,dashArray:walk?"6 7":null}});
+         line.on("click",()=>select(c)).addTo(layers);paths.push([line,id,walk]);
+       }
+     }
+     for(const f of data.features.filter(f=>f.geometry.type==="Point")){
+       const {role,candidate_id:id}=f.properties;
+       const c=candidates.find(x=>x.candidate_id===id);
+       const marker=L.circleMarker([...f.geometry.coordinates].reverse(),{
+          radius:role==="passenger"?14:8, color:role==="passenger"?colors.passenger:"#fff",
+          weight:3,fillColor:colors[role],fillOpacity:role==="passenger"?0:1
+       }).bindTooltip(labels[role]).addTo(layers);
+       if(c) marker.on("click",()=>select(c));
+     }
+     const bounds=layers.getBounds(); if(bounds.isValid()) map.fitBounds(bounds,{padding:[30,30],maxZoom:18});
+   }
+   if(!map){
+     // Offline preview uses only the returned point and LineString coordinates.
+     const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+     svg.setAttribute("viewBox","0 0 800 500");
+     svg.style.cssText="width:100%;height:90%";
+     const pts=data.features.flatMap(({geometry:g})=>g.type==="Point"?[g.coordinates]:g.coordinates);
+     const xs=pts.map(p=>p[0]), ys=pts.map(p=>p[1]);
+     const left=Math.min(...xs), top=Math.max(...ys);
+     const scale=Math.min(730/(Math.max(...xs)-left||1e-8),430/(top-Math.min(...ys)||1e-8));
+     const project=([x,y])=>[35+(x-left)*scale,35+(top-y)*scale];
+     for(const f of [...data.features].sort((a,b)=>a.geometry.type.localeCompare(b.geometry.type))){
+       const {role,candidate_id:id}=f.properties, point=f.geometry.type==="Point";
+       const node=document.createElementNS(svg.namespaceURI,point?"circle":"polyline");
+       const coords=f.geometry.coordinates;
+       if(point){
+         const [x,y]=project(coords);
+         node.setAttribute("cx",x); node.setAttribute("cy",y);
+         node.setAttribute("r",role==="passenger"?13:8);
+         node.setAttribute("fill",colors[role]); node.setAttribute("stroke","white");
+       }else{
+         node.setAttribute("points",coords.map(project).join(" "));
+         node.setAttribute("stroke",role==="walking"?colors.proposal:colors.driver);
+         node.setAttribute("stroke-width",4);node.setAttribute("fill","none");
+         if(role==="walking") node.setAttribute("stroke-dasharray","7 5");
+       }
+       if(id) node.onclick=()=>select(candidates.find(c=>c.candidate_id===id));
+       svg.append(node);
+     }
+     $("map").replaceChildren("Coordinate preview · Basemap unavailable",svg);
+   }
+   select(best||original);
+ }
+ $("controls").onsubmit=async e=>{
+   e.preventDefault();clear();
+   const current=controller=new AbortController();
+   $("run").disabled=true;$("status").textContent="Checking access and comparing routes…";
+   const point=p=>({latitude:+$(p+"lat").value,longitude:+$(p+"lon").value});
+   const body={mode:$("mode").value,driver_id:"local-preview",driver_location:point("d"),passenger_location:point("p"),
+     gps_accuracy_meters:$("gps").value===""?null:+$("gps").value,max_walking_distance_meters:+$("limit").value,
+     allow_alternative_pickup:$("allow").checked};
+   try{
+     const response=await fetch(root+"geojson",{method:"POST",headers:{"Content-Type":"application/json"},
+       body:JSON.stringify(body),signal:current.signal});
+     const data=await response.json();
+     if(!response.ok) throw Error(typeof data.detail==="string"?data.detail:"Check coordinates and constraints.");
+     if(controller===current) render(data);
+   }catch(err){if(controller===current) $("status").textContent="Unable to compare. "+err.message;}
+   finally{if(controller===current) $("run").disabled=false;}
+ };
+ try{
+   const info=await (await fetch(root+"health")).json();
+   if(info.demo_enabled){
+     $("mode").options[1].disabled=false;$("mode").options[1].textContent="Synthetic demo";
+     if(location.hash==="#demo") $("mode").value="demo";
+   }
+   switchMode();
+ }catch{$("status").textContent="Pickup service unavailable.";}
+});
+</script>
+</body></html>

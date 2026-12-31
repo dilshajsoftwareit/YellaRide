@@ -1,0 +1,208 @@
+{
+  "synthetic": {
+    "candidates_per_call": 5,
+    "cold_ms": 3.511,
+    "warm": {
+      "samples": 10,
+      "average_ms": 3.865,
+      "max_ms": 6.157,
+      "p95_ms": 6.157
+    },
+    "concurrent_six": {
+      "samples": 6,
+      "average_ms": 11.76,
+      "max_ms": 16.086,
+      "p95_ms": 16.086
+    },
+    "scope": "process",
+    "counters": {
+      "requests": 17,
+      "optimize_requests": 17,
+      "optimization_requests": 17,
+      "miss": 3,
+      "roads_calls": 1,
+      "generated": 85,
+      "snapping_failures": 0,
+      "access_calls": 85,
+      "restricted": 17,
+      "unknown": 17,
+      "access_failures": 0,
+      "driver_failures": 0,
+      "driver_calls": 51,
+      "driving_cache_miss": 3,
+      "walk_calls": 2,
+      "walking_failures": 0,
+      "optimized": 17,
+      "eligible": 51,
+      "confirmation_required": 17,
+      "optimization_successful": 17,
+      "successful": 17,
+      "local_hit": 48,
+      "driving_cache_hit": 48
+    },
+    "measurements": {
+      "validation_ms": {
+        "samples": 17,
+        "average": 0.03,
+        "p95": 0.065
+      },
+      "discovery_ms": {
+        "samples": 17,
+        "average": 0.345,
+        "p95": 0.801
+      },
+      "accessibility_ms": {
+        "samples": 17,
+        "average": 1.767,
+        "p95": 4.961
+      },
+      "driving_ms": {
+        "samples": 17,
+        "average": 2.492,
+        "p95": 8.517
+      },
+      "walking_ms": {
+        "samples": 17,
+        "average": 0.941,
+        "p95": 3.046
+      },
+      "scoring_ms": {
+        "samples": 17,
+        "average": 0.221,
+        "p95": 0.461
+      },
+      "recommendation_ms": {
+        "samples": 17,
+        "average": 0.084,
+        "p95": 0.153
+      },
+      "driver_eta_saved_seconds": {
+        "samples": 17,
+        "average": 170.0,
+        "p95": 170
+      },
+      "effective_saved_seconds": {
+        "samples": 17,
+        "average": 170.0,
+        "p95": 170
+      },
+      "walking_meters": {
+        "samples": 17,
+        "average": 51.152,
+        "p95": 51.152
+      },
+      "processing_ms": {
+        "samples": 17,
+        "average": 6.602,
+        "p95": 16.066
+      }
+    }
+  },
+  "local_asgi_redis": {
+    "candidates_per_call": 5,
+    "cold_ms": 39.628,
+    "warm": {
+      "samples": 10,
+      "average_ms": 13.447,
+      "max_ms": 15.214,
+      "p95_ms": 15.214
+    },
+    "concurrent_six": {
+      "samples": 6,
+      "average_ms": 64.501,
+      "max_ms": 72.411,
+      "p95_ms": 72.411
+    },
+    "scope": "process",
+    "counters": {
+      "requests": 17,
+      "optimize_requests": 17,
+      "optimization_requests": 17,
+      "redis_misses": 3,
+      "miss": 3,
+      "roads_calls": 1,
+      "generated": 85,
+      "snapping_failures": 0,
+      "access_calls": 85,
+      "restricted": 17,
+      "unknown": 17,
+      "access_failures": 0,
+      "driver_failures": 0,
+      "driver_calls": 51,
+      "driving_cache_miss": 3,
+      "walk_calls": 2,
+      "walking_failures": 0,
+      "optimized": 17,
+      "eligible": 51,
+      "confirmation_required": 17,
+      "optimization_successful": 17,
+      "successful": 17,
+      "redis_hits": 48,
+      "hit": 48,
+      "driving_cache_hit": 48
+    },
+    "measurements": {
+      "validation_ms": {
+        "samples": 17,
+        "average": 0.037,
+        "p95": 0.064
+      },
+      "discovery_ms": {
+        "samples": 17,
+        "average": 6.965,
+        "p95": 24.857
+      },
+      "accessibility_ms": {
+        "samples": 17,
+        "average": 4.775,
+        "p95": 17.087
+      },
+      "driving_ms": {
+        "samples": 17,
+        "average": 5.423,
+        "p95": 21.212
+      },
+      "walking_ms": {
+        "samples": 17,
+        "average": 7.935,
+        "p95": 16.882
+      },
+      "scoring_ms": {
+        "samples": 17,
+        "average": 0.425,
+        "p95": 0.703
+      },
+      "recommendation_ms": {
+        "samples": 17,
+        "average": 0.148,
+        "p95": 0.382
+      },
+      "driver_eta_saved_seconds": {
+        "samples": 17,
+        "average": 170.0,
+        "p95": 170
+      },
+      "effective_saved_seconds": {
+        "samples": 17,
+        "average": 170.0,
+        "p95": 170
+      },
+      "walking_meters": {
+        "samples": 17,
+        "average": 51.152,
+        "p95": 51.152
+      },
+      "processing_ms": {
+        "samples": 17,
+        "average": 28.847,
+        "p95": 68.743
+      }
+    }
+  },
+  "original_retained": {
+    "elapsed_ms": 117.873
+  },
+  "deadline": {
+    "elapsed_ms": 61.854
+  }
+}
