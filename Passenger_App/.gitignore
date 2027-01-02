@@ -20,9 +20,7 @@ expo-env.d.ts
 *.pem
 *.mobileprovision
 
-# generated native folders
-/ios
-/android
+
 
 # Metro
 .metro-health-check*

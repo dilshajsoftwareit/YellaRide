@@ -1,0 +1,247 @@
+{
+  "info": {
+    "name": "YellaRide Passenger API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Use a test backend. Set baseUrl to EXPO_PUBLIC_PROFILE_API_URL without a trailing slash. Provide contact and otp in your local environment. Run requests individually. Verify saves accessToken in the active environment. Profile and payment requests modify data."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": ""
+    },
+    {
+      "key": "contact",
+      "value": ""
+    },
+    {
+      "key": "otp",
+      "value": ""
+    },
+    {
+      "key": "rideId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Send SMS code",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/otp/send",
+        "description": "Sends a real SMS on a configured server. Use your own 10-digit Indian phone number.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"contact\": \"{{contact}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Verify SMS code",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/otp/verify",
+        "description": "Enter the six-digit SMS code. A successful response supplies accessToken.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"contact\": \"{{contact}}\",\n  \"otp\": \"{{otp}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.environment.unset('accessToken');",
+              "if (pm.response.code === 200 && pm.response.json().accessToken) {",
+              "  pm.environment.set('accessToken', pm.response.json().accessToken);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read profile",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/users/me",
+        "description": "404 means the account needs a profile.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "X-Expected-Account",
+            "value": "{{contact}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Create profile",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/users/me",
+        "description": "Use only for a new account. Name is required. Optional gender locks after first selection. Photo is a string.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "X-Expected-Account",
+            "value": "{{contact}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Example Rider\",\n  \"email\": null,\n  \"dob\": \"1995-01-01\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Update profile",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/users/me",
+        "description": "Send only changed fields. Supported fields are name, email, gender, dob, photo, addressLine, area, city and pincode. Use null to clear email. Phone is derived from the session. Saved gender requires support to change.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "X-Expected-Account",
+            "value": "{{contact}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"city\": \"Hyderabad\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Read reward progress",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/users/me/rewards",
+        "description": "Returns weeks, earned, completedDays, expiry and refreshInMs.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "X-Expected-Account",
+            "value": "{{contact}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Sync completed ride",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/users/me/rewards/sync",
+        "description": "Use a completed ride ID. A 202 response with confirmed false means confirmation is pending.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "X-Expected-Account",
+            "value": "{{contact}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"rideId\": \"{{rideId}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Read reward wallet",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/users/me/reward-wallet",
+        "description": "Returns balance and transactions.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "X-Expected-Account",
+            "value": "{{contact}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Spend reward balance",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/users/me/reward-wallet/pay",
+        "description": "Debits real reward funds on a live server. Amount is a positive integer in rupees. Returns ok and balance.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "X-Expected-Account",
+            "value": "{{contact}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"rideId\": \"{{rideId}}\",\n  \"amount\": 10\n}"
+        }
+      }
+    }
+  ]
+}
