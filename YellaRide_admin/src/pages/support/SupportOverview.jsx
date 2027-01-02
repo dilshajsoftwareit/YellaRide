@@ -23,11 +23,11 @@ const weeklyTrend = [
 ];
 
 const CATEGORY_COLORS = [
-  { key: 'Payments', color: '#2563eb' },
-  { key: 'Ride', color: '#10b981' },
-  { key: 'Safety', color: '#ef4444' },
-  { key: 'Behavior', color: '#8b5cf6' },
-  { key: 'Other', color: '#f59e0b' }
+  { key: 'Ride & Fare', match: ['Ride & Fare Issues', 'Ride'], color: '#2563eb' },
+  { key: 'Payments', match: ['Payment Issues', 'Payments', 'Refund'], color: '#10b981' },
+  { key: 'Captain & Vehicle', match: ['Captain & Vehicle Issues', 'Safety', 'Behavior'], color: '#ef4444' },
+  { key: 'Parcel Issues', match: ['Parcel Issues'], color: '#8b5cf6' },
+  { key: 'App & Others', match: ['App Not Working', 'Others', 'Technical', 'Lost Item'], color: '#f59e0b' }
 ];
 
 export default function SupportOverview({ readOnly = false, navigate = () => {} }) {
@@ -52,13 +52,13 @@ export default function SupportOverview({ readOnly = false, navigate = () => {} 
     : '95.0%';
 
   const categoryData = useMemo(() => {
-    const primary = ['Payments', 'Ride', 'Safety', 'Behavior'];
-    return CATEGORY_COLORS.map(item => ({
+    const known = new Set(CATEGORY_COLORS.slice(0, 4).flatMap(c => c.match));
+    return CATEGORY_COLORS.map((item, idx) => ({
       name: item.key,
       color: item.color,
-      value: item.key === 'Other'
-        ? tickets.filter(t => !primary.includes(t.category)).length
-        : tickets.filter(t => t.category === item.key).length
+      value: idx === 4
+        ? tickets.filter(t => !known.has(t.category)).length
+        : tickets.filter(t => item.match.includes(t.category)).length
     }));
   }, [tickets]);
 
@@ -187,8 +187,8 @@ export default function SupportOverview({ readOnly = false, navigate = () => {} 
               <PieIcon size={18} />
               <h2>Tickets by Category</h2>
             </div>
-            <button type="button" className="yr-sp-link" onClick={() => navigate('complaints')}>
-              Grievances <ArrowRight size={14} />
+            <button type="button" className="yr-sp-link" onClick={() => navigate('tickets')}>
+              All Tickets <ArrowRight size={14} />
             </button>
           </div>
           <div className="sp-ov-donut-wrap">

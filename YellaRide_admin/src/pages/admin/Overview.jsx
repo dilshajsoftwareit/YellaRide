@@ -24,9 +24,11 @@ const rideTrend = [
 ];
 
 const vehicles = [
-  { name: "Bike", value: 649, color: "#087cff" },
-  { name: "Auto", value: 324, color: "#f59e0b" },
-  { name: "Cab", value: 275, color: "#10b981" }
+  { name: "Bike & Bike Lite", value: 498, color: "#087cff" },
+  { name: "Auto & Priority", value: 312, color: "#f59e0b" },
+  { name: "Shared Autos", value: 148, color: "#8b5cf6" },
+  { name: "Cab Premium", value: 162, color: "#10b981" },
+  { name: "Parcel Delivery", value: 128, color: "#ec4899" }
 ];
 
 const stats = [
@@ -58,11 +60,11 @@ const stats = [
 ];
 
 const rides = [
-  ["YR-2008", "Priya Sharma", "Ravi Kumar", "Cab", "₹480", "Completed"],
-  ["YR-2007", "Arun Kumar", "Kiran Rao", "Auto", "₹180", "Completed"],
-  ["YR-2006", "Neha Reddy", "Sai Teja", "Bike", "₹120", "Ongoing"],
-  ["YR-2005", "Rohit Varma", "Manoj S", "Cab", "₹560", "Cancelled"],
-  ["YR-2004", "Deepa Nair", "Venu K", "Auto", "₹200", "Completed"]
+  ["YR-2008", "Priya Sharma", "Ravi Kumar", "Cab Premium", "₹480", "Completed"],
+  ["PCL-4002", "Neha Reddy", "Rahul Sharma", "Parcel (< 10 kg)", "₹85", "Ongoing"],
+  ["YR-2007", "Arun Kumar", "Kiran Rao", "Auto Priority", "₹180", "Completed"],
+  ["YR-2006", "Ananya Das", "Naveen Babu", "Bike Lite", "₹95", "Ongoing"],
+  ["YR-2005", "Rohit Varma", "Manoj S", "Shared Autos", "₹60", "Completed"]
 ];
 
 const alerts = [

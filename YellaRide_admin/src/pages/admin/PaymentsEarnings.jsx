@@ -1,16 +1,17 @@
 
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Wallet, IndianRupee, Users, CreditCard, Download,
   Search, Eye, X, ChevronLeft, ChevronRight, RefreshCw,
   TrendingUp, AlertTriangle, CheckCircle2, Clock3,
   CircleX, BarChart3, ShieldCheck, ArrowRight,
-  Receipt, Banknote, Send, CalendarDays, Layers
+  Receipt, Send
 } from "lucide-react";
 import "./PaymentsEarnings.css";
 import { exportTablePdf } from "../../utils/exportPdf";
+import { readActivePricing, calculateLiveRideFare } from "../../utils/pricingStore";
 
-const STORAGE_KEY = "yellaride_payments_final_v1";
+const STORAGE_KEY = "yellaride_payments_final_v2";
 const PAGE_SIZE = 6;
 
 const INR = n =>
@@ -60,10 +61,8 @@ const passengers = [
 
 const methods = [
   { name: "UPI", color: "#0876f9" },
-  { name: "Card", color: "#10aa66" },
-  { name: "Wallet", color: "#8755e9" },
-  { name: "Cash", color: "#ef951b" },
-  { name: "Net Banking", color: "#8295b5" }
+  { name: "Wallet", color: "#10aa66" },
+  { name: "Cash", color: "#ef951b" }
 ];
 
 function generateSeed() {
@@ -436,6 +435,72 @@ export default function PaymentsEarnings() {
   const [request, setRequest] = useState(null);
   const [note, setNote] = useState("");
   const [message, setMessage] = useState("");
+  const [activePricing, setActivePricing] = useState(readActivePricing);
+
+  useEffect(() => {
+    const syncPricing = () => setActivePricing(readActivePricing());
+    window.addEventListener("yellaride-pricing-change", syncPricing);
+    window.addEventListener("storage", syncPricing);
+    return () => {
+      window.removeEventListener("yellaride-pricing-change", syncPricing);
+      window.removeEventListener("storage", syncPricing);
+    };
+  }, []);
+
+  const simulateNewRidePayment = () => {
+    const idx = records.length;
+    const drv = drivers[idx % drivers.length];
+    const pax = passengers[idx % passengers.length];
+    const payMethod = methods[idx % methods.length].name;
+    const distanceKm = 4 + (idx % 7);
+    const durationMin = 10 + (idx % 12);
+    const calc = calculateLiveRideFare(drv.vehicle, distanceKm, durationMin);
+    const nowTime = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false });
+    const txnId = `TXN-${Date.now().toString().slice(-5)}`;
+    const rideId = `YR-${4100 + (idx % 900)}`;
+
+    const newRecord = {
+      id: txnId,
+      rideId,
+      date: localDate(0),
+      time: nowTime,
+      driverId: drv.id,
+      driver: drv.name,
+      passenger: pax,
+      city: drv.city,
+      vehicle: drv.vehicle,
+      method: payMethod,
+      base: calc.base,
+      distance: calc.distance,
+      surge: 0,
+      discount: 0,
+      tax: calc.tax,
+      fare: calc.fare,
+      commission: calc.commission,
+      earnings: calc.earnings,
+      paymentStatus: "Completed",
+      payoutStatus: "Pending",
+      paymentReference: `PG-LIVE-${Date.now().toString().slice(-5)}`,
+      payoutReference: "",
+      payoutRequestId: "",
+      history: [
+        {
+          action: `Calculated from Active Pricing (${calc.vehicleKey}: Base ₹${calc.base}, Comm ${calc.commissionPct}%, GST ${calc.gstPct}%)`,
+          date: localDate(0)
+        },
+        {
+          action: `Payment completed via ${payMethod}`,
+          date: localDate(0)
+        }
+      ]
+    };
+
+    setRecords(prev => [newRecord, ...prev]);
+    setPage(1);
+    setMessage(
+      `Simulated new ${calc.vehicleKey} ride (${rideId}) using Active Pricing: Fare ${INR(calc.fare)} (Commission ${calc.commissionPct}% = ${INR(calc.commission)}, GST ${calc.gstPct}% = ${INR(calc.tax)}).`
+    );
+  };
 
   useEffect(() => {
     try {
@@ -450,7 +515,10 @@ export default function PaymentsEarnings() {
     (city === "All" || r.city === city)
   ), [records, days, city]);
 
-  const paid = report.filter(r => r.paymentStatus === "Completed");
+  const paid = useMemo(
+    () => report.filter(r => r.paymentStatus === "Completed"),
+    [report]
+  );
   const revenue = paid.reduce((s, r) => s + r.fare, 0);
   const commission = paid.reduce((s, r) => s + r.commission, 0);
   const driverEarnings = paid.reduce((s, r) => s + r.earnings, 0);
@@ -655,6 +723,23 @@ export default function PaymentsEarnings() {
           </button>
         </div>
       </header>
+
+      <div className="pe-pricing-strip">
+        <div className="pe-pricing-info">
+          <ShieldCheck size={16} />
+          <span>
+            <strong>Active Pricing Applied (Future Rides):</strong>{" "}
+            Bike ₹{activePricing.vehicles.Bike?.base} base ({activePricing.vehicles.Bike?.commission}% comm) ·
+            Auto ₹{activePricing.vehicles.Auto?.base} base ({activePricing.vehicles.Auto?.commission}% comm) ·
+            Cab ₹{activePricing.vehicles["Cab Premium"]?.base} base ({activePricing.vehicles["Cab Premium"]?.commission}% comm) ·
+            GST {activePricing.other?.gst ?? 18}%.{" "}
+            <em>Past completed payments remain locked.</em>
+          </span>
+        </div>
+        <button type="button" className="pe-sim-ride-btn" onClick={simulateNewRidePayment}>
+          + Simulate New Ride Payment
+        </button>
+      </div>
 
       {message && (
         <div className="pe-message">
@@ -940,7 +1025,7 @@ export default function PaymentsEarnings() {
                 {[...driverRows]
                   .sort((a, b) => b.earnings - a.earnings)
                   .slice(0, 6)
-                  .map((d, i) => (
+                  .map(d => (
                     <tr key={d.id}>
                       <td>
                         <div className="pe-driver-name">

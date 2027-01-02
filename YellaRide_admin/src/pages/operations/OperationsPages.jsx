@@ -22,6 +22,7 @@ import DemandRadar from './DemandRadar';
 import TeamTasks from './TeamTasks';
 import EtaTracking from './EtaTracking';
 import DriverPerformance from './DriverPerformance';
+import ParcelDelivery from '../admin/ParcelDelivery';
 import { SEED_SOS, SEED_INCIDENTS, SEED_TASKS, SEED_SCHEDULED, SEED_SHARED, STAFF } from '../../data/opsModules';
 
 const PAGES = {
@@ -33,6 +34,7 @@ const PAGES = {
   'Driver Performance Monitoring': DriverPerformance,
   'DemandRadar': DemandRadar,
   'Ride Management': RideManagement,
+  'Parcel Delivery': ParcelDelivery,
   'Driver Dispatch & Allocation': RideDispatch,
   'Scheduling & Shared Rides': SchedulingShared,
   'Ride Delay Management': RideDelays,
@@ -127,7 +129,7 @@ export default function OperationsPages({
 
   return (
     <div className="ops-page">
-      <Page data={data} now={now} openRide={setOpenRideId} goTo={setActivePage} />
+      <Page data={data} now={now} openRide={setOpenRideId} goTo={setActivePage} readOnly={readOnly} />
       {openRideId && <RideModal key={openRideId} rideId={openRideId} onClose={closeRide} now={now} data={data} />}
     </div>
   );

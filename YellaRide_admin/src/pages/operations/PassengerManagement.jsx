@@ -2,10 +2,19 @@ import './PassengerManagement.css';
 import { useState } from 'react';
 import { PageTitle, Stats, Panel, Badge, SearchBox, Filter, Table, ViewButton, PersonCell } from './OpsShared';
 import { Modal, Section, Facts, CallButton } from './OpsShared';
-import { formatTime } from './opsLogic';
-import { OPEN, rupees } from './opsLogic';
+import { formatTime, OPEN, rupees } from './opsLogic';
+import { INITIAL_PARCEL_ORDERS } from '../../config/passengerServices';
 
 const FLAGS = ['Normal', 'Watchlist', 'Restricted'];
+
+function readParcels() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('yellaride_parcels_v2'));
+    return Array.isArray(saved) && saved.length ? saved : INITIAL_PARCEL_ORDERS;
+  } catch {
+    return INITIAL_PARCEL_ORDERS;
+  }
+}
 
 export default function PassengerManagement({ data, openRide }) {
   const { passengers, rideRecords, passengerOps, setPassengerOps, operator, log } = data;
@@ -17,6 +26,7 @@ export default function PassengerManagement({ data, openRide }) {
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const term = search.trim().toLowerCase();
+  const allParcels = readParcels();
 
   // Passengers from the Admin list, plus anyone who booked a ride but is not in that list yet.
   const people = new Map();
@@ -115,6 +125,25 @@ export default function PassengerManagement({ data, openRide }) {
                 <tr key={h.id}><td className="ride-id">{h.id}</td><td>{h.date}</td><td>{h.route}</td><td>{rupees(h.amount)}</td><td><Badge value={h.status} /></td>
                   <td>{h.canOpen && <ViewButton onClick={() => { setOpenKey(null); openRide(h.id); }} />}</td></tr>
               ))} />
+          </Section>
+
+          <Section title="Parcel deliveries">
+            <Table
+              headers={['Parcel ID', 'Pickup → Drop', 'Type', 'Weight', 'Payment', 'Status']}
+              empty="No parcel orders recorded for this passenger."
+              rows={allParcels
+                .filter(o => o.passengerName === current.name || o.passengerId === current.id)
+                .map(o => (
+                  <tr key={o.id}>
+                    <td className="ride-id">{o.id}</td>
+                    <td>{o.pickup} → {o.drop}</td>
+                    <td>{o.parcelType}</td>
+                    <td>{o.weightSlab}</td>
+                    <td>{o.paymentMethod}</td>
+                    <td><Badge value={o.status} /></td>
+                  </tr>
+                ))}
+            />
           </Section>
 
           <Section title="Notes">

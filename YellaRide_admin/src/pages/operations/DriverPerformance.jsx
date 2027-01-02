@@ -10,56 +10,77 @@ import {
   Eye,
   X,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Trophy,
+  Award
 } from 'lucide-react';
 import { PersonCell, VehicleBadge } from './OpsShared';
 import { normalizeVehicleName } from './opsMedia';
+import { attachDriverRankings } from '../../utils/driverRanking';
 
 // Performance is worked out from the shared driver list and the ride records, so it always matches the other pages.
 // BACKEND: GET /api/drivers/performance
 function buildPerformance(drivers, rides) {
-  return drivers.filter(d => d.status === 'Approved').map(d => {
+  const base = drivers.filter(d => d.status === 'Approved').map(d => {
     const own = rides.filter(r => r.driver === d.name);
     const done = own.filter(r => r.status === 'Completed');
     const cancelled = own.filter(r => r.status === 'Cancelled').length;
     const closed = done.length + cancelled;
+    const acceptanceRate = Math.min(99, Math.round(60 + d.rating * 7));
+    const completionRate = closed ? Math.round((done.length / closed) * 100) : 100;
     return {
-      id: d.id, name: d.name, vehicle: d.vehicle, rides: d.rides, rating: d.rating,
-      acceptance: `${Math.min(99, Math.round(60 + d.rating * 7))}%`,
-      completion: `${closed ? Math.round((done.length / closed) * 100) : 100}%`,
+      id: d.id,
+      name: d.name,
+      vehicle: d.vehicle,
+      rides: d.rides,
+      rating: d.rating,
+      acceptanceRate,
+      completionRate,
+      acceptance: `${acceptanceRate}%`,
+      completion: `${completionRate}%`,
       cancellations: cancelled,
+      kyc: 'Verified',
+      status: 'Available',
       earnings: Math.round(done.reduce((t, r) => t + r.fare, 0) * 0.8)
     };
   });
+  return attachDriverRankings(base).sort((a, b) => a.ranking.rank - b.ranking.rank);
 }
 
 export default function DriverPerformance({ data }) {
   const drivers = useMemo(() => buildPerformance(data.drivers, data.rideRecords), [data.drivers, data.rideRecords]);
   const [search, setSearch] = useState('');
+  const [tierFilter, setTierFilter] = useState('All Tiers');
   const [selectedDriver, setSelectedDriver] = useState(null);
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 8;
 
-  const filteredDrivers = drivers.filter(driver =>
-    driver.name.toLowerCase().includes(search.toLowerCase()) ||
-    driver.id.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredDrivers = drivers.filter(driver => {
+    const q = search.toLowerCase();
+    const matchesSearch =
+      driver.name.toLowerCase().includes(q) ||
+      driver.id.toLowerCase().includes(q) ||
+      driver.ranking.tier.toLowerCase().includes(q);
+    const matchesTier = tierFilter === 'All Tiers' || driver.ranking.tier === tierFilter;
+    return matchesSearch && matchesTier;
+  });
 
   const pageCount = Math.max(1, Math.ceil(filteredDrivers.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
   const pagedDrivers = filteredDrivers.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
-  const averageRating = (
-    drivers.reduce((total, driver) => total + driver.rating, 0) /
-    drivers.length
-  ).toFixed(1);
+  const averageRating = drivers.length
+    ? (drivers.reduce((total, driver) => total + driver.rating, 0) / drivers.length).toFixed(1)
+    : '0.0';
+
+  const topThree = drivers.slice(0, 3);
 
   return (
     <div className="performance-page">
       <div className="page-heading">
         <div>
-          <h2>Driver Performance</h2>
-          <p>Monitor driver ratings, ride completion and service quality</p>
+          <h2>Driver Performance & Ranking</h2>
+          <p>Monitor driver rankings, tiers, ratings, ride completion and service quality</p>
         </div>
       </div>
 
@@ -84,26 +105,76 @@ export default function DriverPerformance({ data }) {
 
         <div className="performance-stat-card kpi-teal">
           <Clock size={22} />
-          <p>Average Completion</p>
-          <h2>91.6%</h2>
+          <p>Platinum / Gold</p>
+          <h2>{drivers.filter(d => ['Platinum', 'Gold'].includes(d.ranking.tier)).length}</h2>
         </div>
       </div>
+
+      {topThree.length > 0 && (
+        <div className="performance-podium-panel">
+          <div className="performance-podium-head">
+            <h3><Trophy size={17} /> Top Ranked Drivers</h3>
+            <span>Ranked by Rating, Volume, Acceptance & Completion</span>
+          </div>
+          <div className="performance-podium-grid">
+            {topThree.map(driver => (
+              <button
+                type="button"
+                key={driver.id}
+                className={`perf-podium-card perf-rank-${driver.ranking.rank}`}
+                onClick={() => setSelectedDriver(driver)}
+              >
+                <div className="perf-podium-top">
+                  <span className={`perf-rank-badge rank-top-${driver.ranking.rank}`}>
+                    #{driver.ranking.rank}
+                  </span>
+                  <span className={`perf-tier-pill tier-${driver.ranking.tierSlug}`}>
+                    <Award size={12} /> {driver.ranking.tier}
+                  </span>
+                  <strong>{driver.ranking.score} / 100</strong>
+                </div>
+                <PersonCell name={driver.name} subtitle={`${driver.id} · ${driver.rides} rides`} role="driver" />
+                <div className="perf-podium-meta">
+                  <span className="performance-rating">
+                    <Star size={13} fill="currentColor" /> {driver.rating}
+                  </span>
+                  <span>{driver.acceptance} Accept</span>
+                  <span>{driver.completion} Done</span>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="performance-panel">
         <div className="performance-toolbar">
           <div>
-            <h3>Driver Performance Report</h3>
-            <p>Compare driver activity and service quality</p>
+            <h3>Driver Ranking & Performance Report</h3>
+            <p>Compare driver rank, tier score, activity and service quality</p>
           </div>
 
-          <div className="performance-search">
-            <Search size={18} />
-            <input
-              type="text"
-              placeholder="Search driver..."
-              value={search}
-              onChange={e => { setSearch(e.target.value); setPage(1); }}
-            />
+          <div className="performance-controls">
+            <select
+              className="performance-tier-select"
+              value={tierFilter}
+              onChange={e => { setTierFilter(e.target.value); setPage(1); }}
+              aria-label="Filter by tier"
+            >
+              {['All Tiers', 'Platinum', 'Gold', 'Silver', 'Bronze'].map(t => (
+                <option key={t} value={t}>{t}</option>
+              ))}
+            </select>
+
+            <div className="performance-search">
+              <Search size={18} />
+              <input
+                type="text"
+                placeholder="Search driver..."
+                value={search}
+                onChange={e => { setSearch(e.target.value); setPage(1); }}
+              />
+            </div>
           </div>
         </div>
 
@@ -111,13 +182,14 @@ export default function DriverPerformance({ data }) {
           <table>
             <thead>
               <tr>
+                <th>Rank</th>
                 <th>Driver</th>
+                <th>Tier & Score</th>
                 <th>Vehicle</th>
                 <th>Total Rides</th>
                 <th>Rating</th>
                 <th>Acceptance</th>
                 <th>Completion</th>
-                <th>Cancellations</th>
                 <th>Earnings</th>
                 <th>Action</th>
               </tr>
@@ -127,7 +199,20 @@ export default function DriverPerformance({ data }) {
               {pagedDrivers.map(driver => (
                 <tr key={driver.id}>
                   <td>
+                    <span className={`perf-rank-badge rank-top-${driver.ranking.rank <= 3 ? driver.ranking.rank : 'other'}`}>
+                      #{driver.ranking.rank}
+                    </span>
+                  </td>
+                  <td>
                     <PersonCell name={driver.name} subtitle={driver.id} role="driver" />
+                  </td>
+                  <td>
+                    <div className="perf-tier-cell">
+                      <span className={`perf-tier-pill tier-${driver.ranking.tierSlug}`}>
+                        <Award size={12} /> {driver.ranking.tier}
+                      </span>
+                      <small>{driver.ranking.score} / 100</small>
+                    </div>
                   </td>
                   <td><VehicleBadge type={driver.vehicle} /></td>
                   <td>{driver.rides}</td>
@@ -139,7 +224,6 @@ export default function DriverPerformance({ data }) {
                   </td>
                   <td>{driver.acceptance}</td>
                   <td>{driver.completion}</td>
-                  <td>{driver.cancellations}</td>
                   <td>₹{driver.earnings.toLocaleString('en-IN')}</td>
                   <td>
                     <button
@@ -154,7 +238,7 @@ export default function DriverPerformance({ data }) {
 
               {filteredDrivers.length === 0 && (
                 <tr>
-                  <td colSpan="9" className="performance-empty">
+                  <td colSpan="10" className="performance-empty">
                     No drivers found
                   </td>
                 </tr>
@@ -187,16 +271,26 @@ export default function DriverPerformance({ data }) {
       </div>
 
       {selectedDriver && (
-        <div className="performance-modal-overlay">
+        <div className="performance-modal-overlay" onMouseDown={e => { if (e.target === e.currentTarget) setSelectedDriver(null); }}>
           <div className="performance-modal">
             <div className="performance-modal-header">
               <div>
                 <h3>{selectedDriver.name}</h3>
-                <p>{selectedDriver.id}</p>
+                <p>{selectedDriver.id} · Rank #{selectedDriver.ranking.rank} ({selectedDriver.ranking.tier})</p>
               </div>
               <button onClick={() => setSelectedDriver(null)}>
                 <X size={20} />
               </button>
+            </div>
+
+            <div className="perf-modal-rank-banner">
+              <span className={`perf-rank-badge rank-top-${selectedDriver.ranking.rank <= 3 ? selectedDriver.ranking.rank : 'other'}`}>
+                #{selectedDriver.ranking.rank}
+              </span>
+              <span className={`perf-tier-pill tier-${selectedDriver.ranking.tierSlug}`}>
+                <Award size={13} /> {selectedDriver.ranking.tier}
+              </span>
+              <strong>{selectedDriver.ranking.score} / 100</strong>
             </div>
 
             <div className="performance-details">

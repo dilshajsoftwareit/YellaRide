@@ -81,11 +81,42 @@ export const adminApi = {
   resolveFeedback: reviewId =>
     apiRequest(`/api/admin/feedback/${reviewId}/resolve`, { method: 'PATCH' }),
 
-  // Wallet & Transactions
+  // Wallet & Transactions (Java Spring Boot + RazorpayX / Cashfree Payouts Contract)
+  // Note: Only authorized ADMIN role manages financial transactions (no Super Admin role).
+  // All outgoing mutations accept an idempotencyKey + OTP/MFA verification token and await
+  // verified gateway webhook confirmation before mutating the confirmed ledger balance.
   getWalletOverview: (params = {}) => apiRequest(`/api/admin/wallet/overview${buildQuery(params)}`),
   getWalletTransactions: (params = {}) => apiRequest(`/api/admin/wallet/transactions${buildQuery(params)}`),
-  createWalletFunding: data => apiRequest('/api/admin/wallet/funding', { method: 'POST', body: data }),
-  createWalletWithdrawal: data => apiRequest('/api/admin/wallet/withdrawals', { method: 'POST', body: data }),
+  requestWalletOtp: ({ actionType, amount, destinationId }) =>
+    apiRequest('/api/admin/wallet/mfa/request-otp', {
+      method: 'POST',
+      body: { actionType, amount, destinationId }
+    }),
+  createWalletFunding: (data, idempotencyKey) =>
+    apiRequest('/api/admin/wallet/funding', {
+      method: 'POST',
+      headers: idempotencyKey ? { 'X-Idempotency-Key': idempotencyKey } : {},
+      body: data
+    }),
+  createWalletWithdrawal: (data, idempotencyKey) =>
+    apiRequest('/api/admin/wallet/withdrawals', {
+      method: 'POST',
+      headers: idempotencyKey ? { 'X-Idempotency-Key': idempotencyKey } : {},
+      body: data
+    }),
+  initiateDriverPayout: (data, idempotencyKey) =>
+    apiRequest('/api/admin/wallet/driver-payouts', {
+      method: 'POST',
+      headers: idempotencyKey ? { 'X-Idempotency-Key': idempotencyKey } : {},
+      body: data
+    }),
+  cancelWalletTransaction: (transactionId, reason) =>
+    apiRequest(`/api/admin/wallet/transactions/${transactionId}/cancel`, {
+      method: 'POST',
+      body: { reason }
+    }),
+  reconcileWalletLedger: () =>
+    apiRequest('/api/admin/wallet/reconcile', { method: 'POST' }),
 
   // Payments & Earnings
   getPayments: (params = {}) => apiRequest(`/api/admin/payments${buildQuery(params)}`),

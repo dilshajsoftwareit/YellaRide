@@ -1194,3 +1194,476 @@
   }
 }
 
+
+
+/* =========================================================================
+   DRIVER RANKING LEADERBOARD, TIERS & VEHICLE DETAILS
+   ========================================================================= */
+
+.drivers-leaderboard {
+  padding: 18px 20px;
+  margin-bottom: 18px;
+  background: var(--d-card);
+  border: 1px solid var(--d-border);
+  border-radius: 14px;
+  box-shadow: 0 3px 14px rgba(18, 42, 82, 0.04);
+}
+
+.drivers-leaderboard-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.drivers-leaderboard-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 3px;
+  font-size: 16px;
+  font-weight: 850;
+  color: var(--d-text);
+}
+
+.drivers-leaderboard-head h2 svg {
+  color: #d97706;
+}
+
+.drivers-leaderboard-head p {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--d-muted);
+}
+
+.drivers-leaderboard-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.drivers-podium-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.driver-podium-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 15px 16px;
+  border-radius: 13px;
+  border: 1px solid var(--d-border);
+  background: #f8fbff;
+  text-align: left;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.driver-podium-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--d-primary);
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.1);
+}
+
+.driver-podium-card.podium-rank-1 {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  border-color: #fcd34d;
+}
+
+.driver-podium-card.podium-rank-2 {
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+  border-color: #cbd5e1;
+}
+
+.driver-podium-card.podium-rank-3 {
+  background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+  border-color: #fdba74;
+}
+
+.driver-podium-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.driver-podium-score {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 900;
+  color: #142642;
+}
+
+.driver-podium-body {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.driver-podium-body img,
+.driver-podium-body .driver-photo-fallback {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+}
+
+.driver-podium-body > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.driver-podium-body strong {
+  font-size: 14px;
+  font-weight: 850;
+  color: #0f1f3d;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.driver-podium-body small {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #475569;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.driver-podium-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #1e293b;
+}
+
+.driver-podium-stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.driver-podium-stats svg {
+  color: #f59e0b;
+  fill: #f59e0b;
+}
+
+/* Rank Badges & Tier Pills */
+
+.driver-rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 900;
+  background: #eef2f7;
+  color: #334155;
+}
+
+.driver-rank-badge.rank-top-1 {
+  background: #f59e0b;
+  color: #fff;
+}
+
+.driver-rank-badge.rank-top-2 {
+  background: #64748b;
+  color: #fff;
+}
+
+.driver-rank-badge.rank-top-3 {
+  background: #c2410c;
+  color: #fff;
+}
+
+.driver-rank-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.driver-rank-cell small {
+  font-size: 11px;
+  font-weight: 750;
+  color: var(--d-muted);
+}
+
+.driver-tier-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 850;
+  white-space: nowrap;
+}
+
+.driver-tier-pill.tier-platinum {
+  background: #ede9fe;
+  color: #5b21b6;
+  border: 1px solid #c4b5fd;
+}
+
+.driver-tier-pill.tier-gold {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+.driver-tier-pill.tier-silver {
+  background: #e2e8f0;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+
+.driver-tier-pill.tier-bronze {
+  background: #ffedd5;
+  color: #9a3412;
+  border: 1px solid #fdba74;
+}
+
+/* Vehicle Color Swatch & Plate Badges */
+
+.driver-veh-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.driver-color-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(15, 23, 42, 0.25);
+  flex-shrink: 0;
+}
+
+.driver-color-dd {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.driver-plate-mini {
+  display: inline-block;
+  width: fit-content;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #fef9c3;
+  border: 1px solid #eab308;
+  color: #1e293b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+}
+
+.driver-plate-badge {
+  margin-left: auto;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  white-space: nowrap;
+}
+
+.driver-plate-badge.plate-yellow {
+  background: #facc15;
+  border: 1.5px solid #a16207;
+  color: #0f172a;
+}
+
+.driver-plate-badge.plate-white {
+  background: #f8fafc;
+  border: 1.5px solid #475569;
+  color: #0f172a;
+}
+
+/* Drawer Ranking & Vehicle Photo */
+
+.driver-rank-summary {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 14px;
+}
+
+.driver-rank-medal {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  font-weight: 950;
+  background: #e2e8f0;
+  color: #1e293b;
+}
+
+.driver-rank-medal.rank-top-1 {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #fff;
+}
+
+.driver-rank-medal.rank-top-2 {
+  background: linear-gradient(135deg, #64748b, #475569);
+  color: #fff;
+}
+
+.driver-rank-medal.rank-top-3 {
+  background: linear-gradient(135deg, #ea580c, #c2410c);
+  color: #fff;
+}
+
+.driver-rank-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.driver-rank-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.driver-rank-score {
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--d-text);
+}
+
+.driver-rank-meta p {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--d-muted);
+  line-height: 1.4;
+}
+
+.driver-rank-bars {
+  display: grid;
+  gap: 9px;
+}
+
+.driver-rank-bar-item > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 750;
+  margin-bottom: 4px;
+  color: var(--d-text);
+}
+
+.driver-rank-track {
+  height: 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.driver-rank-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #2563eb, #0ea5e9);
+}
+
+.driver-vehicle-photo-card {
+  width: 100%;
+  padding: 8px;
+  margin-bottom: 14px;
+  border: 1px solid var(--d-border);
+  border-radius: 11px;
+  background: var(--d-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.driver-vehicle-photo-card img {
+  width: 100%;
+  height: 165px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.driver-vehicle-photo-card span {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--d-primary);
+}
+
+.driver-photo-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  background: rgba(8, 15, 32, 0.78);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.driver-photo-lightbox-inner {
+  width: min(760px, 100%);
+  background: var(--d-card);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.driver-photo-lightbox-inner button {
+  align-self: flex-end;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--d-border);
+  background: var(--d-soft);
+  color: var(--d-text);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.driver-photo-lightbox-inner img {
+  width: 100%;
+  border-radius: 10px;
+}
+
+@media (max-width: 980px) {
+  .drivers-podium-grid {
+    grid-template-columns: 1fr;
+  }
+}

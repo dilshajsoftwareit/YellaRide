@@ -11,7 +11,9 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(18px, 3vh, 34px);
   min-height: 0;
   padding: clamp(20px, 3vh, 38px) clamp(24px, 5vw, 60px);
   overflow: hidden;
@@ -23,6 +25,8 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  width: 100%;
+  max-width: 540px;
   flex-shrink: 0;
 }
 
@@ -56,7 +60,9 @@
 }
 
 .login-brand-content {
-  margin-top: clamp(14px, 2.8vh, 34px);
+  width: 100%;
+  max-width: 540px;
+  margin-top: 0;
   position: relative;
   z-index: 1;
   flex-shrink: 0;
@@ -100,19 +106,22 @@
 }
 
 .login-illustration {
-  margin-top: clamp(10px, 1.6vh, 22px);
-  flex: 1 1 auto;
+  width: 100%;
+  max-width: 540px;
+  margin-top: clamp(6px, 1.2vh, 16px);
+  flex: 0 1 auto;
   min-height: 0;
   display: flex;
-  align-items: flex-end;
-  justify-content: center;
+  align-items: center;
+  justify-content: flex-start;
 }
 
 .login-illustration img {
-  width: auto;
-  max-width: min(560px, 100%);
-  max-height: clamp(140px, 26vh, 250px);
+  width: 100%;
+  max-width: min(520px, 100%);
+  max-height: clamp(150px, 30vh, 270px);
   object-fit: contain;
+  border-radius: 14px;
   display: block;
 }
 

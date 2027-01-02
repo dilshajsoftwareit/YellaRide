@@ -1,14 +1,15 @@
 import {
-  LayoutDashboard, Radio, Map, Users, Timer, Radar, CarFront, Send, Cpu,
+  LayoutDashboard, Radio, Map, Users, Package, Timer, Radar, CarFront, Send, Cpu,
   CalendarClock, Hourglass, CircleX, UserRound, Siren, TriangleAlert,
   ChartNoAxesCombined, FileText, Bell, ListChecks, Truck, FileWarning,
-  Ticket, MessageSquareWarning, SearchCheck, ClipboardCheck, Wallet,
+  Ticket, SearchCheck, ClipboardCheck, Wallet,
   ShieldAlert, Headset, BookOpen, Star, History
 } from 'lucide-react';
 
 export const ADMIN_PAGES = [
   { id: 'overview', label: 'Overview' },
   { id: 'passengers', label: 'Passengers' },
+  { id: 'parcels', label: 'Parcel Delivery' },
   { id: 'drivers', label: 'Drivers' },
   { id: 'driver-kyc', label: 'Driver KYC' },
   { id: 'feedback', label: 'App Feedback & Reviews' },
@@ -29,6 +30,7 @@ export const OPERATIONS_MENU = [
   { section: 'Monitor', name: 'DemandRadar', label: 'Demand Radar', icon: Radar },
 
   { section: 'Rides', name: 'Ride Management', icon: CarFront },
+  { section: 'Rides', name: 'Parcel Delivery', icon: Package },
   { section: 'Rides', name: 'Driver Dispatch & Allocation', label: 'Dispatch & Allocation', icon: Send },
   { section: 'Rides', name: 'AI Driver Matching Monitor', label: 'AI Matching Monitor', icon: Cpu },
   { section: 'Rides', name: 'Scheduling & Shared Rides', icon: CalendarClock },
@@ -51,8 +53,7 @@ export const OPERATIONS_MENU = [
 
 export const SUPPORT_MENU = [
   { section: 'Support Desk', id: 'overview', label: 'Support Overview', icon: LayoutDashboard },
-  { section: 'Support Desk', id: 'tickets', label: 'Ticket Management', icon: Ticket },
-  { section: 'Support Desk', id: 'complaints', label: 'Complaints Management', icon: MessageSquareWarning },
+  { section: 'Support Desk', id: 'tickets', label: 'Tickets & Complaints', icon: Ticket },
   { section: 'Support Desk', id: 'investigation', label: 'Complaint Investigation', icon: SearchCheck },
   { section: 'Support Desk', id: 'resolution', label: 'Resolution & Escalation', icon: ClipboardCheck },
   { section: 'Support Desk', id: 'refunds', label: 'Refunds & Payments', icon: Wallet },

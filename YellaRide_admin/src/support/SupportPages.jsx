@@ -1,6 +1,5 @@
 import SupportOverview from '../pages/support/SupportOverview';
 import TicketManagement from '../pages/support/TicketManagement';
-import ComplaintsManagement from '../pages/support/ComplaintsManagement';
 import ComplaintInvestigation from '../pages/support/ComplaintInvestigation';
 import ResolutionEscalation from '../pages/support/ResolutionEscalation';
 import RefundsPayments from '../pages/support/RefundsPayments';
@@ -14,7 +13,7 @@ import SupportActivityLog from '../pages/support/SupportActivityLog';
 const SUPPORT_PAGES = {
   overview: SupportOverview,
   tickets: TicketManagement,
-  complaints: ComplaintsManagement,
+  complaints: TicketManagement,
   investigation: ComplaintInvestigation,
   resolution: ResolutionEscalation,
   refunds: RefundsPayments,

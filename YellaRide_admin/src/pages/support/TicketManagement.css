@@ -174,3 +174,220 @@
   font-size: 11px;
   color: var(--dashboard-muted, #475569);
 }
+
+/* Unified Tickets & Complaints Controls & Cards View */
+
+.sp-tk-view-toggle {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid var(--border-color, #dce4ef);
+  background: var(--card-bg, #ffffff);
+  gap: 3px;
+}
+
+.sp-tk-view-toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--dashboard-muted, #475569);
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.sp-tk-view-toggle button.active {
+  background: var(--primary-action, #2563eb);
+  color: #ffffff;
+}
+
+.sp-tk-split-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sp-tk-split-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sp-tk-ratio-bar {
+  display: flex;
+  width: 100%;
+  height: 28px;
+  border-radius: 8px;
+  overflow: hidden;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.sp-tk-ratio-passenger {
+  background: var(--kpi-blue-bg, #e3efff);
+  color: var(--kpi-blue-text, #102b57);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 2px solid var(--card-bg, #ffffff);
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+.sp-tk-ratio-driver {
+  background: var(--kpi-teal-bg, #dcf8f5);
+  color: var(--kpi-teal-text, #114d4b);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+.sp-tk-complaint-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 5px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--danger-bg, #fee2e2);
+  color: var(--danger-text, #b91c1c);
+  font-size: 10px;
+  font-weight: 850;
+}
+
+.sp-tk-row-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sp-tk-cards-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sp-tk-card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.sp-tk-card {
+  background: var(--card-bg, #ffffff);
+  border: 1px solid var(--border-color, #dce4ef);
+  border-top: 3px solid var(--primary-action, #2563eb);
+  border-radius: 13px;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  box-shadow: var(--shadow-card, 0 2px 10px rgba(18, 42, 82, 0.04));
+}
+
+.sp-tk-card.severity-critical { border-top-color: #dc2626; }
+.sp-tk-card.severity-high { border-top-color: #f59e0b; }
+.sp-tk-card.severity-medium { border-top-color: #2563eb; }
+.sp-tk-card.severity-low { border-top-color: #10b981; }
+
+.sp-tk-card-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sp-tk-card-top > :last-child {
+  margin-left: auto;
+}
+
+.sp-tk-card-top .sp-tk-complaint-tag {
+  margin-top: 0;
+}
+
+.sp-tk-role-chip {
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+.sp-tk-role-chip.passenger {
+  background: var(--kpi-blue-bg, #e3efff);
+  color: var(--kpi-blue-text, #102b57);
+}
+
+.sp-tk-role-chip.driver {
+  background: var(--kpi-teal-bg, #dcf8f5);
+  color: var(--kpi-teal-text, #114d4b);
+}
+
+.sp-tk-card h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--dashboard-text, #14243d);
+}
+
+.sp-tk-card-person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  background: var(--surface-secondary, #f3f7fd);
+}
+
+.sp-tk-card-person strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.sp-tk-card-person small {
+  display: block;
+  font-size: 11px;
+  color: var(--dashboard-muted, #475569);
+  font-weight: 600;
+}
+
+.sp-tk-card-foot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color, #dce4ef);
+}
+
+.sp-tk-card-foot > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sp-tk-card-foot small {
+  font-size: 11px;
+  color: var(--dashboard-muted, #475569);
+  font-weight: 650;
+}
+
+@media (max-width: 1100px) {
+  .sp-tk-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 680px) {
+  .sp-tk-card-grid { grid-template-columns: 1fr; }
+}

@@ -11,6 +11,7 @@ import { authApi, clearAuthToken } from './services/api';
 import Overview from './pages/admin/Overview';
 import Drivers from './pages/admin/Drivers';
 import Passengers from './pages/admin/Passengers';
+import ParcelDelivery from './pages/admin/ParcelDelivery';
 import DriverKYC from './pages/admin/DriverKYC';
 import AppFeedback from './pages/admin/AppFeedback';
 import WalletTransactions from './pages/admin/WalletTransactions';
@@ -33,6 +34,7 @@ const ADMIN_PAGES = {
   overview: Overview,
   drivers: Drivers,
   passengers: Passengers,
+  parcels: ParcelDelivery,
   'driver-kyc': DriverKYC,
   feedback: AppFeedback,
   wallet: WalletTransactions,

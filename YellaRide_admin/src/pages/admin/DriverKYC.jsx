@@ -1,57 +1,78 @@
 
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ShieldCheck, ShieldAlert, Clock3, CircleCheck,
-  CircleX, Search, RotateCcw, Download, Eye,
+  Search, RotateCcw, Download, Eye,
   X, FileText, CalendarDays, MapPin, Phone,
   Bike, CarFront, Check, AlertTriangle,
   History, Send, RefreshCcw, BellRing,
   Users, MessageSquare, ChevronLeft, ChevronRight,
-  CheckCheck, ClipboardList
+  CheckCheck, ClipboardList, Camera, User, CreditCard
 } from "lucide-react";
 import "./DriverKYC.css";
 import { exportTablePdf } from "../../utils/exportPdf";
+import { createDocumentPreviewSvg, createVehiclePhotoSvg } from "../../utils/driverVisuals";
 
-const STORAGE_KEY = "yellaride_kyc_advanced_v1";
+const STORAGE_KEY = "yellaride_kyc_advanced_v2";
 const PAGE_SIZE = 6;
 
+/*
+  YELLARIDE DRIVER KYC COMPLIANCE RULES
+  - Mandatory:
+      1. Identity Proof: Aadhaar Card OR PAN Card (any 1 required)
+      2. Driving Licence (mandatory)
+      3. Vehicle RC (mandatory)
+      4. Vehicle Photos (mandatory)
+  - Optional:
+      5. Vehicle Insurance (optional)
+      6. Fitness Certificate (optional)
+      7. Vehicle Permit (optional)
+      8. PUC Certificate (optional)
+*/
 const DOC_TYPES = [
-  { key: "aadhaar", label: "Aadhaar Card", required: true },
-  { key: "pan", label: "PAN Card", required: true },
-  { key: "license", label: "Driving Licence", required: true, expires: true },
-  { key: "rc", label: "Vehicle RC", required: true, expires: true },
-  { key: "insurance", label: "Vehicle Insurance", required: true, expires: true },
-  { key: "pollution", label: "Pollution Certificate", required: false, expires: true }
+  { key: "aadhaar", label: "Aadhaar Card", shortLabel: "Aadhaar", requirement: "either", group: "mandatory" },
+  { key: "pan", label: "PAN Card", shortLabel: "PAN", requirement: "either", group: "mandatory" },
+  { key: "license", label: "Driving Licence", shortLabel: "Licence", requirement: "mandatory", group: "mandatory", expires: true },
+  { key: "rc", label: "Vehicle RC", shortLabel: "RC", requirement: "mandatory", group: "mandatory", expires: true },
+  { key: "vehiclePhotos", label: "Vehicle Photos", shortLabel: "Vehicle", requirement: "mandatory", group: "mandatory" },
+  { key: "insurance", label: "Vehicle Insurance", shortLabel: "Insurance", requirement: "optional", group: "optional", expires: true },
+  { key: "fitness", label: "Fitness Certificate", shortLabel: "Fitness", requirement: "optional", group: "optional", expires: true },
+  { key: "permit", label: "Vehicle Permit", shortLabel: "Permit", requirement: "optional", group: "optional", expires: true },
+  { key: "pollution", label: "PUC Certificate", shortLabel: "PUC", requirement: "optional", group: "optional", expires: true }
 ];
+
+const MANDATORY_SINGLE_DOCS = DOC_TYPES.filter(t => t.requirement === "mandatory");
+const IDENTITY_PAIR_KEYS = ["aadhaar", "pan"];
 
 const driverNames = [
-  ["Ravi Kumar", "Visakhapatnam", "Bike", "Honda Activa 6G", 11, "2026-09-12"],
-  ["Kiran Rao", "Gajuwaka", "Auto", "Bajaj RE Compact", 22, "2026-09-18"],
-  ["Arjun Reddy", "MVP Colony", "Cab", "Maruti Suzuki Dzire", 33, "2026-09-22"],
-  ["Suresh Naidu", "Madhurawada", "Bike", "TVS Jupiter", 44, "2026-10-04"],
-  ["Manoj Varma", "Seethammadhara", "Auto", "Piaggio Ape Auto DX", 55, "2026-10-10"],
-  ["Vamsi Krishna", "Visakhapatnam", "Cab", "Hyundai Aura", 66, "2026-10-14"],
-  ["Rahul Sharma", "Gajuwaka", "Bike", "Hero Splendor Plus", 77, "2026-11-02"],
-  ["Prakash Reddy", "MVP Colony", "Auto", "Mahindra Treo", 82, "2026-11-08"],
-  ["Ajay Kumar", "Madhurawada", "Cab", "Tata Tigor", 19, "2026-11-15"],
-  ["Naveen Babu", "Visakhapatnam", "Bike", "Suzuki Access 125", 29, "2026-12-01"],
-  ["Ramesh Yadav", "Seethammadhara", "Auto", "Bajaj RE Diesel", 39, "2026-12-05"],
-  ["Sanjay Patel", "Gajuwaka", "Cab", "Maruti Suzuki WagonR", 49, "2026-12-08"]
+  ["Ravi Kumar", "Visakhapatnam", "Bike", "Honda Activa 6G", 11, "2026-09-12", "AP31 AB 1234", "Pearl Blue", "#1d4ed8", 2023, "1994-05-14", "O+", "45-12-8, Dwaraka Nagar, Visakhapatnam", "9876540001"],
+  ["Kiran Rao", "Gajuwaka", "Auto", "Bajaj RE Compact", 22, "2026-09-18", "AP31 CD 5678", "Yellow & Black", "#eab308", 2022, "1991-11-22", "B+", "12-4-19, Auto Nagar, Gajuwaka", "9876540002"],
+  ["Arjun Reddy", "MVP Colony", "Cab", "Maruti Suzuki Dzire", 33, "2026-09-22", "AP39 EF 9012", "Pearl White", "#e2e8f0", 2024, "1993-03-08", "A+", "Sector 4, MVP Colony, Visakhapatnam", "9876540003"],
+  ["Suresh Naidu", "Madhurawada", "Bike", "TVS Jupiter", 44, "2026-10-04", "AP31 GH 3456", "Titanium Grey", "#64748b", 2021, "1996-08-19", "AB+", "Plot 18, PM Palem, Madhurawada", "9876540004"],
+  ["Manoj Varma", "Seethammadhara", "Auto", "Piaggio Ape Auto DX", 55, "2026-10-10", "AP31 JK 7890", "Forest Green", "#15803d", 2022, "1990-01-27", "O+", "50-21-3, Seethammadhara North", "9876540005"],
+  ["Vamsi Krishna", "Visakhapatnam", "Cab", "Hyundai Aura", 66, "2026-10-14", "AP39 LM 2345", "Metallic Silver", "#94a3b8", 2021, "1995-07-03", "B+", "28-9-11, Jagadamba Junction", "9876540006"],
+  ["Rahul Sharma", "Gajuwaka", "Bike", "Hero Splendor Plus", 77, "2026-11-02", "AP31 NP 6789", "Matte Black", "#1e293b", 2023, "1997-04-12", "A+", "Near Steel Plant Gate, Gajuwaka", "9876540007"],
+  ["Prakash Reddy", "MVP Colony", "Auto", "Mahindra Treo", 82, "2026-11-08", "AP31 QR 4567", "Electric Blue", "#0284c7", 2024, "1992-09-30", "O-", "Sector 8, MVP Colony, Visakhapatnam", "9876540008"],
+  ["Ajay Kumar", "Madhurawada", "Cab", "Tata Tigor", 19, "2026-11-15", "AP39 ST 8901", "Crimson Red", "#dc2626", 2024, "1993-12-16", "B+", "Kommadi Main Rd, Madhurawada", "9876540009"],
+  ["Naveen Babu", "Visakhapatnam", "Bike", "Suzuki Access 125", 29, "2026-12-01", "AP31 UV 1234", "Pearl White", "#e2e8f0", 2023, "1998-06-25", "A+", "14-6-22, Beach Road, Visakhapatnam", "9876540010"],
+  ["Ramesh Yadav", "Seethammadhara", "Auto", "Bajaj RE Diesel", 39, "2026-12-05", "AP31 WX 5678", "Yellow & Black", "#eab308", 2020, "1989-10-09", "O+", "32-8-14, HB Colony, Seethammadhara", "9876540011"],
+  ["Sanjay Patel", "Gajuwaka", "Cab", "Maruti Suzuki WagonR", 49, "2026-12-08", "AP39 YZ 9012", "Metallic Silver", "#94a3b8", 2020, "1992-02-18", "AB+", "Old Gajuwaka Main Rd, Visakhapatnam", "9876540012"]
 ];
 
+// Order: [aadhaar, pan, license, rc, vehiclePhotos, insurance, fitness, permit, pollution]
 const seedStatuses = [
-  ["Approved","Approved","Approved","Approved","Approved","Approved"],
-  ["Approved","Approved","Approved","Approved","Approved","Missing"],
-  ["Approved","Approved","Approved","Approved","Approved","Approved"],
-  ["Approved","Pending","Pending","Missing","Missing","Missing"],
-  ["Approved","Approved","Approved","Approved","Approved","Missing"],
-  ["Rejected","Approved","Rejected","Pending","Missing","Missing"],
-  ["Approved","Approved","Approved","Approved","Approved","Approved"],
-  ["Pending","Pending","Approved","Pending","Missing","Missing"],
-  ["Approved","Approved","Approved","Approved","Approved","Approved"],
-  ["Approved","Pending","Missing","Missing","Missing","Missing"],
-  ["Missing","Missing","Missing","Missing","Missing","Missing"],
-  ["Rejected","Rejected","Pending","Missing","Missing","Missing"]
+  ["Approved", "Missing",  "Approved", "Approved", "Approved", "Approved", "Approved", "Missing",  "Approved"], // Ravi (Aadhaar only -> Verified!)
+  ["Missing",  "Approved", "Approved", "Approved", "Approved", "Approved", "Approved", "Approved", "Missing"],  // Kiran (PAN only -> Verified!)
+  ["Approved", "Approved", "Approved", "Approved", "Approved", "Approved", "Missing",  "Approved", "Approved"], // Arjun (Both -> Verified)
+  ["Approved", "Missing",  "Pending",  "Missing",  "Pending",  "Missing",  "Missing",  "Missing",  "Missing"],  // Suresh (Pending Review)
+  ["Approved", "Missing",  "Approved", "Approved", "Approved", "Missing",  "Missing",  "Missing",  "Missing"],  // Manoj (Mandatory only, all optionals missing -> Verified!)
+  ["Rejected", "Missing",  "Rejected", "Pending",  "Pending",  "Missing",  "Missing",  "Missing",  "Missing"],  // Vamsi (Rejected)
+  ["Missing",  "Approved", "Approved", "Approved", "Approved", "Approved", "Missing",  "Missing",  "Approved"], // Rahul (PAN only, expiring soon -> Verified)
+  ["Pending",  "Missing",  "Approved", "Pending",  "Pending",  "Missing",  "Missing",  "Missing",  "Missing"],  // Prakash (Pending Review)
+  ["Approved", "Approved", "Approved", "Approved", "Approved", "Approved", "Approved", "Approved", "Approved"], // Ajay (Insurance expired optional, mandatory valid)
+  ["Approved", "Missing",  "Missing",  "Missing",  "Pending",  "Missing",  "Missing",  "Missing",  "Missing"],  // Naveen (Missing Licence & RC)
+  ["Missing",  "Missing",  "Missing",  "Missing",  "Missing",  "Missing",  "Missing",  "Missing",  "Missing"],  // Ramesh (Awaiting Upload)
+  ["Missing",  "Rejected", "Pending",  "Missing",  "Rejected", "Missing",  "Missing",  "Missing",  "Missing"]   // Sanjay (Rejected)
 ];
 
 const dateOffset = days => {
@@ -85,21 +106,30 @@ const statusSlug = value =>
 
 function createSeed() {
   return driverNames.map((row, index) => {
-    const [name, city, vehicle, model, photo, joined] = row;
+    const [
+      name, city, vehicle, model, photo, joined,
+      plateNumber, vehicleColor, vehicleColorHex, manufactureYear,
+      dob, bloodGroup, address, emergencyContact
+    ] = row;
 
     const docs = Object.fromEntries(
       DOC_TYPES.map((type, i) => {
         const status = seedStatuses[index][i];
         const expiryDays =
           index === 6 ? 20 :
-          index === 8 && i === 4 ? -5 :
+          index === 8 && type.key === "insurance" ? -5 :
           index === 5 ? 15 : 240 + i * 25;
 
         return [type.key, {
           status,
           number: status === "Missing" ? "" :
-            type.key === "aadhaar" ? "XXXX XXXX 1234" :
-            type.key === "pan" ? "ABCDE1234F" :
+            type.key === "aadhaar" ? `XXXX XXXX ${4821 + index * 111}` :
+            type.key === "pan" ? `ABCDE${1234 + index}F` :
+            type.key === "license" ? `DL-AP31-2026-${1001 + index}` :
+            type.key === "vehiclePhotos" ? plateNumber :
+            type.key === "rc" ? `RC-${plateNumber.replace(/\s+/g, "")}` :
+            type.key === "fitness" ? `FC-AP31-${20260 + index}` :
+            type.key === "permit" ? `PRM-AP31-${4010 + index}` :
             `${type.key.toUpperCase()}-${1001 + index}`,
           uploaded: status === "Missing" ? "" : dateOffset(-8),
           expiry: type.expires && status !== "Missing"
@@ -115,9 +145,19 @@ function createSeed() {
     return {
       id: `DRV-${1001 + index}`,
       name,
+      email: `${name.toLowerCase().replace(/\s+/g, ".")}@example.com`,
       city,
       vehicle,
       model,
+      plateNumber,
+      vehicleColor,
+      vehicleColorHex,
+      manufactureYear,
+      dob,
+      gender: "Male",
+      bloodGroup,
+      address,
+      emergencyContact,
       photo: `https://randomuser.me/api/portraits/men/${photo}.jpg`,
       phone: `987650${String(1001 + index)}`,
       joined,
@@ -142,44 +182,89 @@ function documentIssue(doc, type) {
   return doc.status;
 }
 
-function getOverall(driver) {
-  const mandatory = DOC_TYPES.filter(t => t.required);
-  const results = mandatory.map(t =>
-    documentIssue(driver.docs[t.key], t)
-  );
+function getIdentityStatus(driver) {
+  const aadhaarType = DOC_TYPES.find(t => t.key === "aadhaar");
+  const panType = DOC_TYPES.find(t => t.key === "pan");
+  const aRes = documentIssue(driver.docs.aadhaar, aadhaarType);
+  const pRes = documentIssue(driver.docs.pan, panType);
 
-  if (results.includes("Rejected")) return "Rejected";
-  if (results.includes("Expired")) return "Expired";
-  if (results.every(s => s === "Approved" || s === "Expiring Soon")) {
+  if (aRes === "Approved" || pRes === "Approved") return "Approved";
+  if (aRes === "Pending" || pRes === "Pending") return "Pending";
+  if (aRes === "Rejected" || pRes === "Rejected") return "Rejected";
+  return "Missing";
+}
+
+function getUploadedIdentityKey(driver) {
+  const aStatus = driver.docs.aadhaar?.status;
+  const pStatus = driver.docs.pan?.status;
+  if (aStatus === "Approved") return "aadhaar";
+  if (pStatus === "Approved") return "pan";
+  if (aStatus && aStatus !== "Missing") return "aadhaar";
+  if (pStatus && pStatus !== "Missing") return "pan";
+  return "aadhaar";
+}
+
+function getOverall(driver) {
+  const identityRes = getIdentityStatus(driver);
+  const mandatoryResults = [
+    identityRes,
+    ...MANDATORY_SINGLE_DOCS.map(t => documentIssue(driver.docs[t.key], t))
+  ];
+
+  if (mandatoryResults.includes("Rejected")) return "Rejected";
+  if (mandatoryResults.includes("Expired")) return "Expired";
+  if (mandatoryResults.every(s => s === "Approved" || s === "Expiring Soon")) {
     return "Verified";
   }
-  if (results.every(s => s === "Missing")) return "Awaiting Upload";
+  if (mandatoryResults.every(s => s === "Missing")) return "Awaiting Upload";
   return "Pending Review";
 }
 
 function getMissing(driver) {
-  return DOC_TYPES.filter(t =>
-    t.required && driver.docs[t.key].status === "Missing"
-  );
+  const missing = [];
+  if (getIdentityStatus(driver) === "Missing") {
+    missing.push({ key: "identity", label: "Aadhaar or PAN (Any 1)" });
+  }
+  MANDATORY_SINGLE_DOCS.forEach(t => {
+    if (driver.docs[t.key].status === "Missing") {
+      missing.push(t);
+    }
+  });
+  return missing;
 }
 
 function getIssues(driver) {
-  return DOC_TYPES.filter(t => {
-    const result = documentIssue(driver.docs[t.key], t);
-    return [
-      "Missing", "Rejected", "Expired", "Expiring Soon"
-    ].includes(result);
+  const issues = [];
+  const idRes = getIdentityStatus(driver);
+  if (["Missing", "Rejected"].includes(idRes)) {
+    issues.push({ key: "identity", label: "Aadhaar or PAN (Any 1)" });
+  }
+  MANDATORY_SINGLE_DOCS.forEach(t => {
+    const res = documentIssue(driver.docs[t.key], t);
+    if (["Missing", "Rejected", "Expired", "Expiring Soon"].includes(res)) {
+      issues.push(t);
+    }
   });
+  // Optional docs only count as an issue if the driver actually uploaded them and they are Rejected/Expired/Expiring Soon
+  DOC_TYPES.filter(t => t.requirement === "optional").forEach(t => {
+    const doc = driver.docs[t.key];
+    if (doc.status === "Missing") return;
+    const res = documentIssue(doc, t);
+    if (["Rejected", "Expired", "Expiring Soon"].includes(res)) {
+      issues.push(t);
+    }
+  });
+  return issues;
 }
 
 function getProgress(driver) {
-  const mandatory = DOC_TYPES.filter(t => t.required);
-  const approved = mandatory.filter(t => {
-    const result = documentIssue(driver.docs[t.key], t);
-    return result === "Approved" || result === "Expiring Soon";
-  }).length;
-
-  return { approved, total: mandatory.length };
+  const total = 1 + MANDATORY_SINGLE_DOCS.length; // 4 mandatory slots: (Aadhaar OR PAN) + Licence + RC + Vehicle Photos
+  let approved = getIdentityStatus(driver) === "Approved" ? 1 : 0;
+  MANDATORY_SINGLE_DOCS.forEach(t => {
+    const res = documentIssue(driver.docs[t.key], t);
+    if (res === "Approved" || res === "Expiring Soon") approved += 1;
+  });
+  return { approved, total };
 }
 
 function Badge({ value }) {
@@ -191,9 +276,8 @@ function Badge({ value }) {
 }
 
 function Avatar({ driver, large = false }) {
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => setFailed(false), [driver.photo]);
+  const [failedSrc, setFailedSrc] = useState(null);
+  const failed = !driver.photo || failedSrc === driver.photo;
 
   return failed ? (
     <div className={`kyc2-avatar kyc2-fallback ${large ? "large" : ""}`}>
@@ -204,7 +288,7 @@ function Avatar({ driver, large = false }) {
       className={`kyc2-avatar ${large ? "large" : ""}`}
       src={driver.photo}
       alt={driver.name}
-      onError={() => setFailed(true)}
+      onError={() => setFailedSrc(driver.photo)}
     />
   );
 }
@@ -220,84 +304,23 @@ const DEMO_DOC_SIDES = {
   pan: ["Front"],
   license: ["Front", "Back"],
   rc: ["Front", "Back"],
+  vehiclePhotos: ["Front View", "Side View", "Back View"],
   insurance: ["Certificate"],
+  fitness: ["Certificate"],
+  permit: ["Certificate"],
   pollution: ["Certificate"]
 };
 
-function createDemoDocument(type, side, driver) {
-  const title = {
-    aadhaar: "Identity Card",
-    pan: "Tax Identity Card",
-    license: "Driving Licence",
-    rc: "Vehicle Registration",
-    insurance: "Vehicle Insurance",
-    pollution: "Emission Certificate"
-  }[type] || "Document";
-
-  const safe = value => String(value)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
-
-  const svg = `
-    <svg xmlns="http://www.w3.org/2000/svg"
-      width="760" height="470" viewBox="0 0 760 470">
-      <rect width="760" height="470" rx="22" fill="#f8fbff"/>
-      <rect width="760" height="92" rx="22" fill="#123b80"/>
-      <text x="35" y="53" font-size="25"
-        font-family="Arial" font-weight="bold" fill="white">
-        YELLARIDE - DEMO DOCUMENT
-      </text>
-      <text x="35" y="125" font-size="25"
-        font-family="Arial" font-weight="bold" fill="#132b4b">
-        ${safe(title)} - ${safe(side)}
-      </text>
-      <rect x="35" y="154" width="690" height="225"
-        rx="16" fill="#e8f0fc" stroke="#c8d9ef"/>
-      <text x="60" y="208" font-size="21"
-        font-family="Arial" fill="#334155">
-        Driver: ${safe(driver.name)}
-      </text>
-      <text x="60" y="254" font-size="21"
-        font-family="Arial" fill="#334155">
-        Driver ID: ${safe(driver.id)}
-      </text>
-      <text x="60" y="300" font-size="20"
-        font-family="Arial" fill="#334155">
-        Sample reference: DEMO-XXXX-1234
-      </text>
-      <text x="60" y="348" font-size="17"
-        font-family="Arial" fill="#64748b">
-        Fictional data - not an official document
-      </text>
-      <text x="380" y="430" text-anchor="middle"
-        font-size="48" font-weight="bold"
-        font-family="Arial" fill="#d43b50" opacity=".8">
-        DEMO ONLY
-      </text>
-    </svg>
-  `;
-
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-}
-
 function DemoDocumentPreview({ type, driver }) {
   const sides = DEMO_DOC_SIDES[type] || ["Front"];
-  const [activeSide, setActiveSide] = React.useState(sides[0]);
-  const [zoom, setZoom] = React.useState(false);
+  const [activeSide, setActiveSide] = useState(sides[0]);
+  const [zoom, setZoom] = useState(false);
 
-  React.useEffect(() => {
-    setActiveSide(sides[0]);
-    setZoom(false);
-  }, [type, driver.id]);
-
-  const image = createDemoDocument(type, activeSide, driver);
+  const image = createDocumentPreviewSvg(type, activeSide, driver);
 
   return (
     <div className="kyc-preview-section">
-      <div className="kyc-preview-grid">
+      <div className={`kyc-preview-grid ${sides.length === 3 ? "three-up" : ""}`}>
         {sides.map(side => (
           <button
             type="button"
@@ -308,10 +331,10 @@ function DemoDocumentPreview({ type, driver }) {
             onClick={() => setActiveSide(side)}
           >
             <img
-              src={createDemoDocument(type, side, driver)}
-              alt={`${type} ${side} demo`}
+              src={createDocumentPreviewSvg(type, side, driver)}
+              alt={`${type} ${side} preview`}
             />
-            <strong>{side} Side</strong>
+            <strong>{type === "vehiclePhotos" ? side : `${side} Side`}</strong>
           </button>
         ))}
       </div>
@@ -351,12 +374,23 @@ function DemoDocumentPreview({ type, driver }) {
 
 export default function DriverKYC() {
   const [drivers, setDrivers] = useState(() => {
+    const seed = createSeed();
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      return Array.isArray(saved) && saved.length
-        ? saved : createSeed();
+      if (!Array.isArray(saved) || !saved.length) return seed;
+      return saved.map(savedDriver => {
+        const base = seed.find(item => item.id === savedDriver.id) || seed[0];
+        return {
+          ...base,
+          ...savedDriver,
+          docs: {
+            ...base.docs,
+            ...(savedDriver.docs || {})
+          }
+        };
+      });
     } catch {
-      return createSeed();
+      return seed;
     }
   });
 
@@ -370,11 +404,11 @@ export default function DriverKYC() {
   const [modal, setModal] = useState(null);
   const [reason, setReason] = useState("");
   const [message, setMessage] = useState("");
-  const [historyKey, setHistoryKey] = useState(null);
-  const [drawerTab, setDrawerTab] = useState("documents");
-const [activeDocument, setActiveDocument] = useState("aadhaar");
-const [verificationChecks, setVerificationChecks] = useState({});
+  const [drawerTab, setDrawerTab] = useState("profile");
+  const [activeDocument, setActiveDocument] = useState("aadhaar");
+  const [verificationChecks, setVerificationChecks] = useState({});
   const [notice, setNotice] = useState("");
+  const [vehicleZoomSrc, setVehicleZoomSrc] = useState(null);
 
   useEffect(() => {
     try {
@@ -407,8 +441,8 @@ const [verificationChecks, setVerificationChecks] = useState({});
   const filtered = useMemo(() => drivers.filter(d => {
     const q = search.trim().toLowerCase();
     const matchesSearch = [
-      d.name, d.id, d.phone, d.city, d.model, d.vehicle
-    ].some(v => String(v).toLowerCase().includes(q));
+      d.name, d.id, d.phone, d.city, d.model, d.vehicle, d.plateNumber, d.vehicleColor
+    ].some(v => String(v || "").toLowerCase().includes(q));
 
     const overall = getOverall(d);
 
@@ -440,11 +474,24 @@ const [verificationChecks, setVerificationChecks] = useState({});
       if (d.id !== driverId) return d;
 
       const old = d.docs[key];
+      const docType = DOC_TYPES.find(t => t.key === key);
+      const generatedNumber = old.number || (
+        key === "aadhaar" ? `XXXX XXXX ${4821 + Number(d.id.slice(-4))}` :
+        key === "pan" ? `ABCDE${d.id.slice(-4)}F` :
+        key === "license" ? `DL-AP31-2026-${d.id.slice(-4)}` :
+        key === "vehiclePhotos" ? d.plateNumber :
+        key === "rc" ? `RC-${String(d.plateNumber || "").replace(/\s+/g, "")}` :
+        key === "fitness" ? `FC-AP31-${d.id.slice(-4)}` :
+        key === "permit" ? `PRM-AP31-${d.id.slice(-4)}` :
+        `${key.toUpperCase()}-${d.id.slice(-4)}`
+      );
       const updated = {
         ...old,
         status,
         reason: note,
+        number: status === "Pending" ? generatedNumber : old.number,
         uploaded: status === "Pending" ? dateOffset(0) : old.uploaded,
+        expiry: status === "Pending" && docType?.expires && !old.expiry ? dateOffset(365) : old.expiry,
         history: [
           ...(old.history || []),
           {
@@ -477,14 +524,12 @@ const [verificationChecks, setVerificationChecks] = useState({});
   };
 
   const sendDemoNotifications = (ids, customText = "") => {
-    let count = 0;
     const now = new Date().toLocaleString("en-IN");
 
     setDrivers(prev => prev.map(d => {
       if (!ids.includes(d.id)) return d;
       const text = customText || createMessage(d);
       if (!text.trim()) return d;
-      count++;
       return {
         ...d,
         notifications: [
@@ -517,18 +562,19 @@ const [verificationChecks, setVerificationChecks] = useState({});
   const exportCSV = () => {
     const header = [
       "Driver ID", "Driver", "Phone", "City", "Vehicle",
-      "KYC Status", "Missing Documents", "Joined", "Submitted"
+      "Plate No", "Color", "Year", "KYC Status", "Missing Documents", "Submitted"
     ];
     const rows = filtered.map(d => [
-      d.id, d.name, d.phone, d.city, d.model,
+      d.id, d.name, d.phone, d.city, `${d.vehicle} - ${d.model}`,
+      d.plateNumber || "-", d.vehicleColor || "-", d.manufactureYear || "-",
       getOverall(d), getMissing(d).map(t => t.label).join(", ") || "None",
-      d.joined, d.submitted || "-"
+      d.submitted || "-"
     ]);
 
     exportTablePdf({
       filename: "YellaRide_Driver_KYC_Report.pdf",
       title: "Driver KYC Verification Report",
-      subtitle: "Driver document compliance, verification progress, and pending uploads",
+      subtitle: "Driver personal KYC, identity documents, vehicle specifications, and compliance progress",
       summary: [
         { label: "Total Applications", value: stats.total },
         { label: "Verified Drivers", value: stats.verified },
@@ -601,6 +647,17 @@ const [verificationChecks, setVerificationChecks] = useState({});
             <small>{detail}</small>
           </article>
         ))}
+      </div>
+
+      <div className="kyc2-rule-banner">
+        <div className="kyc2-rule-item mandatory">
+          <ShieldCheck size={16} />
+          <span><strong>Mandatory:</strong> Aadhaar <em>OR</em> PAN (any 1) · Driving Licence · Vehicle RC · Vehicle Photos</span>
+        </div>
+        <div className="kyc2-rule-item optional">
+          <FileText size={16} />
+          <span><strong>Optional:</strong> Vehicle Insurance · Fitness Certificate · Permit · PUC</span>
+        </div>
       </div>
 
       <div className="kyc2-summary-grid">
@@ -750,7 +807,17 @@ const [verificationChecks, setVerificationChecks] = useState({});
                     <td>
                       <div className="kyc2-vehicle">
                         <span><VehicleIcon type={d.vehicle}/></span>
-                        <div><strong>{d.model}</strong><small>{d.vehicle}</small></div>
+                        <div>
+                          <strong>{d.model}</strong>
+                          <small className="kyc2-veh-meta">
+                            <span
+                              className="kyc2-color-dot"
+                              style={{ background: d.vehicleColorHex || "#64748b" }}
+                            />
+                            {d.vehicle} · {d.vehicleColor || "Standard"} · {d.manufactureYear || 2023}
+                          </small>
+                          <span className="kyc2-plate-mini">{d.plateNumber}</span>
+                        </div>
                       </div>
                     </td>
                     <td>
@@ -773,7 +840,10 @@ const [verificationChecks, setVerificationChecks] = useState({});
                     <td>
                       <div className="kyc2-actions">
                         <button title="Review KYC"
-                          onClick={() => setSelectedId(d.id)}>
+                          onClick={() => {
+                            setSelectedId(d.id);
+                            setDrawerTab("profile");
+                          }}>
                           <Eye size={17}/>
                         </button>
                         <button title="Send reminder"
@@ -838,16 +908,25 @@ const [verificationChecks, setVerificationChecks] = useState({});
     `${selected.id}-${activeType.key}`
   ] || [false, false, false, false];
 
-  const checklist = [
-    "Front image is clear and readable",
-    activeType.key === "pan" ||
-    activeType.key === "insurance" ||
-    activeType.key === "pollution"
-      ? "All required information is readable"
-      : "Back image is clear and readable",
-    "Document details match driver information",
-    "Document is valid and not expired"
-  ];
+  const checklist = activeType.key === "vehiclePhotos"
+    ? [
+        "Front, side & back view photos are clear",
+        "Rear number plate in back view matches Vehicle RC",
+        "Vehicle color, model & year match details",
+        "Vehicle condition meets YellaRide safety standards"
+      ]
+    : [
+        "Front image is clear and readable",
+        activeType.key === "pan" ||
+        activeType.key === "insurance" ||
+        activeType.key === "fitness" ||
+        activeType.key === "permit" ||
+        activeType.key === "pollution"
+          ? "All required information is readable"
+          : "Back image is clear and readable",
+        "Document details match driver information",
+        "Document is valid and not expired"
+      ];
 
   const canApprove =
     doc.status === "Pending" &&
@@ -865,10 +944,28 @@ const [verificationChecks, setVerificationChecks] = useState({});
   const docIcons = {
     aadhaar: <ShieldCheck size={19} />,
     pan: <FileText size={19} />,
-    license: <FileText size={19} />,
+    license: <CreditCard size={19} />,
     rc: <CarFront size={19} />,
+    vehiclePhotos: <Camera size={19} />,
     insurance: <ShieldCheck size={19} />,
+    fitness: <ClipboardList size={19} />,
+    permit: <FileText size={19} />,
     pollution: <FileText size={19} />
+  };
+
+  const primaryIdKey = getUploadedIdentityKey(selected);
+  const activeIsAlternateSatisfied =
+    IDENTITY_PAIR_KEYS.includes(activeType.key) &&
+    doc.status === "Missing" &&
+    selected.docs[activeType.key === "aadhaar" ? "pan" : "aadhaar"]?.status === "Approved";
+
+  const vehicleAge = selected.manufactureYear
+    ? Math.max(0, 2026 - Number(selected.manufactureYear))
+    : null;
+
+  const inspectDoc = docKey => {
+    setActiveDocument(docKey);
+    setDrawerTab("documents");
   };
 
   return (
@@ -963,83 +1060,274 @@ const [verificationChecks, setVerificationChecks] = useState({});
             </div>
           </div>
 
-          {/* THREE MAIN TABS */}
-          <div className="kyc3-main-tabs">
+          {/* FOUR MAIN TABS */}
+          <div className="kyc3-main-tabs kyc3-tabs-four">
             <button
               type="button"
-              className={
-                drawerTab === "documents" ? "active" : ""
-              }
+              className={drawerTab === "profile" ? "active" : ""}
+              onClick={() => setDrawerTab("profile")}
+            >
+              <User size={14} />
+              Personal & Vehicle
+            </button>
+
+            <button
+              type="button"
+              className={drawerTab === "documents" ? "active" : ""}
               onClick={() => setDrawerTab("documents")}
             >
-              <FileText size={15} />
+              <FileText size={14} />
               Documents ({DOC_TYPES.length})
             </button>
 
             <button
               type="button"
-              className={
-                drawerTab === "history" ? "active" : ""
-              }
+              className={drawerTab === "history" ? "active" : ""}
               onClick={() => setDrawerTab("history")}
             >
-              <History size={15} />
-              Verification History
+              <History size={14} />
+              History
             </button>
 
             <button
               type="button"
-              className={
-                drawerTab === "notifications" ? "active" : ""
-              }
+              className={drawerTab === "notifications" ? "active" : ""}
               onClick={() => setDrawerTab("notifications")}
             >
-              <BellRing size={15} />
-              Notifications ({(selected.notifications || []).length})
+              <BellRing size={14} />
+              Alerts ({(selected.notifications || []).length})
             </button>
           </div>
+
+          {/* PERSONAL INFO & VEHICLE DETAILS TAB */}
+          {drawerTab === "profile" && (
+            <div className="kyc3-profile-tab">
+              {/* PERSONAL INFORMATION */}
+              <section className="kyc3-info-card">
+                <div className="kyc3-info-head">
+                  <h4><User size={16} /> Personal Information</h4>
+                  <Badge value={getOverall(selected)} />
+                </div>
+
+                <div className="kyc3-spec-grid">
+                  <div><small>Full Name</small><strong>{selected.name}</strong></div>
+                  <div><small>Date of Birth</small><strong>{formatDate(selected.dob)}</strong></div>
+                  <div><small>Phone Number</small><strong>+91 {selected.phone}</strong></div>
+                  <div><small>Email Address</small><strong>{selected.email}</strong></div>
+                  <div><small>Blood Group</small><strong>{selected.bloodGroup || "O+"}</strong></div>
+                  <div><small>Emergency Contact</small><strong>+91 {selected.emergencyContact || "9876540000"}</strong></div>
+                  <div className="span-2"><small>Residential Address</small><strong>{selected.address || selected.city}</strong></div>
+                </div>
+
+                {/* IDENTITY QUICK CARDS (AADHAAR OR PAN + DRIVING LICENCE) */}
+                <div className="kyc3-id-quick-grid">
+                  {[
+                    {
+                      key: primaryIdKey,
+                      label: primaryIdKey === "pan" ? "PAN Card (ID Proof)" : "Aadhaar Card (ID Proof)"
+                    },
+                    { key: "license", label: "Driving Licence" }
+                  ].map(item => {
+                    const dItem = selected.docs[item.key];
+                    const dType = DOC_TYPES.find(t => t.key === item.key);
+                    const dStatus = documentIssue(dItem, dType);
+                    return (
+                      <button
+                        type="button"
+                        key={item.key}
+                        className="kyc3-id-quick-card"
+                        onClick={() => inspectDoc(item.key)}
+                      >
+                        <div className="kyc3-id-quick-top">
+                          <strong>{item.label}</strong>
+                          <Badge value={dStatus} />
+                        </div>
+                        {dItem.status !== "Missing" ? (
+                          <img
+                            src={createDocumentPreviewSvg(item.key, "Front", selected)}
+                            alt={`${item.label} preview`}
+                          />
+                        ) : (
+                          <div className="kyc3-id-quick-missing">Not Uploaded</div>
+                        )}
+                        <div className="kyc3-id-quick-foot">
+                          <span>{dItem.number || "Awaiting Upload"}</span>
+                          <em>Inspect →</em>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {/* VEHICLE DETAILS & PHOTOS */}
+              <section className="kyc3-info-card">
+                <div className="kyc3-info-head">
+                  <h4><CarFront size={16} /> Vehicle Details & Photos</h4>
+                  <span className={`kyc3-plate-chip ${selected.vehicle === "Bike" ? "plate-white" : "plate-yellow"}`}>
+                    {selected.plateNumber}
+                  </span>
+                </div>
+
+                <div className="kyc3-spec-grid">
+                  <div>
+                    <small>Number Plate</small>
+                    <strong>{selected.plateNumber}</strong>
+                  </div>
+                  <div>
+                    <small>Vehicle Type</small>
+                    <strong className="kyc3-inline-val">
+                      <VehicleIcon type={selected.vehicle} /> {selected.vehicle}
+                    </strong>
+                  </div>
+                  <div>
+                    <small>Vehicle Model</small>
+                    <strong>{selected.model}</strong>
+                  </div>
+                  <div>
+                    <small>Vehicle Color</small>
+                    <strong className="kyc3-inline-val">
+                      <span
+                        className="kyc2-color-dot large"
+                        style={{ background: selected.vehicleColorHex || "#64748b" }}
+                      />
+                      {selected.vehicleColor || "Standard"}
+                    </strong>
+                  </div>
+                  <div>
+                    <small>Manufacture Year</small>
+                    <strong>
+                      {selected.manufactureYear || 2023}
+                      {vehicleAge != null ? ` (${vehicleAge} yrs · Compliant)` : ""}
+                    </strong>
+                  </div>
+                  <div>
+                    <small>Vehicle RC (Mandatory)</small>
+                    <strong>{selected.docs.rc?.status || "Pending"}</strong>
+                  </div>
+                  <div className="span-2">
+                    <small>Optional Vehicle Compliance (Insurance · Fitness · Permit · PUC)</small>
+                    <strong>
+                      Insurance: {selected.docs.insurance?.status || "Missing"} · Fitness: {selected.docs.fitness?.status || "Missing"} · Permit: {selected.docs.permit?.status || "Missing"} · PUC: {selected.docs.pollution?.status || "Missing"}
+                    </strong>
+                  </div>
+                  <div className="span-2">
+                    <small>Service & Parcel Eligibility</small>
+                    <strong>
+                      {selected.vehicle === "Bike"
+                        ? "Bike · Bike Lite · Parcel Eligible (< 10 kg)"
+                        : selected.vehicle === "Auto"
+                          ? "Auto · Auto Priority · Shared Autos · Parcel Eligible (10–30 kg)"
+                          : "Cab Premium (Passenger Rides Only)"}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="kyc3-veh-gallery-head">
+                  <span><Camera size={14} /> Vehicle Pictures (Click to zoom)</span>
+                  <button type="button" onClick={() => inspectDoc("vehiclePhotos")}>
+                    Verify Photos →
+                  </button>
+                </div>
+
+                <div className="kyc3-veh-gallery">
+                  {["Front View", "Side View", "Back View"].map(angle => {
+                    const src = createVehiclePhotoSvg(selected, angle);
+                    return (
+                      <button
+                        type="button"
+                        key={angle}
+                        className="kyc3-veh-thumb"
+                        onClick={() => setVehicleZoomSrc({ src, label: `${selected.model} — ${angle}` })}
+                      >
+                        <img src={src} alt={`${selected.model} ${angle}`} />
+                        <span>{angle === "Back View" ? "Back View (Plate)" : angle}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            </div>
+          )}
 
           {/* DOCUMENTS TAB */}
           {drawerTab === "documents" && (
             <>
-              {/* SIX DOCUMENT BOXES */}
-              <div className="kyc3-document-nav">
-                {DOC_TYPES.map(type => {
-                  const item = selected.docs[type.key];
-                  const status = documentIssue(item, type);
+              {/* GROUPED MANDATORY & OPTIONAL DOCUMENT TABS */}
+              <div className="kyc3-doc-groups">
+                <div className="kyc3-doc-group-label">
+                  <span>Mandatory Documents</span>
+                  <small>Aadhaar OR PAN (any 1) + Licence + RC + Vehicle Photos</small>
+                </div>
+                <div className="kyc3-document-nav kyc3-doc-five">
+                  {DOC_TYPES.filter(t => t.group === "mandatory").map(type => {
+                    const item = selected.docs[type.key];
+                    const status = documentIssue(item, type);
+                    const altSatisfied =
+                      IDENTITY_PAIR_KEYS.includes(type.key) &&
+                      item.status === "Missing" &&
+                      selected.docs[type.key === "aadhaar" ? "pan" : "aadhaar"]?.status === "Approved";
 
-                  return (
-                    <button
-                      key={type.key}
-                      type="button"
-                      className={`kyc3-document-box ${
-                        activeDocument === type.key ? "active" : ""
-                      }`}
-                      onClick={() => setActiveDocument(type.key)}
-                    >
-                      {docIcons[type.key]}
+                    return (
+                      <button
+                        key={type.key}
+                        type="button"
+                        className={`kyc3-document-box ${
+                          activeDocument === type.key ? "active" : ""
+                        }`}
+                        onClick={() => setActiveDocument(type.key)}
+                      >
+                        {docIcons[type.key]}
+                        <strong>{type.shortLabel}</strong>
+                        {status === "Approved" ? (
+                          <Check size={15} className="kyc3-ok" />
+                        ) : altSatisfied ? (
+                          <span className="kyc3-alt-ok">Alt ID</span>
+                        ) : status === "Pending" || status === "Expiring Soon" ? (
+                          <Clock3 size={15} className="kyc3-pending" />
+                        ) : status === "Missing" ? (
+                          <span className="kyc3-missing">—</span>
+                        ) : (
+                          <X size={15} className="kyc3-error" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
 
-                      <strong>
-                        {type.key === "aadhaar" ? "Aadhaar" :
-                         type.key === "license" ? "Licence" :
-                         type.key === "insurance" ? "Insurance" :
-                         type.key === "pollution" ? "Pollution" :
-                         type.key.toUpperCase()}
-                      </strong>
+                <div className="kyc3-doc-group-label optional">
+                  <span>Optional Documents</span>
+                  <small>Insurance · Fitness · Permit · PUC (not required to verify driver)</small>
+                </div>
+                <div className="kyc3-document-nav kyc3-doc-four">
+                  {DOC_TYPES.filter(t => t.group === "optional").map(type => {
+                    const item = selected.docs[type.key];
+                    const status = documentIssue(item, type);
 
-                      {status === "Approved" ? (
-                        <Check size={15} className="kyc3-ok" />
-                      ) : status === "Pending" ||
-                        status === "Expiring Soon" ? (
-                        <Clock3 size={15} className="kyc3-pending" />
-                      ) : status === "Missing" ? (
-                        <span className="kyc3-missing">—</span>
-                      ) : (
-                        <X size={15} className="kyc3-error" />
-                      )}
-                    </button>
-                  );
-                })}
+                    return (
+                      <button
+                        key={type.key}
+                        type="button"
+                        className={`kyc3-document-box ${
+                          activeDocument === type.key ? "active" : ""
+                        }`}
+                        onClick={() => setActiveDocument(type.key)}
+                      >
+                        {docIcons[type.key]}
+                        <strong>{type.shortLabel}</strong>
+                        {status === "Approved" ? (
+                          <Check size={15} className="kyc3-ok" />
+                        ) : status === "Pending" || status === "Expiring Soon" ? (
+                          <Clock3 size={15} className="kyc3-pending" />
+                        ) : status === "Missing" ? (
+                          <span className="kyc3-missing">—</span>
+                        ) : (
+                          <X size={15} className="kyc3-error" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* SELECTED DOCUMENT */}
@@ -1048,15 +1336,25 @@ const [verificationChecks, setVerificationChecks] = useState({});
                   <div>
                     {docIcons[activeType.key]}
                     <strong>{activeType.label}</strong>
-                    <span className="kyc3-required">
-                      {activeType.required
+                    <span className={`kyc3-required ${activeType.requirement}`}>
+                      {activeType.requirement === "mandatory"
                         ? "Mandatory"
-                        : "Optional"}
+                        : activeType.requirement === "either"
+                          ? "Mandatory (Aadhaar / PAN — Any 1)"
+                          : "Optional"}
                     </span>
                   </div>
 
-                  <Badge value={result} />
+                  <Badge value={activeIsAlternateSatisfied ? "Not Required" : result} />
                 </div>
+
+                {activeIsAlternateSatisfied && (
+                  <p className="kyc3-alt-note">
+                    Identity proof is already verified via{" "}
+                    <strong>{activeType.key === "aadhaar" ? "PAN Card" : "Aadhaar Card"}</strong>.
+                    Uploading {activeType.label} is not required.
+                  </p>
+                )}
 
                 {doc.status !== "Missing" ? (
                   <DemoDocumentPreview
@@ -1067,10 +1365,19 @@ const [verificationChecks, setVerificationChecks] = useState({});
                 ) : (
                   <div className="kyc3-no-upload">
                     <FileText size={32} />
-                    <strong>Document not uploaded</strong>
+                    <strong>
+                      {activeIsAlternateSatisfied
+                        ? `Not uploaded (covered by ${activeType.key === "aadhaar" ? "PAN Card" : "Aadhaar Card"})`
+                        : activeType.requirement === "optional"
+                          ? "Optional document not uploaded"
+                          : "Document not uploaded"}
+                    </strong>
                     <p>
-                      The driver must upload this document
-                      through the Driver App.
+                      {activeIsAlternateSatisfied
+                        ? "This driver chose the alternate identity document, which is already verified."
+                        : activeType.requirement === "optional"
+                          ? "This document is optional and does not block driver KYC approval."
+                          : "The driver must upload this document through the Driver App."}
                     </p>
                   </div>
                 )}
@@ -1316,6 +1623,24 @@ const [verificationChecks, setVerificationChecks] = useState({});
     </div>
   );
 })()}
+
+      {vehicleZoomSrc && (
+        <div
+          className="kyc-preview-lightbox"
+          onClick={() => setVehicleZoomSrc(null)}
+          role="presentation"
+        >
+          <div
+            className="kyc-preview-lightbox-content"
+            onClick={e => e.stopPropagation()}
+          >
+            <button type="button" onClick={() => setVehicleZoomSrc(null)}>
+              Close Preview ✕
+            </button>
+            <img src={vehicleZoomSrc.src} alt={vehicleZoomSrc.label} />
+          </div>
+        </div>
+      )}
 
       {modal && (
         <div className="kyc2-modal-overlay">

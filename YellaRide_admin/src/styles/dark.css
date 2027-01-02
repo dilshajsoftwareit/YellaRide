@@ -641,74 +641,411 @@
 .admin-shell[data-theme='dark'] .pe-detail-line { border-color: #2f3749; }
 .admin-shell[data-theme='dark'] .pe-product-note { background: #1b2a44; color: #bfdbfe; }
 .admin-shell[data-theme='dark'] .pe-message { background: #143326; border-color: #22543f; color: #86efac; }
+.admin-shell[data-theme='dark'] .pe-pricing-strip {
+  background: #172338;
+  border-color: #2b4776;
+  color: #e2e8f0;
+}
+.admin-shell[data-theme='dark'] .pe-pricing-info svg { color: #60a5fa; }
+.admin-shell[data-theme='dark'] .pe-pricing-info em { color: #94a3b8; }
+.admin-shell[data-theme='dark'] .pe-sim-ride-btn {
+  background: #1e293b;
+  border-color: #3b82f6;
+  color: #93c5fd;
+}
+.admin-shell[data-theme='dark'] .pe-sim-ride-btn:hover {
+  background: #2563eb;
+  color: #ffffff;
+}
+.admin-shell[data-theme='dark'] .pcl-toast-banner {
+  background: #143326;
+  border-color: #22543f;
+  color: #86efac;
+}
+.admin-shell[data-theme='dark'] .pcl-toast-banner button {
+  background: #0f241b;
+  border-color: #22543f;
+  color: #86efac;
+}
+.admin-shell[data-theme='dark'] .kyc2-rule-banner {
+  background: #172338;
+  border-color: #2b4776;
+  color: #e2e8f0;
+}
+.admin-shell[data-theme='dark'] .kyc2-rule-item.mandatory svg,
+.admin-shell[data-theme='dark'] .kyc2-rule-item em { color: #60a5fa; }
+.admin-shell[data-theme='dark'] .kyc2-rule-item.optional svg { color: #94a3b8; }
+.admin-shell[data-theme='dark'] .kyc3-doc-group-label span { color: #93c5fd; }
+.admin-shell[data-theme='dark'] .kyc3-doc-group-label.optional span,
+.admin-shell[data-theme='dark'] .kyc3-doc-group-label small { color: #94a3b8; }
+.admin-shell[data-theme='dark'] .kyc3-alt-ok { background: #143326; color: #86efac; }
+.admin-shell[data-theme='dark'] .kyc3-alt-note {
+  background: #143326;
+  border-color: #22543f;
+  color: #86efac;
+}
+.admin-shell[data-theme='dark'] .kyc3-required.either { background: #192d4d; color: #93c5fd; }
+.admin-shell[data-theme='dark'] .kyc3-required.optional { background: #262e3f; color: #cbd5e1; }
+.admin-shell[data-theme='dark'] .kyc2-badge.kyc2-not-required { background: #262e3f; color: #cbd5e1; }
 .admin-shell[data-theme='dark'] .pe-modal label { color: #e2e8f0; }
 
-/* --- Wallet & Transactions Specific Dark Rules --- */
-.admin-shell[data-theme='dark'] .yw2-kpi.green { background: #142a22; border-color: #21523f; }
-.admin-shell[data-theme='dark'] .yw2-kpi.blue { background: #18253d; border-color: #28426e; }
-.admin-shell[data-theme='dark'] .yw2-kpi.orange { background: #2e2215; border-color: #5c401d; }
-.admin-shell[data-theme='dark'] .yw2-kpi.red { background: #311a22; border-color: #61293a; }
-.admin-shell[data-theme='dark'] .yw2-kpi.purple { background: #241e38; border-color: #43336e; }
-.admin-shell[data-theme='dark'] .yw2-kpi-icon { background: rgba(255, 255, 255, 0.1); }
-.admin-shell[data-theme='dark'] .yw2-kpi span { color: #cbd5e1; }
-.admin-shell[data-theme='dark'] .yw2-kpi strong { color: #f1f5f9; }
-.admin-shell[data-theme='dark'] .yw2-kpi small { color: #a8b4c7; }
-
-.admin-shell[data-theme='dark'] .yw2-chart-plot {
-  border-bottom-color: #2f3749;
-  background: repeating-linear-gradient(to top, #283042 0, #283042 1px, transparent 1px, transparent 36px);
+/* --- Wallet & Transactions Specific Dark Rules (PURE BLACK & BLUE — NO DARK NAVY, NO YELLOW, NO VIOLET) --- */
+.admin-shell[data-theme='dark'] .yw2-page {
+  background: #05070a !important;
+  color: #f8fafc !important;
 }
-.admin-shell[data-theme='dark'] .yw2-chart-empty { background: rgba(28, 32, 42, 0.96); border-color: #343d52; color: #cbd5e1; }
-.admin-shell[data-theme='dark'] .yw2-donut > div { background: #1c202a; }
-.admin-shell[data-theme='dark'] .yw2-flow-legend > div {
-  background: #242936;
-  border-color: #323c52;
+.admin-shell[data-theme='dark'] .yw2-heading-icon {
+  background: linear-gradient(135deg, #1d4ed8, #2563eb) !important;
+  color: #ffffff !important;
 }
-.admin-shell[data-theme='dark'] .yw2-flow-legend strong { color: #f1f5f9; }
-.admin-shell[data-theme='dark'] .yw2-alerts { background: #211920; border-color: #4f2532; }
-.admin-shell[data-theme='dark'] .yw2-alerts h3,
-.admin-shell[data-theme='dark'] .yw2-alerts h3 svg { color: #fda4af; }
-.admin-shell[data-theme='dark'] .yw2-alert-grid button { background: #311a22; border-color: #61293a; color: #fda4af; }
-.admin-shell[data-theme='dark'] .yw2-alert-grid button:nth-child(2) { background: #2e2215; border-color: #5c401d; color: #fdba74; }
-.admin-shell[data-theme='dark'] .yw2-alert-grid button:nth-child(3) { background: #241e38; border-color: #43336e; color: #c4b5fd; }
-.admin-shell[data-theme='dark'] .yw2-alert-grid strong { color: #f1f5f9; }
-.admin-shell[data-theme='dark'] .yw2-alert-grid small { color: #b5c1d4; }
+.admin-shell[data-theme='dark'] .yw2-heading h1 { color: #ffffff !important; }
+.admin-shell[data-theme='dark'] .yw2-heading p { color: #cbd5e1 !important; }
+.admin-shell[data-theme='dark'] .yw2-header-actions button,
+.admin-shell[data-theme='dark'] .yw2-header-actions select {
+  background: #0d1016 !important;
+  border-color: #253041 !important;
+  color: #f8fafc !important;
+}
+.admin-shell[data-theme='dark'] .yw2-header-actions .yw2-primary {
+  background: #2563eb !important;
+  border-color: #3b82f6 !important;
+  color: #ffffff !important;
+}
+.admin-shell[data-theme='dark'] .yw2-gov-banner {
+  background: #0b0e14 !important;
+  border-color: #1d4ed8 !important;
+  color: #f1f5f9 !important;
+}
+.admin-shell[data-theme='dark'] .yw2-gov-banner > div svg { color: #60a5fa !important; }
+.admin-shell[data-theme='dark'] .yw2-bank-pill {
+  background: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+.admin-shell[data-theme='dark'] .yw2-toast-banner {
+  background: #0c1424 !important;
+  border-color: #2563eb !important;
+  color: #ffffff !important;
+}
+.admin-shell[data-theme='dark'] .yw2-toast-banner button {
+  background: #05070a !important;
+  border-color: #263244 !important;
+  color: #ffffff !important;
+}
 
-.admin-shell[data-theme='dark'] .yw2-side-row,
-.admin-shell[data-theme='dark'] .yw2-settlement,
-.admin-shell[data-theme='dark'] .yw2-drawer-header,
-.admin-shell[data-theme='dark'] .yw2-detail-row { border-color: #2f3749; }
-.admin-shell[data-theme='dark'] .yw2-health-heading span { background: #143326; color: #86efac; }
-.admin-shell[data-theme='dark'] .yw2-health-bar { background: #2c3547; }
-.admin-shell[data-theme='dark'] .yw2-health-list p { color: #cbd5e1; }
+/* 6 Wallet Balance Cards in Black & Blue */
+.admin-shell[data-theme='dark'] .yw2-kpi {
+  background: #0b0e14 !important;
+  border-color: #222c3c !important;
+}
+.admin-shell[data-theme='dark'] .yw2-kpi.navy {
+  background: linear-gradient(135deg, #090d14, #05070a) !important;
+  border-color: #2563eb !important;
+}
+.admin-shell[data-theme='dark'] .yw2-kpi.blue {
+  background: #0a0f18 !important;
+  border-color: #1d4ed8 !important;
+}
+.admin-shell[data-theme='dark'] .yw2-kpi.steel {
+  background: #0c0f15 !important;
+  border-color: #263042 !important;
+}
+.admin-shell[data-theme='dark'] .yw2-kpi.ice {
+  background: #09101a !important;
+  border-color: #0284c7 !important;
+}
+.admin-shell[data-theme='dark'] .yw2-kpi-icon {
+  background: #131924 !important;
+  color: #60a5fa !important;
+}
+.admin-shell[data-theme='dark'] .yw2-kpi span { color: #cbd5e1 !important; }
+.admin-shell[data-theme='dark'] .yw2-kpi strong { color: #ffffff !important; }
+.admin-shell[data-theme='dark'] .yw2-kpi small { color: #9ca3af !important; }
 
-.admin-shell[data-theme='dark'] .yw2-transaction-id { color: #60a5fa !important; }
-.admin-shell[data-theme='dark'] .yw2-positive { color: #4ade80 !important; }
-.admin-shell[data-theme='dark'] .yw2-negative { color: #fb7185 !important; }
-.admin-shell[data-theme='dark'] .yw2-type.deposit,
-.admin-shell[data-theme='dark'] .yw2-type.earning,
-.admin-shell[data-theme='dark'] .yw2-status.completed { background: #143326; color: #86efac; }
-.admin-shell[data-theme='dark'] .yw2-type.payout { background: #192d4d; color: #93c5fd; }
-.admin-shell[data-theme='dark'] .yw2-type.refund { background: #282045; color: #c4b5fd; }
-.admin-shell[data-theme='dark'] .yw2-type.withdrawal,
-.admin-shell[data-theme='dark'] .yw2-status.pending,
-.admin-shell[data-theme='dark'] .yw2-status.processing,
-.admin-shell[data-theme='dark'] .yw2-status.pending-approval,
-.admin-shell[data-theme='dark'] .yw2-status.approved { background: #382714; color: #fdba74; }
-.admin-shell[data-theme='dark'] .yw2-status.failed,
-.admin-shell[data-theme='dark'] .yw2-status.rejected { background: #3b1c26; color: #fda4af; }
-.admin-shell[data-theme='dark'] .yw2-drawer-note,
-.admin-shell[data-theme='dark'] .yw2-reconcile-warning {
-  background: #1b2a44;
-  border-color: #2c4a7a;
+/* Cards, Hero Wallet & Charts in Black & Blue */
+.admin-shell[data-theme='dark'] .yw2-card,
+.admin-shell[data-theme='dark'] .yw2-table-card {
+  background: #0b0e14 !important;
+  border-color: #202836 !important;
+}
+.admin-shell[data-theme='dark'] .yw2-card h3 { color: #ffffff !important; }
+.admin-shell[data-theme='dark'] .yw2-card h3 svg { color: #60a5fa !important; }
+.admin-shell[data-theme='dark'] .yw2-wallet-card {
+  background: linear-gradient(150deg, #0d1320 0%, #070a10 55%, #040609 100%) !important;
+  border-color: #2563eb !important;
+}
+.admin-shell[data-theme='dark'] .yw2-wallet-badge {
+  background: rgba(37, 99, 235, 0.25) !important;
+  border-color: #3b82f6 !important;
   color: #bfdbfe !important;
 }
-.admin-shell[data-theme='dark'] .yw2-balance-preview .yw2-projected {
-  background: #182945;
-  border-color: #2e4d80;
+.admin-shell[data-theme='dark'] .yw2-wallet-label {
+  background: #0a261a !important;
+  color: #4ade80 !important;
 }
-.admin-shell[data-theme='dark'] .yw2-balance-preview .yw2-projected strong { color: #93c5fd; }
-.admin-shell[data-theme='dark'] .yw2-modal label { color: #e2e8f0; }
+.admin-shell[data-theme='dark'] .yw2-wallet-actions button {
+  background: #0f141e !important;
+  border-color: #3b82f6 !important;
+  color: #ffffff !important;
+}
+.admin-shell[data-theme='dark'] .yw2-wallet-actions button.primary-btn {
+  background: #2563eb !important;
+  border-color: #3b82f6 !important;
+}
+.admin-shell[data-theme='dark'] .yw2-wallet-actions .payout-btn {
+  background: #0284c7 !important;
+  border-color: #38bdf8 !important;
+}
+
+.admin-shell[data-theme='dark'] .yw2-chart-summary span { color: #cbd5e1 !important; }
+.admin-shell[data-theme='dark'] .yw2-chart-summary b { color: #ffffff !important; }
+.admin-shell[data-theme='dark'] .yw2-chart-plot {
+  border-bottom-color: #252f40 !important;
+  background: repeating-linear-gradient(to top, #161c26 0, #161c26 1px, transparent 1px, transparent 36px) !important;
+}
+.admin-shell[data-theme='dark'] .yw2-chart-group > span,
+.admin-shell[data-theme='dark'] .yw2-chart-caption { color: #9ca3af !important; }
+.admin-shell[data-theme='dark'] .yw2-chart-empty {
+  background: #0b0e14 !important;
+  border-color: #252f40 !important;
+  color: #e5e7eb !important;
+}
+.admin-shell[data-theme='dark'] .yw2-donut > div { background: #0b0e14 !important; }
+.admin-shell[data-theme='dark'] .yw2-donut strong { color: #ffffff !important; }
+.admin-shell[data-theme='dark'] .yw2-donut small { color: #9ca3af !important; }
+.admin-shell[data-theme='dark'] .yw2-flow-legend > div {
+  background: #11151d !important;
+  border-color: #222b3a !important;
+}
+.admin-shell[data-theme='dark'] .yw2-flow-legend span,
+.admin-shell[data-theme='dark'] .yw2-flow-legend strong { color: #f8fafc !important; }
+.admin-shell[data-theme='dark'] .yw2-flow-legend small { color: #9ca3af !important; }
+
+/* Insights, Operational Controls & Sidebar */
+.admin-shell[data-theme='dark'] .yw2-insight-grid > div {
+  background: #11151d !important;
+  border-color: #222b3a !important;
+}
+.admin-shell[data-theme='dark'] .yw2-insight-grid span { color: #cbd5e1 !important; }
+.admin-shell[data-theme='dark'] .yw2-insight-grid strong { color: #ffffff !important; }
+.admin-shell[data-theme='dark'] .yw2-alerts {
+  background: #0b0e14 !important;
+  border-color: #1d4ed8 !important;
+}
+.admin-shell[data-theme='dark'] .yw2-alerts h3,
+.admin-shell[data-theme='dark'] .yw2-alerts h3 svg { color: #60a5fa !important; }
+.admin-shell[data-theme='dark'] .yw2-alert-grid button,
+.admin-shell[data-theme='dark'] .yw2-alert-grid button:nth-child(2),
+.admin-shell[data-theme='dark'] .yw2-alert-grid button:nth-child(3) {
+  background: #11151d !important;
+  border-color: #243247 !important;
+  color: #60a5fa !important;
+}
+.admin-shell[data-theme='dark'] .yw2-alert-grid button:hover {
+  background: #161d29 !important;
+  border-color: #3b82f6 !important;
+}
+.admin-shell[data-theme='dark'] .yw2-alert-grid strong { color: #ffffff !important; }
+.admin-shell[data-theme='dark'] .yw2-alert-grid small { color: #cbd5e1 !important; }
+
+.admin-shell[data-theme='dark'] .yw2-company-box {
+  background: #11151d !important;
+  border-color: #1d4ed8 !important;
+}
+.admin-shell[data-theme='dark'] .yw2-company-box strong { color: #ffffff !important; }
+.admin-shell[data-theme='dark'] .yw2-company-box span { color: #60a5fa !important; }
+.admin-shell[data-theme='dark'] .yw2-company-box small,
+.admin-shell[data-theme='dark'] .yw2-side-note,
+.admin-shell[data-theme='dark'] .yw2-disclaimer { color: #cbd5e1 !important; }
+.admin-shell[data-theme='dark'] .yw2-verified-chip {
+  background: #0a261a !important;
+  color: #4ade80 !important;
+}
+.admin-shell[data-theme='dark'] .yw2-side-row,
+.admin-shell[data-theme='dark'] .yw2-drawer-header,
+.admin-shell[data-theme='dark'] .yw2-detail-row,
+.admin-shell[data-theme='dark'] .yw2-history-item { border-color: #202836 !important; }
+.admin-shell[data-theme='dark'] .yw2-side-row span { color: #cbd5e1 !important; }
+.admin-shell[data-theme='dark'] .yw2-side-row strong { color: #ffffff !important; }
+.admin-shell[data-theme='dark'] .yw2-outline {
+  background: #11151d !important;
+  border-color: #3b82f6 !important;
+  color: #93c5fd !important;
+}
+.admin-shell[data-theme='dark'] .yw2-outline:hover {
+  background: #2563eb !important;
+  color: #ffffff !important;
+}
+.admin-shell[data-theme='dark'] .yw2-health-heading strong { color: #ffffff !important; }
+.admin-shell[data-theme='dark'] .yw2-health-heading span { background: #0a261a !important; color: #4ade80 !important; }
+.admin-shell[data-theme='dark'] .yw2-health-bar { background: #1a2130 !important; }
+.admin-shell[data-theme='dark'] .yw2-health-list p { color: #e2e8f0 !important; }
+.admin-shell[data-theme='dark'] .yw2-health-list svg { color: #60a5fa !important; }
+
+/* Table, Filters, Badges (Zero Yellow / Zero Violet) */
+.admin-shell[data-theme='dark'] .yw2-tabs button {
+  background: #11151d !important;
+  border-color: #242e40 !important;
+  color: #e2e8f0 !important;
+}
+.admin-shell[data-theme='dark'] .yw2-tabs button.active {
+  background: #2563eb !important;
+  border-color: #3b82f6 !important;
+  color: #ffffff !important;
+}
+.admin-shell[data-theme='dark'] .yw2-search,
+.admin-shell[data-theme='dark'] .yw2-filters > select,
+.admin-shell[data-theme='dark'] .yw2-filters > button {
+  background: #11151d !important;
+  border-color: #242e40 !important;
+  color: #f8fafc !important;
+}
+.admin-shell[data-theme='dark'] .yw2-search input { color: #ffffff !important; }
+.admin-shell[data-theme='dark'] .yw2-table-scroll thead { background: #111620 !important; }
+.admin-shell[data-theme='dark'] .yw2-table-scroll th {
+  color: #93c5fd !important;
+  border-bottom-color: #242e40 !important;
+}
+.admin-shell[data-theme='dark'] .yw2-table-scroll td {
+  color: #e5e7eb !important;
+  border-bottom-color: #1c2330 !important;
+}
+.admin-shell[data-theme='dark'] .yw2-table-scroll tbody tr:nth-child(even) { background: #0e1219 !important; }
+.admin-shell[data-theme='dark'] .yw2-table-scroll tbody tr:hover { background: #131a26 !important; }
+.admin-shell[data-theme='dark'] .yw2-table-scroll td strong { color: #ffffff !important; }
+.admin-shell[data-theme='dark'] .yw2-table-scroll td small { color: #9ca3af !important; }
+.admin-shell[data-theme='dark'] .yw2-transaction-id { color: #60a5fa !important; }
+.admin-shell[data-theme='dark'] .yw2-positive { color: #4ade80 !important; }
+.admin-shell[data-theme='dark'] .yw2-negative { color: #f87171 !important; }
+.admin-shell[data-theme='dark'] .yw2-balance-history { color: #e2e8f0 !important; }
+.admin-shell[data-theme='dark'] .yw2-eye {
+  background: #111827 !important;
+  border-color: #2563eb !important;
+  color: #60a5fa !important;
+}
+.admin-shell[data-theme='dark'] .yw2-pagination { color: #cbd5e1 !important; }
+.admin-shell[data-theme='dark'] .yw2-pagination button {
+  background: #11151d !important;
+  border-color: #242e40 !important;
+  color: #ffffff !important;
+}
+
+.admin-shell[data-theme='dark'] .yw2-type.deposit { background: #0d1f3c !important; border-color: #1d4ed8 !important; color: #93c5fd !important; }
+.admin-shell[data-theme='dark'] .yw2-type.earning { background: #082436 !important; border-color: #0284c7 !important; color: #7dd3fc !important; }
+.admin-shell[data-theme='dark'] .yw2-type.payout { background: #072624 !important; border-color: #0f766e !important; color: #5eead4 !important; }
+.admin-shell[data-theme='dark'] .yw2-type.refund { background: #181e28 !important; border-color: #334155 !important; color: #e2e8f0 !important; }
+.admin-shell[data-theme='dark'] .yw2-type.withdrawal { background: #10192b !important; border-color: #2563eb !important; color: #bfdbfe !important; }
+
+.admin-shell[data-theme='dark'] .yw2-status.completed { background: #0a261a !important; border-color: #16a34a !important; color: #4ade80 !important; }
+.admin-shell[data-theme='dark'] .yw2-status.processing { background: #0d1f3c !important; border-color: #2563eb !important; color: #93c5fd !important; }
+.admin-shell[data-theme='dark'] .yw2-status.pending-verification { background: #082436 !important; border-color: #0284c7 !important; color: #7dd3fc !important; }
+.admin-shell[data-theme='dark'] .yw2-status.failed { background: #260d12 !important; border-color: #dc2626 !important; color: #fca5a5 !important; }
+.admin-shell[data-theme='dark'] .yw2-status.cancelled { background: #181c24 !important; border-color: #475569 !important; color: #cbd5e1 !important; }
+
+/* Drawer & Modals in Black & Blue */
+.admin-shell[data-theme='dark'] .yw2-drawer,
+.admin-shell[data-theme='dark'] .yw2-modal {
+  background: #0b0e14 !important;
+  border-color: #2563eb !important;
+  color: #ffffff !important;
+}
+.admin-shell[data-theme='dark'] .yw2-drawer-header h2,
+.admin-shell[data-theme='dark'] .yw2-modal-header h2,
+.admin-shell[data-theme='dark'] .yw2-detail-amount > strong,
+.admin-shell[data-theme='dark'] .yw2-detail-section h3,
+.admin-shell[data-theme='dark'] .yw2-detail-row strong,
+.admin-shell[data-theme='dark'] .yw2-history-item strong,
+.admin-shell[data-theme='dark'] .yw2-modal label,
+.admin-shell[data-theme='dark'] .yw2-confirm-summary strong,
+.admin-shell[data-theme='dark'] .yw2-reconcile-grid strong { color: #ffffff !important; }
+
+.admin-shell[data-theme='dark'] .yw2-drawer-header p,
+.admin-shell[data-theme='dark'] .yw2-modal-header small,
+.admin-shell[data-theme='dark'] .yw2-detail-amount > span:first-child,
+.admin-shell[data-theme='dark'] .yw2-detail-row span,
+.admin-shell[data-theme='dark'] .yw2-history-item small,
+.admin-shell[data-theme='dark'] .yw2-confirm-summary span,
+.admin-shell[data-theme='dark'] .yw2-reconcile-grid span { color: #cbd5e1 !important; }
+
+.admin-shell[data-theme='dark'] .yw2-drawer-header button,
+.admin-shell[data-theme='dark'] .yw2-modal-header button {
+  background: #121722 !important;
+  border-color: #2a3548 !important;
+  color: #ffffff !important;
+}
+.admin-shell[data-theme='dark'] .yw2-detail-amount,
+.admin-shell[data-theme='dark'] .yw2-detail-section,
+.admin-shell[data-theme='dark'] .yw2-confirm-summary,
+.admin-shell[data-theme='dark'] .yw2-balance-preview > div,
+.admin-shell[data-theme='dark'] .yw2-reconcile-grid > div {
+  background: #11151d !important;
+  border-color: #232d3f !important;
+}
+.admin-shell[data-theme='dark'] .yw2-balance-preview span { color: #cbd5e1 !important; }
+.admin-shell[data-theme='dark'] .yw2-balance-preview strong { color: #ffffff !important; }
+.admin-shell[data-theme='dark'] .yw2-balance-preview .yw2-projected {
+  background: #0d1f3c !important;
+  border-color: #2563eb !important;
+}
+.admin-shell[data-theme='dark'] .yw2-balance-preview .yw2-projected strong { color: #60a5fa !important; }
+.admin-shell[data-theme='dark'] .yw2-pipeline span {
+  background: #121722 !important;
+  border-color: #253042 !important;
+  color: #9ca3af !important;
+}
+.admin-shell[data-theme='dark'] .yw2-pipeline span.done {
+  background: #2563eb !important;
+  border-color: #3b82f6 !important;
+  color: #ffffff !important;
+}
+.admin-shell[data-theme='dark'] .yw2-sim-box,
+.admin-shell[data-theme='dark'] .yw2-verified-bank-strip,
+.admin-shell[data-theme='dark'] .yw2-highvalue-note,
+.admin-shell[data-theme='dark'] .yw2-otp-box,
+.admin-shell[data-theme='dark'] .yw2-reconcile-warning {
+  background: #0b1424 !important;
+  border-color: #2563eb !important;
+  color: #f1f5f9 !important;
+}
+.admin-shell[data-theme='dark'] .yw2-verified-bank-strip strong,
+.admin-shell[data-theme='dark'] .yw2-otp-head strong,
+.admin-shell[data-theme='dark'] .yw2-otp-box p { color: #ffffff !important; }
+.admin-shell[data-theme='dark'] .yw2-verified-bank-strip small,
+.admin-shell[data-theme='dark'] .yw2-otp-box p small,
+.admin-shell[data-theme='dark'] .yw2-sim-notice { color: #cbd5e1 !important; }
+.admin-shell[data-theme='dark'] .yw2-demo-chip { background: #2563eb !important; color: #ffffff !important; }
+.admin-shell[data-theme='dark'] .yw2-modal input,
+.admin-shell[data-theme='dark'] .yw2-modal select,
+.admin-shell[data-theme='dark'] .yw2-modal textarea {
+  background: #06080c !important;
+  border-color: #2b384e !important;
+  color: #ffffff !important;
+}
+.admin-shell[data-theme='dark'] .yw2-modal-actions button {
+  background: #121722 !important;
+  border-color: #2a3548 !important;
+  color: #ffffff !important;
+}
+.admin-shell[data-theme='dark'] .yw2-modal-actions button.yw2-primary,
+.admin-shell[data-theme='dark'] .yw2-modal-actions button:last-child {
+  background: #2563eb !important;
+  border-color: #3b82f6 !important;
+  color: #ffffff !important;
+}
+.admin-shell[data-theme='dark'] .yw2-sim-actions .sim-fail {
+  background: #260d12 !important;
+  border-color: #dc2626 !important;
+  color: #fca5a5 !important;
+}
+.admin-shell[data-theme='dark'] .yw2-sim-actions .sim-cancel {
+  background: #181c24 !important;
+  border-color: #475569 !important;
+  color: #e2e8f0 !important;
+}
+.admin-shell[data-theme='dark'] .yw2-form-error {
+  background: #260d12 !important;
+  border-color: #dc2626 !important;
+  color: #fca5a5 !important;
+}
 
 /* --- Drivers, Passengers & Settings Specific Dark Rules --- */
 .admin-shell[data-theme='dark'] .drivers-kpi-total,
@@ -1036,4 +1373,315 @@
   background-color: #1c202a;
   border-color: #343d52;
   color: #f1f5f9;
+}
+
+
+/* =========================================================================
+   DRIVER RANKING SYSTEM & ENHANCED KYC PERSONAL/VEHICLE — DARK MODE
+   ========================================================================= */
+
+.admin-shell[data-theme='dark'] .drivers-leaderboard,
+.admin-shell[data-theme='dark'] .kyc3-info-card,
+[data-theme='dark'] .performance-podium-panel {
+  background: #161a23;
+  border-color: #272d3d;
+  color: #f1f5f9;
+}
+
+.admin-shell[data-theme='dark'] .drivers-leaderboard-head h2,
+.admin-shell[data-theme='dark'] .kyc3-info-head h4,
+.admin-shell[data-theme='dark'] .kyc3-spec-grid strong,
+.admin-shell[data-theme='dark'] .kyc3-id-quick-top strong,
+.admin-shell[data-theme='dark'] .kyc3-veh-gallery-head span,
+.admin-shell[data-theme='dark'] .kyc3-veh-thumb span,
+[data-theme='dark'] .performance-podium-head h3 {
+  color: #f1f5f9;
+}
+
+.admin-shell[data-theme='dark'] .drivers-leaderboard-pill {
+  background: #182945;
+  border-color: #2a4673;
+  color: #93c5fd;
+}
+
+.admin-shell[data-theme='dark'] .driver-podium-card,
+[data-theme='dark'] .perf-podium-card {
+  background: #1d2230;
+  border-color: #2e374b;
+  color: #f1f5f9;
+}
+
+.admin-shell[data-theme='dark'] .driver-podium-card.podium-rank-1,
+[data-theme='dark'] .perf-podium-card.perf-rank-1 {
+  background: linear-gradient(135deg, #2b2213 0%, #3a2b14 100%);
+  border-color: #78541c;
+}
+
+.admin-shell[data-theme='dark'] .driver-podium-card.podium-rank-2,
+[data-theme='dark'] .perf-podium-card.perf-rank-2 {
+  background: linear-gradient(135deg, #1d2432 0%, #273144 100%);
+  border-color: #42516e;
+}
+
+.admin-shell[data-theme='dark'] .driver-podium-card.podium-rank-3,
+[data-theme='dark'] .perf-podium-card.perf-rank-3 {
+  background: linear-gradient(135deg, #2c1d15 0%, #3a2418 100%);
+  border-color: #7c3f21;
+}
+
+.admin-shell[data-theme='dark'] .driver-podium-body strong,
+.admin-shell[data-theme='dark'] .driver-podium-score,
+.admin-shell[data-theme='dark'] .driver-podium-stats,
+[data-theme='dark'] .perf-podium-top strong,
+[data-theme='dark'] .perf-podium-meta {
+  color: #f8fafc;
+}
+
+.admin-shell[data-theme='dark'] .driver-podium-body small,
+.admin-shell[data-theme='dark'] .kyc3-spec-grid small,
+.admin-shell[data-theme='dark'] .kyc3-id-quick-foot span,
+[data-theme='dark'] .performance-podium-head > span {
+  color: #94a3b8;
+}
+
+.admin-shell[data-theme='dark'] .driver-podium-stats,
+[data-theme='dark'] .perf-podium-meta {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+.admin-shell[data-theme='dark'] .driver-rank-badge,
+[data-theme='dark'] .perf-rank-badge {
+  background: #273042;
+  color: #cbd5e1;
+}
+
+.admin-shell[data-theme='dark'] .driver-rank-badge.rank-top-1,
+[data-theme='dark'] .perf-rank-badge.rank-top-1 { background: #d97706; color: #fff; }
+.admin-shell[data-theme='dark'] .driver-rank-badge.rank-top-2,
+[data-theme='dark'] .perf-rank-badge.rank-top-2 { background: #475569; color: #fff; }
+.admin-shell[data-theme='dark'] .driver-rank-badge.rank-top-3,
+[data-theme='dark'] .perf-rank-badge.rank-top-3 { background: #c2410c; color: #fff; }
+
+.admin-shell[data-theme='dark'] .driver-tier-pill.tier-platinum,
+[data-theme='dark'] .perf-tier-pill.tier-platinum {
+  background: #2b2149;
+  border-color: #5b419e;
+  color: #ddd6fe;
+}
+
+.admin-shell[data-theme='dark'] .driver-tier-pill.tier-gold,
+[data-theme='dark'] .perf-tier-pill.tier-gold {
+  background: #3a2b13;
+  border-color: #7c591c;
+  color: #fde68a;
+}
+
+.admin-shell[data-theme='dark'] .driver-tier-pill.tier-silver,
+[data-theme='dark'] .perf-tier-pill.tier-silver {
+  background: #252e3f;
+  border-color: #46546e;
+  color: #e2e8f0;
+}
+
+.admin-shell[data-theme='dark'] .driver-tier-pill.tier-bronze,
+[data-theme='dark'] .perf-tier-pill.tier-bronze {
+  background: #382216;
+  border-color: #7a4224;
+  color: #fdba74;
+}
+
+.admin-shell[data-theme='dark'] .driver-rank-track {
+  background: #293244;
+}
+
+.admin-shell[data-theme='dark'] .driver-plate-mini,
+.admin-shell[data-theme='dark'] .kyc2-plate-mini {
+  background: #3a3011;
+  border-color: #856b17;
+  color: #fef08a;
+}
+
+.admin-shell[data-theme='dark'] .kyc3-spec-grid > div,
+.admin-shell[data-theme='dark'] .kyc3-id-quick-card,
+.admin-shell[data-theme='dark'] .kyc3-veh-thumb,
+.admin-shell[data-theme='dark'] .driver-vehicle-photo-card {
+  background: #1d222e;
+  border-color: #2d3548;
+}
+
+.admin-shell[data-theme='dark'] .kyc3-id-quick-missing {
+  background: #141821;
+  border-color: #323c52;
+  color: #94a3b8;
+}
+
+.admin-shell[data-theme='dark'] .kyc3-veh-gallery-head button {
+  background: #192d4d;
+  border-color: #2c4c7d;
+  color: #93c5fd;
+}
+
+[data-theme='dark'] .performance-tier-select,
+[data-theme='dark'] .perf-modal-rank-banner {
+  background: #1d222e;
+  border-color: #2f384d;
+  color: #f1f5f9;
+}
+
+
+/* =========================================================================
+   PASSENGERS SERVICES, PARCEL DELIVERY & HELP CATEGORIES — DARK MODE
+   ========================================================================= */
+
+.admin-shell[data-theme='dark'] .pax-view-tabs,
+.admin-shell[data-theme='dark'] .pax-svc-chip,
+.admin-shell[data-theme='dark'] .pax-status-update-row button:not(.active) {
+  background: #1a1f2b;
+  border-color: #2c3548;
+  color: #cbd5e1;
+}
+
+.admin-shell[data-theme='dark'] .pax-svc-chip:hover,
+.admin-shell[data-theme='dark'] .pax-svc-chip.active {
+  background: #192d4d;
+  border-color: #3b82f6;
+  color: #93c5fd;
+}
+
+.admin-shell[data-theme='dark'] .pax-service-pill {
+  background: #182945;
+  border-color: #2b4875;
+  color: #93c5fd;
+}
+
+.admin-shell[data-theme='dark'] .pax-service-pill.soft,
+.admin-shell[data-theme='dark'] .pax-weight-pill,
+.admin-shell[data-theme='dark'] .pax-help-tag {
+  background: #1f2636;
+  border-color: #333e55;
+  color: #e2e8f0;
+}
+
+.admin-shell[data-theme='dark'] .pax-pay-pill.pay-upi { background: #2b2149; border-color: #5b419e; color: #ddd6fe; }
+.admin-shell[data-theme='dark'] .pax-pay-pill.pay-wallet { background: #143326; border-color: #21573f; color: #86efac; }
+.admin-shell[data-theme='dark'] .pax-pay-pill.pay-cash { background: #382714; border-color: #6e4c21; color: #fde68a; }
+
+.admin-shell[data-theme='dark'] .pax-type-pill.type-documentation { background: #172e45; color: #7dd3fc; }
+.admin-shell[data-theme='dark'] .pax-type-pill.type-food { background: #3a2315; color: #fdba74; }
+.admin-shell[data-theme='dark'] .pax-type-pill.type-clothes { background: #3b1c2f; color: #f9a8d4; }
+.admin-shell[data-theme='dark'] .pax-type-pill.type-electronics { background: #2a204a; color: #c4b5fd; }
+.admin-shell[data-theme='dark'] .pax-type-pill.type-others { background: #262e3f; color: #cbd5e1; }
+
+.admin-shell[data-theme='dark'] .pax-parcel-status.status-delivered { background: #143326; color: #86efac; }
+.admin-shell[data-theme='dark'] .pax-parcel-status.status-in-transit { background: #182c4a; color: #93c5fd; }
+.admin-shell[data-theme='dark'] .pax-parcel-status.status-picked-up { background: #2a204a; color: #ddd6fe; }
+.admin-shell[data-theme='dark'] .pax-parcel-status.status-pending-pickup { background: #382714; color: #fde68a; }
+.admin-shell[data-theme='dark'] .pax-parcel-status.status-cancelled { background: #3b1c26; color: #fda4af; }
+
+.admin-shell[data-theme='dark'] .pax-parcel-mini-card,
+.admin-shell[data-theme='dark'] .pax-parcel-hero,
+.admin-shell[data-theme='dark'] .pax-photo-upload-row {
+  background: #1d222e;
+  border-color: #2d3548;
+  color: #f1f5f9;
+}
+
+.admin-shell[data-theme='dark'] .pax-channel-badge {
+  background: #182945;
+  border-color: #2b4875;
+  color: #93c5fd;
+}
+
+
+/* =========================================================================
+   DEDICATED PARCEL DELIVERY PAGE, PARCEL PRICING & REFUND SYNC — DARK MODE
+   ========================================================================= */
+
+[data-theme='dark'] .pcl-page {
+  --pc-card: #161a23;
+  --pc-text: #f1f5f9;
+  --pc-muted: #94a3b8;
+  --pc-border: #272d3d;
+  --pc-soft: #1d222e;
+  color: #f1f5f9;
+}
+
+[data-theme='dark'] .pcl-kpi.blue { background: #18253d; border-color: #28426e; color: #93c5fd; }
+[data-theme='dark'] .pcl-kpi.orange { background: #2e2215; border-color: #5c401d; color: #fdba74; }
+[data-theme='dark'] .pcl-kpi.green { background: #142a22; border-color: #21523f; color: #86efac; }
+[data-theme='dark'] .pcl-kpi.purple { background: #241b3d; border-color: #46337a; color: #c4b5fd; }
+[data-theme='dark'] .pcl-kpi > strong { color: #f8fafc; }
+
+[data-theme='dark'] .pcl-rule-banner,
+.admin-shell[data-theme='dark'] .pc-tier-preview-note {
+  background: #18253d;
+  border-color: #28426e;
+  color: #bfdbfe;
+}
+
+[data-theme='dark'] .pcl-id,
+[data-theme='dark'] .pcl-view-btn,
+.admin-shell[data-theme='dark'] .pc-vehicle-rule-tag {
+  background: #182945;
+  border-color: #2b4875;
+  color: #93c5fd;
+}
+
+[data-theme='dark'] .pcl-weight {
+  background: #1f2636;
+  border-color: #333e55;
+  color: #e2e8f0;
+}
+
+[data-theme='dark'] .pcl-type.type-documentation { background: #172e45; color: #7dd3fc; }
+[data-theme='dark'] .pcl-type.type-food { background: #3a2315; color: #fdba74; }
+[data-theme='dark'] .pcl-type.type-clothes { background: #3b1c2f; color: #f9a8d4; }
+[data-theme='dark'] .pcl-type.type-electronics { background: #2a204a; color: #c4b5fd; }
+[data-theme='dark'] .pcl-type.type-others { background: #262e3f; color: #cbd5e1; }
+
+[data-theme='dark'] .pcl-pay.pay-upi { background: #2b2149; color: #ddd6fe; }
+[data-theme='dark'] .pcl-pay.pay-wallet { background: #143326; color: #86efac; }
+[data-theme='dark'] .pcl-pay.pay-cash { background: #382714; color: #fde68a; }
+
+[data-theme='dark'] .pcl-status.status-delivered { background: #143326; color: #86efac; }
+[data-theme='dark'] .pcl-status.status-in-transit { background: #182c4a; color: #93c5fd; }
+[data-theme='dark'] .pcl-status.status-picked-up { background: #2a204a; color: #ddd6fe; }
+[data-theme='dark'] .pcl-status.status-pending-pickup { background: #382714; color: #fde68a; }
+[data-theme='dark'] .pcl-status.status-cancelled { background: #3b1c26; color: #fda4af; }
+
+[data-theme='dark'] .pcl-otp-strip span { color: #86efac; }
+
+.admin-shell[data-theme='dark'] .pc-parcel-calc-controls select,
+.admin-shell[data-theme='dark'] .pc-parcel-calc-controls input,
+.admin-shell[data-theme='dark'] .pc-parcel-calc-box {
+  background: #161a23;
+  border-color: #2a3347;
+  color: #f1f5f9;
+}
+
+.admin-shell[data-theme='dark'] .pc-parcel-calc-box > div.total {
+  border-top-color: #334155;
+  color: #60a5fa;
+}
+
+.admin-shell[data-theme='dark'] .yw2-support-refunds {
+  background: #0b0e14 !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+.admin-shell[data-theme='dark'] .yw2-support-refunds-head h3,
+.admin-shell[data-theme='dark'] .yw2-support-refund-row strong { color: #ffffff !important; }
+.admin-shell[data-theme='dark'] .yw2-support-refunds-head small,
+.admin-shell[data-theme='dark'] .yw2-support-refund-row small { color: #cbd5e1 !important; }
+.admin-shell[data-theme='dark'] .yw2-support-refund-row { background: #11151d !important; border-color: #242f42 !important; }
+.admin-shell[data-theme='dark'] .yw2-support-refund-amt { color: #60a5fa !important; }
+.admin-shell[data-theme='dark'] .yw2-support-refund-actions .approve {
+  background: #2563eb !important;
+  border-color: #3b82f6 !important;
+  color: #ffffff !important;
+}
+.admin-shell[data-theme='dark'] .yw2-support-refund-actions .reject {
+  background: #260d12 !important;
+  border-color: #dc2626 !important;
+  color: #fca5a5 !important;
 }

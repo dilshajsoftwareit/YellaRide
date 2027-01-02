@@ -20,3 +20,90 @@
 .pc-night-note{display:flex;align-items:flex-start;gap:9px;margin-top:16px;padding:13px;border-radius:9px;background:#fff3e8;color:#965512;line-height:1.6;font-weight:800}
 .pc-night-note svg{flex-shrink:0}.pc-rule-note{margin-top:10px!important}
 @media(max-width:650px){.pc-time-grid{grid-template-columns:1fr}.pc-vehicle em{font-size:10px}}
+
+
+/* Parcel Pricing Tab & Live Fare Calculator */
+
+.pc-parcel-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pc-vehicle-rule-tag {
+  display: inline-block;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #e8f0ff;
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 850;
+  white-space: nowrap;
+}
+
+.pc-parcel-calc-controls {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.pc-parcel-calc-controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.pc-parcel-calc-controls select,
+.pc-parcel-calc-controls input {
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid #d5dfec;
+  background: #ffffff;
+  color: #142642;
+  font-size: 12.5px;
+  font-weight: 750;
+}
+
+.pc-parcel-calc-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f4f8ff;
+  border: 1px solid #d7e4f8;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pc-parcel-calc-box > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+  font-weight: 750;
+}
+
+.pc-parcel-calc-box > div.total {
+  padding-top: 8px;
+  margin-top: 2px;
+  border-top: 1px dashed #b9cceb;
+  font-size: 14px;
+  font-weight: 900;
+  color: #1d4ed8;
+}
+
+.pc-tier-preview-note {
+  margin-top: 14px;
+  padding: 11px 13px;
+  border-radius: 9px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e3a8a;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.45;
+}

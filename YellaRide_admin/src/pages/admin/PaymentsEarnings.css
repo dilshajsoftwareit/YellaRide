@@ -109,6 +109,59 @@
   color: #fff;
 }
 
+/* ACTIVE PRICING STRIP */
+
+.pe-pricing-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 11px 14px;
+  margin-bottom: 14px;
+  border: 1px solid #c7dbff;
+  border-radius: 10px;
+  background: #edf5ff;
+  color: #14325c;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.pe-pricing-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 240px;
+  line-height: 1.45;
+}
+
+.pe-pricing-info svg {
+  flex-shrink: 0;
+  color: #1d4ed8;
+}
+
+.pe-pricing-info em {
+  font-style: normal;
+  color: #466086;
+}
+
+.pe-sim-ride-btn {
+  padding: 8px 13px;
+  border: 1px solid #1d4ed8;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 850;
+  white-space: nowrap;
+}
+
+.pe-sim-ride-btn:hover {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
 /* NOTIFICATION */
 
 .pe-message {

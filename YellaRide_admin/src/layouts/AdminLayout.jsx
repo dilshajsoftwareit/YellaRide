@@ -1,7 +1,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import {
-  LayoutDashboard, Users, CarFront, FileCheck2,
+  LayoutDashboard, Users, Package, CarFront, FileCheck2,
   MessageSquare, Wallet, Coins, SlidersHorizontal,
   Settings, ShieldCheck, History, Menu, X,
   Bell, LogOut, ChevronRight, Eye, Headset, Send
@@ -15,6 +15,7 @@ import { useDomTranslator } from "../config/useDomTranslator";
 const adminPages = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "passengers", label: "Passengers", icon: Users },
+  { id: "parcels", label: "Parcel Delivery", icon: Package },
   { id: "drivers", label: "Drivers", icon: CarFront },
   { id: "driver-kyc", label: "Driver KYC", icon: FileCheck2 },
   { id: "feedback", label: "App Feedback & Reviews", icon: MessageSquare },

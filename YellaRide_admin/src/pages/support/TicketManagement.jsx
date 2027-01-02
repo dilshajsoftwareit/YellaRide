@@ -1,20 +1,30 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Ticket, Plus, Download, Search, Eye, Send, CheckCircle2,
-  AlertTriangle, Clock3, Layers, ChevronLeft, ChevronRight, Paperclip
+  AlertTriangle, Clock3, Layers, ChevronLeft, ChevronRight, Paperclip,
+  LayoutGrid, List, ArrowRight, ShieldAlert
 } from 'lucide-react';
 import { readSupport, mutate, sendToAdmin, agentNames } from '../../support/supportStore';
 import {
   SupportBadge, SupportNotice, SupportDrawer, SupportModal
 } from '../../support/SupportShared';
 import { initialsOf, exportCsvFile } from '../../support/supportHelpers';
+import { HELP_CATEGORIES, HELP_CHANNELS } from '../../config/passengerServices';
 import './TicketManagement.css';
 
 const PAGE_SIZE = 8;
 
-export default function TicketManagement({ readOnly = false, actor = 'Support Agent' }) {
+const isSeriousComplaint = t =>
+  ['Critical', 'High'].includes(t.priority) ||
+  ['Captain & Vehicle Issues', 'Safety', 'Behavior'].includes(t.category) ||
+  String(t.subject || '').toLowerCase().includes('unsafe');
+
+export default function TicketManagement({ readOnly = false, actor = 'Support Agent', navigate = () => {} }) {
   const [data, setData] = useState(readSupport);
   const [statusTab, setStatusTab] = useState('All');
+  const [caseType, setCaseType] = useState('All'); // All | Routine | Complaint
+  const [roleFilter, setRoleFilter] = useState('All'); // All | Passenger | Driver
+  const [viewMode, setViewMode] = useState('table'); // table | cards
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All');
   const [priority, setPriority] = useState('All');
@@ -28,7 +38,8 @@ export default function TicketManagement({ readOnly = false, actor = 'Support Ag
     requester: '',
     requesterType: 'Passenger',
     rideId: '',
-    category: 'Ride',
+    category: HELP_CATEGORIES[0],
+    channel: HELP_CHANNELS[0],
     priority: 'Medium',
     subject: ''
   });
@@ -86,6 +97,9 @@ export default function TicketManagement({ readOnly = false, actor = 'Support Ag
     const q = search.trim().toLowerCase();
     return tickets.filter(t => {
       if (statusTab !== 'All' && t.status !== statusTab) return false;
+      if (roleFilter !== 'All' && t.requesterType !== roleFilter) return false;
+      if (caseType === 'Complaint' && !isSeriousComplaint(t)) return false;
+      if (caseType === 'Routine' && isSeriousComplaint(t)) return false;
       if (category !== 'All' && t.category !== category) return false;
       if (priority !== 'All' && t.priority !== priority) return false;
       if (agentFilter !== 'All' && t.agent !== agentFilter) return false;
@@ -95,7 +109,12 @@ export default function TicketManagement({ readOnly = false, actor = 'Support Ag
         .toLowerCase()
         .includes(q);
     });
-  }, [tickets, statusTab, category, priority, agentFilter, search]);
+  }, [tickets, statusTab, roleFilter, caseType, category, priority, agentFilter, search]);
+
+  const launchInvestigation = ticketId => {
+    sessionStorage.setItem('yellaride_support_investigate_ticket', ticketId);
+    navigate('investigation');
+  };
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -118,6 +137,7 @@ export default function TicketManagement({ readOnly = false, actor = 'Support Ag
         rideId: newForm.rideId.trim() || 'Not linked',
         requester: newForm.requester.trim(),
         requesterType: newForm.requesterType,
+        channel: newForm.channel || 'Raise a Ticket',
         subject: newForm.subject.trim(),
         category: newForm.category,
         priority: newForm.priority,
@@ -159,17 +179,29 @@ export default function TicketManagement({ readOnly = false, actor = 'Support Ag
 
   const openCount = tickets.filter(t => t.status === 'Open').length;
   const inProgressCount = tickets.filter(t => t.status === 'In Progress').length;
-  const highRiskCount = tickets.filter(t => ['High', 'Critical'].includes(t.priority) && t.status !== 'Resolved').length;
+  const highRiskCount = tickets.filter(t => isSeriousComplaint(t) && t.status !== 'Resolved').length;
   const resolvedCount = tickets.filter(t => t.status === 'Resolved').length;
+  const passengerCount = tickets.filter(t => t.requesterType === 'Passenger').length;
+  const driverCount = tickets.filter(t => t.requesterType === 'Driver').length;
+  const passengerPct = Math.round((passengerCount / Math.max(1, tickets.length)) * 100);
+  const driverPct = 100 - passengerPct;
 
   return (
     <div className="yr-sp-page sp-tickets-page">
       <div className="yr-sp-header">
         <div>
-          <h1><Ticket size={24} /> Ticket Management</h1>
-          <p>Queue, assign, communicate with customers, and close passenger &amp; driver support tickets.</p>
+          <h1><Ticket size={24} /> Tickets &amp; Complaints</h1>
+          <p>Unified queue for routine passenger/driver help tickets and serious complaints routed to investigation.</p>
         </div>
         <div className="yr-sp-header-actions">
+          <div className="sp-tk-view-toggle" role="group" aria-label="View mode">
+            <button type="button" className={viewMode === 'table' ? 'active' : ''} onClick={() => setViewMode('table')}>
+              <List size={15} /> Table
+            </button>
+            <button type="button" className={viewMode === 'cards' ? 'active' : ''} onClick={() => setViewMode('cards')}>
+              <LayoutGrid size={15} /> Cards
+            </button>
+          </div>
           {!readOnly && (
             <button type="button" className="yr-sp-btn" onClick={() => setCreateOpen(true)}>
               <Plus size={16} /> Create Ticket
@@ -180,9 +212,12 @@ export default function TicketManagement({ readOnly = false, actor = 'Support Ag
             className="yr-sp-btn yr-sp-btn-secondary"
             onClick={() =>
               exportCsvFile(
-                'yellaride-tickets.csv',
-                ['Ticket ID', 'Ride ID', 'Customer', 'Role', 'Issue', 'Category', 'Priority', 'Agent', 'Status', 'Created'],
-                filtered.map(t => [t.id, t.rideId, t.requester, t.requesterType, t.subject, t.category, t.priority, t.agent, t.status, t.created])
+                'yellaride-tickets-complaints.csv',
+                ['Ticket ID', 'Type', 'Ride ID', 'Customer', 'Role', 'Issue', 'Category', 'Priority', 'Agent', 'Status', 'Created'],
+                filtered.map(t => [
+                  t.id, isSeriousComplaint(t) ? 'Serious Complaint' : 'Routine Ticket',
+                  t.rideId, t.requester, t.requesterType, t.subject, t.category, t.priority, t.agent, t.status, t.created
+                ])
               )
             }
           >
@@ -216,6 +251,53 @@ export default function TicketManagement({ readOnly = false, actor = 'Support Ag
           <span className="yr-sp-kpi-sub">{inProgressCount} currently in progress</span>
         </article>
       </div>
+
+      {/* Unified Marketplace Ratio + Case Type Switch */}
+      <section className="yr-sp-panel sp-tk-split-card">
+        <div className="sp-tk-split-top">
+          <div className="yr-sp-pill-tabs" role="tablist" aria-label="Case type filter">
+            {[
+              ['All', 'All Cases', tickets.length],
+              ['Routine', 'Routine Tickets', tickets.filter(t => !isSeriousComplaint(t)).length],
+              ['Complaint', 'Serious Complaints', tickets.filter(t => isSeriousComplaint(t)).length]
+            ].map(([val, label, cnt]) => (
+              <button
+                key={val}
+                type="button"
+                className={caseType === val ? 'active' : ''}
+                onClick={() => { setCaseType(val); setPage(1); }}
+              >
+                {label} <span className="yr-sp-pill-count">{cnt}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="yr-sp-pill-tabs" role="tablist" aria-label="Requester role filter">
+            {[
+              ['All', 'All Users', tickets.length],
+              ['Passenger', 'Passengers', passengerCount],
+              ['Driver', 'Drivers', driverCount]
+            ].map(([val, label, cnt]) => (
+              <button
+                key={val}
+                type="button"
+                className={roleFilter === val ? 'active' : ''}
+                onClick={() => { setRoleFilter(val); setPage(1); }}
+              >
+                {label} <span className="yr-sp-pill-count">{cnt}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="sp-tk-ratio-bar" aria-label="Passenger vs driver ticket share">
+          <div className="sp-tk-ratio-passenger" style={{ width: `${passengerPct}%` }}>
+            Passengers {passengerPct}% ({passengerCount})
+          </div>
+          <div className="sp-tk-ratio-driver" style={{ width: `${driverPct}%` }}>
+            Drivers {driverPct}% ({driverCount})
+          </div>
+        </div>
+      </section>
 
       <div className="yr-sp-pill-tabs" role="tablist" aria-label="Ticket status filter">
         {['All', 'Open', 'In Progress', 'Pending', 'Escalated', 'Resolved'].map(st => {
@@ -256,6 +338,7 @@ export default function TicketManagement({ readOnly = false, actor = 'Support Ag
         </select>
       </div>
 
+      {viewMode === 'table' ? (
       <div className="yr-sp-table-card">
         <div className="yr-sp-table-scroll">
           <table className="yr-sp-table">
@@ -275,7 +358,12 @@ export default function TicketManagement({ readOnly = false, actor = 'Support Ag
             <tbody>
               {visible.map(t => (
                 <tr key={t.id}>
-                  <td><span className="yr-sp-id-chip">{t.id}</span></td>
+                  <td>
+                    <span className="yr-sp-id-chip">{t.id}</span>
+                    {isSeriousComplaint(t) && (
+                      <span className="sp-tk-complaint-tag"><ShieldAlert size={11} /> Complaint</span>
+                    )}
+                  </td>
                   <td>
                     <div className="yr-sp-person">
                       <span className="yr-sp-avatar">{initialsOf(t.requester)}</span>
@@ -297,9 +385,16 @@ export default function TicketManagement({ readOnly = false, actor = 'Support Ag
                   <td><span className="sp-tk-sla">{t.slaHours || 24}h target</span></td>
                   <td><SupportBadge value={t.status} /></td>
                   <td>
-                    <button type="button" className="yr-sp-btn yr-sp-btn-soft yr-sp-btn-sm" onClick={() => openDrawer(t)}>
-                      <Eye size={14} /> Manage
-                    </button>
+                    <div className="sp-tk-row-actions">
+                      <button type="button" className="yr-sp-btn yr-sp-btn-soft yr-sp-btn-sm" onClick={() => openDrawer(t)}>
+                        <Eye size={14} /> Manage
+                      </button>
+                      {isSeriousComplaint(t) && (
+                        <button type="button" className="yr-sp-btn yr-sp-btn-secondary yr-sp-btn-sm" onClick={() => launchInvestigation(t.id)} title="Open in Complaint Investigation">
+                          Investigate <ArrowRight size={13} />
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -336,6 +431,75 @@ export default function TicketManagement({ readOnly = false, actor = 'Support Ag
           </div>
         </div>
       </div>
+      ) : (
+      <div className="sp-tk-cards-wrap">
+        <div className="sp-tk-card-grid">
+          {visible.map(t => (
+            <article key={t.id} className={`sp-tk-card severity-${String(t.priority || 'medium').toLowerCase()}`}>
+              <div className="sp-tk-card-top">
+                <span className="yr-sp-id-chip">{t.id}</span>
+                <span className={`sp-tk-role-chip ${String(t.requesterType || '').toLowerCase()}`}>{t.requesterType}</span>
+                {isSeriousComplaint(t) && <span className="sp-tk-complaint-tag"><ShieldAlert size={11} /> Complaint</span>}
+                <SupportBadge value={t.priority} />
+              </div>
+              <h4>{t.subject}</h4>
+              <div className="sp-tk-card-person">
+                <span className="yr-sp-avatar">{initialsOf(t.requester)}</span>
+                <div>
+                  <strong>{t.requester}</strong>
+                  <small>{t.rideId} · {t.category}</small>
+                </div>
+              </div>
+              <div className="sp-tk-card-foot">
+                <div>
+                  <SupportBadge value={t.status} />
+                  <small>Agent: {t.agent}</small>
+                </div>
+                <div className="sp-tk-row-actions">
+                  <button type="button" className="yr-sp-btn yr-sp-btn-soft yr-sp-btn-sm" onClick={() => openDrawer(t)}>
+                    <Eye size={14} /> Manage
+                  </button>
+                  {isSeriousComplaint(t) && (
+                    <button type="button" className="yr-sp-btn yr-sp-btn-secondary yr-sp-btn-sm" onClick={() => launchInvestigation(t.id)}>
+                      Investigate <ArrowRight size={13} />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </article>
+          ))}
+          {!visible.length && (
+            <div className="yr-sp-panel yr-sp-empty">No tickets match the current search or filters.</div>
+          )}
+        </div>
+
+        <div className="yr-sp-table-card">
+          <div className="yr-sp-pagination">
+            <span>
+              Showing {filtered.length ? (currentPage - 1) * PAGE_SIZE + 1 : 0}–{Math.min(currentPage * PAGE_SIZE, filtered.length)} of {filtered.length} tickets
+            </span>
+            <div className="yr-sp-pagination-btns">
+              <button type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} aria-label="Previous">
+                <ChevronLeft size={16} />
+              </button>
+              {Array.from({ length: Math.min(totalPages, 6) }, (_, i) => {
+                const start = Math.max(1, Math.min(totalPages - 5, currentPage - 2));
+                return start + i;
+              })
+                .filter(n => n <= totalPages)
+                .map(n => (
+                  <button key={n} type="button" className={n === currentPage ? 'active' : ''} onClick={() => setPage(n)}>
+                    {n}
+                  </button>
+                ))}
+              <button type="button" disabled={currentPage === totalPages} onClick={() => setPage(currentPage + 1)} aria-label="Next">
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      )}
 
       {createOpen && (
         <SupportModal
@@ -357,22 +521,28 @@ export default function TicketManagement({ readOnly = false, actor = 'Support Ag
                 </select>
               </label>
               <label className="yr-sp-field">
-                <span>Ride ID (optional)</span>
-                <input value={newForm.rideId} onChange={e => setNewForm(f => ({ ...f, rideId: e.target.value }))} placeholder="e.g. YR-2009" />
+                <span>Ride / Parcel ID (optional)</span>
+                <input value={newForm.rideId} onChange={e => setNewForm(f => ({ ...f, rideId: e.target.value }))} placeholder="e.g. YR-2009 or PCL-4001" />
               </label>
               <label className="yr-sp-field">
-                <span>Category</span>
+                <span>Help Category</span>
                 <select value={newForm.category} onChange={e => setNewForm(f => ({ ...f, category: e.target.value }))}>
-                  {['Ride', 'Payments', 'Refund', 'Safety', 'Behavior', 'Lost Item', 'Technical', 'Account'].map(c => <option key={c}>{c}</option>)}
+                  {HELP_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </label>
+              <label className="yr-sp-field">
+                <span>Support Channel</span>
+                <select value={newForm.channel} onChange={e => setNewForm(f => ({ ...f, channel: e.target.value }))}>
+                  {HELP_CHANNELS.map(ch => <option key={ch} value={ch}>{ch}</option>)}
+                </select>
+              </label>
+              <label className="yr-sp-field">
+                <span>Priority</span>
+                <select value={newForm.priority} onChange={e => setNewForm(f => ({ ...f, priority: e.target.value }))}>
+                  {['Low', 'Medium', 'High', 'Critical'].map(p => <option key={p}>{p}</option>)}
                 </select>
               </label>
             </div>
-            <label className="yr-sp-field">
-              <span>Priority</span>
-              <select value={newForm.priority} onChange={e => setNewForm(f => ({ ...f, priority: e.target.value }))}>
-                {['Low', 'Medium', 'High', 'Critical'].map(p => <option key={p}>{p}</option>)}
-              </select>
-            </label>
             <label className="yr-sp-field">
               <span>Issue Description</span>
               <textarea required value={newForm.subject} onChange={e => setNewForm(f => ({ ...f, subject: e.target.value }))} placeholder="Describe what happened..." />
@@ -393,9 +563,11 @@ export default function TicketManagement({ readOnly = false, actor = 'Support Ag
         >
           <div className="yr-sp-fact-grid">
             <div className="yr-sp-fact"><small>Issue</small><strong>{selected.subject}</strong></div>
-            <div className="yr-sp-fact"><small>Category</small><strong>{selected.category}</strong></div>
+            <div className="yr-sp-fact"><small>Help Category</small><strong>{selected.category}</strong></div>
+            <div className="yr-sp-fact"><small>Support Channel</small><strong>{selected.channel || 'Raise a Ticket'}</strong></div>
             <div className="yr-sp-fact"><small>Status</small><div><SupportBadge value={selected.status} /></div></div>
             <div className="yr-sp-fact"><small>Priority</small><div><SupportBadge value={selected.priority} /></div></div>
+            <div className="yr-sp-fact"><small>Reference ID</small><strong>{selected.rideId}</strong></div>
           </div>
 
           <div className="yr-sp-pill-tabs">

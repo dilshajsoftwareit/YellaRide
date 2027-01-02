@@ -1,13 +1,15 @@
 
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Users, UserCheck, CarFront, UserX, Search, Download,
   RotateCcw, Eye, MoreHorizontal, X, Phone, MapPin,
   Wallet, Star, ShieldCheck, Pencil, Ban, Bike,
-  CalendarDays, Clock3
+  CalendarDays, Clock3, Trophy, Award, Sparkles
 } from "lucide-react";
 import "./Drivers.css";
 import { exportTablePdf } from "../../utils/exportPdf";
+import { attachDriverRankings } from "../../utils/driverRanking";
+import { createVehiclePhotoSvg } from "../../utils/driverVisuals";
 
 // DEMO DRIVER DATA
 
@@ -17,8 +19,11 @@ const initialDrivers = [
     email: "ravi.kumar@example.com", phone: "9876501001",
     city: "Visakhapatnam", vehicle: "Bike",
     vehicleModel: "Honda Activa 6G",
-    vehicleNumber: "AP31 AB 1234", rides: 248,
-    earnings: 68450, rating: 4.8, status: "Available",
+    vehicleNumber: "AP31 AB 1234",
+    vehicleColor: "Pearl Blue", vehicleColorHex: "#1d4ed8",
+    manufactureYear: 2023, aadhaar: "XXXX XXXX 4821",
+    acceptanceRate: 96, completionRate: 97, cancellations: 1,
+    rides: 248, earnings: 68450, rating: 4.8, status: "Available",
     kyc: "Verified", joined: "2026-09-12",
     license: "DL-AP31-2026-1001",
     appVersion: "1.2.4", lastActive: "Today",
@@ -29,8 +34,11 @@ const initialDrivers = [
     email: "kiran.rao@example.com", phone: "9876501002",
     city: "Gajuwaka", vehicle: "Auto",
     vehicleModel: "Bajaj RE Compact",
-    vehicleNumber: "AP31 CD 5678", rides: 186,
-    earnings: 52300, rating: 4.6, status: "Busy",
+    vehicleNumber: "AP31 CD 5678",
+    vehicleColor: "Yellow & Black", vehicleColorHex: "#eab308",
+    manufactureYear: 2022, aadhaar: "XXXX XXXX 5912",
+    acceptanceRate: 91, completionRate: 94, cancellations: 2,
+    rides: 186, earnings: 52300, rating: 4.6, status: "Busy",
     kyc: "Verified", joined: "2026-09-18",
     license: "DL-AP31-2026-1002",
     appVersion: "1.2.4", lastActive: "Today",
@@ -41,8 +49,11 @@ const initialDrivers = [
     email: "arjun.reddy@example.com", phone: "9876501003",
     city: "MVP Colony", vehicle: "Cab",
     vehicleModel: "Maruti Suzuki Dzire",
-    vehicleNumber: "AP39 EF 9012", rides: 325,
-    earnings: 125600, rating: 4.9, status: "Available",
+    vehicleNumber: "AP39 EF 9012",
+    vehicleColor: "Pearl White", vehicleColorHex: "#e2e8f0",
+    manufactureYear: 2024, aadhaar: "XXXX XXXX 7734",
+    acceptanceRate: 98, completionRate: 99, cancellations: 0,
+    rides: 325, earnings: 125600, rating: 4.9, status: "Available",
     kyc: "Verified", joined: "2026-09-22",
     license: "DL-AP39-2026-1003",
     appVersion: "1.2.3", lastActive: "Today",
@@ -53,8 +64,11 @@ const initialDrivers = [
     email: "suresh.naidu@example.com", phone: "9876501004",
     city: "Madhurawada", vehicle: "Bike",
     vehicleModel: "TVS Jupiter",
-    vehicleNumber: "AP31 GH 3456", rides: 92,
-    earnings: 24600, rating: 4.3, status: "Offline",
+    vehicleNumber: "AP31 GH 3456",
+    vehicleColor: "Titanium Grey", vehicleColorHex: "#64748b",
+    manufactureYear: 2021, aadhaar: "XXXX XXXX 3348",
+    acceptanceRate: 84, completionRate: 88, cancellations: 3,
+    rides: 92, earnings: 24600, rating: 4.3, status: "Offline",
     kyc: "Pending", joined: "2026-10-04",
     license: "DL-AP31-2026-1004",
     appVersion: "1.2.2", lastActive: "Yesterday",
@@ -65,8 +79,11 @@ const initialDrivers = [
     email: "manoj.varma@example.com", phone: "9876501005",
     city: "Seethammadhara", vehicle: "Auto",
     vehicleModel: "Piaggio Ape Auto DX",
-    vehicleNumber: "AP31 JK 7890", rides: 154,
-    earnings: 43750, rating: 4.5, status: "Busy",
+    vehicleNumber: "AP31 JK 7890",
+    vehicleColor: "Forest Green", vehicleColorHex: "#15803d",
+    manufactureYear: 2022, aadhaar: "XXXX XXXX 6420",
+    acceptanceRate: 89, completionRate: 92, cancellations: 1,
+    rides: 154, earnings: 43750, rating: 4.5, status: "Busy",
     kyc: "Verified", joined: "2026-10-10",
     license: "DL-AP31-2026-1005",
     appVersion: "1.2.4", lastActive: "Today",
@@ -77,8 +94,11 @@ const initialDrivers = [
     email: "vamsi.krishna@example.com", phone: "9876501006",
     city: "Visakhapatnam", vehicle: "Cab",
     vehicleModel: "Hyundai Aura",
-    vehicleNumber: "AP39 LM 2345", rides: 76,
-    earnings: 31200, rating: 4.1, status: "Blocked",
+    vehicleNumber: "AP39 LM 2345",
+    vehicleColor: "Metallic Silver", vehicleColorHex: "#94a3b8",
+    manufactureYear: 2021, aadhaar: "XXXX XXXX 2190",
+    acceptanceRate: 74, completionRate: 81, cancellations: 5,
+    rides: 76, earnings: 31200, rating: 4.1, status: "Blocked",
     kyc: "Rejected", joined: "2026-10-14",
     license: "DL-AP39-2026-1006",
     appVersion: "1.2.1", lastActive: "Not available",
@@ -89,8 +109,11 @@ const initialDrivers = [
     email: "rahul.sharma@example.com", phone: "9876501007",
     city: "Gajuwaka", vehicle: "Bike",
     vehicleModel: "Hero Splendor Plus",
-    vehicleNumber: "AP31 NP 6789", rides: 208,
-    earnings: 56400, rating: 4.7, status: "Available",
+    vehicleNumber: "AP31 NP 6789",
+    vehicleColor: "Matte Black", vehicleColorHex: "#1e293b",
+    manufactureYear: 2023, aadhaar: "XXXX XXXX 8519",
+    acceptanceRate: 93, completionRate: 95, cancellations: 1,
+    rides: 208, earnings: 56400, rating: 4.7, status: "Available",
     kyc: "Verified", joined: "2026-11-02",
     license: "DL-AP31-2026-1007",
     appVersion: "1.2.4", lastActive: "Today",
@@ -101,8 +124,11 @@ const initialDrivers = [
     email: "prakash.reddy@example.com", phone: "9876501008",
     city: "MVP Colony", vehicle: "Auto",
     vehicleModel: "Mahindra Treo",
-    vehicleNumber: "AP31 QR 4567", rides: 143,
-    earnings: 39800, rating: 4.4, status: "Offline",
+    vehicleNumber: "AP31 QR 4567",
+    vehicleColor: "Electric Blue", vehicleColorHex: "#0284c7",
+    manufactureYear: 2024, aadhaar: "XXXX XXXX 4087",
+    acceptanceRate: 86, completionRate: 90, cancellations: 2,
+    rides: 143, earnings: 39800, rating: 4.4, status: "Offline",
     kyc: "Pending", joined: "2026-11-08",
     license: "DL-AP31-2026-1008",
     appVersion: "1.2.3", lastActive: "2 days ago",
@@ -113,8 +139,11 @@ const initialDrivers = [
     email: "ajay.kumar@example.com", phone: "9876501009",
     city: "Madhurawada", vehicle: "Cab",
     vehicleModel: "Tata Tigor",
-    vehicleNumber: "AP39 ST 8901", rides: 267,
-    earnings: 98400, rating: 4.9, status: "Busy",
+    vehicleNumber: "AP39 ST 8901",
+    vehicleColor: "Crimson Red", vehicleColorHex: "#dc2626",
+    manufactureYear: 2024, aadhaar: "XXXX XXXX 9124",
+    acceptanceRate: 97, completionRate: 98, cancellations: 0,
+    rides: 267, earnings: 98400, rating: 4.9, status: "Busy",
     kyc: "Verified", joined: "2026-11-15",
     license: "DL-AP39-2026-1009",
     appVersion: "1.2.4", lastActive: "Today",
@@ -125,8 +154,11 @@ const initialDrivers = [
     email: "naveen.babu@example.com", phone: "9876501010",
     city: "Visakhapatnam", vehicle: "Bike",
     vehicleModel: "Suzuki Access 125",
-    vehicleNumber: "AP31 UV 1234", rides: 48,
-    earnings: 12450, rating: 4.2, status: "Available",
+    vehicleNumber: "AP31 UV 1234",
+    vehicleColor: "Pearl White", vehicleColorHex: "#e2e8f0",
+    manufactureYear: 2023, aadhaar: "XXXX XXXX 5562",
+    acceptanceRate: 82, completionRate: 87, cancellations: 2,
+    rides: 48, earnings: 12450, rating: 4.2, status: "Available",
     kyc: "Verified", joined: "2026-12-01",
     license: "DL-AP31-2026-1010",
     appVersion: "1.2.4", lastActive: "Today",
@@ -137,8 +169,11 @@ const initialDrivers = [
     email: "ramesh.yadav@example.com", phone: "9876501011",
     city: "Seethammadhara", vehicle: "Auto",
     vehicleModel: "Bajaj RE Diesel",
-    vehicleNumber: "AP31 WX 5678", rides: 19,
-    earnings: 5200, rating: null, status: "Offline",
+    vehicleNumber: "AP31 WX 5678",
+    vehicleColor: "Yellow & Black", vehicleColorHex: "#eab308",
+    manufactureYear: 2020, aadhaar: "XXXX XXXX 1783",
+    acceptanceRate: 76, completionRate: 82, cancellations: 2,
+    rides: 19, earnings: 5200, rating: null, status: "Offline",
     kyc: "Pending", joined: "2026-12-05",
     license: "DL-AP31-2026-1011",
     appVersion: "Not available", lastActive: "Yesterday",
@@ -149,13 +184,28 @@ const initialDrivers = [
     email: "sanjay.patel@example.com", phone: "9876501012",
     city: "Gajuwaka", vehicle: "Cab",
     vehicleModel: "Maruti Suzuki WagonR",
-    vehicleNumber: "AP39 YZ 9012", rides: 11,
-    earnings: 3800, rating: null, status: "Blocked",
+    vehicleNumber: "AP39 YZ 9012",
+    vehicleColor: "Metallic Silver", vehicleColorHex: "#94a3b8",
+    manufactureYear: 2020, aadhaar: "XXXX XXXX 6041",
+    acceptanceRate: 68, completionRate: 74, cancellations: 4,
+    rides: 11, earnings: 3800, rating: null, status: "Blocked",
     kyc: "Rejected", joined: "2026-12-08",
     license: "DL-AP39-2026-1012",
     appVersion: "Not available", lastActive: "Not available",
     photo: "https://randomuser.me/api/portraits/men/49.jpg"
   }
+];
+
+const VEHICLE_COLOR_OPTIONS = [
+  { name: "Pearl White", hex: "#e2e8f0" },
+  { name: "Matte Black", hex: "#1e293b" },
+  { name: "Yellow & Black", hex: "#eab308" },
+  { name: "Pearl Blue", hex: "#1d4ed8" },
+  { name: "Electric Blue", hex: "#0284c7" },
+  { name: "Metallic Silver", hex: "#94a3b8" },
+  { name: "Titanium Grey", hex: "#64748b" },
+  { name: "Forest Green", hex: "#15803d" },
+  { name: "Crimson Red", hex: "#dc2626" }
 ];
 
 const currency = value =>
@@ -195,9 +245,8 @@ function VehicleIcon({ type, size = 21 }) {
 // PROFILE PHOTO WITH FALLBACK
 
 function DriverPhoto({ driver, className = "" }) {
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => setFailed(false), [driver.photo]);
+  const [failedSrc, setFailedSrc] = useState(null);
+  const failed = !driver.photo || failedSrc === driver.photo;
 
   return failed ? (
     <div className={`driver-photo-fallback ${className}`}>
@@ -213,7 +262,7 @@ function DriverPhoto({ driver, className = "" }) {
       className={className}
       src={driver.photo}
       alt={`${driver.name} demo profile`}
-      onError={() => setFailed(true)}
+      onError={() => setFailedSrc(driver.photo)}
     />
   );
 }
@@ -226,16 +275,26 @@ function DriverDetailsDrawer({
   onEdit,
   onToggleBlock
 }) {
+  const [vehicleZoom, setVehicleZoom] = useState(false);
+
   useEffect(() => {
     const onKey = e => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        if (vehicleZoom) setVehicleZoom(false);
+        else onClose();
+      }
     };
 
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, vehicleZoom]);
 
   const blocked = driver.status === "Blocked";
+  const ranking = driver.ranking;
+  const vehicleImg = createVehiclePhotoSvg(driver, "Front View");
+  const vehicleAge = driver.manufactureYear
+    ? Math.max(0, 2026 - Number(driver.manufactureYear))
+    : null;
 
   return (
     <div
@@ -299,6 +358,46 @@ function DriverDetailsDrawer({
             </div>
           </div>
 
+          {ranking && (
+            <section className="driver-drawer-section driver-rank-section">
+              <h4><Trophy size={18} /> Driver Ranking & Tier</h4>
+              <div className="driver-rank-summary">
+                <div className={`driver-rank-medal rank-top-${ranking.rank <= 3 ? ranking.rank : 'other'}`}>
+                  #{ranking.rank}
+                </div>
+                <div className="driver-rank-meta">
+                  <div className="driver-rank-row">
+                    <span className={`driver-tier-pill tier-${ranking.tierSlug}`}>
+                      <Award size={13} /> {ranking.tier}
+                    </span>
+                    <strong className="driver-rank-score">{ranking.score} / 100</strong>
+                  </div>
+                  <p>{ranking.perks}</p>
+                </div>
+              </div>
+
+              <div className="driver-rank-bars">
+                {[
+                  ["Rating Score", ranking.breakdown.ratingPts, 35],
+                  ["Trip Consistency", ranking.breakdown.volumePts, 20],
+                  ["Acceptance Rate", ranking.breakdown.acceptancePts, 20],
+                  ["Completion Rate", ranking.breakdown.completionPts, 15],
+                  ["KYC & Safety", ranking.breakdown.compliancePts, 10]
+                ].map(([label, pts, max]) => (
+                  <div key={label} className="driver-rank-bar-item">
+                    <div>
+                      <span>{label}</span>
+                      <strong>{pts}/{max}</strong>
+                    </div>
+                    <div className="driver-rank-track">
+                      <span style={{ width: `${Math.round((pts / max) * 100)}%` }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
           <section className="driver-drawer-section">
             <h4><Users size={18} /> Personal Information</h4>
             <dl>
@@ -306,6 +405,7 @@ function DriverDetailsDrawer({
               <div><dt>Driver ID</dt><dd>{driver.id}</dd></div>
               <div><dt>Email</dt><dd>{driver.email}</dd></div>
               <div><dt>Phone</dt><dd>+91 {driver.phone}</dd></div>
+              <div><dt>Aadhaar Card</dt><dd>{driver.aadhaar || "XXXX XXXX 1234"}</dd></div>
               <div><dt>City</dt><dd>{driver.city}</dd></div>
               <div>
                 <dt>Joined On</dt>
@@ -328,9 +428,25 @@ function DriverDetailsDrawer({
                 <strong>
                   {driver.vehicleModel || driver.vehicle}
                 </strong>
-                <small>{driver.vehicle} • {driver.vehicleNumber}</small>
+                <small>
+                  {driver.vehicle} • {driver.vehicleColor || "Standard"} • {driver.manufactureYear || "2023"}
+                </small>
               </div>
+
+              <span className={`driver-plate-badge ${driver.vehicle === "Bike" ? "plate-white" : "plate-yellow"}`}>
+                {driver.vehicleNumber}
+              </span>
             </div>
+
+            <button
+              type="button"
+              className="driver-vehicle-photo-card"
+              onClick={() => setVehicleZoom(true)}
+              title="View full vehicle photo"
+            >
+              <img src={vehicleImg} alt={`${driver.vehicleModel} preview`} />
+              <span>Click to zoom vehicle photo</span>
+            </button>
 
             <dl>
               <div>
@@ -342,15 +458,51 @@ function DriverDetailsDrawer({
                 <dd>{driver.vehicleModel || "Not available"}</dd>
               </div>
               <div>
-                <dt>Vehicle Number</dt>
+                <dt>Number Plate</dt>
                 <dd>{driver.vehicleNumber}</dd>
+              </div>
+              <div>
+                <dt>Vehicle Color</dt>
+                <dd className="driver-color-dd">
+                  <span
+                    className="driver-color-swatch"
+                    style={{ background: driver.vehicleColorHex || "#64748b" }}
+                  />
+                  {driver.vehicleColor || "Not available"}
+                </dd>
+              </div>
+              <div>
+                <dt>Manufacture Year</dt>
+                <dd>
+                  {driver.manufactureYear || "Not available"}
+                  {vehicleAge != null ? ` (${vehicleAge} yrs)` : ""}
+                </dd>
               </div>
               <div>
                 <dt>Driving Licence</dt>
                 <dd>{driver.license || "Not available"}</dd>
               </div>
+              <div>
+                <dt>Service Eligibility</dt>
+                <dd>
+                  {driver.vehicle === "Bike"
+                    ? "Bike · Bike Lite · Parcel (< 10 kg)"
+                    : driver.vehicle === "Auto"
+                      ? "Auto · Auto Priority · Shared · Parcel (10–30 kg)"
+                      : "Cab Premium"}
+                </dd>
+              </div>
             </dl>
           </section>
+
+          {vehicleZoom && (
+            <div className="driver-photo-lightbox" onClick={() => setVehicleZoom(false)} role="presentation">
+              <div className="driver-photo-lightbox-inner" onClick={e => e.stopPropagation()}>
+                <button type="button" onClick={() => setVehicleZoom(false)}>Close Preview ✕</button>
+                <img src={vehicleImg} alt={`${driver.vehicleModel} full view`} />
+              </div>
+            </div>
+          )}
 
           <section className="driver-drawer-section">
             <h4><ShieldCheck size={18} /> Verification</h4>
@@ -474,14 +626,16 @@ function DriverEditModal({ driver, onClose, onSave }) {
               ["phone", "Phone"],
               ["city", "City"],
               ["vehicleModel", "Vehicle Brand / Model"],
-              ["vehicleNumber", "Vehicle Number"]
+              ["vehicleNumber", "Number Plate"],
+              ["license", "Driving Licence"],
+              ["aadhaar", "Aadhaar Card"]
             ].map(([key, label]) => (
               <label key={key}>
                 <span>{label}</span>
                 <input
                   value={form[key] || ""}
                   onChange={e => update(key, e.target.value)}
-                  required
+                  required={key !== "aadhaar" && key !== "license"}
                 />
               </label>
             ))}
@@ -496,6 +650,37 @@ function DriverEditModal({ driver, onClose, onSave }) {
                   <option key={value}>{value}</option>
                 ))}
               </select>
+            </label>
+
+            <label>
+              <span>Vehicle Color</span>
+              <select
+                value={form.vehicleColor || "Pearl White"}
+                onChange={e => {
+                  const chosen = VEHICLE_COLOR_OPTIONS.find(c => c.name === e.target.value);
+                  setForm(prev => ({
+                    ...prev,
+                    vehicleColor: e.target.value,
+                    vehicleColorHex: chosen?.hex || prev.vehicleColorHex || "#64748b"
+                  }));
+                }}
+              >
+                {VEHICLE_COLOR_OPTIONS.map(c => (
+                  <option key={c.name} value={c.name}>{c.name}</option>
+                ))}
+              </select>
+            </label>
+
+            <label>
+              <span>Manufacture Year</span>
+              <input
+                type="number"
+                min="2015"
+                max="2026"
+                value={form.manufactureYear || 2023}
+                onChange={e => update("manufactureYear", Number(e.target.value))}
+                required
+              />
             </label>
 
             <label>
@@ -571,9 +756,18 @@ export default function Drivers() {
         );
 
         return {
+          ...original,
           ...driver,
           vehicleModel:
             driver.vehicleModel || original?.vehicleModel || "",
+          vehicleColor:
+            driver.vehicleColor || original?.vehicleColor || "Pearl White",
+          vehicleColorHex:
+            driver.vehicleColorHex || original?.vehicleColorHex || "#64748b",
+          manufactureYear:
+            driver.manufactureYear || original?.manufactureYear || 2023,
+          aadhaar:
+            driver.aadhaar || original?.aadhaar || "XXXX XXXX 1234",
           photo: original?.photo || driver.photo,
           joined: driver.joined || original?.joined || ""
         };
@@ -587,12 +781,24 @@ export default function Drivers() {
   const [status, setStatus] = useState("All Status");
   const [city, setCity] = useState("All Cities");
   const [kyc, setKyc] = useState("All KYC");
+  const [tier, setTier] = useState("All Tiers");
+  const [sortBy, setSortBy] = useState("rank");
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [menuId, setMenuId] = useState(null);
 
   const pageSize = 6;
+
+  const rankedDrivers = useMemo(
+    () => attachDriverRankings(drivers),
+    [drivers]
+  );
+
+  const topThreeDrivers = useMemo(
+    () => [...rankedDrivers].sort((a, b) => a.ranking.rank - b.ranking.rank).slice(0, 3),
+    [rankedDrivers]
+  );
 
   const saveDrivers = updated => {
     setDrivers(updated);
@@ -608,7 +814,7 @@ export default function Drivers() {
   };
 
   const filtered = useMemo(() => {
-    return drivers.filter(driver => {
+    const list = rankedDrivers.filter(driver => {
       const q = search.toLowerCase().trim();
 
       const matchesSearch = [
@@ -617,7 +823,9 @@ export default function Drivers() {
         driver.email,
         driver.phone,
         driver.vehicleNumber,
-        driver.vehicleModel
+        driver.vehicleModel,
+        driver.vehicleColor,
+        driver.ranking?.tier
       ].some(value =>
         String(value || "").toLowerCase().includes(q)
       );
@@ -626,10 +834,18 @@ export default function Drivers() {
         matchesSearch &&
         (status === "All Status" || driver.status === status) &&
         (city === "All Cities" || driver.city === city) &&
-        (kyc === "All KYC" || driver.kyc === kyc)
+        (kyc === "All KYC" || driver.kyc === kyc) &&
+        (tier === "All Tiers" || driver.ranking?.tier === tier)
       );
     });
-  }, [drivers, search, status, city, kyc]);
+
+    return [...list].sort((a, b) => {
+      if (sortBy === "rank") return a.ranking.rank - b.ranking.rank;
+      if (sortBy === "rating") return (b.rating ?? 0) - (a.rating ?? 0);
+      if (sortBy === "rides") return b.rides - a.rides;
+      return String(b.joined || "").localeCompare(String(a.joined || ""));
+    });
+  }, [rankedDrivers, search, status, city, kyc, tier, sortBy]);
 
   const totalPages = Math.max(
     1,
@@ -645,18 +861,20 @@ export default function Drivers() {
 
   const cities = [...new Set(drivers.map(d => d.city))].sort();
 
-  const selectedDriver = drivers.find(
+  const selectedDriver = rankedDrivers.find(
     d => d.id === selectedId
   );
 
-  const editingDriver = drivers.find(
+  const editingDriver = rankedDrivers.find(
     d => d.id === editingId
   );
 
   const updateDriver = form => {
+    const clean = { ...form };
+    delete clean.ranking;
     saveDrivers(
       drivers.map(d =>
-        d.id === form.id ? { ...d, ...form } : d
+        d.id === clean.id ? { ...d, ...clean } : d
       )
     );
     setEditingId(null);
@@ -678,32 +896,35 @@ export default function Drivers() {
     setStatus("All Status");
     setCity("All Cities");
     setKyc("All KYC");
+    setTier("All Tiers");
+    setSortBy("rank");
     setPage(1);
   };
 
   const exportCSV = () => {
     const headers = [
-      "Driver ID", "Name", "Phone", "City",
-      "Vehicle", "Plate No", "Rides", "Earnings",
+      "Rank", "Tier", "Score", "Driver ID", "Name", "Phone", "City",
+      "Vehicle", "Color", "Year", "Plate No", "Rides",
       "Rating", "KYC", "Status"
     ];
 
     const rows = filtered.map(d => [
+      `#${d.ranking.rank}`, d.ranking.tier, `${d.ranking.score}/100`,
       d.id, d.name, d.phone, d.city,
-      `${d.vehicle} - ${d.vehicleModel}`, d.vehicleNumber,
-      d.rides, `Rs. ${Number(d.earnings || 0).toLocaleString("en-IN")}`,
-      d.rating ?? "-", d.kyc, d.status
+      `${d.vehicle} - ${d.vehicleModel}`, d.vehicleColor || "-",
+      d.manufactureYear || "-", d.vehicleNumber,
+      d.rides, d.rating ?? "-", d.kyc, d.status
     ]);
 
     exportTablePdf({
       filename: "YellaRide_Drivers_Report.pdf",
-      title: "Drivers Directory & Performance Report",
-      subtitle: "Registered driver fleet details, KYC status, ratings, and earnings summary",
+      title: "Drivers Directory & Ranking Report",
+      subtitle: "Driver fleet ranking tiers, vehicle specifications, KYC status, and ratings",
       summary: [
         { label: "Total Drivers", value: filtered.length },
+        { label: "Platinum Tier", value: filtered.filter(d => d.ranking.tier === "Platinum").length },
         { label: "Available", value: filtered.filter(d => d.status === "Available").length },
-        { label: "Busy", value: filtered.filter(d => d.status === "Busy").length },
-        { label: "Blocked", value: filtered.filter(d => d.status === "Blocked").length }
+        { label: "Verified KYC", value: filtered.filter(d => d.kyc === "Verified").length }
       ],
       headers,
       rows,
@@ -786,6 +1007,55 @@ export default function Drivers() {
         })}
       </div>
 
+      {/* TOP RANKED DRIVERS LEADERBOARD */}
+
+      <section className="drivers-leaderboard" aria-label="Top Ranked Drivers">
+        <div className="drivers-leaderboard-head">
+          <div>
+            <h2><Trophy size={18} /> Top Ranked Drivers</h2>
+            <p>Live driver ranking based on ratings, trips, acceptance, completion & KYC compliance</p>
+          </div>
+          <span className="drivers-leaderboard-pill">
+            <Sparkles size={13} /> Platinum · Gold · Silver · Bronze
+          </span>
+        </div>
+
+        <div className="drivers-podium-grid">
+          {topThreeDrivers.map(d => (
+            <button
+              type="button"
+              key={d.id}
+              className={`driver-podium-card podium-rank-${d.ranking.rank}`}
+              onClick={() => setSelectedId(d.id)}
+            >
+              <div className="driver-podium-top">
+                <span className={`driver-rank-badge rank-top-${d.ranking.rank}`}>
+                  #{d.ranking.rank}
+                </span>
+                <span className={`driver-tier-pill tier-${d.ranking.tierSlug}`}>
+                  <Award size={12} /> {d.ranking.tier}
+                </span>
+                <strong className="driver-podium-score">{d.ranking.score} pts</strong>
+              </div>
+
+              <div className="driver-podium-body">
+                <DriverPhoto driver={d} />
+                <div>
+                  <strong>{d.name}</strong>
+                  <small>{d.vehicleModel} · {d.vehicleNumber}</small>
+                </div>
+              </div>
+
+              <div className="driver-podium-stats">
+                <span><Star size={13} /> {d.rating}</span>
+                <span>{d.rides} Rides</span>
+                <span>{d.ranking.acceptanceRate}% Accept</span>
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
       {/* SEARCH AND FILTERS */}
 
       <div className="drivers-filters">
@@ -794,13 +1064,26 @@ export default function Drivers() {
 
           <input
             value={search}
-            placeholder="Search by name, phone or driver ID..."
+            placeholder="Search by name, phone, plate or driver ID..."
             onChange={e => {
               setSearch(e.target.value);
               setPage(1);
             }}
           />
         </label>
+
+        <select
+          aria-label="Filter tier"
+          value={tier}
+          onChange={e => {
+            setTier(e.target.value);
+            setPage(1);
+          }}
+        >
+          {["All Tiers", "Platinum", "Gold", "Silver", "Bronze"].map(value => (
+            <option key={value}>{value}</option>
+          ))}
+        </select>
 
         <select
           aria-label="Filter status"
@@ -847,6 +1130,20 @@ export default function Drivers() {
           ))}
         </select>
 
+        <select
+          aria-label="Sort drivers"
+          value={sortBy}
+          onChange={e => {
+            setSortBy(e.target.value);
+            setPage(1);
+          }}
+        >
+          <option value="rank">Top Ranked</option>
+          <option value="rating">Highest Rating</option>
+          <option value="rides">Most Rides</option>
+          <option value="joined">Newest Joined</option>
+        </select>
+
         <button
           className="driver-secondary-btn"
           onClick={resetFilters}
@@ -862,12 +1159,12 @@ export default function Drivers() {
           <table className="drivers-table">
             <thead>
               <tr>
-                <th>#</th>
+                <th>Rank</th>
                 <th>Driver</th>
-                <th>Driver ID</th>
+                <th>Tier & Score</th>
                 <th>Phone</th>
                 <th>City</th>
-                <th>Vehicle</th>
+                <th>Vehicle Details</th>
                 <th>Joined On</th>
                 <th>Total Rides</th>
                 <th>Rating</th>
@@ -878,10 +1175,12 @@ export default function Drivers() {
             </thead>
 
             <tbody>
-              {visible.map((d, index) => (
+              {visible.map(d => (
                 <tr key={d.id}>
                   <td>
-                    {(currentPage - 1) * pageSize + index + 1}
+                    <span className={`driver-rank-badge rank-top-${d.ranking.rank <= 3 ? d.ranking.rank : 'other'}`}>
+                      #{d.ranking.rank}
+                    </span>
                   </td>
 
                   <td>
@@ -890,13 +1189,18 @@ export default function Drivers() {
 
                       <div>
                         <strong>{d.name}</strong>
-                        <small>{d.email}</small>
+                        <small>{d.id} · {d.email}</small>
                       </div>
                     </div>
                   </td>
 
                   <td>
-                    <span className="driver-id">{d.id}</span>
+                    <div className="driver-rank-cell">
+                      <span className={`driver-tier-pill tier-${d.ranking.tierSlug}`}>
+                        <Award size={12} /> {d.ranking.tier}
+                      </span>
+                      <small>{d.ranking.score} / 100</small>
+                    </div>
                   </td>
 
                   <td>
@@ -911,7 +1215,7 @@ export default function Drivers() {
                     </span>
                   </td>
 
-                  {/* VEHICLE ICON, BRAND AND MODEL */}
+                  {/* VEHICLE ICON, MODEL, COLOR, YEAR & PLATE */}
 
                   <td>
                     <div className="driver-vehicle-with-icon">
@@ -925,9 +1229,14 @@ export default function Drivers() {
                         <strong>
                           {d.vehicleModel || d.vehicle}
                         </strong>
-                        <small>
-                          {d.vehicle} • {d.vehicleNumber}
+                        <small className="driver-veh-meta">
+                          <span
+                            className="driver-color-swatch"
+                            style={{ background: d.vehicleColorHex || "#64748b" }}
+                          />
+                          {d.vehicle} · {d.vehicleColor || "Standard"} · {d.manufactureYear || 2023}
                         </small>
+                        <span className="driver-plate-mini">{d.vehicleNumber}</span>
                       </div>
                     </div>
                   </td>
